@@ -2,6 +2,10 @@
 
 This project keeps `main` stable, integrates work through `dev`, and tracks most work with one issue, one branch, and one pull request.
 
+GitHub issue templates live in `realillust-server/.github/ISSUE_TEMPLATE/`.
+Use them to capture the goal, scope, success criteria, failure criteria, references, and checklist before implementation starts.
+Pull requests use `realillust-server/.github/pull_request_template.md`.
+
 ## Branches
 
 - `main`: stable branch for release-ready code.
@@ -15,9 +19,11 @@ feat/12/add-api-keys
 fix/18/refresh-auth-cookies
 chore/21/reset-web-baseline
 docs/22/rebuild-roadmap
+feat/7/build-auth-shell
 ```
 
 Use the real GitHub issue number as the middle path segment. Avoid `#` in branch names because it can be interpreted as a URL fragment or issue marker by shells, CI logs, and web tools.
+Keep the slug short, readable, and English-only.
 
 ## Issue, Branch, and PR Mapping
 
@@ -38,6 +44,42 @@ Closes #12
 ```
 
 The PR title includes the issue number for readability. The `Closes #12` line is what lets GitHub close the issue automatically after merge.
+Prefer English titles that describe the work clearly, such as `Add API keys`, `Build auth shell`, `Restore shared support layer`, or `Fix cookie resolution`.
+Avoid `rebuild` in titles unless it is the domain term you want to preserve.
+
+## GitHub Templates
+
+### Issue templates
+
+Use the issue template that matches the work type:
+
+- `feature_request.yml`: default work item template for setup, chore, docs, feature, and product behavior work.
+- `bug_report.yml`: defects and regressions.
+
+Issue templates use the same core structure:
+
+- `Goal`
+- `Scope`
+- `Success criteria`
+- `Failure criteria`
+- `References`
+- `Checklist`
+- `Agent notes`
+
+Keep `Goal` and `Scope` concise enough that one branch and one PR can complete the work.
+
+### Pull request template
+
+PRs use a single template with these sections:
+
+- `Related Issue`
+- `Summary`
+- `Verification`
+- `Impact`
+- `Checklist`
+- `Notes`
+
+Put `Closes #<issue>` in `Related Issue` for work branches that should close their issue automatically.
 
 ## Large Features
 
@@ -104,12 +146,6 @@ Recommended PR title:
 
 ```text
 release: merge dev into main (#32)
-```
-
-Korean title is also acceptable when the issue is written in Korean:
-
-```text
-릴리즈 반영: dev를 main에 병합 (#32)
 ```
 
 Recommended PR body:
@@ -181,3 +217,17 @@ docs/3/rebuild-roadmap
 ```
 
 This keeps the previous implementation available for reference while restarting future work from a clean baseline.
+
+## Server rebuild roadmap
+
+The issue order and dependency graph for `realillust-server` live in [server-rebuild-roadmap.md](server-rebuild-roadmap.md).
+Use that document as the source of truth for the next implementation issues and PRs.
+
+## Naming Rules
+
+- Issue titles are short English phrases that describe the work.
+- PR titles should include the type prefix and issue number, for example `feat: add api keys (#12)`.
+- Branch slugs should use lowercase English words separated by hyphens.
+- Reserve `chore` for setup, scaffolding, templates, documentation, and baseline work.
+- Reserve `feat` for user-visible or domain-visible behavior.
+- Reserve `fix` for bug fixes and regressions.
