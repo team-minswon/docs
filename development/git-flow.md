@@ -96,6 +96,78 @@ flowchart TD
 - Release PRs move `dev` into `main`.
 - Direct commits to `main` should be avoided.
 
+## Release PRs: `dev` to `main`
+
+`dev` to `main` is a release or synchronization step, not a feature branch. Use it to publish the current verified `dev` state to `main`.
+
+Recommended PR title:
+
+```text
+release: merge dev into main (#32)
+```
+
+Korean title is also acceptable when the issue is written in Korean:
+
+```text
+릴리즈 반영: dev를 main에 병합 (#32)
+```
+
+Recommended PR body:
+
+```md
+## Summary
+- Merge the verified `dev` state into `main`.
+- Includes completed work since the previous release.
+
+## Related Issues
+- Closes #32
+
+## Included Work
+- #26 디자인 parity 복구
+- #28 API key management
+
+## Verification
+- npm run lint
+- npm run build
+```
+
+Recommended merge commit message:
+
+```text
+release: merge dev into main
+```
+
+`merge: dev into main` is also acceptable, but `release:` makes the purpose clearer in long-term history.
+
+Use a merge commit for `dev` to `main` so the release boundary remains visible. Do not squash `dev` into `main`; squash is reserved for work branches going into `dev`.
+
+After merging `dev` into `main`, do not merge or pull `main` back into `dev` just to copy the release merge commit. That merge commit records the release boundary on `main`; the actual code changes already exist on `dev`.
+
+Normal post-release state:
+
+```mermaid
+gitGraph
+    commit id: "base"
+    branch dev
+    checkout dev
+    commit id: "feature-a"
+    commit id: "feature-b"
+    checkout main
+    merge dev id: "release: merge dev into main"
+```
+
+Only merge `main` back into `dev` when `main` has code changes that are not already on `dev`, such as a production hotfix, release-only version bump, or deployment-specific fix.
+
+If a temporary release branch is needed, use one of these formats:
+
+```text
+release/2026-06-27
+release/1.0.0
+release/dev-to-main-2026-06-27
+```
+
+For small projects, a direct PR from `dev` to `main` is enough. Create a separate `release/*` branch only when the release needs stabilization commits, version bumps, changelog edits, or deployment-specific fixes before reaching `main`.
+
 ## Baseline Reset Work
 
 The current code history should be preserved. To return the codebase to Spring and React baseline states, create new commits on top of the existing history instead of rewriting old commits.
