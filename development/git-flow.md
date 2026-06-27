@@ -18,7 +18,7 @@ Branch names use this format:
 feat/12/add-api-keys
 fix/18/refresh-auth-cookies
 chore/21/reset-web-baseline
-docs/22/rebuild-roadmap
+docs/22/server-roadmap
 feat/7/build-auth-shell
 ```
 
@@ -45,7 +45,7 @@ Closes #12
 
 The PR title includes the issue number for readability. The `Closes #12` line is what lets GitHub close the issue automatically after merge.
 Prefer English titles that describe the work clearly, such as `Add API keys`, `Build auth shell`, `Restore shared support layer`, or `Fix cookie resolution`.
-Avoid `rebuild` in titles unless it is the domain term you want to preserve.
+Prefer concrete action words like `build`, `restore`, `add`, `fix`, or `docs`.
 
 ## GitHub Templates
 
@@ -213,7 +213,7 @@ Recommended reset issues:
 ```text
 chore/1/reset-server-baseline
 chore/2/reset-web-baseline
-docs/3/rebuild-roadmap
+docs/3/server-roadmap
 ```
 
 This keeps the previous implementation available for reference while restarting future work from a clean baseline.
