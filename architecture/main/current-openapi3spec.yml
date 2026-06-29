@@ -1,0 +1,839 @@
+openapi: 3.1.0
+info:
+  title: RealIllust API
+  description: |
+    RealIllust 서비스 REST API 명세서입니다.
+
+    ## 인증 방식
+    - **OAuth2 (Google)**: 웹 클라이언트 로그인용. 브라우저 기반 OAuth2 흐름으로 진행되며,
+      성공 시 HTTP-only 쿠키(access_token, refresh_token)가 발급됩니다.
+    - **JWT Bearer (Cookie)**: 모든 보호된 API는 쿠키에 담긴 Access Token을 자동으로 읽어
+      인증을 처리합니다. Authorization 헤더가 아닌 쿠키 기반입니다.
+
+    ## Security Rules (Spring Security 기준)
+    - POST /v1/auth/refresh  인증 없이 접근 가능 (permitAll)
+    - POST /v1/auth/logout   인증 없이 접근 가능 (permitAll)
+    - /v1/auth/oauth2/**     인증 없이 접근 가능 (permitAll)
+    - 그 외 모든 엔드포인트  JWT 쿠키 인증 필수 (authenticated)
+    - Actuator (/actuator/health, /actuator/prometheus)  인증 없이 접근 가능
+  version: "1.0.0"
+
+servers:
+  - url: https://api.realillust.com
+    description: Production Server
+  - url: http://localhost:8080
+    description: Local Development Server
+
+tags:
+  - name: Auth
+    description: 인증 및 토큰 관리 (OAuth2 Google 로그인, JWT 갱신, 로그아웃)
+  - name: User
+    description: 사용자 정보 조회
+  - name: Onboarding
+    description: 신규 가입자 온보딩 프로필 제출
+  - name: Organization
+    description: 조직(Organization) 조회 및 수정
+  - name: ApiKey
+    description: 조직별 API Key CRUD 관리
+
+paths:
+  /v1/auth/oauth2/authorize/{provider}:
+    get:
+      tags: [Auth]
+      summary: OAuth2 인가 시작
+      description: |
+        OAuth2 제공자(Google 등)의 인가 페이지로 리다이렉트합니다.
+        Spring Security의 oauth2Login.authorizationEndpoint 에 의해 처리됩니다.
+        현재 구성된 baseUri: /v1/auth/oauth2/authorize
+      operationId: oauth2Authorize
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [google]
+      responses:
+        "302":
+          description: OAuth2 제공자 인가 페이지로 리다이렉트
+      security: []
+
+  /v1/auth/oauth2/callback/{provider}:
+    get:
+      tags: [Auth]
+      summary: OAuth2 콜백 처리
+      description: |
+        OAuth2 제공자로부터 인가 코드를 수신하여 처리합니다.
+        성공 시 OAuth2AuthenticationSuccessHandler가 HTTP-only 쿠키(access_token, refresh_token)를
+        설정하고 프론트엔드로 리다이렉트합니다.
+      operationId: oauth2Callback
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [google]
+        - name: code
+          in: query
+          schema:
+            type: string
+        - name: state
+          in: query
+          schema:
+            type: string
+      responses:
+        "302":
+          description: 성공 시 프론트엔드로 리다이렉트 (쿠키 설정 포함)
+      security: []
+
+  /v1/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Access Token 갱신
+      description: |
+        쿠키에 담긴 Refresh Token을 사용하여 새로운 Access Token과 Refresh Token을 발급합니다.
+        성공 시 새 토큰들이 HTTP-only 쿠키(access_token, refresh_token)로 설정됩니다.
+        인증 불필요 (Spring Security permitAll)
+      operationId: refreshToken
+      parameters:
+        - name: User-Agent
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 토큰 갱신 성공
+          headers:
+            Set-Cookie:
+              description: 새로운 access_token 및 refresh_token HTTP-only 쿠키
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppResponseAuthTokenResponse"
+        "401":
+          description: Refresh Token 없음/만료/폐기
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppResponseError"
+      security: []
+
+  /v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: 로그아웃
+      description: |
+        Refresh Token을 폐기하고 쿠키를 만료시킵니다.
+        인증 불필요 (Spring Security permitAll)
+      operationId: logout
+      responses:
+        "200":
+          description: 로그아웃 성공
+          headers:
+            Set-Cookie:
+              description: 만료된 access_token 및 refresh_token 쿠키
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppResponseUnit"
+      security: []
+
+  /v1/users/me:
+    get:
+      tags: [User]
+      summary: 현재 로그인 사용자 정보 조회
+      operationId: getMe
+      responses:
+        "200":
+          description: 사용자 정보 반환
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppResponseUserMeResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+        - cookieAuth: []
+
+  /v1/onboarding/profile:
+    post:
+      tags: [Onboarding]
+      summary: 온보딩 프로필 제출
+      operationId: submitOnboardingProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitOnboardingProfileRequest"
+      responses:
+        "200":
+          description: 온보딩 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppResponseOnboardingCompletionResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: 이미 온보딩 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppResponseError"
+      security:
+        - cookieAuth: []
+
+  /v1/organizations:
+    get:
+      tags: [Organization]
+      summary: 내 조직 목록 조회
+      operationId: listOrganizations
+      responses:
+        "200":
+          description: 조직 목록 반환
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppResponseOrganizationListResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+        - cookieAuth: []
+
+  /v1/organizations/{publicId}:
+    get:
+      tags: [Organization]
+      summary: 조직 상세 조회
+      operationId: getOrganizationDetail
+      parameters:
+        - $ref: "#/components/parameters/OrganizationPublicId"
+      responses:
+        "200":
+          description: 조직 상세 정보
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppResponseOrganizationResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - cookieAuth: []
+
+    patch:
+      tags: [Organization]
+      summary: 조직 이름 수정
+      operationId: updateOrganization
+      parameters:
+        - $ref: "#/components/parameters/OrganizationPublicId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOrganizationRequest"
+      responses:
+        "200":
+          description: 조직 수정 성공
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppResponseOrganizationResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - cookieAuth: []
+
+  /v1/organizations/{publicId}/members:
+    get:
+      tags: [Organization]
+      summary: 조직 멤버 목록 조회
+      operationId: listOrganizationMembers
+      parameters:
+        - $ref: "#/components/parameters/OrganizationPublicId"
+      responses:
+        "200":
+          description: 멤버 목록 반환
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppResponseOrganizationMemberListResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - cookieAuth: []
+
+  /v1/organizations/{organizationPublicId}/api-keys:
+    get:
+      tags: [ApiKey]
+      summary: API Key 목록 조회
+      operationId: listApiKeys
+      parameters:
+        - $ref: "#/components/parameters/OrganizationPublicIdForApiKey"
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [active, revoked, all]
+            default: active
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: API Key 목록 반환
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppResponseApiKeyListResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - cookieAuth: []
+
+    post:
+      tags: [ApiKey]
+      summary: API Key 생성
+      description: |
+        새 API Key를 생성합니다. 생성 직후에만 secretKey 전체 값이 반환됩니다.
+      operationId: createApiKey
+      parameters:
+        - $ref: "#/components/parameters/OrganizationPublicIdForApiKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateApiKeyRequest"
+      responses:
+        "201":
+          description: API Key 생성 성공
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppResponseCreateApiKeyResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      security:
+        - cookieAuth: []
+
+  /v1/organizations/{organizationPublicId}/api-keys/{keyId}:
+    patch:
+      tags: [ApiKey]
+      summary: API Key 이름 수정
+      operationId: updateApiKey
+      parameters:
+        - $ref: "#/components/parameters/OrganizationPublicIdForApiKey"
+        - $ref: "#/components/parameters/ApiKeyId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateApiKeyRequest"
+      responses:
+        "200":
+          description: API Key 수정 성공
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppResponseApiKeyResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ApiKeyNotFound"
+      security:
+        - cookieAuth: []
+
+  /v1/organizations/{organizationPublicId}/api-keys/{keyId}/revoke:
+    post:
+      tags: [ApiKey]
+      summary: API Key 폐기
+      operationId: revokeApiKey
+      parameters:
+        - $ref: "#/components/parameters/OrganizationPublicIdForApiKey"
+        - $ref: "#/components/parameters/ApiKeyId"
+      responses:
+        "200":
+          description: API Key 폐기 성공
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppResponseApiKeyResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ApiKeyNotFound"
+      security:
+        - cookieAuth: []
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: access_token
+      description: |
+        OAuth2 로그인 완료 후 자동으로 설정되는 HTTP-only 쿠키.
+        CookieBearerTokenResolver가 이 쿠키를 읽어 JWT를 검증합니다.
+
+  parameters:
+    OrganizationPublicId:
+      name: publicId
+      in: path
+      required: true
+      schema:
+        type: string
+      description: 조직의 공개 식별자
+
+    OrganizationPublicIdForApiKey:
+      name: organizationPublicId
+      in: path
+      required: true
+      schema:
+        type: string
+      description: 조직의 공개 식별자
+
+    ApiKeyId:
+      name: keyId
+      in: path
+      required: true
+      schema:
+        type: string
+      description: API Key의 공개 식별자
+
+  schemas:
+    AuthTokenResponse:
+      type: object
+      required: [accessToken, tokenType, expiresIn]
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          default: Bearer
+        expiresIn:
+          type: integer
+          format: int64
+        user:
+          $ref: "#/components/schemas/AuthUserResponse"
+          nullable: true
+
+    AuthUserResponse:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: integer
+          format: int64
+        email:
+          type: string
+          nullable: true
+        name:
+          type: string
+          nullable: true
+        image:
+          type: string
+          nullable: true
+
+    UserMeResponse:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: integer
+          format: int64
+        email:
+          type: string
+          nullable: true
+        name:
+          type: string
+          nullable: true
+        image:
+          type: string
+          nullable: true
+
+    SubmitOnboardingProfileRequest:
+      type: object
+      required: [acquisitionSource, userType, primaryUseCase]
+      properties:
+        acquisitionSource:
+          type: string
+          maxLength: 80
+        userType:
+          type: string
+          maxLength: 80
+        primaryUseCase:
+          type: string
+          maxLength: 80
+
+    OnboardingCompletionResponse:
+      type: object
+      required: [onboardingCompleted]
+      properties:
+        onboardingCompleted:
+          type: boolean
+
+    OrganizationResponse:
+      type: object
+      required: [publicId, name, role, planCode]
+      properties:
+        publicId:
+          type: string
+        name:
+          type: string
+        role:
+          $ref: "#/components/schemas/OrganizationRole"
+        planCode:
+          $ref: "#/components/schemas/PlanCode"
+        memberCount:
+          type: integer
+          format: int64
+          nullable: true
+
+    OrganizationRole:
+      type: string
+      enum: [OWNER, MEMBER]
+
+    PlanCode:
+      type: string
+      enum: [FREE]
+
+    UpdateOrganizationRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 255
+
+    OrganizationMemberResponse:
+      type: object
+      required: [userId, role, joinedAt]
+      properties:
+        userId:
+          type: integer
+          format: int64
+        name:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        image:
+          type: string
+          nullable: true
+        role:
+          $ref: "#/components/schemas/OrganizationRole"
+        joinedAt:
+          type: string
+          format: date-time
+
+    ApiKeyResponse:
+      type: object
+      required: [id, name, maskedKey, status, createdAt, createdBy]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        maskedKey:
+          type: string
+        status:
+          type: string
+          enum: [active, revoked]
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdBy:
+          $ref: "#/components/schemas/ApiKeyCreatedByResponse"
+
+    ApiKeyCreatedByResponse:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+          nullable: true
+
+    ApiKeyListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiKeyResponse"
+
+    CreateApiKeyRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          nullable: true
+
+    CreateApiKeyResponse:
+      type: object
+      required: [id, name, secretKey, maskedKey, status, createdAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        secretKey:
+          type: string
+          description: 전체 API Key 값 (생성 직후 1회만 노출)
+        maskedKey:
+          type: string
+        status:
+          type: string
+          enum: [active]
+        createdAt:
+          type: string
+          format: date-time
+
+    UpdateApiKeyRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          nullable: true
+
+    AppResponseAuthTokenResponse:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/AuthTokenResponse"
+        error:
+          $ref: "#/components/schemas/AppErrorBody"
+
+    AppResponseUserMeResponse:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/UserMeResponse"
+        error:
+          $ref: "#/components/schemas/AppErrorBody"
+
+    AppResponseOnboardingCompletionResponse:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/OnboardingCompletionResponse"
+        error:
+          $ref: "#/components/schemas/AppErrorBody"
+
+    AppResponseOrganizationResponse:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/OrganizationResponse"
+        error:
+          $ref: "#/components/schemas/AppErrorBody"
+
+    AppResponseOrganizationListResponse:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrganizationResponse"
+        error:
+          $ref: "#/components/schemas/AppErrorBody"
+
+    AppResponseOrganizationMemberListResponse:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrganizationMemberResponse"
+        error:
+          $ref: "#/components/schemas/AppErrorBody"
+
+    AppResponseApiKeyListResponse:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/ApiKeyListResponse"
+        error:
+          $ref: "#/components/schemas/AppErrorBody"
+
+    AppResponseApiKeyResponse:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/ApiKeyResponse"
+        error:
+          $ref: "#/components/schemas/AppErrorBody"
+
+    AppResponseCreateApiKeyResponse:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/CreateApiKeyResponse"
+        error:
+          $ref: "#/components/schemas/AppErrorBody"
+
+    AppResponseUnit:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+        data:
+          nullable: true
+        error:
+          $ref: "#/components/schemas/AppErrorBody"
+
+    AppResponseError:
+      type: object
+      required: [success, error]
+      properties:
+        success:
+          type: boolean
+          example: false
+        data:
+          nullable: true
+        error:
+          $ref: "#/components/schemas/AppErrorBody"
+
+    AppErrorBody:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: 에러 코드 (AppErrorType enum 이름)
+          example: "UNAUTHORIZED"
+        message:
+          type: string
+          example: "인증이 필요합니다."
+        details:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/AppErrorDetail"
+
+    AppErrorDetail:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+
+  responses:
+    Unauthorized:
+      description: 인증 실패
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AppResponseError"
+
+    Forbidden:
+      description: 권한 없음
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AppResponseError"
+
+    NotFound:
+      description: 리소스를 찾을 수 없음
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AppResponseError"
+
+    ApiKeyNotFound:
+      description: API Key를 찾을 수 없음
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AppResponseError"
+
+    BadRequest:
+      description: 잘못된 요청
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AppResponseError"
