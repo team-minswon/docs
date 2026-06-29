@@ -2,11 +2,13 @@
 
 이 문서는 RealIllust Open API에서 이미지 detection 사용량을 어떻게 검사, 예약, 확정, 집계할지 초기 단계에서 최종 단계까지 정리한다. 핵심은 개발자에게는 예측 가능한 API 제한을 제공하고, 시스템 내부에서는 비동기 worker와 이벤트 fan-out이 도입되어도 quota 초과 사용을 허용하지 않는 것이다.
 
-관련 문서는 `docs/architecture/오픈-API-플랫폼-아키텍처.md`, `docs/architecture/웹-사용자-개발자-API-사용-흐름.md`, `docs/architecture/웹훅-발행-전송-아키텍처.md`를 기준으로 한다.
+본 아키텍처는 [현재-ERD.md](file:///Users/kms/Desktop/realillust/docs/architecture/현재-ERD.md)의 서비스 기반 스키마(ORGANIZATIONS, ORGANIZATION_ENTITLEMENTS, API_KEYS)를 부모 데이터 구조로 삼아 설계되었다.
+
+관련 문서는 `docs/architecture/오픈-API-플랫폼-아키텍처.md`, `docs/architecture/웹-사용자-개발자-API-사용-흐름.md`, `docs/architecture/웹훅-발행-전송-아키텍처.md` 및 [구조도.md](file:///Users/kms/Desktop/realillust/docs/architecture/main/구조도.md)를 기준으로 한다.
 
 ## Goals
 
-- `POST /v1/detections` 요청 시점에 quota와 rate limit을 검사한다.
+- `POST /v1/detections` 또는 `PUT /v1/detections/{detectionId}` 요청 시점에 quota와 rate limit을 검사한다.
 - 비동기 worker 처리 구조에서도 quota 초과 접수를 막는다.
 - idempotency key 재시도 때문에 사용량과 과금이 중복 발생하지 않게 한다.
 - 사용량의 원장 역할은 append-only `usage_events`로 남기고, quota 판단은 counter와 reservation으로 빠르게 처리한다.
@@ -37,7 +39,7 @@ Usage event = 과금, 감사, 대시보드 집계를 위한 불변 원장
 | 월 quota 소진 | 다음 reset 또는 plan 변경 전까지 새 billable detection 불가 | `403 QUOTA_EXCEEDED` |
 | 결제 실패 또는 구독 중지 | quota가 남아도 live 요청 차단 가능 | `402 PAYMENT_REQUIRED` 또는 `403 SUBSCRIPTION_INACTIVE` |
 
-기본 사용량 제한은 `1,000/month`처럼 월 quota로 잡는 편이 낫다. `1,000/day`는 월 최대 약 30,000건을 허용하므로 같은 상품 제한이 아니다. abuse 방지와 시스템 보호는 별도 rate limit, 예를 들어 분당 요청 수, 시간당 요청 수, 동시 in-flight detection 수로 제어한다.
+기본 사용량 제한은 `1,000/month`처럼 월 quota로 잡는 편이 낫다. `1,000/day`는 월 최대 약 30,000건을 허용하므로 같은 상품 제한이 아니다. abuse 방지와 시스템 보호는 별도 rate limit, 예를 들어 초당 요청 수(기본 10 RPS), 15분당 요청 수(기본 900회)로 제어한다.
 
 이미지 detection 요청은 병렬 접수가 가능해야 한다. API 계약은 job 기반이므로 여러 `POST /v1/detections`를 동시에 받을 수 있고, 각 요청은 독립적인 detection job과 usage reservation을 가진다. 다만 초기 Public API는 `1 request = 1 image = 1 detection`으로 시작하는 편이 단순하다. batch API가 필요해지면 한 batch 안의 이미지 수만큼 detection과 reservation을 생성한다.
 
@@ -45,7 +47,7 @@ Usage event = 과금, 감사, 대시보드 집계를 위한 불변 원장
 
 시스템 내부에서는 다음 순서가 중요하다.
 
-1. API key 인증과 project 권한을 확인한다.
+1. API key 인증과 organization 권한을 확인한다.
 2. 멱등 키(헤더 `Idempotency-Key` 또는 경로 파라미터 `detectionId`)를 먼저 확인한다.
 3. 같은 요청의 재시도라면 기존 detection을 반환하고 quota를 새로 예약하지 않는다.
 4. 신규 요청이면 rate limit을 검사한다.
@@ -87,7 +89,7 @@ flowchart LR
 
     subgraph DBTables["Metering tables"]
         Plans["plans"]
-        Subs["subscriptions"]
+        Entitlements["organization_entitlements"]
         Counters["usage_counters"]
         Reservations["usage_reservations"]
         Events["usage_events"]
@@ -95,7 +97,7 @@ flowchart LR
     end
 
     DB --- Plans
-    DB --- Subs
+    DB --- Entitlements
     DB --- Counters
     DB --- Reservations
     DB --- Events
@@ -107,7 +109,7 @@ flowchart LR
 
     class API,Worker boot
     class MeteringPackage internal
-    class DB,Plans,Subs,Counters,Reservations,Events,Buckets storage
+    class DB,Plans,Entitlements,Counters,Reservations,Events,Buckets storage
 ```
 
 초기 단계의 책임은 다음과 같다.
@@ -117,7 +119,7 @@ flowchart LR
 | API Server | API key 인증, idempotency 확인, quota/rate limit 검사, detection job 생성 |
 | Metering Package | reservation 생성, counter 갱신, commit/release 정책 |
 | Cleanup Scheduler | 오래된 `reserved` reservation 만료 및 release |
-| PostgreSQL | plan, subscription, counter, reservation, usage event 저장 |
+| PostgreSQL | plan, organization_entitlement, counter, reservation, usage event 저장 |
 
 #### Phase 1 Request Flow
 
@@ -165,7 +167,7 @@ sequenceDiagram
 
 ### Phase 2. Intermediate: Multi-module Metering and Usage Worker
 
-중간 단계부터 사용량 관련 코드를 `core` 모듈의 metering package로 옮긴다. `api-server`는 quota reservation을 계속 동기 트랜잭션으로 처리하고, `usage-worker`는 usage event 기반 집계, threshold 알림, reconcile을 담당한다. 이 단계에서도 cleanup과 집계는 Spring Scheduler로 시작할 수 있다.
+중간 단계부터 사용량 관련 코드를 `core` 모듈의 metering package로 옮긴다. `api-server`는 quota reservation을 계속 동기 트랜잭션으로 처리하고, `usage-worker`는 usage event 기반 집계, threshold 알림, reconcile을 담당한다. 이 단계에서도 cleanup과 집계는 Spring Scheduler로 시작할 수  있다.
 
 ```mermaid
 flowchart TD
@@ -221,13 +223,15 @@ flowchart TD
 | API 서버와 usage-worker의 상태 enum 불일치 | 멀티모듈 배포 중 contract가 어긋남 | `core`에 reservation status와 event type 정의 |
 | usage-worker 중복 실행으로 집계 중복 | 여러 scheduler가 같은 event를 처리 | processed marker, unique key, idempotent upsert 사용 |
 | threshold 알림이 중복 발송 | 같은 counter 상태를 여러 worker가 감지 | `usage_threshold_notifications` 같은 dedupe table 또는 unique key |
-| quota gate가 느려짐 | counter lock 경합이 커짐 | organization/project/api-key 단위 counter 분리, Redis atomic counter 검토 |
+| quota gate가 느려짐 | counter lock 경합이 커짐 | organization/api-key 단위 counter 분리, Redis atomic counter 검토 |
 | reservation cleanup이 정상 작업을 release | worker 처리 시간이 예상보다 길거나 clock skew 존재 | `expires_at`을 충분히 길게 두고 detection status를 확인한 뒤 release |
 
 ### Phase 3. Final: Strong Gate with Event Fan-out
 
 최종 단계에서는 detection 완료 event를 usage, webhook, audit consumer로 fan-out한다. usage event 집계와 analytics 저장은 비동기로 확장하되, quota gate는 API 요청 경로에 남긴다. 짧은 window rate limit은 Redis 같은 atomic counter에 두고, 장기 quota와 reservation 원장은 PostgreSQL에 둔다.
 
+> [!NOTE]
+> RealIllust는 데이터베이스 분리로 인한 외래키(FK) 유실 및 분산 트랜잭션 관리 오버헤드를 예방하기 위해, SQS/SNS MQ 및 Redis 캐시를 도입하는 Phase 3 최종 단계에서도 데이터베이스 물리 분리를 배제하고 단일 데이터베이스(Shared DB) 구조를 유지하여 강력한 데이터 정합성(ACID)을 확보합니다. (자세한 단계별 흐름은 [구조도.md](file:///Users/kms/Desktop/realillust/docs/architecture/main/구조도.md) 참조)
 ```mermaid
 flowchart LR
     Client["Customer Server"] --> API["API Server"]
@@ -272,123 +276,87 @@ flowchart LR
 
 | 문제 상황 | 왜 발생하는가 | 대응 |
 | --- | --- | --- |
-| Redis counter와 PostgreSQL reservation이 어긋남 | fast path와 durable ledger가 분리됨 | PostgreSQL을 quota 원장으로 두고 Redis는 짧은 TTL rate limit 또는 cache로 제한 |
+| Redis counter와 PostgreSQL reservation이 어긋남 | fast path and durable ledger가 분리됨 | PostgreSQL을 quota 원장으로 두고 Redis는 짧은 TTL rate limit 또는 cache로 제한 |
 | event fan-out 지연으로 dashboard가 늦게 갱신 | usage consumer backlog 발생 | API 응답의 remaining quota는 gate counter 기준, dashboard는 last updated 시각 표시 |
 | queue 메시지 중복으로 usage event가 중복 집계 | SQS는 at-least-once delivery | `usage_events.event_id` unique, aggregation idempotent upsert |
-| reservation commit event publish 실패 | DB commit과 SNS publish가 다른 시스템 | outbox pattern으로 event publish 보장 |
-| quota 변경 중 race condition | plan upgrade/downgrade와 요청 접수가 동시에 발생 | subscription version을 counter/reservation에 기록하고 plan 변경 transaction 정책 정의 |
+| reservation commit event publish 실패 | DB commit and SNS publish가 다른 시스템 | outbox pattern으로 event publish 보장 |
+| quota 변경 중 race condition | plan 변경과 요청 접수가 동시에 발생 | entitlement version을 counter/reservation에 기록하고 plan 변경 transaction 정책 정의 |
 
 ## Data Model
 
 ```mermaid
 erDiagram
-    PLANS ||--o{ SUBSCRIPTIONS : defines
-    SUBSCRIPTIONS ||--o{ USAGE_COUNTERS : has
-    SUBSCRIPTIONS ||--o{ USAGE_RESERVATIONS : reserves
+    PLANS ||--o{ ORGANIZATION_ENTITLEMENTS : defines
+    ORGANIZATION_ENTITLEMENTS ||--o{ USAGE_COUNTERS : has
+    ORGANIZATION_ENTITLEMENTS ||--o{ USAGE_RESERVATIONS : reserves
     USAGE_RESERVATIONS ||--o| USAGE_EVENTS : produces
-    API_KEYS ||--o{ RATE_LIMIT_BUCKETS : limits
+    API_KEYS ||--o{ DETECTION_RATE_LIMIT_BUCKETS : limits
     API_KEYS ||--o{ USAGE_RESERVATIONS : creates
     DETECTIONS ||--o| USAGE_RESERVATIONS : consumes
 
     PLANS {
-        bigint id PK
-        varchar code UK
-        varchar name
+        varchar code PK
         int monthly_detection_quota
         int daily_safety_quota
-        int rate_limit_per_minute
-        int max_in_flight_detections
-        boolean enabled
+        int rate_limit_per_second
+        int rate_limit_per_15_minutes
         timestamptz created_at
         timestamptz updated_at
     }
 
-    SUBSCRIPTIONS {
+    ORGANIZATION_ENTITLEMENTS {
         bigint id PK
         bigint organization_id FK
-        bigint project_id FK
-        bigint plan_id FK
-        varchar status
-        timestamptz current_period_start
-        timestamptz current_period_end
-        int version
+        varchar plan_code FK
         timestamptz created_at
         timestamptz updated_at
     }
 
     USAGE_COUNTERS {
         bigint id PK
-        bigint subscription_id FK
         bigint organization_id FK
-        bigint project_id FK
         varchar metric
-        varchar period_type
-        date period_start
-        date period_end
         int reserved_count
         int committed_count
         int released_count
-        timestamptz created_at
         timestamptz updated_at
     }
 
     USAGE_RESERVATIONS {
         bigint id PK
         varchar reservation_id UK
-        bigint subscription_id FK
         bigint organization_id FK
-        bigint project_id FK
-        bigint api_key_id FK
         bigint detection_id FK
-        varchar idempotency_key
-        varchar metric
-        int unit_count
         varchar status
-        timestamptz reserved_at
-        timestamptz committed_at
-        timestamptz released_at
         timestamptz expires_at
-        text release_reason
     }
 
     USAGE_EVENTS {
         bigint id PK
         varchar event_id UK
         bigint reservation_id FK
-        bigint organization_id FK
-        bigint project_id FK
-        bigint api_key_id FK
-        bigint detection_id FK
         varchar event_type
-        varchar metric
-        int unit_count
         boolean billable
-        jsonb metadata
-        timestamptz occurred_at
-        timestamptz created_at
+        int unit_count
     }
 
-    RATE_LIMIT_BUCKETS {
+    DETECTION_RATE_LIMIT_BUCKETS {
         bigint id PK
-        varchar bucket_key UK
-        bigint organization_id FK
-        bigint project_id FK
         bigint api_key_id FK
-        varchar window_type
         timestamptz window_start
         int request_count
-        timestamptz expires_at
-        timestamptz updated_at
     }
 
     API_KEYS {
         bigint id PK
-        varchar key_id
+        varchar key_id UK
     }
 
     DETECTIONS {
         bigint id PK
-        varchar detection_id
+        bigint organization_id FK
+        varchar status
+        varchar idempotency_key UK
     }
 ```
 
@@ -396,12 +364,12 @@ erDiagram
 
 | 테이블 | 역할 |
 | --- | --- |
-| `plans` | 상품별 월 quota, optional daily safety cap, rate limit, 동시 처리 제한 정의 |
-| `subscriptions` | 조직 또는 프로젝트가 현재 어떤 plan을 어떤 기간에 사용하는지 저장 |
+| `plans` | 상품별 월 quota, optional daily safety cap, rate limit 정의 |
+| `organization_entitlements` | 조직이 현재 어떤 plan을 사용하는지 기간 매핑 저장 |
 | `usage_counters` | quota gate가 빠르게 읽고 갱신하는 기간별 counter |
 | `usage_reservations` | detection 요청 1건에 대해 quota를 선점한 상태 원장 |
 | `usage_events` | 과금, 감사, 대시보드 집계의 append-only 이벤트 원장 |
-| `rate_limit_buckets` | API key, project, organization 단위의 짧은 window 호출량 제한 |
+| `detection_rate_limit_buckets` | API key 단위의 짧은 window 호출량 제한 |
 
 ### Column Notes
 
@@ -409,15 +377,14 @@ erDiagram
 | --- | --- |
 | `plans.monthly_detection_quota` | 기본 상품 quota. 초기 무료/기본 플랜은 `1000`을 권장 |
 | `plans.daily_safety_quota` | abuse 방지용 optional cap. 상품의 주 제한으로 쓰지 않는다 |
-| `plans.rate_limit_per_minute` | 짧은 순간 트래픽 제한 |
-| `plans.max_in_flight_detections` | `reserved` 상태로 동시에 떠 있을 수 있는 detection 수 |
+| `plans.rate_limit_per_second` | 초당 트래픽 제한 (기본 초당 10회) |
+| `plans.rate_limit_per_15_minutes` | 15분 단위 트래픽 제한 (기본 15분당 900회) |
 | `usage_counters.reserved_count` | 접수됐지만 아직 성공/실패가 확정되지 않은 수량 |
 | `usage_counters.committed_count` | 성공 등 billable 기준을 만족해 확정된 수량 |
 | `usage_counters.released_count` | 실패, 취소, 만료로 반환된 수량 |
 | `usage_reservations.status` | `reserved`, `committed`, `released`, `expired` |
 | `usage_reservations.expires_at` | worker callback이 오지 않을 때 cleanup 대상이 되는 시각 |
 | `usage_events.billable` | 청구 대상 여부. 실패 관측 event는 `false`로 저장 가능 |
-| `rate_limit_buckets.bucket_key` | 예: `api_key:{id}:minute:202606291230` |
 
 ## Reservation State Machine
 
@@ -439,7 +406,6 @@ stateDiagram-v2
 | `reserved` | quota를 선점했고 detection 처리 결과를 기다리는 상태 |
 | `committed` | billable 사용량으로 확정된 상태 |
 | `released` | 실패, 취소, 중복 처리 등으로 quota를 반환한 상태 |
-| `expired` | callback이 없어 cleanup 대상이 된 상태 |
 
 ## Quota Gate Algorithm
 
@@ -465,9 +431,8 @@ PostgreSQL에서 시작할 때는 counter row를 lock하는 방식이 가장 명
 ```sql
 select *
 from usage_counters
-where subscription_id = :subscriptionId
+where organization_id = :organizationId
   and metric = 'detection'
-  and period_type = 'month'
   and period_start = :periodStart
 for update;
 ```
@@ -518,8 +483,8 @@ Rate limit은 quota와 같이 검사하지만, 같은 저장 모델로 묶어 �
 ```text
 Free / Basic plan
 - monthly detection quota: 1,000
-- per-minute rate limit: 60
-- max in-flight detections: 20
+- default rate limit: 10 requests / second
+- Image Detection rate limit: 900 requests / 15 minutes
 - optional daily safety cap: 500
 ```
 
@@ -613,11 +578,11 @@ Quota 초과 응답 예시:
 | 문제 | 대응 |
 | --- | --- |
 | counter와 event 불일치 | scheduled reconcile job으로 `usage_reservations`, `usage_events`, `usage_counters` 비교 |
-| 대량 병렬 요청 | idempotency, rate limit, max in-flight, quota reservation을 모두 API gate에 둠 |
-| plan upgrade | subscription version 증가, 현재 period quota 재계산, counter limit 즉시 반영 |
+| 대량 병렬 요청 | idempotency, rate limit, quota reservation을 모두 API gate에 둠 |
+| plan upgrade | entitlement version 증가, 현재 period quota 재계산, counter limit 즉시 반영 |
 | plan downgrade | 다음 billing period부터 적용하거나 현재 사용량 이하로 quota를 낮추지 않음 |
 | test key 사용량 | `usage_events`는 남기되 `billable=false`, live quota와 분리 |
-| 무료 체험 abuse | organization, project, api key, IP 기준 rate limit을 조합 |
+| 무료 체험 abuse | organization, api key, IP 기준 rate limit을 조합 |
 | cleanup 오판 | detection 상태 확인 후 release하고, 장시간 처리 모델은 reservation TTL을 모델별로 설정 |
 | 환불/수동 조정 | 음수 usage event보다 adjustment event type을 별도로 두고 감사 이력을 남김 |
 
@@ -625,12 +590,12 @@ Quota 초과 응답 예시:
 
 ```mermaid
 flowchart TD
-    A["1. plans / subscriptions 정의"] --> B["2. usage_counters 생성<br/>monthly detection metric"]
+    A["1. plans / organization_entitlements 정의"] --> B["2. usage_counters 생성<br/>monthly detection metric"]
     B --> C["3. idempotency check를 quota gate 앞에 배치"]
     C --> D["4. usage_reservations 생성<br/>reserved_count 갱신"]
     D --> E["5. detection success/failure commit-release"]
     E --> F["6. usage_events append-only 저장"]
-    F --> G["7. rate_limit_buckets 추가"]
+    F --> G["7. detection_rate_limit_buckets 추가"]
     G --> H["8. cleanup scheduler<br/>expired reservation release"]
     H --> I["9. usage-worker 분리<br/>aggregate + reconcile"]
     I --> J["10. Redis rate limit<br/>SNS/SQS usage fan-out"]
@@ -638,6 +603,6 @@ flowchart TD
 
 ## Summary
 
-초기에는 `api-server` 내부 package에서 `PostgreSQL + quota reservation + usage event + cleanup scheduler`로 시작한다. 기본 상품 quota는 `1,000/month`로 두고, `1,000/day` 같은 제한은 별도 상품이 아니라 daily safety cap 또는 rate limit으로 취급한다. 이미지 detection은 병렬 요청을 허용하되, idempotency, rate limit, max in-flight, quota reservation으로 접수량을 제어한다.
+초기에는 `api-server` 내부 package에서 `PostgreSQL + quota reservation + usage event + cleanup scheduler`로 시작한다. 기본 상품 quota는 `1,000/month`로 두고, `1,000/day` 같은 제한은 별도 상품이 아니라 daily safety cap 또는 rate limit으로 취급한다. 이미지 detection은 병렬 요청을 허용하되, idempotency, rate limit, quota reservation으로 접수량을 제어한다.
 
 중간 단계에서는 `core` 모듈을 추출하고 `usage-worker`를 별도 Spring Boot 애플리케이션으로 분리한다. 최종 단계에서는 Redis로 짧은 window rate limit을 처리하고 SNS/SQS로 usage event를 fan-out하지만, quota 판단은 API 요청 경로의 동기 reservation으로 유지한다. 이 구조가 eventual consistency와 quota 초과 접수 문제를 가장 명확하게 분리한다.

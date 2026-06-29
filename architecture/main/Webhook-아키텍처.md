@@ -2,7 +2,9 @@
 
 이 문서는 RealIllust webhook을 초기 단계에서 최종 단계까지 어떻게 발행, 저장, 재시도, 확장할지 정리한다. Webhook은 단순히 HTTP 요청을 한 번 보내는 기능이 아니라, 고객 서버가 일시적으로 실패해도 이벤트를 잃지 않도록 관리하는 **durable delivery system**이다.
 
-전체 Open API 플랫폼 구조는 `docs/architecture/open-api-platform-architecture.md`, 도메인 모델과 메시징 선택 기준은 `docs/architecture/target-domain-architecture.md`를 기준으로 한다.
+본 아키텍처는 [현재-ERD.md](file:///Users/kms/Desktop/realillust/docs/architecture/현재-ERD.md)의 서비스 기반 스키마(ORGANIZATIONS, ORGANIZATION_ENTITLEMENTS, API_KEYS)를 부모 데이터 구조로 삼아 설계되었다.
+
+전체 Open API 플랫폼 구조는 [오픈-API-플랫폼-아키텍처.md](file:///Users/kms/Desktop/realillust/docs/architecture/오픈-API-플랫폼-아키텍처.md), 도메인 모델과 메시징 선택 기준은 [목표-도메인-아키텍처.md](file:///Users/kms/Desktop/realillust/docs/architecture/목표-도메인-아키텍처.md) 및 [구조도.md](file:///Users/kms/Desktop/realillust/docs/architecture/main/구조도.md)를 기준으로 한다.
 
 ## Goals
 
@@ -185,6 +187,9 @@ java -jar webhook-dispatcher/build/libs/webhook-dispatcher.jar
 
 최종 단계에서는 detection 완료 event를 usage, webhook, audit consumer로 fan-out한다. AWS 기준으로는 SNS + SQS 조합이 현실적이다. AI Worker는 PostgreSQL을 직접 알지 않고, 분석 결과를 API Server 또는 Detection Service로 callback한다. DB 저장과 event publish는 API Server 쪽 책임으로 둔다.
 
+> [!NOTE]
+> RealIllust는 데이터베이스 분리로 인한 외래키(FK) 유실 및 분산 트랜잭션 관리 오버헤드를 예방하기 위해, SQS/SNS MQ 및 Redis 캐시를 도입하는 Phase 3 최종 단계에서도 데이터베이스 물리 분리를 배제하고 단일 데이터베이스(Shared DB) 구조를 유지하여 강력한 데이터 정합성(ACID)을 확보합니다. (자세한 단계별 흐름은 [구조도.md](file:///Users/kms/Desktop/realillust/docs/architecture/main/구조도.md) 참조)
+
 ```mermaid
 flowchart LR
     API["API Server"] --> DetectionDB[("PostgreSQL<br/>detections")]
@@ -210,7 +215,7 @@ flowchart LR
     class Topic,WebhookQ,UsageQ,AuditQ,DLQ queue
 ```
 
-최종 단계에서도 `webhook_events`, `webhook_deliveries`, `webhook_attempts` 저장은 유지한다. Queue 메시지는 전체 payload를 모두 담기보다 `eventId`, `deliveryId`, `projectId` 같은 참조를 담는 편이 좋다. 그래야 replay, dashboard 조회, 장애 분석의 기준 데이터가 DB에 남는다. 물리 DB는 운영 규모에 따라 분리할 수 있지만, 논리적으로는 webhook table의 source of truth를 유지한다.
+최종 단계에서도 `webhook_events`, `webhook_deliveries`, `webhook_attempts` 저장은 유지한다. Queue 메시지는 전체 payload를 모두 담기보다 `eventId`, `deliveryId`, `organizationId` 같은 참조를 담는 편이 좋다. 그래야 replay, dashboard 조회, 장애 분석의 기준 데이터가 DB에 남는다. 물리 DB는 운영 규모에 따라 분리할 수 있지만, 논리적으로는 webhook table의 source of truth를 유지한다.
 
 #### Phase 3 Problem Situations
 
@@ -260,11 +265,12 @@ erDiagram
         bigint id PK
         varchar public_id UK
         bigint organization_id FK
-        bigint project_id FK
         text url
         text secret_encrypted
         jsonb event_types
         boolean enabled
+        varchar http_method
+        boolean is_direct_upload
         text description
         timestamptz created_at
         timestamptz updated_at
@@ -275,7 +281,6 @@ erDiagram
         bigint id PK
         varchar event_id UK
         bigint organization_id FK
-        bigint project_id FK
         varchar resource_type
         varchar resource_id
         varchar event_type
@@ -297,6 +302,7 @@ erDiagram
         timestamptz delivered_at
         timestamptz failed_at
         text last_error
+        varchar developer_payload
         timestamptz created_at
         timestamptz updated_at
     }
@@ -326,7 +332,6 @@ erDiagram
 | `id` | 내부 PK |
 | `public_id` | 외부 노출 ID, 예: `wep_01J...` |
 | `organization_id` | 소유 조직 |
-| `project_id` | 소유 프로젝트 |
 | `url` | 고객 webhook 수신 URL |
 | `secret_encrypted` | HMAC 서명용 secret 암호화 값 |
 | `event_types` | 구독 이벤트 목록, 예: `["detection.succeeded", "detection.failed"]` |

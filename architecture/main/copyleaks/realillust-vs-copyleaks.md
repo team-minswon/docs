@@ -17,7 +17,7 @@ RealIllust Open API 아키텍처(AS-IS)와 Copyleaks 방식의 차이점을 파�
 | 아키텍처 차원 | Copyleaks 설계 사상 | RealIllust 제안 방식 (AS-IS) | 개선 및 적용 방안 (TO-BE) |
 | :--- | :--- | :--- | :--- |
 | **인증 모델 (Authentication)** | API Key로 JWT Access Token을 발급받아 캐싱해 사용 (Stateless 인가) | API Key 직접 송출 및 게이트 동기 검증 방식 (`Bearer sk_live_...`) | **하이브리드 인증 모델 도입**<br/>- 기본: API Key 게이트웨이 동기 검증<br/>- 대용량 트래픽 노드: API Key 기반 24~48h 유효 JWT 발급 및 자체 서명 검증 |
-| **호출 제어 (Rate & Concurrency Limit)** | 계정당 초당 호출 수(Default 10 rps) 제어 및 클라이언트 자체 큐잉 권장 | 분당 호출 수(60 rpm) 및 **동시 처리 수(in-flight limit)** 제어 | **동시성 및 버스트 이중 차단**<br/>- GPU 자원 보호용 `max_in_flight` 제한 유지<br/>- 순간 폭주(Burst) 방어용 Redis 초당 한도(rps) 레이어 추가 |
+| **호출 제어 (Rate Limits)** | 계정당 초당 호출 수(Default 10 rps) 제어 및 클라이언트 자체 큐잉 권장 | 초당 호출 수(10 RPS) 및 15분당 호출 수(900회) 제어 | **호출 속도 다차원 차단**<br/>- 순간 폭주(Burst) 방어용 초당 한도(10 RPS) 제어<br/>- GPU 자원 보호 및 큐 적체 예방용 15분당 한도(900회) 제어 |
 | **비동기 웹훅 (Webhooks)** | - `{STATUS}` dynamic URL 치환<br/>- `developerPayload` 에코백<br/>- 스토리지 직송 (S3/GCS direct PUT)<br/>- 17회 exponential backoff 재시도 | - 고정 URL 발송<br/>- 내부 DB 매핑 키 위주 식별<br/>- API 서버 거쳐 저장소 저장<br/>- 5회 백오프 재시도 | **비동기 통보 고도화**<br/>- `{status}` 템플릿 토큰 치환 지원<br/>- `developerPayload` 파라미터 에코백 구현<br/>- Signed URL 기반 고객 스토리지 직송 설계<br/>- 백오프 재시도 주기 연장 (17회 수용) |
 | **오류 스펙 (Errors)** | 대분류(`type`), 기계식별 코드(`id`), 정수 코드(`code`), 검증 세부정보(`details`) 구조화 | 단순 에러 코드 및 텍스트 응답 | **표준화된 에러 JSON 스펙 적용**<br/>- 파라미터 필드 검증 예외 배열(`details`) 스펙 표준화 |
 | **테스트 유연성 (Testing)** | `"sandbox": true` 요청 시 과금 없이 모조 웹훅 발송 | 별도 Sandbox 정책 부재 | **샌드박스 탐지 프로토콜 설계**<br/>- 크레딧 차감 없이 샌드박스 분석 및 웹훅 목업 지원 |
@@ -63,20 +63,20 @@ sequenceDiagram
 
 ---
 
-### 2.2 호출 속도 및 자원 점유 차단 (Rate & Concurrency Limit)
+### 2.2 다차원 호출 속도 제한 (Rate Limits)
 
 #### [개선 배경]
-이미지 탐지(Image Detection) 작업은 고비용의 GPU 및 딥러닝 연산 대기열(Worker Queue)을 수반한다. 단순 초당/분당 요청 횟수 제어(Rate Limit)만으로는 큐에 누적되는 물리적인 연산 부하를 제어할 수 없다.
+이미지 탐지(Image Detection) 작업은 고비용의 GPU 연산을 동반하므로, 악의적 호출 폭주나 무한 재시도 루프로부터 인프라를 보호해야 한다. 이를 위해 순간적인 버스트를 제어하는 단기 윈도우와 작업 대기열 유입을 균등 분산하는 중기 윈도우를 조합하여 속도를 제한한다.
 
 #### [적용 설계]
-Copyleaks의 대량 버스트 보호와 우리의 GPU 자원 통제 사상을 결합하여 **이중 요율 제한 모델**을 정립한다.
+Copyleaks의 10 RPS 기본 제어 및 15분 단위 API 한도를 차용하여 **다차원 호출 속도 제한 모델**을 정립한다.
 
-1. ** 순간 버스트 방어 (Redis Token Bucket)**:
-   - Redis를 활용하여 **초당 최대 10회(10 rps)**의 순간 속도 한도를 게이트웨이 초입에서 칼같이 잘라낸다.
-   - 초과 요청은 `429 Too Many Requests`로 반려하여 백엔드 애플리케이션 및 GPU 큐가 한꺼번에 무너지는 현상을 제어한다.
-2. **동시 작업 처리 한도 (Concurrent In-flight Limit)**:
-   - 각 프로젝트/구독 요금제별로 동시에 돌아갈 수 있는 분석 개수(in-flight job)를 엄격히 제한한다. (예: 프리 티어는 동시 2개, 프로 티어는 동시 50개)
-   - 이 한도는 PostgreSQL의 `usage_counters.reserved_count`와 Redis 분산 락/카운터를 활용해 검사하며, 동시성 초과 시 `429` 에러 코드 `DETECTION_CONCURRENCY_EXCEEDED`를 명확히 회신한다.
+1. **기본 초당 속도 제어 (Default Rate Limit)**:
+   - Redis 또는 PostgreSQL을 활용하여 계정당 **초당 최대 10회(10 RPS)**의 호출 속도를 제한한다.
+   - 초과 요청은 즉시 `429 Too Many Requests`로 반려하여 악성 무한 루프 호출이 게이트웨이 내부로 인입되는 것을 차단한다.
+2. **이미지 탐지 특정 속도 제어 (Detection Specific Rate Limit)**:
+   - 이미지 탐지 API 노드에 대해 **15분당 최대 900회(평균 분당 60회)**의 전용 제한을 설정한다.
+   - 이는 GPU 연산 자원의 독점(Starvation)을 막고 리소스를 분배하기 위한 제어로, 임계치 초과 시 `429` 에러 코드 `DETECTION_RATE_LIMIT_EXCEEDED`와 함께 `Retry-After` 헤더를 회신하여 클라이언트 자체 대기열 적재(Client Queueing)를 유도한다.
 
 ---
 
@@ -210,7 +210,7 @@ sequenceDiagram
 
     C->>API: POST /v1/detections (with Idempotency-Key) or PUT /v1/detections/{detectionId}
     API->>API: API Key 및 JWT 검증
-    API->>Redis: Rate Limit & Concurrency check
+    API->>Redis: Rate Limit Check (1s & 15m buckets)
     API->>DB: 멱등성 및 중복 요청 검증 (Existing same request?)
     API->>DB: usage_reservations 생성 (sandbox=true일 경우 크레딧 0개 예약)
     API-->>C: 202 Accepted (status=queued, return detectionId)
