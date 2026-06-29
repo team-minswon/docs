@@ -323,6 +323,8 @@ idempotency_keys
 
 ## Usage Metering
 
+단계별 quota, rate limit, reservation, usage event 설계는 `docs/architecture/사용량-체크-쿼터-레이트리밋-아키텍처.md`를 기준으로 한다.
+
 사용량은 append-only event로 남긴다. counter는 event에서 파생되는 조회 최적화 데이터다.
 
 ```mermaid
