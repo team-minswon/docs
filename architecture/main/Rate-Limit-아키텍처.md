@@ -28,12 +28,26 @@
 
 ## Developer Contract
 
-개발자가 봐야 하는 계약은 예측 가능해야 한다.
+개발자가 봐야 하는 계약은 예측 가능해야 한다. RealIllust Open API는 멱등성 보장을 위해 2가지 호출 방식을 제공한다.
+
+1. **Header-based Idempotency (기본형)**: HTTP 헤더에 `Idempotency-Key`를 실어 `POST` 요청을 보낸다.
 
 ```http
 POST /v1/detections
 Authorization: Bearer sk_live_...
 Idempotency-Key: 8d9d6a0e-8e16-4b24-baf9-7a15c6a7b0ad
+Content-Type: application/json
+
+{
+  "assetId": "asset_123"
+}
+```
+
+2. **Path-based Idempotency (Copyleaks 모델)**: 개발자가 직접 고유 UUID를 발급하여 URL 경로 파라미터로 전송한다. 이 경우 `{detectionId}`가 멱등성 판단 키이자 최종 발급될 작업 ID가 된다.
+
+```http
+PUT /v1/detections/8d9d6a0e-8e16-4b24-baf9-7a15c6a7b0ad
+Authorization: Bearer sk_live_...
 Content-Type: application/json
 
 {
@@ -108,7 +122,7 @@ image detection은 단일 counter로 제한하지 않는다. 요청 속도, 동�
 권장 검사 순서는 다음과 같다.
 
 1. API key와 scope를 확인한다.
-2. idempotency key를 확인한다.
+2. 멱등 키(헤더 `Idempotency-Key` 또는 경로 파라미터 `detectionId`)를 확인한다.
 3. 같은 key와 같은 body면 기존 detection을 반환한다.
 4. 신규 요청이면 request rate limit을 확인한다.
 5. subscription과 monthly quota를 확인하고 usage reservation을 생성한다.
@@ -428,7 +442,7 @@ erDiagram
 
 ```mermaid
 flowchart TD
-    Start["POST /v1/detections"] --> Auth{"API key valid?"}
+    Start["POST /v1/detections<br/>or PUT /v1/detections/{detectionId}"] --> Auth{"API key valid?"}
     Auth -->|"No"| Invalid["401 INVALID_API_KEY"]
     Auth -->|"Yes"| Scope{"Scope allows detection?"}
     Scope -->|"No"| Denied["403 PERMISSION_DENIED"]

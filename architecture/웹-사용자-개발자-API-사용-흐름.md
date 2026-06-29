@@ -31,7 +31,7 @@ flowchart TD
     Asset --> Storage[("Object Storage")]
     CustomerServer -->|"PUT image binary"| Storage
 
-    PublicAPI --> Detection["POST /v1/detections<br/>Idempotency-Key"]
+    PublicAPI --> Detection["POST /v1/detections (with Header)<br/>or PUT /v1/detections/{detectionId} (with Path ID)"]
     Detection --> Queue[("Detection Queue")]
     Queue --> Worker["AI Detection Worker"]
     Worker --> Storage
@@ -111,8 +111,8 @@ sequenceDiagram
     App->>Storage: PUT image binary
     Storage-->>App: 200 OK
 
-    App->>API: POST /v1/detections<br/>Idempotency-Key: uuid<br/>assetId
-    API->>API: API key 인증, project 권한, quota, request hash 검증
+    App->>API: POST /v1/detections (with Header) or PUT /v1/detections/{detectionId}<br/>assetId
+    API->>API: API key 인증, project 권한, quota, 멱등성 검증
     API->>Q: detection job enqueue
     API-->>App: 202 Accepted<br/>detectionId, status=queued
 
@@ -159,14 +159,14 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    Start["POST /v1/detections"] --> Auth{"API key 유효?"}
+    Start["POST /v1/detections<br/>or PUT /v1/detections/{detectionId}"] --> Auth{"API key 유효?"}
     Auth -->|"No"| InvalidKey["401 INVALID_API_KEY"]
     Auth -->|"Yes"| Scope{"scope / project 권한 OK?"}
     Scope -->|"No"| Denied["403 PERMISSION_DENIED"]
     Scope -->|"Yes"| Quota{"quota / rate limit OK?"}
     Quota -->|"No"| Limited["429 RATE_LIMIT_EXCEEDED"]
-    Quota -->|"Yes"| Idem{"Idempotency-Key 확인"}
-    Idem -->|"없음"| BadRequest["400 INVALID_REQUEST"]
+    Quota -->|"Yes"| Idem{"멱등 키 확인"}
+    Idem -->|"없음(Header/Path 모두 무효)"| BadRequest["400 INVALID_REQUEST"]
     Idem -->|"기존 key + 다른 body"| Conflict["409 IDEMPOTENCY_CONFLICT"]
     Idem -->|"기존 key + 같은 body"| Existing["기존 detection 응답 반환"]
     Idem -->|"신규"| Create["detection 생성<br/>status=queued"]

@@ -285,11 +285,11 @@ queued | processing | succeeded | failed | canceled
 
 ## Idempotency
 
-비용이 발생하는 `POST /v1/detections`는 `Idempotency-Key`를 요구한다. 네트워크 timeout이나 고객 서버 retry 때문에 같은 요청이 반복되더라도 GPU 비용과 과금이 중복 발생하면 안 된다.
+비용이 발생하는 이미지 탐지 API는 `Idempotency-Key` 헤더를 포함한 `POST /v1/detections` 또는 개발자가 생성한 `{detectionId}`가 URI 경로에 바인딩된 `PUT /v1/detections/{detectionId}`를 통해 멱등성을 보장받는다. 네트워크 timeout이나 고객 서버 retry 때문에 같은 요청이 반복되더라도 GPU 비용과 과금이 중복 발생하면 안 된다.
 
 ```mermaid
 flowchart TD
-    A["POST /v1/detections"] --> B{"Idempotency-Key present?"}
+    A["POST /v1/detections<br/>or PUT /v1/detections/{detectionId}"] --> B{"Idempotency key/ID present?"}
     B -->|"No"| C["400 INVALID_REQUEST<br/>or allow only for test mode"]
     B -->|"Yes"| D{"Existing key for project?"}
     D -->|"No"| E["Store request hash"]

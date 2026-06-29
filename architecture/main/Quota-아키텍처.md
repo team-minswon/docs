@@ -31,8 +31,8 @@ Usage event = 과금, 감사, 대시보드 집계를 위한 불변 원장
 | 상황 | 개발자가 기대할 동작 | 권장 응답 |
 | --- | --- | --- |
 | 정상 접수 | detection job이 생성되고 quota가 예약됨 | `202 Accepted` |
-| 같은 `Idempotency-Key`와 같은 body 재시도 | 새 quota를 쓰지 않고 기존 detection 반환 | `200 OK` 또는 기존 `202 Accepted` 응답 재사용 |
-| 같은 `Idempotency-Key`와 다른 body | 중복 요청이 아니라 충돌로 처리 | `409 IDEMPOTENCY_CONFLICT` |
+| 같은 멱등 키(헤더 `Idempotency-Key` 또는 경로 `detectionId`) 및 같은 body 재시도 | 새 quota를 쓰지 않고 기존 detection 반환 | `200 OK` 또는 기존 `202 Accepted` 응답 재사용 |
+| 같은 멱등 키 및 다른 body | 중복 요청이 아니라 충돌로 처리 | `409 IDEMPOTENCY_CONFLICT` |
 | 짧은 시간에 너무 많이 호출 | 잠시 후 재시도 가능 | `429 RATE_LIMIT_EXCEEDED`, `Retry-After` |
 | 월 quota 소진 | 다음 reset 또는 plan 변경 전까지 새 billable detection 불가 | `403 QUOTA_EXCEEDED` |
 | 결제 실패 또는 구독 중지 | quota가 남아도 live 요청 차단 가능 | `402 PAYMENT_REQUIRED` 또는 `403 SUBSCRIPTION_INACTIVE` |
@@ -46,7 +46,7 @@ Usage event = 과금, 감사, 대시보드 집계를 위한 불변 원장
 시스템 내부에서는 다음 순서가 중요하다.
 
 1. API key 인증과 project 권한을 확인한다.
-2. idempotency key를 먼저 확인한다.
+2. 멱등 키(헤더 `Idempotency-Key` 또는 경로 파라미터 `detectionId`)를 먼저 확인한다.
 3. 같은 요청의 재시도라면 기존 detection을 반환하고 quota를 새로 예약하지 않는다.
 4. 신규 요청이면 rate limit을 검사한다.
 5. quota counter를 lock 또는 atomic operation으로 검사하고 reservation을 생성한다.
@@ -445,7 +445,7 @@ stateDiagram-v2
 
 ```mermaid
 flowchart TD
-    A["POST /v1/detections"] --> B["Authenticate API key"]
+    A["POST /v1/detections<br/>or PUT /v1/detections/{detectionId}"] --> B["Authenticate API key"]
     B --> C["Check idempotency key"]
     C --> D{"Existing same request?"}
     D -->|"Yes"| E["Return existing detection<br/>no new reservation"]
