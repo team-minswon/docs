@@ -154,22 +154,19 @@ sequenceDiagram
 ### 2.5 멱등성 및 식별자 제공 방식 (Idempotency & Job ID)
 
 #### [개선 배경]
-기존 RealIllust 아키텍처는 Stripe 방식의 `Idempotency-Key` HTTP 헤더를 통해 멱등성을 검사했다. 하지만 비동기 작업 통합 시, 개발사 서버는 임시로 작업 레코드를 DB에 만들고 API 응답으로 돌아오는 `detectionId`를 맵핑해야 하므로 상태 동기화 비용이 발생한다. Copyleaks는 클라이언트가 직접 고유 ID를 정해서 URL 경로로 전달함으로써 이를 완화한다.
+기존 RealIllust 아키텍처는 Stripe 방식의 `Idempotency-Key` HTTP 헤더를 통해 멱등성을 검사했다. 비동기 작업 통합 시, 개발사 서버는 임시로 작업 레코드를 DB에 만들고 API 응답으로 돌아오는 `detectionId`를 맵핑해야 하므로 상태 동기화 비용이 발생할 수 있다. Copyleaks는 클라이언트가 직접 고유 ID를 정해서 URL 경로로 전달하는 방식을 지원한다.
 
-#### [적용 설계]
-RealIllust도 개발자가 식별 키를 직접 통제할 수 있도록 **하이브리드 멱등성 메커니즘**을 지원한다.
+#### [적용 설계: Header-only Idempotency]
+RealIllust는 API 엔드포인트 설계의 일관성과 **서버 중심의 고유 식별자 통제권**을 유지하기 위해, Copyleaks의 경로 기반 `PUT` 방식을 도입하지 않기로 결정했다. 대신 **Stripe 모델인 Header-based Idempotency**를 유일한 표준으로 채택한다.
 
-1. **Header-based Idempotency (기본형)**:
+1. **Header-based Idempotency (표준 규격)**:
    - `POST /v1/detections` 호출과 함께 `Idempotency-Key: <UUID>` 헤더를 전송한다.
-   - 서버는 이 키를 파싱해 멱등성 테이블에서 중복을 감지하고, 성공 시 새 `detectionId`를 동적으로 할당한다.
-2. **Path-based Idempotency & Job ID (Copyleaks 방식 적용형)**:
-   - `PUT /v1/detections/{detectionId}` 엔드포인트를 제공한다.
-   - 개발사 서버는 직접 고유 UUID 형태의 `{detectionId}`를 생성하여 경로에 바인딩하여 호출한다.
-   - 서버는 `{detectionId}` 값 자체를 **멱등성 고유 키(idempotency_key)이자 발급될 작업 ID(detection_id)로 함께 고정**하여 처리한다.
-   - 만약 동일한 `{detectionId}`로 다시 요청이 인입될 경우, 멱등적으로 동일한 작업 조회 결과를 반환한다.
+   - 서버는 이 키를 파싱해 멱등성 테이블에서 중복을 감지하고, 성공 시 새 `detectionId` (`det_123`)를 동적으로 할당 및 생성하여 응답으로 반환한다.
+   - 요청 Body가 완전히 동일한 중복 요청은 멱등적으로 동일한 작업 조회 결과를 반환하고, 다를 경우 `409 Conflict` 예외를 반환한다.
 
 **이점:**
-- 클라이언트는 비동기 웹훅을 수신할 때 호출 시점에 본인이 정의한 `{detectionId}`로 데이터를 찾을 수 있어, 작업 생성과 완료 시점 간의 비동기 매핑 상태 관리가 극도로 단순해진다.
+- API 경로 구조가 단순하고 일관되며, 서버가 고유 ID 발급 권한을 안정적으로 가질 수 있다.
+- 클라이언트는 `Idempotency-Key` 헤더만 실어 보내면 중복 요율 차감 없이 안전하게 재시도할 수 있다.
 
 ---
 
@@ -193,9 +190,9 @@ ALTER TABLE webhook_deliveries ADD COLUMN developer_payload VARCHAR(1000);
 
 ---
 
-## 4. 최종 아키텍처 흐름도 (Sandbox, Hybrid Idempotency & Storage Direct)
+## 4. 최종 아키텍처 흐름도 (Sandbox, Header-based Idempotency & Storage Direct)
 
-샌드박스 모드, 하이브리드 멱등 키 모델, 그리고 스토리지 직송 기능이 모두 통합된 RealIllust의 최종 비동기 처리 시퀀스 다이어그램이다.
+샌드박스 모드, 헤더 기반 멱등 키 모델, 그리고 스토리지 직송 기능이 모두 통합된 RealIllust의 최종 비동기 처리 시퀀스 다이어그램이다.
 
 ```mermaid
 sequenceDiagram
@@ -208,7 +205,7 @@ sequenceDiagram
     participant Storage as Amazon S3 / GCS
     participant Webhook as Webhook Dispatcher
 
-    C->>API: POST /v1/detections (with Idempotency-Key) or PUT /v1/detections/{detectionId}
+    C->>API: POST /v1/detections (with Idempotency-Key header)
     API->>API: API Key 및 JWT 검증
     API->>Redis: Rate Limit Check (1s & 15m buckets)
     API->>DB: 멱등성 및 중복 요청 검증 (Existing same request?)

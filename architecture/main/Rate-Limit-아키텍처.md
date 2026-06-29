@@ -1,6 +1,6 @@
 # Image Detection Rate Limit Architecture
 
-이 문서는 RealIllust Open API의 `POST /v1/detections` 및 `PUT /v1/detections/{detectionId}`에 적용할 image detection 전용 rate limit 정책과 시스템 구조를 정리한다. 전체 API 사용 흐름은 `docs/architecture/웹-사용자-개발자-API-사용-흐름.md`, 사용량과 quota 원장은 [Quota-아키텍처.md](file:///Users/kms/Desktop/realillust/docs/architecture/main/Quota-아키텍처.md) 및 [구조도.md](file:///Users/kms/Desktop/realillust/docs/architecture/main/구조도.md)를 기준으로 한다.
+이 문서는 RealIllust Open API의 `POST /v1/detections`에 적용할 image detection 전용 rate limit 정책과 시스템 구조를 정리한다. 전체 API 사용 흐름은 `docs/architecture/웹-사용자-개발자-API-사용-흐름.md`, 사용량과 quota 원장은 [Quota-아키텍처.md](file:///Users/kms/Desktop/realillust/docs/architecture/main/Quota-아키텍처.md) 및 [구조도.md](file:///Users/kms/Desktop/realillust/docs/architecture/main/구조도.md)를 기준으로 한다.
 
 본 아키텍처는 [현재-ERD.md](file:///Users/kms/Desktop/realillust/docs/architecture/현재-ERD.md)의 서비스 기반 스키마(ORGANIZATIONS, ORGANIZATION_ENTITLEMENTS, API_KEYS)를 부모 데이터 구조로 삼아 설계되었다.
 
@@ -27,26 +27,12 @@
 
 ## Developer Contract
 
-개발자가 봐야 하는 계약은 예측 가능해야 한다. RealIllust Open API는 멱등성 보장을 위해 2가지 호출 방식을 제공한다.
-
-1. **Header-based Idempotency (기본형)**: HTTP 헤더에 `Idempotency-Key`를 실어 `POST` 요청을 보낸다.
+개발자가 봐야 하는 계약은 예측 가능해야 한다. RealIllust Open API는 멱등성 보장을 위해 **Header-based Idempotency** 방식을 사용한다. 클라이언트는 HTTP 헤더에 `Idempotency-Key`를 실어 `POST` 요청을 보내고, 서버는 고유 작업 ID(`detectionId`)를 생성하여 응답으로 반환한다.
 
 ```http
 POST /v1/detections
 Authorization: Bearer sk_live_...
 Idempotency-Key: 8d9d6a0e-8e16-4b24-baf9-7a15c6a7b0ad
-Content-Type: application/json
-
-{
-  "assetId": "asset_123"
-}
-```
-
-2. **Path-based Idempotency (Copyleaks 모델)**: 개발자가 직접 고유 UUID를 발급하여 URL 경로 파라미터로 전송한다. 이 경우 `{detectionId}`가 멱등성 판단 키이자 최종 발급될 작업 ID가 된다.
-
-```http
-PUT /v1/detections/8d9d6a0e-8e16-4b24-baf9-7a15c6a7b0ad
-Authorization: Bearer sk_live_...
 Content-Type: application/json
 
 {
@@ -399,7 +385,7 @@ erDiagram
 
 ```mermaid
 flowchart TD
-    Start["POST /v1/detections<br/>or PUT /v1/detections/{detectionId}"] --> Auth{"API key valid?"}
+    Start["POST /v1/detections<br/>(with Idempotency-Key)"] --> Auth{"API key valid?"}
     Auth -->|"No"| Invalid["401 INVALID_API_KEY"]
     Auth -->|"Yes"| Scope{"Scope allows detection?"}
     Scope -->|"No"| Denied["403 PERMISSION_DENIED"]

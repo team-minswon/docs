@@ -8,7 +8,7 @@
 
 ## Goals
 
-- `POST /v1/detections` 또는 `PUT /v1/detections/{detectionId}` 요청 시점에 quota와 rate limit을 검사한다.
+- `POST /v1/detections` 요청 시점에 quota와 rate limit을 검사한다.
 - 비동기 worker 처리 구조에서도 quota 초과 접수를 막는다.
 - idempotency key 재시도 때문에 사용량과 과금이 중복 발생하지 않게 한다.
 - 사용량의 원장 역할은 append-only `usage_events`로 남기고, quota 판단은 counter와 reservation으로 빠르게 처리한다.
@@ -411,7 +411,7 @@ stateDiagram-v2
 
 ```mermaid
 flowchart TD
-    A["POST /v1/detections<br/>or PUT /v1/detections/{detectionId}"] --> B["Authenticate API key"]
+    A["POST /v1/detections<br/>(with Idempotency-Key)"] --> B["Authenticate API key"]
     B --> C["Check idempotency key"]
     C --> D{"Existing same request?"}
     D -->|"Yes"| E["Return existing detection<br/>no new reservation"]
