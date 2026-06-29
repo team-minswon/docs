@@ -10,7 +10,7 @@
 - 이벤트 payload, endpoint별 delivery, HTTP attempt 이력을 분리해 저장한다.
 - 고객 서버 장애, timeout, 5xx, 429에 대해 지수적 백오프와 jitter로 재시도한다.
 - API 요청 처리와 외부 webhook HTTP 전송을 분리한다.
-- 초기와 중간 단계는 모두 Spring Scheduler 기반 polling으로 시작하고, 트래픽 증가 시 dispatcher 모듈과 queue 기반 fan-out으로 확장한다.
+- 초기와 중간 단계는 모두 Spring Scheduler 기반 polling으로 시작하고, Phase 2부터 webhook dispatcher 모듈을 분리한 뒤 queue 기반 fan-out으로 확장한다.
 - 고객 대시보드에서 delivery 상태, attempt 이력, 수동 replay를 제공할 수 있게 한다.
 
 ## Core Principle
@@ -24,43 +24,23 @@ Webhook 전송 = dispatcher가 due delivery를 claim해서 HTTP POST를 시도�
 
 ## Architecture Evolution
 
-### Module Boundary
-
-초기부터 profile 분리보다 멀티모듈 경계를 먼저 둔다. Phase 1에서는 `api-server`가 `webhook-dispatcher`의 실행 책임을 내부 bean으로 포함할 수 있지만, 코드는 별도 모듈에 둔다. Phase 2에서는 같은 모듈을 별도 애플리케이션으로 실행한다.
-
-```mermaid
-flowchart LR
-    Common["webhook-core<br/>entity, repository, signer, retry policy"]
-    API["api-server<br/>REST API, detection result, delivery creation"]
-    Dispatcher["webhook-dispatcher<br/>scheduler, claim, HTTP delivery"]
-
-    API --> Common
-    Dispatcher --> Common
-```
-
-| 모듈 | 책임 |
-| --- | --- |
-| `webhook-core` | webhook entity, repository, payload schema, HMAC signer, retry/backoff policy |
-| `api-server` | 고객 API, detection 결과 저장, event와 delivery 생성 |
-| `webhook-dispatcher` | Spring Scheduler polling, due delivery claim, HTTP POST, attempt 기록 |
+다이어그램에서는 하나의 Spring Boot 애플리케이션으로 단독 실행할 수 있는 컴포넌트를 파란색으로 표시한다. 내부 package 또는 library module은 회색, 저장소는 초록색, queue/topic은 주황색으로 구분한다.
 
 ### Phase 1. Initial: API Server Internal Scheduler
 
-초기에는 배포 단위를 API 서버 하나로 둔다. 다만 코드는 `api-server`, `webhook-core`, `webhook-dispatcher` 모듈로 나누고, API 서버 애플리케이션이 `webhook-dispatcher`의 scheduler bean을 함께 띄운다. 별도 queue 없이 PostgreSQL의 `webhook_deliveries`를 durable queue처럼 사용한다.
+초기에는 배포 단위와 코드 모듈을 모두 `api-server` 하나로 둔다. webhook 코드는 `api-server` 내부 package로 시작하고, API 서버 애플리케이션 안에서 Spring Scheduler와 dispatcher bean을 함께 띄운다. 별도 queue 없이 PostgreSQL의 `webhook_deliveries`를 durable queue처럼 사용한다.
 
 ```mermaid
 flowchart LR
     API["api-server application<br/>REST + Detection"]
-    Scheduler["webhook-dispatcher module<br/>Spring Scheduler + Dispatcher Bean"]
-    Core["webhook-core module"]
+    WebhookPackage["api-server.webhook package<br/>Scheduler + Dispatcher + Retry Policy"]
     DB[("PostgreSQL")]
     Customer["Customer Webhook URL"]
 
-    API --> Core
-    Scheduler --> Core
     API --> DB
-    Scheduler --> DB
-    Scheduler -->|"POST webhook"| Customer
+    API --> WebhookPackage
+    WebhookPackage --> DB
+    WebhookPackage -->|"POST webhook"| Customer
 
     subgraph DBTables["Webhook tables"]
         Endpoint["webhook_endpoints"]
@@ -73,6 +53,14 @@ flowchart LR
     DB --- Event
     DB --- Delivery
     DB --- Attempt
+
+    classDef boot fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef internal fill:#f3f4f6,stroke:#6b7280,color:#111827
+    classDef storage fill:#dcfce7,stroke:#16a34a,color:#14532d
+
+    class API boot
+    class WebhookPackage internal
+    class DB,Endpoint,Event,Delivery,Attempt storage
 ```
 
 초기 단계의 책임은 다음과 같다.
@@ -98,7 +86,29 @@ flowchart LR
 
 ### Phase 2. Intermediate: Separate Dispatcher Application
 
-중간 단계에서는 멀티모듈 구조를 그대로 유지하면서 `api-server`와 `webhook-dispatcher`를 별도 애플리케이션 또는 별도 배포 단위로 실행한다. 핵심은 Spring profile 분기가 아니라, 공통 모듈을 공유하는 두 실행 모듈을 분리하는 것이다. 이 단계에서도 `webhook-dispatcher`는 Spring Scheduler로 PostgreSQL을 polling한다.
+중간 단계부터 webhook 코드를 멀티모듈로 분리한다. Phase 1의 `api-server.webhook` package에서 검증된 entity, repository, signer, retry policy를 `webhook-core`로 옮기고, 실제 전송 loop는 `webhook-dispatcher` 애플리케이션으로 분리한다. 이 단계에서도 `webhook-dispatcher`는 Spring Scheduler로 PostgreSQL을 polling한다.
+
+```mermaid
+flowchart LR
+    Common["webhook-core<br/>entity, repository, signer, retry policy"]
+    APIBoundary["api-server<br/>REST API, detection result, delivery creation"]
+    DispatcherBoundary["webhook-dispatcher<br/>scheduler, claim, HTTP delivery"]
+
+    APIBoundary --> Common
+    DispatcherBoundary --> Common
+
+    classDef boot fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef internal fill:#f3f4f6,stroke:#6b7280,color:#111827
+
+    class APIBoundary,DispatcherBoundary boot
+    class Common internal
+```
+
+| 모듈 | 책임 |
+| --- | --- |
+| `webhook-core` | webhook entity, repository, payload schema, HMAC signer, retry/backoff policy |
+| `api-server` | 고객 API, detection 결과 저장, event와 delivery 생성 |
+| `webhook-dispatcher` | Spring Scheduler polling, due delivery claim, HTTP POST, attempt 기록 |
 
 ```mermaid
 flowchart LR
@@ -117,13 +127,21 @@ flowchart LR
 
     API -->|"create event + delivery"| Delivery
     Dispatcher -->|"claim due deliveries<br/>FOR UPDATE SKIP LOCKED"| Delivery
+
+    classDef boot fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef internal fill:#f3f4f6,stroke:#6b7280,color:#111827
+    classDef storage fill:#dcfce7,stroke:#16a34a,color:#14532d
+
+    class API,Dispatcher boot
+    class Core internal
+    class DB,Delivery storage
 ```
 
 이 단계의 기준은 다음과 같다.
 
 | 항목 | 초기 단계 | 중간 단계 |
 | --- | --- | --- |
-| 코드 구조 | `api-server`가 dispatcher bean까지 함께 실행 | `api-server`, `webhook-dispatcher`, `webhook-core` 멀티모듈 |
+| 코드 구조 | `api-server` 내부 `webhook` package | `api-server`, `webhook-dispatcher`, `webhook-core` 멀티모듈 |
 | 프로세스 | API 서버 애플리케이션 하나 | API 서버와 dispatcher 애플리케이션 분리 |
 | scheduler | API 서버 프로세스 내부 scheduler | dispatcher 애플리케이션 내부 scheduler |
 | 스케일 단위 | API와 webhook이 함께 증가 | dispatcher만 별도 scale-out 가능 |
@@ -165,6 +183,14 @@ flowchart LR
     WebhookService --> WebhookDB[("Webhook DB / PostgreSQL")]
     WebhookService --> Customer["Customer Webhook URL"]
     WebhookService --> DLQ["SQS DLQ"]
+
+    classDef boot fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef storage fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef queue fill:#ffedd5,stroke:#f97316,color:#7c2d12
+
+    class API,Worker,WebhookService boot
+    class DetectionDB,WebhookDB storage
+    class Topic,WebhookQ,UsageQ,AuditQ,DLQ queue
 ```
 
 최종 단계에서도 `webhook_events`, `webhook_deliveries`, `webhook_attempts` 저장은 유지한다. Queue 메시지는 전체 payload를 모두 담기보다 `eventId`, `deliveryId`, `projectId` 같은 참조를 담는 편이 좋다. 그래야 replay, dashboard 조회, 장애 분석의 기준 데이터가 DB에 남는다.
@@ -575,7 +601,7 @@ flowchart TD
     E --> F["6. backoff + jitter + max attempts"]
     F --> G["7. HMAC signature + timestamp 검증 문서"]
     G --> H["8. delivery 조회 + manual replay"]
-    H --> I["9. dispatcher process 분리"]
+    H --> I["9. webhook-core 추출<br/>webhook-dispatcher 애플리케이션 분리"]
     I --> J["10. SNS/SQS fan-out + DLQ"]
 ```
 
@@ -583,7 +609,7 @@ flowchart TD
 
 | 확장안 | 도입 시점 | 비고 |
 | --- | --- | --- |
-| Separate dispatcher process | 고객 endpoint timeout이 API 서버에 영향을 줄 때 | 같은 Spring Boot jar + profile 분리로 시작 |
+| Separate dispatcher application | 고객 endpoint timeout이 API 서버에 영향을 줄 때 | `api-server`, `webhook-dispatcher`, `webhook-core` 멀티모듈로 분리 |
 | Dispatcher horizontal scale-out | due delivery backlog가 지속될 때 | `FOR UPDATE SKIP LOCKED`와 endpoint별 concurrency 필요 |
 | SQS webhook queue | DB polling이 부담되거나 AWS 운영 표준으로 옮길 때 | DB는 source of truth로 유지 |
 | DLQ | 재시도 실패 이벤트를 운영자가 별도로 처리해야 할 때 | dead delivery와 연결 |
@@ -593,4 +619,4 @@ flowchart TD
 
 ## Recommended Decision
 
-초기에는 `PostgreSQL + Spring Scheduler + Webhook Dispatcher + HMAC Signature + Backoff with Jitter`로 시작한다. 중간 단계에서는 같은 코드베이스를 유지하되 dispatcher를 별도 process 또는 container로 분리한다. 최종 단계에서는 detection event를 SNS/SQS로 fan-out하고 webhook worker와 DLQ를 운영하되, event, delivery, attempt의 영구 이력은 계속 DB에 남긴다.
+초기에는 `api-server` 내부 package에서 `PostgreSQL + Spring Scheduler + Webhook Dispatcher + HMAC Signature + Backoff with Jitter`로 시작한다. 중간 단계에서 `webhook-core`를 추출하고 `api-server`, `webhook-dispatcher`, `webhook-core` 멀티모듈 구조를 도입해 dispatcher를 별도 애플리케이션 또는 container로 실행한다. Phase 1과 Phase 2는 모두 scheduler polling을 사용하고, 최종 단계에서 detection event를 SNS/SQS로 fan-out한다. 최종 단계에서도 event, delivery, attempt의 영구 이력은 계속 DB에 남긴다.
