@@ -1,6 +1,6 @@
 # Web User and Developer API Flow
 
-이 문서는 RealIllust Open API를 사용하는 흐름을 웹 사용자 관점과 개발자 관점으로 나눠 정리한다. 상세한 API 플랫폼 아키텍처는 `docs/architecture/open-api-platform-architecture.md`, webhook 발행/재시도 구조는 `docs/architecture/webhook-delivery-architecture.md`, 인증/인가 흐름은 `docs/auth/README.md`를 기준으로 한다.
+이 문서는 RealIllust Open API를 사용하는 흐름을 웹 사용자 관점과 개발자 관점으로 나눠 정리한다. 상세한 API 플랫폼 아키텍처는 `docs/architecture/오픈-API-플랫폼-아키텍처.md`, webhook 발행/재시도 구조는 `docs/architecture/웹훅-발행-전송-아키텍처.md`, image detection rate limit 정책은 `docs/architecture/이미지-detection-rate-limit-아키텍처.md`, 사용량과 quota 원장은 `docs/architecture/사용량-체크-쿼터-레이트리밋-아키텍처.md`를 기준으로 한다.
 
 핵심 구분은 다음과 같다.
 
@@ -155,6 +155,8 @@ flowchart LR
 
 ## Runtime Decision Flow
 
+`POST /v1/detections`의 rate limit은 단순 요청 수만 보지 않는다. 상세 정책은 `docs/architecture/이미지-detection-rate-limit-아키텍처.md`를 기준으로 하며, runtime gate에서는 request rate, monthly quota reservation, project별 in-flight detection 수를 함께 검사한다.
+
 ```mermaid
 flowchart TD
     Start["POST /v1/detections"] --> Auth{"API key 유효?"}
@@ -197,6 +199,7 @@ flowchart TD
 - 웹 사용자의 session principal과 API key principal은 타입을 분리한다.
 - API key는 `key_id`, `secret_key_hash`, `secret_suffix`, `revoked_at`, `last_used_at`, `scopes`를 가진다.
 - `POST /v1/detections`는 idempotency key와 request hash를 저장해 중복 과금과 중복 GPU 실행을 막는다.
+- image detection rate limit은 `request rate`, `in-flight detection`, `monthly quota reservation`을 분리해서 판단한다.
 - usage는 access log가 아니라 append-only usage event로 남긴다.
 - webhook secret은 HMAC 서명 생성이 필요하므로 단방향 hash가 아니라 암호화 저장이 필요하다.
 - 대시보드에서 보이는 사용량은 usage event 또는 counter의 조회 표현이고, 외부 API 계약과 분리한다.
