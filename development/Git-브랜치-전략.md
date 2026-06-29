@@ -1,18 +1,18 @@
-# Git Flow and Issue Workflow
+# Git Flow 및 이슈 워크플로우
 
-This project keeps `main` stable, integrates work through `dev`, and tracks most work with one issue, one branch, and one pull request.
+이 프로젝트는 `main` 브랜치를 항상 안정 상태로 유지하고, `dev` 브랜치를 통해 작업을 통합하며, 대부분의 작업을 이슈 1개 - 브랜치 1개 - PR 1개 단위로 관리한다.
 
-GitHub issue templates live in `realillust-server/.github/ISSUE_TEMPLATE/`.
-Use them to capture the goal, scope, success criteria, failure criteria, references, and checklist before implementation starts.
-Pull requests use `realillust-server/.github/pull_request_template.md`.
+GitHub 이슈 템플릿은 `realillust-server/.github/ISSUE_TEMPLATE/` 에 있다.
+구현을 시작하기 전에 템플릿을 이용하여 목표, 범위, 성공 기준, 실패 기준, 참고 자료, 체크리스트를 작성한다.
+PR 템플릿은 `realillust-server/.github/pull_request_template.md` 를 사용한다.
 
-## Branches
+## 브랜치 구조
 
-- `main`: stable branch for release-ready code.
-- `dev`: integration branch for completed work before release.
-- `type/issue/slug`: short-lived work branches created from `dev`.
+- `main`: 릴리즈 가능한 안정된 브랜치.
+- `dev`: 완료된 작업이 릴리즈 전에 통합되는 브랜치.
+- `type/issue/slug`: `dev` 에서 생성하는 단기 작업 브랜치.
 
-Branch names use this format:
+브랜치 이름 형식:
 
 ```text
 feat/12/add-api-keys
@@ -22,103 +22,103 @@ docs/22/server-roadmap
 feat/7/build-auth-shell
 ```
 
-Use the real GitHub issue number as the middle path segment. Avoid `#` in branch names because it can be interpreted as a URL fragment or issue marker by shells, CI logs, and web tools.
-Keep the slug short, readable, and English-only.
+중간 경로에는 실제 GitHub 이슈 번호를 사용한다. `#` 은 셸, CI 로그, 웹 도구에서 URL 프래그먼트나 이슈 마커로 해석될 수 있으므로 브랜치 이름에 포함하지 않는다.
+슬러그(slug)는 짧고 읽기 쉬운 영문 소문자로 작성한다.
 
-## Issue, Branch, and PR Mapping
+## 이슈 - 브랜치 - PR 매핑
 
-Default mapping:
+기본 매핑 규칙:
 
 ```text
-Issue #12: Add API keys
-Branch: feat/12/add-api-keys
-Pull request: feat: add api keys (#12)
-Target branch: dev
-Merge method: squash merge
+이슈 #12: API 키 추가
+브랜치: feat/12/add-api-keys
+풀 리퀘스트: feat: add api keys (#12)
+대상 브랜치: dev
+병합 방식: squash merge
 ```
 
-Each PR body should include:
+PR 본문에는 반드시 다음을 포함한다:
 
 ```md
 Closes #12
 ```
 
-The PR title includes the issue number for readability. The `Closes #12` line is what lets GitHub close the issue automatically after merge.
-Prefer English titles that describe the work clearly, such as `Add API keys`, `Build auth shell`, `Restore shared support layer`, or `Fix cookie resolution`.
-Prefer concrete action words like `build`, `restore`, `add`, `fix`, or `docs`.
+PR 제목에 이슈 번호를 포함하면 가독성이 높아진다. `Closes #12` 구문은 병합 후 GitHub이 해당 이슈를 자동으로 닫을 수 있게 해주는 트리거다.
+제목은 `Add API keys`, `Build auth shell`, `Restore shared support layer`, `Fix cookie resolution` 처럼 작업 내용을 명확하게 서술하는 영문으로 작성한다.
+`build`, `restore`, `add`, `fix`, `docs` 같은 구체적인 행위 동사를 사용한다.
 
-## GitHub Templates
+## GitHub 템플릿
 
-### Issue templates
+### 이슈 템플릿
 
-Use the issue template that matches the work type:
+작업 유형에 맞는 이슈 템플릿을 사용한다:
 
-- `feature_request.yml`: default work item template for setup, chore, docs, feature, and product behavior work.
-- `bug_report.yml`: defects and regressions.
+- `feature_request.yml`: 설정, chore, 문서, 기능, 제품 동작 관련 기본 작업 항목 템플릿.
+- `bug_report.yml`: 결함(defect) 및 회귀(regression) 버그용.
 
-Issue templates use the same core structure:
+이슈 템플릿은 다음과 같은 공통 구조를 사용한다:
 
-- `Goal`
-- `Scope`
-- `Success criteria`
-- `Failure criteria`
-- `References`
-- `Checklist`
-- `Agent notes`
+- `Goal` (목표)
+- `Scope` (범위)
+- `Success criteria` (성공 기준)
+- `Failure criteria` (실패 기준)
+- `References` (참고 자료)
+- `Checklist` (체크리스트)
+- `Agent notes` (에이전트 메모)
 
-Keep `Goal` and `Scope` concise enough that one branch and one PR can complete the work.
+`Goal` 과 `Scope` 는 하나의 브랜치와 하나의 PR로 완료할 수 있을 만큼 간결하게 유지한다.
 
-### Pull request template
+### PR 템플릿
 
-PRs use a single template with these sections:
+PR은 단일 템플릿을 사용하며 다음 섹션을 포함한다:
 
-- `Related Issue`
-- `Summary`
-- `Verification`
-- `Impact`
-- `Checklist`
-- `Notes`
+- `Related Issue` (관련 이슈)
+- `Summary` (요약)
+- `Verification` (검증)
+- `Impact` (영향 범위)
+- `Checklist` (체크리스트)
+- `Notes` (비고)
 
-Put `Closes #<issue>` in `Related Issue` for work branches that should close their issue automatically.
+이슈를 자동으로 닫아야 하는 작업 브랜치의 경우 `Related Issue` 섹션에 `Closes #<issue>` 를 기재한다.
 
-## Large Features
+## 대규모 기능 (Epic)
 
-Large features use one tracking issue and several child issues. Child issues get their own branch and PR.
+대규모 기능은 하나의 추적 이슈(epic)와 여러 개의 하위 이슈로 구성한다. 하위 이슈는 각각 독립된 브랜치와 PR을 가진다.
 
-Example:
+예시:
 
 ```text
-Epic issue #12: API key management
+에픽 이슈 #12: API 키 관리
 
-Child issue #13: API key domain and persistence
-Branch: feat/13/api-key-domain
+하위 이슈 #13: API 키 도메인 및 영속성
+브랜치: feat/13/api-key-domain
 PR: feat: add api key domain (#13)
 
-Child issue #14: API key endpoints
-Branch: feat/14/api-key-endpoints
+하위 이슈 #14: API 키 엔드포인트
+브랜치: feat/14/api-key-endpoints
 PR: feat: expose api key endpoints (#14)
 ```
 
-Child PR bodies should include:
+하위 PR 본문에는 다음을 포함한다:
 
 ```md
 Closes #13
 Part of #12
 ```
 
-The epic issue stays open until all child issues are complete.
+에픽 이슈는 모든 하위 이슈가 완료될 때까지 열린 상태로 유지한다.
 
-## Flow
+## 작업 흐름
 
 ```mermaid
 flowchart TD
-    Main["main\nstable / release-ready"]
-    Dev["dev\nintegration branch"]
-    Issue["GitHub issue\n#12 Add API keys"]
-    Branch["work branch\nfeat/12/add-api-keys"]
-    PR["pull request\nfeat: add api keys (#12)"]
+    Main["main\n안정 / 릴리즈 준비 완료"]
+    Dev["dev\n통합 브랜치"]
+    Issue["GitHub 이슈\n#12 API 키 추가"]
+    Branch["작업 브랜치\nfeat/12/add-api-keys"]
+    PR["풀 리퀘스트\nfeat: add api keys (#12)"]
     Squash["squash merge\nCloses #12"]
-    ReleasePR["release PR\ndev -> main"]
+    ReleasePR["릴리즈 PR\ndev -> main"]
 
     Main --> Dev
     Issue --> Branch
@@ -130,56 +130,55 @@ flowchart TD
     ReleasePR --> Main
 ```
 
-## Merge Rules
+## 병합 규칙
 
-- Work branches are created from `dev`.
-- Work PRs target `dev`.
-- Work PRs are merged with squash merge.
-- Release PRs move `dev` into `main`.
-- Direct commits to `main` should be avoided.
+- 작업 브랜치는 `dev` 에서 생성한다.
+- 작업 PR의 대상 브랜치는 `dev` 다.
+- 작업 PR은 squash merge 방식으로 병합한다.
+- 릴리즈 PR은 `dev` 를 `main` 으로 이동시킨다.
+- `main` 에 직접 커밋하는 것은 지양한다.
 
-## Release PRs: `dev` to `main`
+## 릴리즈 PR: `dev` → `main`
 
-`dev` to `main` is a release or synchronization step, not a feature branch. Use it to publish the current verified `dev` state to `main`.
+`dev` → `main` 은 기능 브랜치가 아닌 릴리즈 또는 동기화 단계다. 검증된 현재 `dev` 상태를 `main` 에 반영할 때 사용한다.
 
-Recommended PR title:
+권장 PR 제목:
 
 ```text
 release: merge dev into main (#32)
 ```
 
-Recommended PR body:
+권장 PR 본문:
 
 ```md
 ## Summary
-- Merge the verified `dev` state into `main`.
-- Includes completed work since the previous release.
+- 검증된 `dev` 상태를 `main` 에 병합한다.
+- 이전 릴리즈 이후 완료된 작업을 포함한다.
 
 ## Related Issues
 - Closes #32
 
 ## Included Work
 - #26 디자인 parity 복구
-- #28 API key management
+- #28 API 키 관리
 
 ## Verification
-- npm run lint
-- npm run build
+- ./gradlew build
 ```
 
-Recommended merge commit message:
+권장 병합 커밋 메시지:
 
 ```text
 release: merge dev into main
 ```
 
-`merge: dev into main` is also acceptable, but `release:` makes the purpose clearer in long-term history.
+`merge: dev into main` 도 허용되나, `release:` 접두사를 사용하면 장기 히스토리에서 목적이 더 명확하게 드러난다.
 
-Use a merge commit for `dev` to `main` so the release boundary remains visible. Do not squash `dev` into `main`; squash is reserved for work branches going into `dev`.
+`dev` → `main` 은 릴리즈 경계가 히스토리에 명확하게 남도록 merge commit 방식을 사용한다. `dev` 를 `main` 으로 squash해서는 안 된다. squash는 작업 브랜치가 `dev` 로 들어갈 때만 사용한다.
 
-After merging `dev` into `main`, do not merge or pull `main` back into `dev` just to copy the release merge commit. That merge commit records the release boundary on `main`; the actual code changes already exist on `dev`.
+`dev` 를 `main` 으로 병합한 뒤, 릴리즈 병합 커밋을 복사하기 위해 `main` 을 다시 `dev` 로 merge하거나 pull하지 않는다. 릴리즈 병합 커밋은 `main` 의 릴리즈 경계를 기록하는 것이며, 실제 코드 변경사항은 이미 `dev` 에 존재한다.
 
-Normal post-release state:
+일반적인 릴리즈 이후 상태:
 
 ```mermaid
 gitGraph
@@ -192,9 +191,9 @@ gitGraph
     merge dev id: "release: merge dev into main"
 ```
 
-Only merge `main` back into `dev` when `main` has code changes that are not already on `dev`, such as a production hotfix, release-only version bump, or deployment-specific fix.
+`main` 에 `dev` 에 없는 코드 변경이 있는 경우(예: 운영 핫픽스, 릴리즈 전용 버전 범프, 배포 관련 수정)에만 `main` 을 `dev` 에 병합한다.
 
-If a temporary release branch is needed, use one of these formats:
+임시 릴리즈 브랜치가 필요한 경우 다음 형식을 사용한다:
 
 ```text
 release/2026-06-27
@@ -202,13 +201,13 @@ release/1.0.0
 release/dev-to-main-2026-06-27
 ```
 
-For small projects, a direct PR from `dev` to `main` is enough. Create a separate `release/*` branch only when the release needs stabilization commits, version bumps, changelog edits, or deployment-specific fixes before reaching `main`.
+소규모 프로젝트에서는 `dev` 에서 `main` 으로 직접 PR을 올리는 것으로 충분하다. 릴리즈에 안정화 커밋, 버전 범프, 체인지로그 수정, 배포 특정 수정이 필요할 때만 별도 `release/*` 브랜치를 생성한다.
 
-## Baseline Reset Work
+## 베이스라인 초기화 작업
 
-The current code history should be preserved. To return the codebase to Spring and React baseline states, create new commits on top of the existing history instead of rewriting old commits.
+현재 코드 히스토리는 보존해야 한다. 코드베이스를 Spring 및 React 베이스라인 상태로 되돌리려면 기존 커밋을 재작성하는 대신 기존 히스토리 위에 새 커밋을 생성한다.
 
-Recommended reset issues:
+권장 초기화 이슈:
 
 ```text
 chore/1/reset-server-baseline
@@ -216,18 +215,18 @@ chore/2/reset-web-baseline
 docs/3/server-roadmap
 ```
 
-This keeps the previous implementation available for reference while restarting future work from a clean baseline.
+이렇게 하면 이전 구현을 참고용으로 보존하면서 깨끗한 베이스라인에서 향후 작업을 다시 시작할 수 있다.
 
-## Server rebuild roadmap
+## 서버 재구축 로드맵
 
-The issue order and dependency graph for `realillust-server` live in [server-rebuild-roadmap.md](server-rebuild-roadmap.md).
-Use that document as the source of truth for the next implementation issues and PRs.
+`realillust-server` 의 이슈 순서 및 의존성 그래프는 [server-rebuild-roadmap.md](server-rebuild-roadmap.md) 에 있다.
+다음 구현 이슈와 PR의 소스 오브 트루스(Source of Truth)로 해당 문서를 참고한다.
 
-## Naming Rules
+## 네이밍 규칙
 
-- Issue titles are short English phrases that describe the work.
-- PR titles should include the type prefix and issue number, for example `feat: add api keys (#12)`.
-- Branch slugs should use lowercase English words separated by hyphens.
-- Reserve `chore` for setup, scaffolding, templates, documentation, and baseline work.
-- Reserve `feat` for user-visible or domain-visible behavior.
-- Reserve `fix` for bug fixes and regressions.
+- 이슈 제목은 작업을 설명하는 짧은 영어 구문으로 작성한다.
+- PR 제목은 타입 접두사와 이슈 번호를 포함한다. 예: `feat: add api keys (#12)`
+- 브랜치 슬러그는 하이픈으로 구분된 영문 소문자를 사용한다.
+- `chore` 는 설정, 스캐폴딩, 템플릿, 문서, 베이스라인 작업에만 사용한다.
+- `feat` 는 사용자 또는 도메인에 노출되는 동작에만 사용한다.
+- `fix` 는 버그 수정 및 회귀(regression) 수정에만 사용한다.
