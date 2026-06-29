@@ -2,7 +2,7 @@
 
 이 문서는 RealIllust를 외부 개발자와 기업이 연동하는 AI 이미지 탐지 Open API 서비스로 확장했을 때의 최종 상태를 정리한다. 목표는 단순한 모델 호출 API가 아니라, 고객이 API key를 발급하고, 이미지를 분석 요청으로 제출하고, 결과를 조회하거나 webhook으로 받고, 사용량과 과금 근거가 정확히 남는 API 플랫폼이다.
 
-기존 목표 도메인 모델은 `docs/architecture/target-domain-architecture.md`에 있다. 이 문서는 그 모델을 제품/API/운영 관점으로 확장한다.
+기존 목표 도메인 모델은 `docs/architecture/target-domain-architecture.md`에 있다. 웹 사용자와 개발자가 API를 사용하는 흐름은 `docs/architecture/web-user-developer-api-flow.md`, webhook 발행/저장/재시도 아키텍처는 `docs/architecture/webhook-delivery-architecture.md`에 따로 정리한다. 이 문서는 그 모델을 제품/API/운영 관점으로 확장한다.
 
 ## 설계 원칙
 
@@ -372,7 +372,9 @@ usage_events
 
 ## Webhook Design
 
-Webhook은 `detection.succeeded`, `detection.failed`부터 시작한다. 이후 `detection.processing`, `asset.ready`, `usage.threshold_exceeded` 같은 이벤트를 확장할 수 있다.
+상세한 webhook 단계별 아키텍처, ERD, retry/backoff, dispatcher 분리, 최종 queue fan-out 설계는 `docs/architecture/webhook-delivery-architecture.md`를 기준으로 한다.
+
+Webhook은 `detection.succeeded`, `detection.failed`부터 시작한다. 이후 `detection.processing`, `asset.ready`, `usage.threshold_exceeded` 같은 이벤트를 확장할 수 있다. 전송 요청에는 HMAC 서명을 포함하고, event, delivery, attempt를 분리해 저장한다.
 
 ```json
 {
@@ -390,10 +392,9 @@ Webhook은 `detection.succeeded`, `detection.failed`부터 시작한다. 이후 
 }
 ```
 
-전송 요청에는 HMAC 서명을 포함한다.
-
 ```http
 X-RealIllust-Event-Id: evt_01J...
+X-RealIllust-Delivery-Id: whd_01J...
 X-RealIllust-Timestamp: 1782530000
 X-RealIllust-Signature: v1=...
 ```
@@ -404,25 +405,7 @@ X-RealIllust-Signature: v1=...
 timestamp + "." + rawBody
 ```
 
-```mermaid
-flowchart TD
-    A["Inspection event created"] --> B["Create webhook_event"]
-    B --> C["Find subscribed endpoints"]
-    C --> D["Create webhook_delivery per endpoint"]
-    D --> E["Dispatch with HMAC signature"]
-    E --> F{"Response"}
-    F -->|"2xx"| G["Mark delivered"]
-    F -->|"429"| H["Retry using Retry-After or backoff"]
-    F -->|"5xx / timeout"| I["Retry with backoff"]
-    F -->|"400 / 401 / 403 / 404"| J["Mark failed, no automatic retry"]
-    H --> K["Schedule next_attempt_at"]
-    I --> K
-    K --> E
-    K --> L{"Max attempts exceeded?"}
-    L -->|"Yes"| M["Mark dead, allow manual replay"]
-```
-
-권장 retry schedule은 다음으로 시작한다.
+권장 retry schedule은 다음으로 시작한다. 실제 계산은 jitter와 `Retry-After` 처리를 포함한다.
 
 ```text
 1m -> 5m -> 30m -> 2h -> 12h

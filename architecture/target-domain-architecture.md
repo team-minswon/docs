@@ -2,7 +2,7 @@
 
 이 문서는 RealIllust를 API 중심 이미지 디텍션 서비스로 확장했을 때의 목표 도메인 모델을 정리한다. 현재 운영 스키마가 아니라 목표 설계 초안이다. 현재 구현된 스키마는 `docs/architecture/current-erd.md`에 정리되어 있다.
 
-Open API 제품 관점의 최종 아키텍처, API surface, 사용량 집계, webhook, 개발 진화 순서는 `docs/architecture/open-api-platform-architecture.md`에 정리되어 있다.
+Open API 제품 관점의 최종 아키텍처, API surface, 사용량 집계, 개발 진화 순서는 `docs/architecture/open-api-platform-architecture.md`에 정리되어 있다. Webhook 발행/저장/재시도 아키텍처는 `docs/architecture/webhook-delivery-architecture.md`에 따로 정리한다.
 
 핵심 방향은 다음과 같다.
 
