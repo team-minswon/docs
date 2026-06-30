@@ -1,6 +1,6 @@
 # 설계 문서: 도메인 캡슐화 및 Querydsl 마이그레이션 (Issue #32)
 
-본 문서는 `ApiKey` 및 `Organization` 도메인의 비즈니스 규칙과 속성을 각 도메인 엔티티 내부로 응집하고, N+1 쿼리 등의 성능 저하가 발생하는 복잡한 조회를 Querydsl 기반의 전용 `QueryDao`로 이관하여 아키텍처 일관성과 성능을 확보하기 위한 설계안입니다.
+본 문서는 `ApiKey` 및 `Organization` 도메인의 비즈니스 규칙과 속성을 각 도메인 엔티티 내부로 응집하고, N+1 쿼리 등의 성능 저하가 발생하는 복잡한 조회를 Querydsl 기반의 전용 `Dao`로 이관하여 아키텍처 일관성과 성능을 확보하기 위한 설계안입니다.
 
 ---
 
@@ -38,22 +38,22 @@
 
 ---
 
-### 2.2 Querydsl 기반 조회 분리 (Query/Command CQRS 스타일)
+### 2.2 Querydsl 기반 조회 분리 (Dao 구조)
 
-단순 CUD와 단건 Id 조회는 JPA Repository를 그대로 유지하고, 조인/목록 조회성 기능은 Querydsl `QueryDao`로 완전 격리합니다.
+단순 CUD와 단건 Id 조회는 JPA Repository를 그대로 유지하고, 조인/목록 조회성 기능은 Querydsl `Dao`로 이관하여 기존 `UserDao` 패턴을 따릅니다.
 
-#### `OrganizationQueryDao` 신설
-- **위치**: `com.realillust.organization.application.OrganizationQueryDao`
-- **구현체**: `com.realillust.organization.infra.persistence.OrganizationQueryDaoImpl` (Querydsl `JPAQueryFactory` 사용)
+#### `OrganizationDao` 신설
+- **위치**: `com.realillust.organization.application.OrganizationDao`
+- **구현체**: `com.realillust.organization.infra.persistence.OrganizationDaoImpl` (Querydsl `JPAQueryFactory` 사용)
 - **제공 메서드**:
   1. `findMyOrganizations(userId: Long): List<OrganizationSummaryResult>`
      - `OrganizationMember`, `Organization`, `OrganizationEntitlement`를 단일 쿼리로 Inner Join하여 N+1 쿼리 해소.
   2. `findMembersByOrganizationPublicId(publicId: String): List<OrganizationMemberResult>`
      - `OrganizationMember`와 `User`를 조인하여 한 번에 상세 회원 프로필을 프로젝션(Projection)하여 N+1 쿼리 해소.
 
-#### `WebhookDeliveryQueryDao` 신설
-- **위치**: `com.realillust.webhook.application.WebhookDeliveryQueryDao`
-- **구현체**: `com.realillust.webhook.infra.persistence.WebhookDeliveryQueryDaoImpl` (Querydsl 사용)
+#### `WebhookDeliveryDao` 신설
+- **위치**: `com.realillust.webhook.application.WebhookDeliveryDao`
+- **구현체**: `com.realillust.webhook.infra.persistence.WebhookDeliveryDaoImpl` (Querydsl 사용)
 - **제공 메서드**:
   1. `findDue(limit: Int, now: Instant): List<WebhookDelivery>`
      - DB 조회 시점에 `.limit(limit.toLong())` 및 정렬 조건을 주어 필요한 데이터만 부분 조회하도록 최적화.
@@ -65,10 +65,10 @@
 - **`ApiKeyService`**:
   - `normalizeName`, `maskedKey`, `status` 등 중복/분산 로직을 `ApiKey` 도메인 호출로 대체.
 - **`OrganizationService`**:
-  - `getMyOrganizations` 및 `getOrganizationMembers` 호출을 `OrganizationQueryDao`로 위임하여 N+1 성능 개선.
+  - `getMyOrganizations` 및 `getOrganizationMembers` 호출을 `OrganizationDao`로 위임하여 N+1 성능 개선.
   - `updateOrganizationName` 호출 시 `organization.rename(name)`으로 검증/상태 변경을 위임.
 - **`WebhookDeliveryService`**:
-  - `deliveryRepository.findDue` 대신 `webhookDeliveryQueryDao.findDue`를 호출하도록 수정.
+  - `deliveryRepository.findDue` 대신 `webhookDeliveryDao.findDue`를 호출하도록 수정.
 
 ---
 
@@ -86,7 +86,7 @@
 
 ### 3.3 통합 테스트 보강 (JUnit `AbstractIntegrationTest`)
 - **`OrganizationServiceTest` 및 `ApiKeyServiceTest` 수정**:
-  - 마이그레이션된 Querydsl DAO가 조인을 통해 기대하는 데이터를 정확하게 반환하는지, 서비스 레이어와 매끄럽게 연결되는지 검증합니다.
+  - 마이그레이션된 Dao가 조인을 통해 기대하는 데이터를 정확하게 반환하는지, 서비스 레이어와 매끄럽게 연결되는지 검증합니다.
   - 데이터 조회 쿼리가 루프가 아닌 단일 쿼리로 잘 묶여 실행되는지 쿼리 로그 검토.
 - **`WebhookDeliveryServiceTest` 수정**:
   - `findDue` 쿼리 호출이 limit를 정확히 준수하여 필요한 수만큼만 DB에서 페이징되어 로드되는지 검증.
