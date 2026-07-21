@@ -20,7 +20,7 @@ sequenceDiagram
     participant EXT as Linear / GitHub API
 
     U->>W: 메시지 입력
-    W->>S: POST /api/agent-chats/{chatId}/messages<br/>{message}
+    W->>S: POST /v1/agent-chats/{chatId}/messages<br/>{message}
     S->>S: 인증(cookie)·채팅 세션 권한 확인
     S->>SDB: 유저 메시지 저장 (tee 1/2)
     S->>SDB: 연동 도구 refresh token 조회

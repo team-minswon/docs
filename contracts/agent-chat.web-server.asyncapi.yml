@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: |
     heymoa-web(브라우저)과 heymoa-server 사이의 agent 채팅 구간 계약이다.
-    web이 POST /api/agent-chats/{chatId}/messages 로 유저 메시지를 보내면
+    web이 POST /v1/agent-chats/{chatId}/messages 로 유저 메시지를 보내면
     응답 본문이 text/event-stream(SSE)으로 스트리밍된다.
 
     producer는 heymoa-server다 (실제 이벤트 생산자는 heymoa-ai이며 server는
@@ -20,7 +20,7 @@ servers:
     description: heymoa-server public edge. POST 응답이 SSE 스트림이다.
 channels:
   agentChatStream:
-    address: /api/agent-chats/{chatId}/messages
+    address: /v1/agent-chats/{chatId}/messages
     title: agent 채팅 응답 스트림 (web ↔ server)
     description: |
       POST 요청 본문은 {message: string} 이다 (heymoa-server public OpenAPI에서 정의).
