@@ -5,6 +5,8 @@
 - Linear: [APP-91](https://linear.app/minswon/issue/APP-91/ai-개발-워크플로-통합-및-agent-연동-표준-정의)
 - 범위: PM 문서 운영, Linear–Hermes 연동, 정기 자동화, 저장소별 코딩 Agent 표준
 
+> **2026-07-21 운영 채널 변경:** Linear Native Agent와 별도 Adapter는 구현하지 않는다. 현재 운영 경로는 `팀원 → Slack → Hermes Gateway → Linear·Notion·Calendar MCP`이며, 최신 실행 계획은 [`Slack–Hermes 운영`](../plans/2026-07-21-slack-hermes-operations-implementation.md)이다. 아래 LinearAdapter 관련 내용은 최초 검토 기록으로만 남긴다.
+
 ## 1. 배경
 
 프로젝트 정보가 Notion, Linear, Google Calendar, `docs`와 각 코드 저장소에 분산되어 있다. 현재 Hermes Agent는 홈서버에서 실행되며 프로젝트 저장소와 워크스페이스에 접근할 수 있다.
