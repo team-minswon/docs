@@ -11,6 +11,51 @@ servers:
 - url: "/"
 tags: []
 paths:
+  /internal/v1/callbacks/analyses/{analysisId}:
+    post:
+      tags:
+      - "AnalysisCallback"
+      summary: "분석 결과 callback (성공)"
+      description: "heymoa-ai가 분석 완료 시 결과를 전송한다."
+      operationId: "analysisCallback"
+      parameters:
+      - name: "analysisId"
+        in: "path"
+        description: "분석 잡의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "분석 잡의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0K9GVJT2C4Q1Z"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalysisSucceededCallback"
+            examples:
+              analysisCallback_Succeeded:
+                value:
+                  status: "SUCCEEDED"
+                  overview: "# 개요"
+                  actionItems: "- 액션"
+                  insights: "- 인사이트"
+              analysisCallback_Failed:
+                value:
+                  status: "FAILED"
+                  error:
+                    code: "TIMEOUT"
+                    message: "시간 초과"
+      responses:
+        "204":
+          description: "처리 성공"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
   /v1/workspaces:
     get:
       tags:
@@ -1508,6 +1553,66 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       security:
       - accessCookie: []
+  /v1/notes/{noteId}/analyses/latest:
+    get:
+      tags:
+      - "Analysis"
+      summary: "최신 분석 조회"
+      description: "노트의 최신 분석 잡 상태·결과를 조회한다 (프론트 폴링 대상)."
+      operationId: "getLatestAnalysis"
+      parameters:
+      - name: "noteId"
+        in: "path"
+        description: "노트의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "노트의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AF"
+      responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                ANALYSIS_JOB_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "ANALYSIS_JOB_NOT_FOUND"
+                      message: "분석 잡을 찾을 수 없습니다."
+                      details: null
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisResultResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      analysisId: "0K9GVJT2C4Q1Z"
+                      noteId: "0HZX2K7M9Q4AF"
+                      status: "SUCCEEDED"
+                      overview: "# 개요"
+                      actionItems: "- 액션"
+                      insights: "- 인사이트"
+                      errorCode: null
+                      errorMessage: null
+                    error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
   /v1/workspaces/{workspaceId}/projects/{projectId}:
     get:
       tags:
@@ -2255,6 +2360,78 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
+    AnalysisResultResponse:
+      title: "AnalysisResultResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "analysisId"
+          - "noteId"
+          - "status"
+          type: "object"
+          properties:
+            overview:
+              type: "string"
+              description: "회의 개요 (markdown, 미완료 시 null)"
+              nullable: true
+            insights:
+              type: "string"
+              description: "insight (markdown, 미완료 시 null)"
+              nullable: true
+            actionItems:
+              type: "string"
+              description: "action item (markdown, 미완료 시 null)"
+              nullable: true
+            errorMessage:
+              type: "string"
+              description: "에러 메시지 (FAILED일 때)"
+              nullable: true
+            errorCode:
+              type: "string"
+              description: "에러 코드 (FAILED일 때)"
+              nullable: true
+            analysisId:
+              type: "string"
+              description: "분석 잡의 13자리 TSID"
+              nullable: false
+              example: "0K9GVJT2C4Q1Z"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            noteId:
+              type: "string"
+              description: "노트의 13자리 TSID"
+              nullable: false
+              example: "0HZX2K7M9Q4AF"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            status:
+              type: "string"
+              description: "분석 잡 상태"
+              nullable: false
+              example: "SUCCEEDED"
+              enum:
+              - "PENDING"
+              - "RUNNING"
+              - "SUCCEEDED"
+              - "FAILED"
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          type: "object"
+          description: "성공 시 null인 오류 정보"
+          nullable: true
     NoteListResponse:
       title: "NoteListResponse"
       required:
@@ -2852,6 +3029,39 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
+    AnalysisSucceededCallback:
+      title: "AnalysisSucceededCallback"
+      required:
+      - "actionItems"
+      - "insights"
+      - "overview"
+      - "status"
+      type: "object"
+      properties:
+        overview:
+          type: "string"
+          description: "회의 개요 (markdown)"
+        insights:
+          type: "string"
+          description: "insight 목록 (markdown)"
+        actionItems:
+          type: "string"
+          description: "action item 목록 (markdown)"
+        error:
+          required:
+          - "code"
+          - "message"
+          type: "object"
+          properties:
+            code:
+              type: "string"
+              description: "기계 판독용 에러 코드"
+            message:
+              type: "string"
+              description: "에러 메시지"
+        status:
+          type: "string"
+          description: "FAILED"
     NoteResponse:
       title: "NoteResponse"
       required:
