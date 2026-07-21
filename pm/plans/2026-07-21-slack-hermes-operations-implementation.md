@@ -2,6 +2,8 @@
 
 > **For agentic workers:** Use `superpowers:executing-plans` to implement each task in order.
 
+> **Current operating design:** 프로필·Slack·회의 준비·승인·권한의 최신 기준은 [`pm/hermes`](../hermes/README.md)다. 이 계획의 명령은 해당 설계를 사용자 검토한 뒤 갱신해서 실행한다.
+
 **Goal:** 별도 Adapter 없이 Slack을 Hermes의 대화·승인 채널로 사용하고 Linear·Notion·Calendar 작업을 MCP로 수행한다.
 
 **Architecture:** 팀원은 Slack 운영 채널에서 Hermes를 mention한다. Hermes Gateway는 Socket Mode로 메시지를 받고, 조회는 즉시 수행하며 쓰기는 같은 Slack thread에서 제안과 승인을 받은 뒤 MCP로 실행한다. 기존 Slack 경보 채널은 모니터링 전용으로 유지한다.
