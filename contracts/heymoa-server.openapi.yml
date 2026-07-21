@@ -15,8 +15,8 @@ paths:
     post:
       tags:
       - "AnalysisCallback"
-      summary: "분석 결과 callback (성공)"
-      description: "heymoa-ai가 분석 완료 시 결과를 전송한다."
+      summary: "분석 결과 callback"
+      description: "heymoa-ai가 분석 완료 또는 실패 결과를 status로 구분해 전송한다."
       operationId: "analysisCallback"
       parameters:
       - name: "analysisId"
@@ -35,7 +35,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AnalysisSucceededCallback"
+              $ref: "#/components/schemas/AnalysisResultCallback"
             examples:
               analysisCallback_Succeeded:
                 value:
@@ -52,10 +52,7 @@ paths:
       responses:
         "204":
           description: "처리 성공"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-      security:
-      - accessCookie: []
+      security: []
   /v1/workspaces:
     get:
       tags:
@@ -2360,78 +2357,6 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
-    AnalysisResultResponse:
-      title: "AnalysisResultResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "analysisId"
-          - "noteId"
-          - "status"
-          type: "object"
-          properties:
-            overview:
-              type: "string"
-              description: "회의 개요 (markdown, 미완료 시 null)"
-              nullable: true
-            insights:
-              type: "string"
-              description: "insight (markdown, 미완료 시 null)"
-              nullable: true
-            actionItems:
-              type: "string"
-              description: "action item (markdown, 미완료 시 null)"
-              nullable: true
-            errorMessage:
-              type: "string"
-              description: "에러 메시지 (FAILED일 때)"
-              nullable: true
-            errorCode:
-              type: "string"
-              description: "에러 코드 (FAILED일 때)"
-              nullable: true
-            analysisId:
-              type: "string"
-              description: "분석 잡의 13자리 TSID"
-              nullable: false
-              example: "0K9GVJT2C4Q1Z"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            noteId:
-              type: "string"
-              description: "노트의 13자리 TSID"
-              nullable: false
-              example: "0HZX2K7M9Q4AF"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            status:
-              type: "string"
-              description: "분석 잡 상태"
-              nullable: false
-              example: "SUCCEEDED"
-              enum:
-              - "PENDING"
-              - "RUNNING"
-              - "SUCCEEDED"
-              - "FAILED"
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          type: "object"
-          description: "성공 시 null인 오류 정보"
-          nullable: true
     NoteListResponse:
       title: "NoteListResponse"
       required:
@@ -3029,39 +2954,16 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
-    AnalysisSucceededCallback:
-      title: "AnalysisSucceededCallback"
-      required:
-      - "actionItems"
-      - "insights"
-      - "overview"
-      - "status"
-      type: "object"
-      properties:
-        overview:
-          type: "string"
-          description: "회의 개요 (markdown)"
-        insights:
-          type: "string"
-          description: "insight 목록 (markdown)"
-        actionItems:
-          type: "string"
-          description: "action item 목록 (markdown)"
-        error:
-          required:
-          - "code"
-          - "message"
-          type: "object"
-          properties:
-            code:
-              type: "string"
-              description: "기계 판독용 에러 코드"
-            message:
-              type: "string"
-              description: "에러 메시지"
-        status:
-          type: "string"
-          description: "FAILED"
+    AnalysisResultCallback:
+      title: "AnalysisResultCallback"
+      oneOf:
+      - $ref: "#/components/schemas/AnalysisSucceededCallback"
+      - $ref: "#/components/schemas/AnalysisFailedCallback"
+      discriminator:
+        propertyName: "status"
+        mapping:
+          SUCCEEDED: "#/components/schemas/AnalysisSucceededCallback"
+          FAILED: "#/components/schemas/AnalysisFailedCallback"
     NoteResponse:
       title: "NoteResponse"
       required:
@@ -3149,6 +3051,130 @@ components:
           nullable: true
           example: "Heymoa 모바일 앱 프로젝트"
           maxLength: 1000
+    AnalysisResultResponse:
+      title: "AnalysisResultResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "actionItems"
+          - "analysisId"
+          - "insights"
+          - "noteId"
+          - "overview"
+          - "status"
+          - "errorCode"
+          - "errorMessage"
+          type: "object"
+          properties:
+            overview:
+              type: "string"
+              description: "회의 개요 (markdown, 미완료 시 null)"
+              nullable: true
+            insights:
+              type: "string"
+              description: "insight (markdown, 미완료 시 null)"
+              nullable: true
+            actionItems:
+              type: "string"
+              description: "action item (markdown, 미완료 시 null)"
+              nullable: true
+            errorMessage:
+              type: "string"
+              description: "에러 메시지 (FAILED일 때)"
+              nullable: true
+            errorCode:
+              type: "string"
+              description: "에러 코드 (FAILED일 때)"
+              nullable: true
+            analysisId:
+              type: "string"
+              description: "분석 잡의 13자리 TSID"
+              nullable: false
+              example: "0K9GVJT2C4Q1Z"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            noteId:
+              type: "string"
+              description: "노트의 13자리 TSID"
+              nullable: false
+              example: "0HZX2K7M9Q4AF"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            status:
+              type: "string"
+              description: "분석 잡 상태"
+              nullable: false
+              example: "SUCCEEDED"
+              enum:
+              - "PENDING"
+              - "RUNNING"
+              - "SUCCEEDED"
+              - "FAILED"
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          type: "object"
+          description: "성공 시 null인 오류 정보"
+          nullable: true
+    AnalysisSucceededCallback:
+      title: "AnalysisSucceededCallback"
+      type: "object"
+      required:
+      - "status"
+      - "overview"
+      - "actionItems"
+      - "insights"
+      properties:
+        status:
+          type: "string"
+          description: "SUCCEEDED 고정"
+          enum:
+          - "SUCCEEDED"
+        overview:
+          type: "string"
+          description: "회의 개요 (markdown)"
+        actionItems:
+          type: "string"
+          description: "action item 목록 (markdown)"
+        insights:
+          type: "string"
+          description: "insight 목록 (markdown)"
+    AnalysisFailedCallback:
+      title: "AnalysisFailedCallback"
+      type: "object"
+      required:
+      - "status"
+      - "error"
+      properties:
+        status:
+          type: "string"
+          description: "FAILED 고정"
+          enum:
+          - "FAILED"
+        error:
+          type: "object"
+          required:
+          - "code"
+          - "message"
+          properties:
+            code:
+              type: "string"
+              description: "기계 판독용 에러 코드"
+            message:
+              type: "string"
+              description: "에러 메시지"
   securitySchemes:
     accessCookie:
       type: "apiKey"
