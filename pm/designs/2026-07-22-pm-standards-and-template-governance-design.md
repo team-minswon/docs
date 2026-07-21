@@ -33,26 +33,40 @@ pm/
 ├── standards.md
 ├── notion/
 │   ├── README.md
-│   └── templates.md
+│   └── templates/
+│       ├── current-mvp.md
+│       ├── decision.md
+│       ├── meeting.md
+│       └── mentoring.md
 ├── linear/
 │   ├── README.md
-│   └── templates.md
+│   └── templates/
+│       ├── work.md
+│       ├── bug.md
+│       └── project-update.md
 ├── slack/
 │   ├── README.md
-│   └── templates.md
+│   └── templates/
+│       ├── pm-request.md
+│       ├── meeting-brief.md
+│       ├── action-proposal.md
+│       └── action-result.md
 └── github/
     ├── README.md
     ├── conventions.md
-    └── templates.md
+    └── templates/
+        ├── pull-request.md
+        ├── implementation-evidence.md
+        └── review.md
 ```
 
 - `pm/README.md`: 전체 운영 경계, 공통 연결 흐름과 적용 순서
 - `pm/standards.md`: Template Registry, 버전, 변경·배포·폐기 규칙
 - 각 도구의 `README.md`: 책임, convention, 상태와 권한 규칙
-- 각 `templates.md`: 플랫폼에 복사할 canonical 양식
+- 각 `templates/` 파일: 플랫폼에 복사할 canonical 양식 하나
 - `github/conventions.md`: 공통 Git 전략과 repo별 예외
 
-기존 운영 검토 내용은 각 `README.md`에 보존하고, 실제 양식 본문만 `templates.md`로 분리한다.
+기존 운영 검토 내용은 각 `README.md`에 보존하고, 실제 양식은 템플릿마다 독립 파일로 분리한다. Template ID와 파일은 일대일로 대응하며 여러 템플릿을 한 파일에 합치지 않는다.
 
 ## 4. Template Registry
 
@@ -86,6 +100,18 @@ pm/
 - `GITHUB-PR`
 - `GITHUB-IMPLEMENTATION-EVIDENCE`
 - `GITHUB-REVIEW`
+
+각 템플릿 파일의 첫 부분에는 다음 메타데이터만 둔다.
+
+```markdown
+# [템플릿 이름]
+
+- Template ID: `LINEAR-WORK`
+- Version: 1
+- Status: active
+```
+
+실제 적용 URL, 적용 버전과 Owner는 자주 바뀌므로 템플릿 본문에 복제하지 않고 Registry에서만 관리한다.
 
 ## 5. Notion 규약과 템플릿
 
@@ -349,7 +375,7 @@ PR merge는 원본 규약의 승인이며 Slack Proposal은 외부 플랫폼 쓰
 ## 14. 완료 조건
 
 - 모든 관리 대상 양식이 Template Registry에 등록된다.
-- 각 도구 README가 책임과 convention을, `templates.md`가 실제 양식을 소유한다.
+- 각 도구 README가 책임과 convention을, `templates/`의 개별 파일이 실제 양식을 소유한다.
 - Linear issue의 상태·cycle·priority·deadline·estimate·업무분장 규칙이 모호하지 않다.
 - GitHub branch·commit·PR·merge·검증 규칙과 repo별 예외가 분리돼 있다.
 - 원본 변경부터 플랫폼 적용 결과까지 하나의 APP 이슈로 추적할 수 있다.
