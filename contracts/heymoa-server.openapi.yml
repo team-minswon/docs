@@ -2473,20 +2473,6 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
-    CreateAgentChatRequest:
-      title: "CreateAgentChatRequest"
-      type: "object"
-      properties:
-        noteId:
-          type: "string"
-          description: "연결할 노트 (선택)"
-          nullable: true
-          example: "0HZX2K7M9Q4AF"
-        title:
-          type: "string"
-          description: "대화 제목 (없으면 기본값)"
-          nullable: true
-          example: "회의 후속"
     AgentChatResponse:
       title: "AgentChatResponse"
       required:
@@ -2858,6 +2844,24 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
+    CreateAgentChatRequest:
+      title: "CreateAgentChatRequest"
+      type: "object"
+      properties:
+        noteId:
+          type: "string"
+          description: "연결할 노트 TSID (선택)"
+          nullable: false
+          example: "0HZX2K7M9Q4AF"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        title:
+          type: "string"
+          description: "대화 제목 (없으면 기본값, 최대 200자)"
+          nullable: true
+          example: "회의 후속"
+          maxLength: 200
     AnalysisResponse:
       title: "AnalysisResponse"
       required:
