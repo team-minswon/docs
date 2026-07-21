@@ -2,6 +2,8 @@
 
 설계 기준: [`AI 개발 워크플로 통합 설계`](../designs/2026-07-21-ai-development-workflow-design.md)
 
+현재 Hermes PM 운영 기준: [`Hermes PM 운영 문서`](../hermes/README.md)
+
 | 순서 | Linear | 계획 | 결과 |
 |---|---|---|---|
 | 1 | [APP-92](https://linear.app/minswon/issue/APP-92/pm-운영-문서-구조와-재사용-템플릿-정의) | [`PM 문서·템플릿`](2026-07-21-pm-documentation-implementation.md) | 사람이 쓰고 Agent가 읽는 공통 PM 문서 체계 |
