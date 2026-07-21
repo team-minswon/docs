@@ -45,3 +45,6 @@ out/
 
 ### Worktrees ###
 .worktrees/
+
+### Superpowers brainstorming ###
+.superpowers/
