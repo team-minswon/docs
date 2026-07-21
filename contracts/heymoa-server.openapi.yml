@@ -53,6 +53,39 @@ paths:
         "204":
           description: "처리 성공"
       security: []
+  /v1/integrations:
+    get:
+      tags:
+      - "Integration"
+      summary: "연동 상태 조회"
+      description: "유저의 도구 연동 상태를 provider별로 조회한다."
+      operationId: "getToolConnections"
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ToolConnectionsResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      connections:
+                      - provider: "LINEAR"
+                        connected: true
+                        scope: "read"
+                        connectedAt: "2026-07-22T00:00:00Z"
+                      - provider: "GITHUB"
+                        connected: false
+                        scope: null
+                        connectedAt: null
+                    error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
   /v1/workspaces:
     get:
       tags:
@@ -239,6 +272,48 @@ paths:
                       message: "토큰이 갱신되었습니다."
                     error: null
       security: []
+  /v1/integrations/{provider}:
+    delete:
+      tags:
+      - "Integration"
+      summary: "연동 해제"
+      description: "도구 연동을 해제한다."
+      operationId: "disconnectTool"
+      parameters:
+      - name: "provider"
+        in: "path"
+        description: "연동 provider (LINEAR, GITHUB)"
+        required: true
+        schema:
+          type: "string"
+          description: "연동 provider (LINEAR, GITHUB)"
+          nullable: false
+          enum:
+          - "LINEAR"
+          - "GITHUB"
+        example: "LINEAR"
+      responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                INTEGRATION_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "INTEGRATION_NOT_FOUND"
+                      message: "연동을 찾을 수 없습니다."
+                      details: null
+        "204":
+          description: "처리 성공"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
   /v1/notes/{noteId}:
     get:
       tags:
@@ -756,6 +831,89 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       security:
       - accessCookie: []
+  /v1/integrations/{provider}/authorize:
+    get:
+      tags:
+      - "Integration"
+      summary: "연동 시작"
+      description: "도구 연동 OAuth를 시작하고 provider authorize로 리다이렉트한다."
+      operationId: "startToolConnection"
+      parameters:
+      - name: "provider"
+        in: "path"
+        description: "연동 provider (LINEAR, GITHUB)"
+        required: true
+        schema:
+          type: "string"
+          description: "연동 provider (LINEAR, GITHUB)"
+          nullable: false
+          enum:
+          - "LINEAR"
+          - "GITHUB"
+        example: "LINEAR"
+      responses:
+        "302":
+          description: "302"
+          headers:
+            Location:
+              description: "provider의 OAuth authorize URL"
+              schema:
+                type: "string"
+            Set-Cookie:
+              description: "CSRF 방지용 nonce 쿠키(HttpOnly)"
+              schema:
+                type: "string"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/integrations/{provider}/callback:
+    get:
+      tags:
+      - "Integration"
+      summary: "연동 콜백"
+      description: "provider OAuth 콜백을 처리하고 웹으로 리다이렉트한다. (permitAll)"
+      operationId: "completeToolConnection"
+      parameters:
+      - name: "provider"
+        in: "path"
+        description: "연동 provider (LINEAR, GITHUB)"
+        required: true
+        schema:
+          type: "string"
+          description: "연동 provider (LINEAR, GITHUB)"
+          nullable: false
+          enum:
+          - "LINEAR"
+          - "GITHUB"
+        example: "LINEAR"
+      - name: "code"
+        in: "query"
+        description: "provider가 발급한 authorization code"
+        required: true
+        schema:
+          type: "string"
+          description: "provider가 발급한 authorization code"
+          nullable: false
+        example: "auth-code"
+      - name: "state"
+        in: "query"
+        description: "서명된 OAuth state"
+        required: true
+        schema:
+          type: "string"
+          description: "서명된 OAuth state"
+          nullable: false
+        example: "signed-state"
+      responses:
+        "302":
+          description: "302"
+          headers:
+            Location:
+              description: "연동 결과를 담은 웹 리다이렉트 URL"
+              schema:
+                type: "string"
+      security: []
   /v1/notes/{noteId}/analyses:
     post:
       tags:
@@ -2008,67 +2166,6 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
-    LogoutResponse:
-      title: "LogoutResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "message"
-          type: "object"
-          properties:
-            message:
-              type: "string"
-              description: "처리 결과 메시지"
-              nullable: false
-              example: "성공적으로 로그아웃했습니다."
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          type: "object"
-          description: "성공 시 null인 오류 정보"
-          nullable: true
-    UpdateWorkspaceRequest:
-      title: "UpdateWorkspaceRequest"
-      required:
-      - "name"
-      type: "object"
-      properties:
-        name:
-          type: "string"
-          description: "워크스페이스 이름"
-          nullable: false
-          example: "제품 팀"
-          minLength: 1
-          maxLength: 100
-        description:
-          type: "string"
-          description: "워크스페이스 설명"
-          nullable: true
-          example: "제품을 만드는 팀의 워크스페이스"
-          maxLength: 1000
-    NoteRequest:
-      title: "NoteRequest"
-      required:
-      - "title"
-      type: "object"
-      properties:
-        title:
-          type: "string"
-          description: "노트 제목"
-          nullable: false
-          example: "주간 회의"
-          minLength: 1
-          maxLength: 200
     RefreshTokensResponse:
       title: "RefreshTokensResponse"
       required:
@@ -2087,86 +2184,6 @@ components:
               description: "처리 결과 메시지"
               nullable: false
               example: "토큰이 갱신되었습니다."
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          type: "object"
-          description: "성공 시 null인 오류 정보"
-          nullable: true
-    TranscriptResponse:
-      title: "TranscriptResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "segments"
-          type: "object"
-          properties:
-            segments:
-              type: "array"
-              description: "시간순 확정 전사 구간 목록"
-              items:
-                required:
-                - "endedAtMs"
-                - "segmentId"
-                - "sequence"
-                - "startedAtMs"
-                - "text"
-                - "transcriptionSessionId"
-                type: "object"
-                properties:
-                  sequence:
-                    type: "integer"
-                    description: "세션 내 구간 순서"
-                    nullable: false
-                    example: 1
-                    format: "int64"
-                    minimum: 0
-                  segmentId:
-                    type: "string"
-                    description: "확정 전사 구간의 13자리 TSID"
-                    nullable: false
-                    example: "0HZX2K7M9Q4AH"
-                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                    minLength: 13
-                    maxLength: 13
-                  endedAtMs:
-                    type: "integer"
-                    description: "세션 시작 기준 PCM 구간 종료 밀리초"
-                    nullable: false
-                    example: 1200
-                    format: "int64"
-                    minimum: 0
-                  text:
-                    type: "string"
-                    description: "확정 전사 텍스트"
-                    nullable: false
-                    example: "안녕하세요."
-                  transcriptionSessionId:
-                    type: "string"
-                    description: "전사 세션의 13자리 TSID"
-                    nullable: false
-                    example: "0HZX2K7M9Q4AG"
-                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                    minLength: 13
-                    maxLength: 13
-                  startedAtMs:
-                    type: "integer"
-                    description: "세션 시작 기준 PCM 구간 시작 밀리초"
-                    nullable: false
-                    example: 0
-                    format: "int64"
-                    minimum: 0
-              nullable: false
           description: "성공 응답 데이터"
           nullable: false
         success:
@@ -2443,6 +2460,462 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
+    CreateWorkspaceRequest:
+      title: "CreateWorkspaceRequest"
+      required:
+      - "name"
+      type: "object"
+      properties:
+        name:
+          type: "string"
+          description: "워크스페이스 이름"
+          nullable: false
+          example: "제품 팀"
+          minLength: 1
+          maxLength: 100
+        description:
+          type: "string"
+          description: "워크스페이스 설명"
+          nullable: true
+          example: "제품을 만드는 팀의 워크스페이스"
+          maxLength: 1000
+    AppErrorResponse:
+      title: "AppErrorResponse"
+      type: "object"
+      required:
+      - "success"
+      - "data"
+      - "error"
+      properties:
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: false
+        data:
+          type: "object"
+          nullable: true
+          description: "실패 시 null인 응답 데이터"
+        error:
+          type: "object"
+          required:
+          - "code"
+          - "message"
+          - "details"
+          properties:
+            code:
+              type: "string"
+              description: "애플리케이션 오류 코드"
+              nullable: false
+            message:
+              type: "string"
+              description: "사용자에게 표시할 오류 메시지"
+              nullable: false
+            details:
+              type: "array"
+              nullable: true
+              items:
+                type: "object"
+                required:
+                - "field"
+                - "message"
+                properties:
+                  field:
+                    type: "string"
+                    description: "오류가 발생한 필드"
+                    nullable: false
+                  message:
+                    type: "string"
+                    description: "필드 오류 메시지"
+                    nullable: false
+              description: "필드별 오류 상세"
+          description: "오류 정보"
+          nullable: false
+    WorkspaceListResponse:
+      title: "WorkspaceListResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "workspaces"
+          type: "object"
+          properties:
+            workspaces:
+              type: "array"
+              description: "워크스페이스 목록"
+              items:
+                required:
+                - "description"
+                - "isDefault"
+                - "name"
+                - "role"
+                - "workspaceId"
+                type: "object"
+                properties:
+                  isDefault:
+                    type: "boolean"
+                    description: "현재 사용자의 기본 워크스페이스 여부"
+                    nullable: false
+                    example: false
+                  role:
+                    type: "string"
+                    description: "현재 사용자의 워크스페이스 역할"
+                    nullable: false
+                    example: "ADMIN"
+                    enum:
+                    - "ADMIN"
+                    - "MEMBER"
+                  name:
+                    type: "string"
+                    description: "워크스페이스 이름"
+                    nullable: false
+                    example: "제품 팀"
+                    maxLength: 100
+                  description:
+                    type: "string"
+                    description: "워크스페이스 설명"
+                    nullable: true
+                    example: "제품을 만드는 팀의 워크스페이스"
+                    maxLength: 1000
+                  workspaceId:
+                    type: "string"
+                    description: "워크스페이스의 13자리 TSID"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AD"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    minLength: 13
+                    maxLength: 13
+              nullable: false
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          type: "object"
+          description: "성공 시 null인 오류 정보"
+          nullable: true
+    AnalysisResponse:
+      title: "AnalysisResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "analysisId"
+          - "noteId"
+          - "status"
+          type: "object"
+          properties:
+            analysisId:
+              type: "string"
+              description: "분석 잡의 13자리 TSID"
+              nullable: false
+              example: "0K9GVJT2C4Q1Z"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            noteId:
+              type: "string"
+              description: "노트의 13자리 TSID"
+              nullable: false
+              example: "0HZX2K7M9Q4AF"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            status:
+              type: "string"
+              description: "분석 잡 상태"
+              nullable: false
+              example: "PENDING"
+              enum:
+              - "PENDING"
+              - "RUNNING"
+              - "SUCCEEDED"
+              - "FAILED"
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          type: "object"
+          description: "성공 시 null인 오류 정보"
+          nullable: true
+    NoteResponse:
+      title: "NoteResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "createdAt"
+          - "meetingStatus"
+          - "noteId"
+          - "projectId"
+          - "title"
+          - "updatedAt"
+          type: "object"
+          properties:
+            createdAt:
+              type: "string"
+              description: "노트 생성 시각"
+              nullable: false
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
+            meetingStatus:
+              type: "string"
+              description: "회의 상태"
+              nullable: false
+              example: "IN_PROGRESS"
+            noteId:
+              type: "string"
+              description: "노트의 13자리 TSID"
+              nullable: false
+              example: "0HZX2K7M9Q4AF"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            title:
+              type: "string"
+              description: "노트 제목"
+              nullable: false
+              example: "주간 회의"
+              maxLength: 200
+            projectId:
+              type: "string"
+              description: "프로젝트의 13자리 TSID"
+              nullable: false
+              example: "0HZX2K7M9Q4AE"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            updatedAt:
+              type: "string"
+              description: "노트 수정 시각"
+              nullable: false
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          type: "object"
+          description: "성공 시 null인 오류 정보"
+          nullable: true
+    LogoutResponse:
+      title: "LogoutResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "message"
+          type: "object"
+          properties:
+            message:
+              type: "string"
+              description: "처리 결과 메시지"
+              nullable: false
+              example: "성공적으로 로그아웃했습니다."
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          type: "object"
+          description: "성공 시 null인 오류 정보"
+          nullable: true
+    UpdateWorkspaceRequest:
+      title: "UpdateWorkspaceRequest"
+      required:
+      - "name"
+      type: "object"
+      properties:
+        name:
+          type: "string"
+          description: "워크스페이스 이름"
+          nullable: false
+          example: "제품 팀"
+          minLength: 1
+          maxLength: 100
+        description:
+          type: "string"
+          description: "워크스페이스 설명"
+          nullable: true
+          example: "제품을 만드는 팀의 워크스페이스"
+          maxLength: 1000
+    NoteRequest:
+      title: "NoteRequest"
+      required:
+      - "title"
+      type: "object"
+      properties:
+        title:
+          type: "string"
+          description: "노트 제목"
+          nullable: false
+          example: "주간 회의"
+          minLength: 1
+          maxLength: 200
+    TranscriptResponse:
+      title: "TranscriptResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "segments"
+          type: "object"
+          properties:
+            segments:
+              type: "array"
+              description: "시간순 확정 전사 구간 목록"
+              items:
+                required:
+                - "endedAtMs"
+                - "segmentId"
+                - "sequence"
+                - "startedAtMs"
+                - "text"
+                - "transcriptionSessionId"
+                type: "object"
+                properties:
+                  sequence:
+                    type: "integer"
+                    description: "세션 내 구간 순서"
+                    nullable: false
+                    example: 1
+                    format: "int64"
+                    minimum: 0
+                  segmentId:
+                    type: "string"
+                    description: "확정 전사 구간의 13자리 TSID"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AH"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    minLength: 13
+                    maxLength: 13
+                  endedAtMs:
+                    type: "integer"
+                    description: "세션 시작 기준 PCM 구간 종료 밀리초"
+                    nullable: false
+                    example: 1200
+                    format: "int64"
+                    minimum: 0
+                  text:
+                    type: "string"
+                    description: "확정 전사 텍스트"
+                    nullable: false
+                    example: "안녕하세요."
+                  transcriptionSessionId:
+                    type: "string"
+                    description: "전사 세션의 13자리 TSID"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AG"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    minLength: 13
+                    maxLength: 13
+                  startedAtMs:
+                    type: "integer"
+                    description: "세션 시작 기준 PCM 구간 시작 밀리초"
+                    nullable: false
+                    example: 0
+                    format: "int64"
+                    minimum: 0
+              nullable: false
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          type: "object"
+          description: "성공 시 null인 오류 정보"
+          nullable: true
+    ToolConnectionsResponse:
+      title: "ToolConnectionsResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          type: "object"
+          properties:
+            connections:
+              type: "array"
+              items:
+                required:
+                - "connected"
+                - "provider"
+                type: "object"
+                properties:
+                  connected:
+                    type: "boolean"
+                    description: "연동 여부"
+                    nullable: false
+                    example: true
+                  connectedAt:
+                    type: "string"
+                    description: "연동 시각 (미연동 시 null)"
+                    nullable: true
+                    example: "2026-07-22T00:00:00Z"
+                    format: "date-time"
+                  provider:
+                    type: "string"
+                    description: "연동 provider"
+                    nullable: false
+                    example: "LINEAR"
+                    enum:
+                    - "LINEAR"
+                    - "GITHUB"
+                  scope:
+                    type: "string"
+                    description: "연동 스코프 (미연동 시 null)"
+                    nullable: true
+                    example: "read"
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          type: "object"
+          description: "성공 시 null인 오류 정보"
+          nullable: true
     CurrentUserResponse:
       title: "CurrentUserResponse"
       required:
@@ -2539,25 +3012,6 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
-    CreateWorkspaceRequest:
-      title: "CreateWorkspaceRequest"
-      required:
-      - "name"
-      type: "object"
-      properties:
-        name:
-          type: "string"
-          description: "워크스페이스 이름"
-          nullable: false
-          example: "제품 팀"
-          minLength: 1
-          maxLength: 100
-        description:
-          type: "string"
-          description: "워크스페이스 설명"
-          nullable: true
-          example: "제품을 만드는 팀의 워크스페이스"
-          maxLength: 1000
     ChangeDefaultWorkspaceRequest:
       title: "ChangeDefaultWorkspaceRequest"
       required:
@@ -2780,180 +3234,6 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
-    AppErrorResponse:
-      title: "AppErrorResponse"
-      type: "object"
-      required:
-      - "success"
-      - "data"
-      - "error"
-      properties:
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: false
-        data:
-          type: "object"
-          nullable: true
-          description: "실패 시 null인 응답 데이터"
-        error:
-          type: "object"
-          required:
-          - "code"
-          - "message"
-          - "details"
-          properties:
-            code:
-              type: "string"
-              description: "애플리케이션 오류 코드"
-              nullable: false
-            message:
-              type: "string"
-              description: "사용자에게 표시할 오류 메시지"
-              nullable: false
-            details:
-              type: "array"
-              nullable: true
-              items:
-                type: "object"
-                required:
-                - "field"
-                - "message"
-                properties:
-                  field:
-                    type: "string"
-                    description: "오류가 발생한 필드"
-                    nullable: false
-                  message:
-                    type: "string"
-                    description: "필드 오류 메시지"
-                    nullable: false
-              description: "필드별 오류 상세"
-          description: "오류 정보"
-          nullable: false
-    WorkspaceListResponse:
-      title: "WorkspaceListResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "workspaces"
-          type: "object"
-          properties:
-            workspaces:
-              type: "array"
-              description: "워크스페이스 목록"
-              items:
-                required:
-                - "description"
-                - "isDefault"
-                - "name"
-                - "role"
-                - "workspaceId"
-                type: "object"
-                properties:
-                  isDefault:
-                    type: "boolean"
-                    description: "현재 사용자의 기본 워크스페이스 여부"
-                    nullable: false
-                    example: false
-                  role:
-                    type: "string"
-                    description: "현재 사용자의 워크스페이스 역할"
-                    nullable: false
-                    example: "ADMIN"
-                    enum:
-                    - "ADMIN"
-                    - "MEMBER"
-                  name:
-                    type: "string"
-                    description: "워크스페이스 이름"
-                    nullable: false
-                    example: "제품 팀"
-                    maxLength: 100
-                  description:
-                    type: "string"
-                    description: "워크스페이스 설명"
-                    nullable: true
-                    example: "제품을 만드는 팀의 워크스페이스"
-                    maxLength: 1000
-                  workspaceId:
-                    type: "string"
-                    description: "워크스페이스의 13자리 TSID"
-                    nullable: false
-                    example: "0HZX2K7M9Q4AD"
-                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                    minLength: 13
-                    maxLength: 13
-              nullable: false
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          type: "object"
-          description: "성공 시 null인 오류 정보"
-          nullable: true
-    AnalysisResponse:
-      title: "AnalysisResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "analysisId"
-          - "noteId"
-          - "status"
-          type: "object"
-          properties:
-            analysisId:
-              type: "string"
-              description: "분석 잡의 13자리 TSID"
-              nullable: false
-              example: "0K9GVJT2C4Q1Z"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            noteId:
-              type: "string"
-              description: "노트의 13자리 TSID"
-              nullable: false
-              example: "0HZX2K7M9Q4AF"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            status:
-              type: "string"
-              description: "분석 잡 상태"
-              nullable: false
-              example: "PENDING"
-              enum:
-              - "PENDING"
-              - "RUNNING"
-              - "SUCCEEDED"
-              - "FAILED"
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          type: "object"
-          description: "성공 시 null인 오류 정보"
-          nullable: true
     AnalysisResultCallback:
       title: "AnalysisResultCallback"
       oneOf:
@@ -2964,74 +3244,6 @@ components:
         mapping:
           SUCCEEDED: "#/components/schemas/AnalysisSucceededCallback"
           FAILED: "#/components/schemas/AnalysisFailedCallback"
-    NoteResponse:
-      title: "NoteResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "createdAt"
-          - "meetingStatus"
-          - "noteId"
-          - "projectId"
-          - "title"
-          - "updatedAt"
-          type: "object"
-          properties:
-            createdAt:
-              type: "string"
-              description: "노트 생성 시각"
-              nullable: false
-              example: "2026-07-14T01:02:03Z"
-              format: "date-time"
-            meetingStatus:
-              type: "string"
-              description: "회의 상태"
-              nullable: false
-              example: "IN_PROGRESS"
-            noteId:
-              type: "string"
-              description: "노트의 13자리 TSID"
-              nullable: false
-              example: "0HZX2K7M9Q4AF"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            title:
-              type: "string"
-              description: "노트 제목"
-              nullable: false
-              example: "주간 회의"
-              maxLength: 200
-            projectId:
-              type: "string"
-              description: "프로젝트의 13자리 TSID"
-              nullable: false
-              example: "0HZX2K7M9Q4AE"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            updatedAt:
-              type: "string"
-              description: "노트 수정 시각"
-              nullable: false
-              example: "2026-07-14T01:02:03Z"
-              format: "date-time"
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          type: "object"
-          description: "성공 시 null인 오류 정보"
-          nullable: true
     ProjectRequest:
       title: "ProjectRequest"
       required:
