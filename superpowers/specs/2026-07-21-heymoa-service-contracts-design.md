@@ -64,7 +64,9 @@
 |---|---|---|
 | `heymoa-server.openapi.yml` | OpenAPI 3.0 | public REST — heymoa-server 빌드(restdocs-api-spec) 생성물의 미러. 손으로 수정 금지 |
 | `heymoa-ai.openapi.yml` | OpenAPI 3.1 | server→AI 내부 API: `/internal/v1/analyses`, `/internal/v1/agent-chats/**`. 분석 결과 callback(`POST /internal/v1/callbacks/analyses/{analysisId}`)은 AI가 보내는 요청이므로 이 스펙의 OpenAPI `callbacks`로 정의 — server 생성 스펙에는 구현 후 자동 포함 |
-| `agent-chat.asyncapi.yml` | AsyncAPI 3.0 | SSE 이벤트 스키마 (web↔server, server↔AI 공용) |
+| `agent-chat.components.asyncapi.yml` | AsyncAPI 3.0 | SSE 이벤트 정의의 단일 출처 (passthrough라 양 구간 동일) |
+| `agent-chat.web-server.asyncapi.yml` | AsyncAPI 3.0 | web↔server 채팅 SSE 구간 — 이벤트는 components를 $ref |
+| `agent-chat.server-ai.asyncapi.yml` | AsyncAPI 3.0 | server↔AI 채팅 SSE 구간 — 이벤트는 components를 $ref |
 | `transcription.asyncapi.yml` | AsyncAPI 3.0 | 기존 STOMP asyncapi.yml 미러 |
 
 SSE 이벤트 타입 (양 구간 동일 — server는 passthrough):

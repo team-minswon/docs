@@ -1,6 +1,6 @@
 # Agent 채팅 흐름 (heymoa-web → heymoa-server → heymoa-ai)
 
-계약: [heymoa-ai.openapi.yml](heymoa-ai.openapi.yml) · [agent-chat.asyncapi.yml](agent-chat.asyncapi.yml)
+계약: [heymoa-ai.openapi.yml](heymoa-ai.openapi.yml) · [agent-chat.web-server.asyncapi.yml](agent-chat.web-server.asyncapi.yml) · [agent-chat.server-ai.asyncapi.yml](agent-chat.server-ai.asyncapi.yml)
 
 핵심 구조: **server는 유일한 public edge이자 SSE passthrough 중계자**다.
 heymoa-ai가 만든 SSE 이벤트를 변환 없이 web으로 흘려보내고,

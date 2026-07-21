@@ -79,7 +79,7 @@ paths:
       description: |
         유저 메시지를 받아 LangGraph agent 루프를 실행하고,
         응답을 text/event-stream(SSE)으로 스트리밍한다.
-        이벤트 스키마는 agent-chat.asyncapi.yml 계약을 따른다
+        이벤트 스키마는 agent-chat.server-ai.asyncapi.yml 계약을 따른다
         (message_start / token / tool_call_start / tool_call_result / message_end / error).
 
         대화 상태는 chatId 기준으로 heymoa-ai의 LangGraph checkpointer가 유지한다
@@ -103,12 +103,12 @@ paths:
         "200":
           description: |
             SSE 스트림. 각 이벤트는 `event: <type>` + `data: <json>` 형식이며
-            payload 스키마는 agent-chat.asyncapi.yml에 정의한다.
+            payload 스키마는 agent-chat.server-ai.asyncapi.yml에 정의한다.
           content:
             text/event-stream:
               schema:
                 type: "string"
-                description: "agent-chat.asyncapi.yml 계약을 따르는 SSE 이벤트 스트림"
+                description: "agent-chat.server-ai.asyncapi.yml 계약을 따르는 SSE 이벤트 스트림"
         "400":
           description: "payload 검증 실패"
           content:

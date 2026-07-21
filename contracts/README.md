@@ -8,7 +8,9 @@ heymoa-web / heymoa-server / heymoa-ai가 분리 작업하기 위한 계약의 �
 | [heymoa-server.openapi.yml](heymoa-server.openapi.yml) | web → server public REST | **생성물 미러** — heymoa-server 빌드(restdocs-api-spec)가 생성. 손으로 수정 금지 |
 | [transcription.asyncapi.yml](transcription.asyncapi.yml) | web ↔ server STOMP (실시간 전사) | 미러 — 원본은 heymoa-server/asyncapi.yml |
 | [heymoa-ai.openapi.yml](heymoa-ai.openapi.yml) | server → ai 내부 REST (분석·채팅) + 분석 결과 callback | **수기 작성** — 계약이 먼저, 구현이 따라온다 |
-| [agent-chat.asyncapi.yml](agent-chat.asyncapi.yml) | 채팅 SSE 이벤트 (web↔server, server↔ai 공용) | 수기 작성 |
+| [agent-chat.components.asyncapi.yml](agent-chat.components.asyncapi.yml) | 채팅 SSE 이벤트 정의 (단일 출처) | 수기 작성 |
+| [agent-chat.web-server.asyncapi.yml](agent-chat.web-server.asyncapi.yml) | web ↔ server 채팅 SSE 구간 | 수기 작성 — 이벤트는 components를 $ref |
+| [agent-chat.server-ai.asyncapi.yml](agent-chat.server-ai.asyncapi.yml) | server ↔ ai 채팅 SSE 구간 | 수기 작성 — 이벤트는 components를 $ref |
 | [agent-chat-flow.md](agent-chat-flow.md) | agent 채팅 web→server→ai 전체 흐름 (mermaid 시퀀스) | 수기 작성 |
 
 분석 결과 callback(`POST /internal/v1/callbacks/analyses/{analysisId}`)은
