@@ -2,6 +2,8 @@
 
 설계 기준: [`AI 개발 워크플로 통합 설계`](../designs/2026-07-21-ai-development-workflow-design.md)
 
+PM 문서 입구: [`HeyMoa PM 문서`](../README.md)
+
 현재 Hermes PM 운영 기준: [`Hermes PM 운영 문서`](../hermes/README.md)
 
 | 순서 | Linear | 계획 | 결과 |
