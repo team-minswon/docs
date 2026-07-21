@@ -943,6 +943,52 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       security:
       - accessCookie: []
+    post:
+      tags:
+      - "AgentChat"
+      summary: "메시지 전송 (SSE 중계)"
+      description: "메시지를 heymoa-ai로 중계하고 SSE(text/event-stream)로 passthrough한다. 이벤\
+        트 페이로드 계약은 AsyncAPI(agent-chat.web-server) 참고."
+      operationId: "sendAgentChatMessage"
+      parameters:
+      - name: "chatId"
+        in: "path"
+        description: "채팅 세션의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "채팅 세션의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0K9GVJT2C4Q2A"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendAgentChatMessageRequest"
+            examples:
+              sendAgentChatMessage_Success:
+                value:
+                  message: "안녕"
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/v1-agent-chats-chatId-messages486549215"
+              examples:
+                sendAgentChatMessage_Success:
+                  value: "event:message_start\ndata:{\"chatId\":\"0K9GVJT2C4Q2A\"\
+                    ,\"messageId\":\"m1\"}\n\nevent:token\ndata:{\"delta\":\"안\"}\n\
+                    \nevent:message_end\ndata:{\"messageId\":\"m1\",\"content\":\"\
+                    안녕하세요\"}\n\n"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
   /v1/integrations/{provider}/authorize:
     get:
       tags:
@@ -2982,6 +3028,8 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
+    v1-agent-chats-chatId-messages486549215:
+      type: "object"
     LogoutResponse:
       title: "LogoutResponse"
       required:
@@ -3367,6 +3415,17 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
+    SendAgentChatMessageRequest:
+      title: "SendAgentChatMessageRequest"
+      required:
+      - "message"
+      type: "object"
+      properties:
+        message:
+          type: "string"
+          description: "유저 메시지 (비어 있을 수 없음)"
+          nullable: false
+          example: "안녕"
     ProjectResponse:
       title: "ProjectResponse"
       required:
