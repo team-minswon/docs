@@ -16,8 +16,12 @@ info:
 defaultContentType: application/json
 channels:
   agentChatStream:
-    address: /agent-chats/{chatId}/messages
+    address: null
     title: agent 채팅 응답 스트림
+    description: |
+      논리 채널이다. 실제 전송 경로는 구간별로 다르다.
+      - web ← server: POST /api/agent-chats/{chatId}/messages 의 SSE 응답
+      - server ← ai: POST /internal/v1/agent-chats/{chatId}/messages 의 SSE 응답
     parameters:
       chatId:
         description: heymoa-server가 발급한 채팅 세션 id (UUID)
@@ -40,6 +44,9 @@ operations:
     channel:
       $ref: '#/channels/agentChatStream'
     summary: 클라이언트가 SSE로 agent 응답 이벤트를 수신한다
+    description: |
+      producer는 heymoa-ai이다. heymoa-server는 passthrough 중계자이며
+      web 구간에서는 server가 producer 역할을 대신한다.
 components:
   messages:
     MessageStart:
@@ -124,14 +131,18 @@ components:
     Error:
       name: error
       title: 스트림 실패
-      description: 복구 불가 오류. 이 이벤트 후 스트림이 종료된다.
+      description: |
+        복구 불가 오류. 이 이벤트 후 스트림이 종료되며 message_end는 오지 않는다.
+        이 경우 부분 스트리밍된 assistant 응답은 저장하지 않는다 (server tee 대상 아님).
+        도구 토큰 만료(401)는 이 이벤트가 아니라 tool_call_result(status=error)로
+        전달되고 스트림은 계속된다.
       payload:
         type: object
         required: [code, message]
         properties:
           code:
             type: string
-            description: 기계 판독용 코드 (예 LLM_PROVIDER_ERROR, INTEGRATION_EXPIRED, INTERNAL)
+            description: 기계 판독용 코드 (예 LLM_PROVIDER_ERROR, INTERNAL)
           message:
             type: string
             description: UI 표시 가능한 사유

@@ -30,8 +30,8 @@ paths:
         검증 후 즉시 202를 반환하고 비동기로 처리하며, 완료·실패 시
         heymoa-server의 callback endpoint로 결과를 POST한다.
 
-        멱등성: 같은 analysisId 재요청 시 진행 중이면 202를 다시 반환하고,
-        이미 완료된 잡이면 callback을 재발송한다. 새 작업을 만들지 않는다.
+        멱등성: 같은 analysisId 재요청 시 진행 중이든 완료됐든 동일하게 202를
+        반환한다. 이미 완료된 잡이면 callback을 재발송한다. 새 작업을 만들지 않는다.
       operationId: "createAnalysis"
       requestBody:
         required: true
@@ -160,9 +160,11 @@ components:
           type: "string"
         startMs:
           type: "integer"
+          minimum: 0
           description: "세션 시작 기준 offset (밀리초)"
         endMs:
           type: "integer"
+          minimum: 0
         speaker:
           type: "string"
           description: "화자 식별자 (없으면 생략)"
@@ -179,23 +181,35 @@ components:
           type: "string"
           enum: ["ACCEPTED"]
     AnalysisResultCallback:
+      oneOf:
+        - $ref: "#/components/schemas/AnalysisSucceededCallback"
+        - $ref: "#/components/schemas/AnalysisFailedCallback"
+      discriminator:
+        propertyName: "status"
+        mapping:
+          SUCCEEDED: "#/components/schemas/AnalysisSucceededCallback"
+          FAILED: "#/components/schemas/AnalysisFailedCallback"
+    AnalysisSucceededCallback:
       type: "object"
       required:
         - "analysisId"
         - "status"
+        - "overview"
+        - "actionItems"
+        - "insights"
       properties:
         analysisId:
           type: "string"
           format: "uuid"
         status:
           type: "string"
-          enum: ["SUCCEEDED", "FAILED"]
+          enum: ["SUCCEEDED"]
         overview:
           type: "string"
-          description: "회의 개요 (markdown). SUCCEEDED일 때 필수."
+          description: "회의 개요 (markdown)"
         actionItems:
           type: "array"
-          description: "SUCCEEDED일 때 필수 (없으면 빈 배열)"
+          description: "없으면 빈 배열"
           items:
             type: "object"
             required:
@@ -208,7 +222,7 @@ components:
                 description: "담당자로 언급된 참석자 이름 (불명확하면 생략)"
         insights:
           type: "array"
-          description: "SUCCEEDED일 때 필수 (없으면 빈 배열)"
+          description: "없으면 빈 배열"
           items:
             type: "object"
             required:
@@ -216,11 +230,23 @@ components:
             properties:
               content:
                 type: "string"
+    AnalysisFailedCallback:
+      type: "object"
+      required:
+        - "analysisId"
+        - "status"
+        - "error"
+      properties:
+        analysisId:
+          type: "string"
+          format: "uuid"
+        status:
+          type: "string"
+          enum: ["FAILED"]
         error:
           $ref: "#/components/schemas/AnalysisError"
     AnalysisError:
       type: "object"
-      description: "FAILED일 때 필수"
       required:
         - "code"
         - "message"

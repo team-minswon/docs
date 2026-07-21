@@ -90,7 +90,7 @@ message_start · token · tool_call_start · tool_call_result · message_end · 
 ## 7. 흐름 ② — Agent 채팅
 
 1. web: `POST /api/agent-chats/{chatId}/messages` (유저 메시지) → 응답이 `text/event-stream`
-2. server: 인증·권한 확인 → 유저의 연동 도구 access token 준비(만료 시 refresh) → AI에 `POST /internal/v1/agent-chats/{chatId}/messages` — payload: 메시지, `noteId` 컨텍스트, `tool_credentials`
+2. server: 인증·권한 확인 → 유저의 연동 도구 access token 준비(만료 시 refresh) → AI에 `POST /internal/v1/agent-chats/{chatId}/messages` — payload: 메시지, `noteId` 컨텍스트, `toolCredentials`
 3. AI: LangGraph 루프 실행, 도구 직접 호출, SSE 이벤트 스트림 반환
 4. server: SSE passthrough + **tee** — 유저 메시지와 최종 assistant 메시지를 자기 DB에 저장 (채팅 목록·히스토리 UI용. AI 조회 API 불필요)
 
@@ -103,7 +103,7 @@ message_start · token · tool_call_start · tool_call_result · message_end · 
 
 - **요청 스코프 메모리에만 존재.** DB·파일·로그 저장 금지
 - LangGraph **config(`configurable`)로 주입**한다. graph state에 넣으면 checkpointer가 DB에 영속화하므로 **state 주입 금지**
-- server·AI 양쪽 모두 요청 로깅 시 `tool_credentials` 필드 마스킹
+- server·AI 양쪽 모두 요청 로깅 시 `toolCredentials` 필드 마스킹
 - 도구 호출이 `401`을 받으면 해당 tool 호출만 "연동 만료" 에러로 처리. 다음 메시지 요청 때 server가 새 토큰을 전달하면 자연 복구. 토큰 재발급 내부 API는 만들지 않는다 (필요 입증 시 추가)
 
 ## 8. heymoa-ai 인프라·책임 경계
@@ -180,7 +180,7 @@ C1 (공통) ──┬── S1 ── S2 ── S3          [server: 분석]
 - 성공 기준: 연동/해제/만료 refresh 동작, 토큰 암호화 저장 확인
 
 **S5 — agent-chat 세션 + SSE 중계**
-- 내용: 채팅 세션 CRUD, `POST /api/agent-chats/{chatId}/messages` → AI SSE passthrough, 유저·assistant 메시지 tee 저장, `tool_credentials` 로그 마스킹
+- 내용: 채팅 세션 CRUD, `POST /api/agent-chats/{chatId}/messages` → AI SSE passthrough, 유저·assistant 메시지 tee 저장, `toolCredentials` 로그 마스킹
 - 의존: S4
 - 성공 기준: web→server→AI SSE 스트림 동작, 마스킹 확인, 히스토리 조회 동작
 
@@ -207,7 +207,7 @@ C1 (공통) ──┬── S1 ── S2 ── S3          [server: 분석]
 - 성공 기준: 멀티턴 대화 상태 유지, SSE 이벤트가 계약 준수(schemathesis)
 
 **A5 — 도구 실행**
-- 내용: Linear/GitHub tool 구현, `tool_credentials`를 config로 주입, 401 시 "연동 만료" 에러 처리
+- 내용: Linear/GitHub tool 구현, `toolCredentials`를 config로 주입, 401 시 "연동 만료" 에러 처리
 - 의존: A4
 - 성공 기준: tool 호출 성공·401 처리 테스트, 토큰이 checkpoint에 미저장 검증 테스트
 
