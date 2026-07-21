@@ -944,6 +944,12 @@ paths:
           description: "provider가 거부·오류 시 전달하는 코드 (실패 콜백)"
           nullable: false
         example: "access_denied"
+      - name: "Cookie"
+        in: "header"
+        description: "integration_oauth_nonce_{provider} — 성공 콜백에 필요한 nonce 쿠키"
+        required: false
+        schema:
+          type: "string"
       responses:
         "302":
           description: "302"
