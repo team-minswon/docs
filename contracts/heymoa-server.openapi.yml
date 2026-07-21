@@ -972,6 +972,9 @@ paths:
               sendAgentChatMessage_Success:
                 value:
                   message: "안녕"
+              sendAgentChatMessage_AgentChatNotFoundException:
+                value:
+                  message: "안녕"
       responses:
         "200":
           description: "요청 성공"
@@ -985,6 +988,21 @@ paths:
                     ,\"messageId\":\"m1\"}\n\nevent:token\ndata:{\"delta\":\"안\"}\n\
                     \nevent:message_end\ndata:{\"messageId\":\"m1\",\"content\":\"\
                     안녕하세요\"}\n\n"
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                AGENT_CHAT_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "AGENT_CHAT_NOT_FOUND"
+                      message: "채팅 세션을 찾을 수 없습니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -2354,6 +2372,18 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
+    SendAgentChatMessageRequest:
+      title: "SendAgentChatMessageRequest"
+      required:
+      - "message"
+      type: "object"
+      properties:
+        message:
+          type: "string"
+          description: "유저 메시지 (공백만으로 구성 불가)"
+          nullable: false
+          example: "안녕"
+          minLength: 1
     RefreshTokensResponse:
       title: "RefreshTokensResponse"
       required:
@@ -2768,6 +2798,24 @@ components:
           nullable: true
           example: "제품을 만드는 팀의 워크스페이스"
           maxLength: 1000
+    CreateAgentChatRequest:
+      title: "CreateAgentChatRequest"
+      type: "object"
+      properties:
+        noteId:
+          type: "string"
+          description: "연결할 노트 TSID (선택, null 허용)"
+          nullable: true
+          example: "0HZX2K7M9Q4AF"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        title:
+          type: "string"
+          description: "대화 제목 (없으면 기본값, 최대 200자)"
+          nullable: true
+          example: "회의 후속"
+          maxLength: 200
     AppErrorResponse:
       title: "AppErrorResponse"
       type: "object"
@@ -2890,24 +2938,6 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
-    CreateAgentChatRequest:
-      title: "CreateAgentChatRequest"
-      type: "object"
-      properties:
-        noteId:
-          type: "string"
-          description: "연결할 노트 TSID (선택)"
-          nullable: false
-          example: "0HZX2K7M9Q4AF"
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-          minLength: 13
-          maxLength: 13
-        title:
-          type: "string"
-          description: "대화 제목 (없으면 기본값, 최대 200자)"
-          nullable: true
-          example: "회의 후속"
-          maxLength: 200
     AnalysisResponse:
       title: "AnalysisResponse"
       required:
@@ -3415,17 +3445,6 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
-    SendAgentChatMessageRequest:
-      title: "SendAgentChatMessageRequest"
-      required:
-      - "message"
-      type: "object"
-      properties:
-        message:
-          type: "string"
-          description: "유저 메시지 (비어 있을 수 없음)"
-          nullable: false
-          example: "안녕"
     ProjectResponse:
       title: "ProjectResponse"
       required:
