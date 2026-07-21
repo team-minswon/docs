@@ -204,28 +204,16 @@ components:
           type: "string"
           description: "회의 개요 (markdown)"
         actionItems:
-          type: "array"
-          description: "없으면 빈 배열"
-          items:
-            type: "object"
-            required:
-              - "content"
-            properties:
-              content:
-                type: "string"
-              assignee:
-                type: "string"
-                description: "담당자로 언급된 참석자 이름 (불명확하면 생략)"
+          type: "string"
+          description: |
+            action item 목록 (markdown). 없으면 빈 문자열.
+            담당자가 명확하면 본문에 함께 표기한다.
+            server는 이 값을 파싱 없이 그대로 저장하고, web이 markdown으로 렌더한다.
         insights:
-          type: "array"
-          description: "없으면 빈 배열"
-          items:
-            type: "object"
-            required:
-              - "content"
-            properties:
-              content:
-                type: "string"
+          type: "string"
+          description: |
+            insight 목록 (markdown). 없으면 빈 문자열.
+            server는 이 값을 파싱 없이 그대로 저장하고, web이 markdown으로 렌더한다.
     AnalysisFailedCallback:
       type: "object"
       required:
