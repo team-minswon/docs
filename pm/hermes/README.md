@@ -1,6 +1,6 @@
 # Hermes PM 운영 문서
 
-Hermes를 Slack의 요청형 PM 도우미로 사용하고, 승인된 작업만 Notion과 Linear에 반영하기 위한 운영 기준이다.
+Hermes `default` 프로필을 Slack의 PM Agent로 사용하고, 여러 원본을 직접 조회한 뒤 승인된 작업을 같은 대화에서 실행하기 위한 운영 기준이다.
 
 ## 핵심 원칙
 
@@ -15,8 +15,11 @@ Hermes는 여러 원본을 읽을 수 있지만, 쓰기는 승인된 대상에�
 
 ## 문서
 
-- [운영 모델](operating-model.md): 프로필, Slack, 회의 준비, 승인, 권한과 실패 처리
-- [재사용 템플릿](templates.md): 회의 준비, Notion 회의록, Linear 이슈, 실행 제안
+- [운영 모델](operating-model.md): PM Agent, 회의 준비, 승인과 실패 처리
+- [Slack 운영](../slack/README.md): 채널, 스레드, 승인 형식과 Gateway 설정
+- [Linear 운영](../linear/README.md): 이슈 형식, 상태 판단과 MCP 도구 범위
+- [Notion 운영](../notion/README.md): 초기 구조, 회의록과 자동화 단계
+- [GitHub·repo 운영](../github/README.md): 구현 근거와 읽기 전용 접근
 - [Slack–Hermes 실행 계획](../plans/2026-07-21-slack-hermes-operations-implementation.md)
 - [AI 개발 워크플로 설계](../designs/2026-07-21-ai-development-workflow-design.md)
 
@@ -37,8 +40,8 @@ Hermes는 여러 원본을 읽을 수 있지만, 쓰기는 승인된 대상에�
 
 ## 초기 적용 범위
 
-1. `#heymoa-ops`를 사람이 만들고 Hermes Bot을 초대한다.
-2. 운영 채널을 Hermes의 유일한 대화·승인 채널로 제한한다.
+1. `#heymoa-pm`을 사람이 만들고 Hermes Bot을 초대한다.
+2. 해당 채널을 Hermes의 유일한 대화·승인 채널로 제한한다.
 3. Notion 연결 후 현재 구조를 읽고 최소 구조를 제안한다.
 4. 승인된 Notion 구조와 템플릿만 생성한다.
 5. 회의 준비를 2~3회 수동 실행해 결과를 조정한다.
@@ -48,4 +51,4 @@ Calendar 연결, 코드 변경, PR 생성·리뷰는 초기 범위에서 제외�
 
 ## 적용 상태 구분
 
-이 폴더는 승인된 운영 설계를 기록한다. 문서에 적힌 프로필, MCP 제한, Slack 채널과 Cron은 실제 홈서버 설정을 변경한 뒤에만 적용된 것으로 간주한다.
+이 폴더는 승인된 운영 설계를 기록한다. 문서에 적힌 MCP 제한, Slack 채널과 Cron은 실제 홈서버 설정을 변경한 뒤에만 적용된 것으로 간주한다.
