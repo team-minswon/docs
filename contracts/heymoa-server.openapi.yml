@@ -58,19 +58,62 @@ paths:
       tags:
       - "AgentChat"
       summary: "채팅 세션 생성"
-      description: "agent 채팅 세션을 생성한다."
+      description: "연결할 노트에 접근할 수 없으면 404로 응답한다."
       operationId: "createAgentChat"
       requestBody:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateAgentChatRequest"
+              $ref: "#/components/schemas/v1-agent-chats-2014120418"
             examples:
+              createAgentChat_NoteNotFoundException:
+                value:
+                  noteId: "0HZX2K7M9Q4AF"
+                  title: "회의 후속"
+              createAgentChat_WorkspaceNotFoundException:
+                value:
+                  noteId: "0HZX2K7M9Q4AF"
+                  title: "회의 후속"
               createAgentChat_Success:
                 value:
                   noteId: "0HZX2K7M9Q4AF"
                   title: "회의 후속"
+              createAgentChat_ProjectNotFoundException:
+                value:
+                  noteId: "0HZX2K7M9Q4AF"
+                  title: "회의 후속"
       responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOTE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
+                      details: null
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+                PROJECT_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "PROJECT_NOT_FOUND"
+                      message: "프로젝트를 찾을 수 없습니다."
+                      details: null
         "201":
           description: "생성 성공"
           content:
@@ -2383,6 +2426,7 @@ components:
           description: "유저 메시지 (공백만으로 구성 불가)"
           nullable: false
           example: "안녕"
+          pattern: "[\\s\\S]*\\S[\\s\\S]*"
           minLength: 1
     RefreshTokensResponse:
       title: "RefreshTokensResponse"
@@ -2798,24 +2842,6 @@ components:
           nullable: true
           example: "제품을 만드는 팀의 워크스페이스"
           maxLength: 1000
-    CreateAgentChatRequest:
-      title: "CreateAgentChatRequest"
-      type: "object"
-      properties:
-        noteId:
-          type: "string"
-          description: "연결할 노트 TSID (선택, null 허용)"
-          nullable: true
-          example: "0HZX2K7M9Q4AF"
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-          minLength: 13
-          maxLength: 13
-        title:
-          type: "string"
-          description: "대화 제목 (없으면 기본값, 최대 200자)"
-          nullable: true
-          example: "회의 후속"
-          maxLength: 200
     AppErrorResponse:
       title: "AppErrorResponse"
       type: "object"
@@ -3257,6 +3283,23 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
+    v1-agent-chats-2014120418:
+      type: "object"
+      properties:
+        noteId:
+          type: "string"
+          description: "연결할 노트 TSID (선택, null 허용)"
+          nullable: true
+          example: "0HZX2K7M9Q4AF"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        title:
+          type: "string"
+          description: "대화 제목 (없으면 기본값, 최대 200자)"
+          nullable: true
+          example: "회의 후속"
+          maxLength: 200
     CurrentUserResponse:
       title: "CurrentUserResponse"
       required:
