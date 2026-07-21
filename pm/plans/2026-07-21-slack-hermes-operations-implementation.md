@@ -54,7 +54,7 @@ hermes gateway start
 hermes gateway status
 ```
 
-- [ ] Slack에서 `#heymoa-ops` 채널을 만들고 bot을 초대한다.
+- [x] Slack에서 `#heymoa-pm` 채널을 만들고 bot을 초대한다.
 
 ```text
 /invite @Hermes Agent
@@ -65,31 +65,27 @@ Expected: `@Hermes Agent 상태 알려줘`에 thread 답변이 생긴다.
 ## Task 2: 채널과 권한 경계
 
 - [ ] 기존 Alert 채널은 모니터링 전용으로 유지하고 Hermes bot을 초대하지 않는다.
-- [ ] `#heymoa-ops`만 `SLACK_ALLOWED_CHANNELS`에 등록한다.
-- [ ] 세 명의 실제 Slack Member ID만 `SLACK_ALLOWED_USERS`에 등록한다.
-- [ ] `~/.hermes/config.yaml`에 명시적 mention과 사용자별 세션 격리를 기록한다.
+- [x] `#heymoa-pm`만 허용 채널로 등록한다.
+- [x] 세 명의 실제 Slack Member ID만 `SLACK_ALLOWED_USERS`에 등록한다.
+- [x] `~/.hermes/config.yaml`에 명시적 mention과 스레드 공유 세션을 기록한다.
 
 ```yaml
-group_sessions_per_user: true
+group_sessions_per_user: false
 slack:
   require_mention: true
-  strict_mention: true
-platforms:
-  slack:
-    reply_to_mode: first
-    extra:
-      reply_in_thread: true
-      reply_broadcast: false
+  strict_mention: false
+  reply_in_thread: true
+  allowed_channels: "C0BJWFVE06M"
 ```
 
-- [ ] Gateway를 재시작한다.
+- [x] Gateway를 재시작한다.
 
 ```bash
 hermes gateway stop
 hermes gateway start
 ```
 
-Expected: 운영 채널의 mention만 처리하고 다른 채널 메시지는 무시한다.
+Expected: PM 채널의 최상위 mention만 새 작업으로 처리하고 같은 스레드의 후속 대화는 이어간다.
 
 ## Task 3: Linear·Notion·Calendar 도구 연결
 
@@ -201,7 +197,7 @@ Expected: proposal만 표시되고 Linear는 변경되지 않는다.
 
 ```bash
 hermes cron create "0 14 * * 1-5" \
-  "오늘 13시 HeyMoa 회의의 Calendar와 Notion 기록을 Linear와 비교하라. /heymoa-pm 절차를 따르고, 차이가 있으면 #heymoa-ops에 proposal만 남겨라. 차이가 없으면 [SILENT]로 끝내라." \
+  "오늘 13시 HeyMoa 회의의 Calendar와 Notion 기록을 Linear와 비교하라. /heymoa-pm 절차를 따르고, 차이가 있으면 #heymoa-pm에 proposal만 남겨라. 차이가 없으면 [SILENT]로 끝내라." \
   --skill heymoa-pm \
   --workdir /srv/heymoa/docs \
   --deliver slack \

@@ -8,15 +8,17 @@ Slack은 사람이 Hermes에 요청하고 변경안을 승인하는 **운영 인
 
 ## 현재 운영 방식
 
-- `#hermes-nortify`가 Hermes Gateway의 사실상 홈 채널이다. Gateway 재시작·종료 알림, 사람의 명령, 과거 자동 조사 결과가 한 채널에 함께 쌓인다.
+- `#heymoa-pm`이 Hermes의 요청·제안·승인 채널이자 홈 채널이다. 팀원 3명과 Hermes가 참여한다.
+- Hermes는 `#heymoa-pm`에서만 새 요청을 처리하며 최상위 메시지에 mention이 필요하다. 같은 스레드의 후속 대화에는 mention이 필요 없다.
+- 기존 `#hermes-nortify`는 과거 기록을 보존하지만 Hermes 요청 채널로 사용하지 않는다.
 - `#linear`에는 Linear 이슈 생성 알림이 자동 전송된다. 최근에는 짧은 시간에 많은 생성 이벤트가 들어왔지만, 이슈 제목·상태 변화·결정 배경을 한눈에 파악하기는 어렵다.
 - `#알림`, `#배포-로그`, `#작업-로그`, `#회의록`, `#backend` 등 목적별 채널이 이미 있으나 대부분 가입 메시지 외의 실제 운영 기록이 거의 없다.
 - `#배포-로그`에는 배포 기록이 아니라 Hermes의 장문 사업 아이디어 조사 결과가 다수 게시되어 채널 이름과 내용이 어긋난다.
-- 문서에서 가정했던 `#heymoa-pm`, `#heymoa-alerts` 채널은 현재 workspace에 없다.
+- 별도의 `#heymoa-alerts`는 만들지 않고 기존 알림 채널을 유지한다.
 
 즉, 채널 수는 많지만 실제 업무 흐름은 정착되지 않았고, 자동 메시지는 목적에 맞는 분류와 요약 없이 흩어져 있다.
 
-## 관찰된 문제
+## 초기 관찰에서 발견한 문제
 
 1. **사람이 요청할 단일 진입점이 없다.** Hermes 대화, 시스템 상태, 자동 보고서가 `#hermes-nortify`에 섞인다.
 2. **알림이 상태를 설명하지 않는다.** `#linear`는 “이슈가 생성됨”만 반복하여 회의 준비나 우선순위 판단에 바로 쓰기 어렵다.
@@ -34,7 +36,7 @@ Slack은 사람이 Hermes에 요청하고 변경안을 승인하는 **운영 인
 | 제품·개발 이벤트 | `#linear` | Linear·GitHub의 원본 이벤트 알림 전용 |
 | 시스템 운영 이벤트 | `#알림` 또는 `#배포-로그` | 장애, 배포, Gateway 상태 전용 |
 
-- 새 `#heymoa-pm`을 사람이 만들거나, 현재 `#hermes-nortify`를 정리한 뒤 이름과 목적을 변경한다.
+- `#heymoa-pm`을 단일 요청·승인 채널로 유지한다.
 - `#linear`의 원본 이벤트는 보존하되 PM Agent가 회의 전에 변화량과 영향만 요약한다.
 - `#배포-로그`의 장문 조사 출력은 중단하고 결과 파일·Notion·Linear 링크와 3~5줄 요약만 게시한다.
 - 사용 기록이 없는 채널은 바로 삭제하지 말고 2주간 관찰 후 사람의 확인을 거쳐 보관 처리한다.
@@ -84,20 +86,8 @@ group_sessions_per_user: false
 slack:
   require_mention: true
   strict_mention: false
-  allowed_channels:
-    - "C_REPLACE_WITH_HEYMOA_PM"
-  unauthorized_dm_behavior: "ignore"
-  channel_skill_bindings:
-    - id: "C_REPLACE_WITH_HEYMOA_PM"
-      skills:
-        - heymoa-pm
-
-platforms:
-  slack:
-    reply_to_mode: "all"
-    extra:
-      reply_in_thread: true
-      reply_broadcast: false
+  reply_in_thread: true
+  allowed_channels: "C0BJWFVE06M"
 ```
 
 - 최상위 메시지는 mention으로 시작하고 활성화된 스레드에서는 mention 없이 대화를 잇는다.
@@ -111,7 +101,7 @@ platforms:
 - `#hermes-nortify`에서 2026-07-21 Gateway 재시작/온라인 메시지와 과거 장문 자동 조사 결과를 확인했다.
 - `#linear`에서 2026-07-21 이슈 생성 알림이 연속 게시된 것을 확인했다.
 - `#backend`, `#회의록`, `#작업-로그`, `#알림`은 최근 기록에서 가입 메시지 외 실사용 흔적이 거의 없었다.
-- 현재 조회 범위에서는 `#heymoa-pm`, `#heymoa-alerts` 채널을 찾지 못했다.
+- 2026-07-22 `#heymoa-pm` 생성, Hermes 초대, 팀원 3명 allowlist와 채널 제한을 적용했다.
 
 ## 완료 조건
 
