@@ -26,10 +26,8 @@ components:
         properties:
           chatId:
             type: string
-            format: uuid
           messageId:
             type: string
-            format: uuid
             description: 이 assistant 응답의 id
     Token:
       name: token
@@ -92,7 +90,6 @@ components:
         properties:
           messageId:
             type: string
-            format: uuid
           content:
             type: string
             description: 완성된 assistant 응답 전문 (markdown)

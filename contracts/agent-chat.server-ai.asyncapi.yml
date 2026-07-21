@@ -29,7 +29,7 @@ channels:
       checkpoint·DB·로그 저장 금지, 양쪽 모두 로그 마스킹 필수.
     parameters:
       chatId:
-        description: heymoa-server가 발급한 채팅 세션 id (UUID)
+        description: heymoa-server가 발급한 채팅 세션 id (13자 TSID)
     messages:
       MessageStart:
         $ref: 'agent-chat.components.asyncapi.yml#/components/messages/MessageStart'

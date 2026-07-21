@@ -16,7 +16,7 @@ servers:
     description: "내부 네트워크의 heymoa-ai 인스턴스"
 tags:
   - name: "Analyses"
-    description: "전사 종료 후 비동기 분석 (202 + callback 패턴)"
+    description: "회의 종료 후 비동기 분석 (202 + callback 패턴)"
   - name: "AgentChats"
     description: "agent 채팅 (SSE 스트리밍)"
 paths:
@@ -26,7 +26,8 @@ paths:
         - "Analyses"
       summary: "분석 잡 접수"
       description: |
-        전사 전체를 받아 overview / actionItems / insights 분석을 시작한다.
+        회의 종료 시 노트의 전사 전체를 받아 overview / actionItems / insights 분석을 시작한다.
+        id(analysisId, noteId)는 heymoa-server가 발급하는 13자 TSID 문자열이다.
         검증 후 즉시 202를 반환하고 비동기로 처리하며, 완료·실패 시
         heymoa-server의 callback endpoint로 결과를 POST한다.
 
@@ -92,7 +93,6 @@ paths:
           description: "heymoa-server가 발급한 채팅 세션 id"
           schema:
             type: "string"
-            format: "uuid"
       requestBody:
         required: true
         content:
@@ -127,11 +127,9 @@ components:
       properties:
         analysisId:
           type: "string"
-          format: "uuid"
-          description: "heymoa-server가 발급한 잡 id. 멱등성 키."
+          description: "heymoa-server가 발급한 잡 id (13자 TSID). 멱등성 키."
         noteId:
           type: "string"
-          format: "uuid"
         callbackUrl:
           type: "string"
           format: "uri"
@@ -176,7 +174,6 @@ components:
       properties:
         analysisId:
           type: "string"
-          format: "uuid"
         status:
           type: "string"
           enum: ["ACCEPTED"]
@@ -200,7 +197,6 @@ components:
       properties:
         analysisId:
           type: "string"
-          format: "uuid"
         status:
           type: "string"
           enum: ["SUCCEEDED"]
@@ -239,7 +235,6 @@ components:
       properties:
         analysisId:
           type: "string"
-          format: "uuid"
         status:
           type: "string"
           enum: ["FAILED"]
@@ -266,7 +261,6 @@ components:
           description: "유저 메시지"
         noteId:
           type: "string"
-          format: "uuid"
           description: "채팅 컨텍스트가 되는 note (선택)"
         toolCredentials:
           type: "object"

@@ -6,7 +6,7 @@
 
 ## 1. 배경과 목표
 
-실시간 전사(heymoa-server에 구현 완료)를 바탕으로 전사 종료 후 overview / action items / insight를 도출하고, 외부 도구(Linear, GitHub)를 호출하는 agent 기반 채팅을 제공한다. 지식 그래프는 향후 도입 예정이다.
+실시간 전사(heymoa-server에 구현 완료)를 바탕으로 회의 종료 후 overview / action items / insight를 도출하고, 외부 도구(Linear, GitHub)를 호출하는 agent 기반 채팅을 제공한다. 지식 그래프는 향후 도입 예정이다.
 
 프론트(heymoa-web), 서버(heymoa-server), AI(heymoa-ai)를 분리해서 작업하므로, 코드보다 먼저 통신 계약을 확정한다.
 
@@ -77,7 +77,7 @@ message_start · token · tool_call_start · tool_call_result · message_end · 
 
 ## 6. 흐름 ① — 분석 잡 (overview / action items / insight)
 
-1. 전사 종료(stop 또는 세션 만료) → server가 `analysis_jobs` row 생성 (`PENDING`, `analysisId` = UUID)
+1. 회의 종료(유저의 명시적 액션, `POST /v1/notes/{noteId}/meeting-end`) → note가 `ENDED`로 전이(이후 전사 차단, 재분석은 허용) → server가 `analysis_jobs` row 생성 (`PENDING`, `analysisId` = 13자 TSID)
 2. server → AI: `POST /internal/v1/analyses` — payload: `analysisId`, `noteId`, 전사 세그먼트 전체, 언어·참석자 메타. AI는 검증 후 `202` 즉시 반환
 3. AI: LangGraph 파이프라인 실행 → 세그먼트 임베딩을 자기 스토어에 적재 → 결과 산출
 4. AI → server: `POST /internal/v1/callbacks/analyses/{analysisId}` — 성공 시 `overview`, `actionItems[]`, `insights[]`, 실패 시 구조화 에러(`error.code`, `error.message`)
@@ -162,9 +162,9 @@ C1 (공통) ──┬── S1 ── S2 ── S3          [server: 분석]
 ### heymoa-server
 
 **S1 — analysis 도메인: 잡 생성 + AI 디스패치**
-- 내용: `analysis_jobs` 테이블(Flyway), 전사 종료 이벤트 → 잡 생성 → `POST /internal/v1/analyses` 디스패치, 202 수신 처리
+- 내용: note 회의 상태(IN_PROGRESS/ENDED) + 회의 종료 API, `analysis_jobs` 테이블(Flyway), 종료 시 잡 생성 → `POST /internal/v1/analyses` 디스패치, 202 수신 처리
 - 의존: C1
-- 성공 기준: 전사 stop 시 잡 생성·디스패치, `analysisId` 멱등성 테스트 통과
+- 성공 기준: 회의 종료 시 잡 생성·디스패치, `analysisId` 멱등성 테스트 통과
 
 **S2 — 분석 callback 수신 + 결과 영속화 + 알림**
 - 내용: `POST /internal/v1/callbacks/analyses/{analysisId}` endpoint, note에 overview/actionItems/insights 저장, STOMP note 토픽으로 완료 이벤트 발행
