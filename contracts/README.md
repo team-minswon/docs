@@ -9,6 +9,7 @@ heymoa-web / heymoa-server / heymoa-ai가 분리 작업하기 위한 계약의 �
 | [transcription.asyncapi.yml](transcription.asyncapi.yml) | web ↔ server STOMP (실시간 전사) | 미러 — 원본은 heymoa-server/asyncapi.yml |
 | [heymoa-ai.openapi.yml](heymoa-ai.openapi.yml) | server → ai 내부 REST (분석·채팅) + 분석 결과 callback | **수기 작성** — 계약이 먼저, 구현이 따라온다 |
 | [agent-chat.asyncapi.yml](agent-chat.asyncapi.yml) | 채팅 SSE 이벤트 (web↔server, server↔ai 공용) | 수기 작성 |
+| [agent-chat-flow.md](agent-chat-flow.md) | agent 채팅 web→server→ai 전체 흐름 (mermaid 시퀀스) | 수기 작성 |
 
 분석 결과 callback(`POST /internal/v1/callbacks/analyses/{analysisId}`)은
 heymoa-ai가 보내는 요청이므로 `heymoa-ai.openapi.yml`의 OpenAPI `callbacks`로 정의한다.
