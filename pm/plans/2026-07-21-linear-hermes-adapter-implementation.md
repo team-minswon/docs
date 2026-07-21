@@ -4,7 +4,7 @@
 
 **Goal:** Linear Native Agent Session을 Hermes Run API에 연결해 조회, 승인 기반 변경, 정기 실행을 제공하는 소형 Adapter 서비스를 구축한다.
 
-**Architecture:** 공개 HTTPS의 Linear webhook·OAuth install/callback·health 경로만 Adapter가 담당하고 기존 Hermes GUI 경로는 유지한다. Adapter는 Linear 형식을 내부 `AgentEvent`로 바꾸고 Hermes `/v1/runs`를 호출한 뒤 결과를 Linear Agent Activity로 되돌린다. 단일 홈서버에서 Node.js 표준 라이브러리와 SQLite만 사용한다.
+**Architecture:** 공개 HTTPS의 Linear webhook·OAuth install/callback·health 경로만 Adapter가 담당하고 기존 Hermes GUI 경로는 유지한다. Adapter는 Linear 형식을 내부 `AgentEvent`로 바꾸고 Hermes `/v1/runs`를 호출한 뒤 결과를 Linear Agent Activity로 되돌린다. Hermes가 Linear 이슈를 조회·변경하는 outbound 경로는 별도 Linear MCP를 사용한다. 단일 홈서버에서 Node.js 표준 라이브러리와 SQLite만 사용한다.
 
 **Tech Stack:** Node.js 24+, TypeScript 5.x, `node:http`, `node:crypto`, `node:sqlite`, native `fetch`, `node:test`, Linear GraphQL API, Hermes HTTP Run API
 
@@ -891,7 +891,7 @@ git add src/hermes src/worker.ts test/map-hermes-event.test.ts
 git commit -m "feat: stream Hermes run activity to Linear"
 ```
 
-### Task 10: 설정·배포·운영 검증
+### Task 10: 설정·배포·Linear MCP 검증
 
 **Files:**
 - Create: `.env.example`
@@ -921,7 +921,40 @@ SQLITE_PATH=./data/adapter.sqlite3
 
 `actor=app`, `app:mentionable`, `app:assignable`, 필요한 issue·comment 읽기/쓰기 권한, webhook resource `AgentSessionEvent`, callback `$PUBLIC_BASE_URL/oauth/linear/callback`, webhook `$PUBLIC_BASE_URL/webhooks/linear`를 README 설치 절차에 기록한다. OAuth client secret과 webhook secret은 `.env`에만 저장한다.
 
-- [ ] **Step 3: reverse proxy 경로 기록**
+- [ ] **Step 3: 두 Linear 연결의 책임 구분**
+
+README에 다음 경계를 기록한다.
+
+| 연결 | 목적 | 설정 위치 |
+|---|---|---|
+| Linear Native Agent OAuth App | Linear mention·delegate를 Adapter로 수신하고 Activity 반환 | Linear Developer Settings + Adapter `.env` |
+| Linear remote MCP | Hermes가 이슈·프로젝트를 조회하고 승인된 변경 실행 | Hermes `mcp_servers` |
+
+`hermes setup`에는 Linear 항목이 없으며 provider·gateway 초기 설정과 Linear MCP 설치를 혼동하지 않는다고 명시한다.
+
+- [ ] **Step 4: Hermes Linear MCP 설치**
+
+홈서버의 Hermes에서 다음 순서로 확인한다.
+
+```bash
+hermes mcp catalog
+hermes mcp install linear
+hermes mcp configure linear
+hermes mcp test linear
+```
+
+Linear가 catalog에 없으면 `hermes update` 후 다시 확인한다. 원격 홈서버에서는 표시된 OAuth URL을 로컬 브라우저에서 승인한 뒤 최종 redirect URL을 터미널의 paste-back prompt에 붙여 넣는다.
+
+초기 tool 선택은 조회와 필요한 issue·project update만 포함하고 삭제·workspace 관리 도구는 제외한다. 설치 결과는 다음 설정과 동등해야 한다.
+
+```yaml
+mcp_servers:
+  linear:
+    url: https://mcp.linear.app/mcp
+    auth: oauth
+```
+
+- [ ] **Step 5: reverse proxy 경로 기록**
 
 기존 Hermes HTTPS host에서 다음 네 경로만 `127.0.0.1:8787`로 전달하고 나머지는 기존 GUI로 유지하도록 README에 기록한다.
 
@@ -932,25 +965,25 @@ SQLITE_PATH=./data/adapter.sqlite3
 /health
 ```
 
-- [ ] **Step 4: 전체 검증 실행**
+- [ ] **Step 6: 전체 검증 실행**
 
 Run: `npm test && npm run build && git diff --check`
 
 Expected: all tests PASS, build exits 0, diff check has no output
 
-- [ ] **Step 5: 로컬 smoke test**
+- [ ] **Step 7: 로컬 smoke test**
 
 Run: `npm start`
 
 Expected: `curl http://127.0.0.1:8787/health` returns `{"status":"ok"}`
 
-- [ ] **Step 6: 공개 endpoint 검증**
+- [ ] **Step 8: 공개 endpoint 검증**
 
 Run: `curl -i "$PUBLIC_BASE_URL/health"`
 
 Expected: HTTP 200. `/webhooks/linear` unsigned POST returns HTTP 401.
 
-- [ ] **Step 7: 최종 커밋**
+- [ ] **Step 9: 최종 커밋**
 
 ```bash
 git add .env.example README.md
@@ -966,6 +999,8 @@ git commit -m "docs: add Linear Hermes adapter deployment guide"
 **Interfaces:**
 - Consumes: 당일 13시 Calendar 일정, 연결된 Notion 회의록, Linear 프로젝트·이슈 상태
 - Produces: 운영 이슈의 `Agent Action Proposal` comment; 승인 전 제품·일정·이슈 변경 없음
+
+Prerequisite: Task 10의 Linear MCP가 `hermes mcp test linear`을 통과하고 필요한 읽기 도구만 노출되어 있어야 한다.
 
 - [ ] **Step 1: Hermes PM skill 작성**
 
