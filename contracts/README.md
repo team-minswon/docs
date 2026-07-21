@@ -1,0 +1,15 @@
+# 통신 계약 (contracts)
+
+heymoa-web / heymoa-server / heymoa-ai가 분리 작업하기 위한 계약의 단일 출처.
+설계 근거: [3-서비스 아키텍처 설계 스펙](../superpowers/specs/2026-07-21-heymoa-service-contracts-design.md)
+
+| 파일 | 구간 | 성격 |
+|---|---|---|
+| [heymoa-server.openapi.yml](heymoa-server.openapi.yml) | web → server public REST | **생성물 미러** — heymoa-server 빌드(restdocs-api-spec)가 생성. 손으로 수정 금지 |
+| [transcription.asyncapi.yml](transcription.asyncapi.yml) | web ↔ server STOMP (실시간 전사) | 미러 — 원본은 heymoa-server/asyncapi.yml |
+| [heymoa-ai.openapi.yml](heymoa-ai.openapi.yml) | server → ai 내부 REST (분석·채팅) + 분석 결과 callback | **수기 작성** — 계약이 먼저, 구현이 따라온다 |
+| [agent-chat.asyncapi.yml](agent-chat.asyncapi.yml) | 채팅 SSE 이벤트 (web↔server, server↔ai 공용) | 수기 작성 |
+
+분석 결과 callback(`POST /internal/v1/callbacks/analyses/{analysisId}`)은
+heymoa-ai가 보내는 요청이므로 `heymoa-ai.openapi.yml`의 OpenAPI `callbacks`로 정의한다.
+heymoa-server의 생성 스펙에는 구현(APP-72) 후 자동 포함된다.
