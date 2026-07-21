@@ -308,6 +308,21 @@ paths:
                       code: "INTEGRATION_NOT_FOUND"
                       message: "연동을 찾을 수 없습니다."
                       details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
         "204":
           description: "처리 성공"
         "401":
@@ -863,6 +878,21 @@ paths:
               description: "CSRF 방지용 nonce 쿠키(HttpOnly)"
               schema:
                 type: "string"
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -889,22 +919,31 @@ paths:
         example: "LINEAR"
       - name: "code"
         in: "query"
-        description: "provider가 발급한 authorization code"
-        required: true
+        description: "provider가 발급한 authorization code (성공 콜백)"
+        required: false
         schema:
           type: "string"
-          description: "provider가 발급한 authorization code"
+          description: "provider가 발급한 authorization code (성공 콜백)"
           nullable: false
         example: "auth-code"
       - name: "state"
         in: "query"
-        description: "서명된 OAuth state"
-        required: true
+        description: "서명된 OAuth state (성공 콜백)"
+        required: false
         schema:
           type: "string"
-          description: "서명된 OAuth state"
+          description: "서명된 OAuth state (성공 콜백)"
           nullable: false
         example: "signed-state"
+      - name: "error"
+        in: "query"
+        description: "provider가 거부·오류 시 전달하는 코드 (실패 콜백)"
+        required: false
+        schema:
+          type: "string"
+          description: "provider가 거부·오류 시 전달하는 코드 (실패 콜백)"
+          nullable: false
+        example: "access_denied"
       responses:
         "302":
           description: "302"
@@ -2879,6 +2918,8 @@ components:
                 required:
                 - "connected"
                 - "provider"
+                - "scope"
+                - "connectedAt"
                 type: "object"
                 properties:
                   connected:
