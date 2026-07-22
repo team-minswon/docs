@@ -7,7 +7,7 @@
 
 ## 목표
 
-Slack 요청 하나로 Hermes가 Notion·Linear·repo를 조회하고, 사람이 승인한 변경만 실행한 뒤 결과 링크를 같은 스레드에 돌려준다. 첫 단계에서는 수동 요청으로 회의록과 Linear 이슈의 왕복 연결을 재현한다.
+Slack 요청 하나를 `heymoa` Orchestrator가 분류하고, 필요한 작업만 역할별 Profile에 위임한다. 사람이 승인한 변경은 Orchestrator가 실행하고 결과 링크와 Profile 작업 상태를 Slack에 돌려준다.
 
 ## 범위
 
@@ -18,12 +18,15 @@ Slack 요청 하나로 Hermes가 Notion·Linear·repo를 조회하고, 사람이
 - Notion과 Linear에 서로의 URL 기록
 - Slack 스레드에서 Proposal 제시, 선택 승인, 실행 결과 보고
 - 원본 변경 감지, 중복 방지와 부분 실패 복구
+- 홈서버 repo의 안전한 동기화와 docs 중심 변경 분석
+- PM·Repo·Reviewer Profile의 Kanban 작업과 Slack 상태 중계
+- 서비스별 Alert 채널 분리
 
 ### 제외
 
 - Cron, n8n, 별도 Adapter, 큐와 실행 이력 DB
 - 완전한 양방향 실시간 동기화
-- 삭제, 권한 변경, 비밀정보 접근과 repo 쓰기
+- source 수정, push, merge, 삭제, 권한 변경과 비밀정보 접근
 - Gmail, Google Drive와 Calendar 연동
 - 새 템플릿 추가
 
@@ -35,13 +38,60 @@ Slack 요청 하나로 Hermes가 Notion·Linear·repo를 조회하고, 사람이
 | Notion | 회의 내용, 제품 결정과 이유 |
 | Linear | 작업의 담당자, 기한, Cycle, 우선순위와 상태 |
 | GitHub·repo | 구현, PR과 검증 근거 |
-| Hermes | 원본 조회, 차이 비교와 승인된 변경 실행 |
+| HeyMoa | 요청 분류, Profile 위임, 승인 확인과 최종 실행 |
+| Profile | 전문 작업을 수행하고 근거와 결과를 HeyMoa에 반환 |
 
-Hermes는 자체 원장을 만들지 않는다. 자동화가 멈춰도 Notion과 Linear의 원본과 상호 링크만으로 현재 상태를 찾을 수 있어야 한다.
+HeyMoa와 Profile은 제품 원본을 소유하지 않는다. Kanban은 위임 상태와 실행 근거만 보관하며, 자동화가 멈춰도 Notion·Linear·GitHub의 원본과 상호 링크로 현재 상태를 찾을 수 있어야 한다.
+
+## Profile 구조
+
+| Profile | 역할 | 허용 | 금지 |
+|---|---|---|---|
+| `heymoa` | Slack Gateway와 Orchestrator | 요청 분류, 짧은 조회, Kanban 위임, 승인된 Notion·Linear 쓰기 | 무승인 쓰기, worker 대신 장시간 구현 |
+| `pm` | PM 분석 | 회의록 정리, Notion·Linear 비교, Action 초안 | 외부 쓰기, 승인 처리 |
+| `repo` | repository 분석 | clean checkout의 `git pull --ff-only`, source·docs 변경 분석 | dirty·diverged repo 변경, commit, push |
+| `reviewer` | 구현 근거 검토 | GitHub PR·commit·diff·검증 결과 읽기와 review 초안 | source 수정, review 제출, merge |
+
+`heymoa`만 Slack Gateway를 실행한다. Worker Profile은 별도 Slack Bot과 토큰을 갖지 않고 Kanban worker로만 실행한다. Hermes Profile은 상태와 설정을 분리하지만 filesystem sandbox는 아니므로, 실제 경계는 작업 지침·도구 설정·working directory로 함께 제한한다.
+
+## Orchestration 규칙
+
+- 링크 하나를 조회하는 짧은 요청은 `heymoa`가 직접 처리한다.
+- repo 동기화, 여러 문서 비교, 회의록 구조화와 PR review는 명시적 assignee를 가진 Kanban 작업으로 만든다.
+- 자동 분해보다 `heymoa`의 명시적 라우팅을 먼저 사용한다.
+- `pm`, `repo`, `reviewer`는 근거 URL, 변경 파일, 검증과 남은 질문을 결과로 반환한다.
+- 외부 쓰기 Proposal과 승인 상태는 Kanban worker가 아니라 `heymoa`가 같은 `#heymoa-pm` 스레드에서 관리한다.
+
+## Slack 구조
+
+| 채널 | 용도 | Hermes 동작 |
+|---|---|---|
+| `#heymoa-pm` | 사람 요청, Proposal, 승인, 최종 결과 | mention 없이 모든 요청을 `heymoa`가 처리 |
+| `#agent-pm` | PM Profile 작업 상태와 결과 | 관찰 전용 |
+| `#agent-repo` | Repo Profile 동기화·분석 상태와 결과 | 관찰 전용 |
+| `#agent-review` | Reviewer Profile 검토 상태와 결과 | 관찰 전용 |
+| `#server-alert` | API·DB·backend 장애 | Alert 수신 전용 |
+| `#ai-alert` | STT·LLM·worker·GPU 장애 | Alert 수신 전용 |
+| `#web-alert` | frontend·web 배포·client 오류 | Alert 수신 전용 |
+| 기존 `#알림` | Gateway·홈서버·공통 인프라 | Alert 수신 전용 |
+| 기존 `#linear`, `#배포-로그` | Linear 이벤트와 배포 기록 | 기존 연동 유지 |
+
+Agent 채널에는 작업 ID, 담당 Profile, 시작·완료·차단·실패, 결과 요약과 산출물 링크만 남긴다. 내부 사고과정, raw log, token과 secret은 게시하지 않는다. 명령과 승인은 `#heymoa-pm`에서만 유효하다.
+
+## Repo 동기화
+
+- 대상은 `/home/soma/Project/docs`, `heymoa-web`, `heymoa-server`, `heymoa-ai`다.
+- 기본 branch는 각각 `main`, `dev`, `dev`, `dev`다.
+- clean checkout이면서 현재 branch가 기본 branch일 때만 `git pull --ff-only`를 실행한다.
+- dirty, detached, diverged 또는 pull 실패 상태는 수정하지 않고 `#agent-repo`에 보고한다.
+- `heymoa-ai`는 현재 로컬 `main`이 비어 있고 원격 기본 branch가 `dev`이므로 최초 적용에서 `dev` checkout으로 복구한다.
+- 동기화 후 이전·현재 commit SHA와 docs 변경 파일을 결과에 포함한다.
 
 ## 선행 조건
 
-- `soma` Hermes Gateway가 `#heymoa-pm`에서 mention과 thread reply를 처리한다.
+- `soma`의 `heymoa` Profile이 유일한 Slack Gateway로 실행된다.
+- `#heymoa-pm`은 `free_response_channels`와 `heymoa-pm` Skill에 연결되고 thread reply를 유지한다.
+- `pm`, `repo`, `reviewer` Profile 설명과 HeyMoa Kanban board가 존재한다.
 - Hermes의 Linear MCP 연결이 읽기·쓰기에 성공한다.
 - Hermes의 Notion MCP OAuth를 완료하고 대상 `❇️ 회의록` DB에 접근할 수 있다.
 - Notion의 `인증정보` 페이지와 비밀정보는 조회 대상에서 제외한다.
@@ -52,7 +102,7 @@ Hermes는 자체 원장을 만들지 않는다. 자동화가 멈춰도 Notion과
 요청자는 최상위 메시지에 원하는 결과와 원본 URL 또는 `APP-번호`만 남긴다.
 
 ```text
-@Hermes 회의 결과를 Linear에 반영해줘
+회의 결과를 Linear에 반영해줘
 https://notion.so/...
 ```
 
@@ -86,7 +136,7 @@ Notion의 작업 문장을 Linear에 그대로 복사하지 않는다. `이유 /
 
 ## Linear에서 회의록으로
 
-1. 사용자가 `@Hermes APP-번호 기준으로 오늘 회의 준비해줘`라고 요청한다.
+1. 사용자가 `APP-번호 기준으로 오늘 회의 준비해줘`라고 요청한다.
 2. Hermes가 이슈의 상태, 담당자, 기한, 댓글과 연결된 PR·문서 근거를 읽는다.
 3. 당일 Notion 회의록을 찾는다. 없으면 기존 기록 양식으로 새 페이지 생성 Action을 제안한다.
 4. `핵심 내용`에는 변경·불일치·결정이 필요한 질문만 제안한다.
@@ -108,6 +158,8 @@ Notion의 작업 문장을 Linear에 그대로 복사하지 않는다. `이유 /
 - Linear 성공 후 Notion 실패처럼 부분 성공이 발생하면 성공 결과를 되돌리지 않는다.
 - 다음 요청에서는 실제 원본을 다시 읽고 실패한 연결만 새 Action으로 제안한다.
 - 담당자, 기한이나 완료 조건이 불명확하면 값을 만들지 않고 질문으로 전환한다.
+- Worker가 차단·실패하면 성공으로 포장하지 않고 해당 Agent 채널과 원래 PM 스레드에 이유를 남긴다.
+- Kanban terminal 알림은 완료·차단·실패를 중계하고, 장시간 작업의 중간 상태는 명시적 checkpoint만 게시한다.
 
 ## 재현 시나리오
 
@@ -141,3 +193,8 @@ Notion의 작업 문장을 Linear에 그대로 복사하지 않는다. `이유 /
 - 부분 실패가 성공과 실패로 구분되어 같은 Slack 스레드에 남는다.
 - 기존 템플릿 3개 외에 작성 양식이 늘어나지 않는다.
 - 수동 왕복 흐름을 실제 회의록 한 건으로 재현할 수 있다.
+- `#heymoa-pm`에서 mention 없이 요청할 수 있다.
+- `heymoa`가 간단한 요청을 직접 처리하고 전문 작업을 올바른 Profile에 배정한다.
+- 각 Agent 채널에서 작업 시작과 terminal 결과를 확인할 수 있다.
+- clean repo만 fast-forward 동기화되고 위험한 repo 상태는 변경되지 않는다.
+- 서비스 Alert가 `server`, `ai`, `web` 채널로 분리된다.
