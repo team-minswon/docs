@@ -263,7 +263,9 @@ paths:
         기존 POST /v1/agent-chats를 대체한다. scope가 컨텍스트 범위를 정한다.
         - workspace: workspaceId 필수, 워크스페이스 전체 노트가 컨텍스트 (agentic 검색)
         - note: noteId 필수, 해당 노트의 전사+요약이 컨텍스트
-        생성된 세션이 해당 유저의 활성 세션이 되며, 기존 활성 세션은 비활성으로 전환된다(히스토리 유지).
+        활성 세션은 스코프 대상별로 1개다(워크스페이스 1개 + 노트당 1개).
+        생성된 세션이 그 대상의 활성 세션이 되고, 같은 대상의 기존 활성 세션만
+        비활성으로 전환된다(히스토리 유지). 다른 대상의 세션에는 영향이 없다.
       operationId: "createAgentChat"
       requestBody:
         required: true
