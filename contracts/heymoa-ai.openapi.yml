@@ -314,7 +314,8 @@ components:
           description: "scope=workspace일 때 필수. 공유 챗봇(scope=note)에서도 도구 자격 증명의 소속 확인용으로 항상 포함한다."
         noteId:
           type: "string"
-          description: "scope=note일 때 필수. 채팅 컨텍스트가 되는 note."
+          nullable: true
+          description: "scope=note일 때 필수. 채팅 컨텍스트가 되는 note. scope=workspace면 null로 직렬화된다."
         requestedBy:
           type: "string"
           description: "메시지 입력자 표시 이름 (도구 실행 기록·승인 카드 표시용)"
