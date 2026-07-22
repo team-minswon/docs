@@ -85,6 +85,13 @@ paths:
 
         대화 상태는 chatId 기준으로 heymoa-ai의 LangGraph checkpointer가 유지한다
         (멀티턴 지원 — heymoa-server는 히스토리를 다시 보낼 필요 없음).
+
+        기획 v2:
+        - scope가 컨텍스트를 정한다. note면 전사+요약을 통째로 주입하고,
+          workspace면 노트 목록(제목·날짜·요약)을 인덱스로 agentic 검색 도구를 쓴다.
+        - 쓰기(write) 도구는 실행 전 tool_approval_request 이벤트를 발행하고
+          LangGraph interrupt로 대기한다. 승인 재개는 resolveToolApproval 참조.
+          조회(read) 도구는 자동 실행한다.
       operationId: "sendAgentChatMessage"
       parameters:
         - name: "chatId"
@@ -109,6 +116,50 @@ paths:
               schema:
                 type: "string"
                 description: "agent-chat.server-ai.asyncapi.yml 계약을 따르는 SSE 이벤트 스트림"
+        "400":
+          description: "payload 검증 실패"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /internal/v1/agent-chats/{chatId}/approvals/{approvalId}:
+    post:
+      tags:
+        - "AgentChats"
+      summary: "쓰기 도구 승인/거절 (interrupt 재개)"
+      description: |
+        tool_approval_request로 대기 중인 LangGraph interrupt를 재개한다.
+        heymoa-server가 입력자 검증을 마친 뒤 호출한다 (heymoa-ai는 권한을 재검증하지 않는다).
+        APPROVED면 도구를 실행하고, REJECTED면 도구 없이 agent가 거절을 반영해 응답을 이어간다.
+        어느 쪽이든 열려 있는 SSE 스트림으로 tool_approval_resolved가 발행된다.
+        승인 대기 타임아웃이 지난 approvalId면 404를 반환한다.
+      operationId: "resolveToolApproval"
+      parameters:
+        - name: "chatId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "approvalId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveToolApprovalRequest"
+      responses:
+        "204":
+          description: "재개 처리됨"
+        "404":
+          description: "대기 중인 승인 요청 없음 (타임아웃 만료 포함)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "400":
           description: "payload 검증 실패"
           content:
@@ -243,27 +294,50 @@ components:
       type: "object"
       required:
         - "message"
+        - "scope"
       properties:
         message:
           type: "string"
           description: "유저 메시지"
+        scope:
+          type: "string"
+          enum: ["workspace", "note"]
+          description: |
+            컨텍스트 범위. note면 heymoa-server가 보낸 전사+요약을 통째로 컨텍스트에 주입하고,
+            workspace면 노트 목록(제목·날짜·요약)을 인덱스로 agentic 검색 도구를 사용한다.
+        workspaceId:
+          type: "string"
+          description: "scope=workspace일 때 필수. 공유 챗봇(scope=note)에서도 도구 자격 증명의 소속 확인용으로 항상 포함한다."
         noteId:
           type: "string"
-          description: "채팅 컨텍스트가 되는 note (선택)"
+          description: "scope=note일 때 필수. 채팅 컨텍스트가 되는 note."
+        requestedBy:
+          type: "string"
+          description: "메시지 입력자 표시 이름 (도구 실행 기록·승인 카드 표시용)"
         toolCredentials:
           type: "object"
           description: |
-            유저가 연동한 외부 도구의 단기 access token.
-            heymoa-ai는 이 값을 요청 스코프 메모리에서만 사용한다.
-            DB·파일·LangGraph state(checkpoint) 저장 금지, 로그 마스킹 필수.
+            워크스페이스에 연동된 외부 도구의 단기 access token (기획 v2: 개인 아닌 워크스페이스 자산).
+            heymoa-ai는 이 값을 요청 스코프 메모리에서만 사용한다 — LangGraph config(configurable)로만
+            주입하고 graph state(checkpoint) 저장 금지. DB·파일 저장 금지, 로그 마스킹 필수.
             양쪽 서비스 모두 요청 로깅 시 이 필드를 마스킹한다.
           properties:
             linear:
               type: "string"
             github:
               type: "string"
+            slack:
+              type: "string"
           additionalProperties:
             type: "string"
+    ResolveToolApprovalRequest:
+      type: "object"
+      required:
+        - "decision"
+      properties:
+        decision:
+          type: "string"
+          enum: ["APPROVED", "REJECTED"]
     ErrorResponse:
       type: "object"
       required:

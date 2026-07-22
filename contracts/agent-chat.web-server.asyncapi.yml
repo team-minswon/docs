@@ -4,8 +4,11 @@ info:
   version: 1.0.0
   description: |
     heymoa-web(브라우저)과 heymoa-server 사이의 agent 채팅 구간 계약이다.
-    web이 POST /v1/agent-chats/{chatId}/messages 로 유저 메시지를 보내면
-    응답 본문이 text/event-stream(SSE)으로 스트리밍된다.
+    web이 유저 메시지를 보내면 응답 본문이 text/event-stream(SSE)으로 스트리밍된다.
+
+    기획 v2: 진입점이 두 개다 (이벤트 포맷은 동일).
+    - 개인 챗봇: POST /v1/agent-chats/{chatId}/messages
+    - 공유 챗봇: POST /v1/notes/{noteId}/chat/messages (heymoa-server.v2-draft.openapi.yml)
 
     producer는 heymoa-server다 (실제 이벤트 생산자는 heymoa-ai이며 server는
     passthrough 중계자 — server↔ai 구간은 agent-chat.server-ai.asyncapi.yml 참조).
@@ -35,6 +38,10 @@ channels:
         $ref: 'agent-chat.components.asyncapi.yml#/components/messages/Token'
       ToolCallStart:
         $ref: 'agent-chat.components.asyncapi.yml#/components/messages/ToolCallStart'
+      ToolApprovalRequest:
+        $ref: 'agent-chat.components.asyncapi.yml#/components/messages/ToolApprovalRequest'
+      ToolApprovalResolved:
+        $ref: 'agent-chat.components.asyncapi.yml#/components/messages/ToolApprovalResolved'
       ToolCallResult:
         $ref: 'agent-chat.components.asyncapi.yml#/components/messages/ToolCallResult'
       MessageEnd:

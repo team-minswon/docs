@@ -1,10 +1,21 @@
 # Agent 채팅 흐름 (heymoa-web → heymoa-server → heymoa-ai)
 
-계약: [heymoa-ai.openapi.yml](heymoa-ai.openapi.yml) · [agent-chat.web-server.asyncapi.yml](agent-chat.web-server.asyncapi.yml) · [agent-chat.server-ai.asyncapi.yml](agent-chat.server-ai.asyncapi.yml)
+계약: [heymoa-ai.openapi.yml](heymoa-ai.openapi.yml) · [agent-chat.web-server.asyncapi.yml](agent-chat.web-server.asyncapi.yml) · [agent-chat.server-ai.asyncapi.yml](agent-chat.server-ai.asyncapi.yml) · [heymoa-server.v2-draft.openapi.yml](heymoa-server.v2-draft.openapi.yml)
+기획: `docs/superpowers/specs/2026-07-22-offline-meeting-product-design.md`
 
 핵심 구조: **server는 유일한 public edge이자 SSE passthrough 중계자**다.
 heymoa-ai가 만든 SSE 이벤트를 변환 없이 web으로 흘려보내고,
 중계하면서 히스토리용 메시지만 자기 DB에 저장(tee)한다.
+
+기획 v2로 챗봇은 2종이다 — 흐름은 동일하고 진입점과 게이트만 다르다.
+
+| | 개인 챗봇 | 공유 챗봇 |
+|---|---|---|
+| 진입점 | `POST /v1/agent-chats/{chatId}/messages` | `POST /v1/notes/{noteId}/chat/messages` |
+| 소유 | 유저 (본인만) | 노트 (멤버 전원 열람) |
+| 게이트 | 없음 | 노트 ACTIVE에만 쓰기 + 입력 잠금(한 번에 한 명) |
+| 컨텍스트 | scope=workspace(agentic 검색) 또는 note | 항상 해당 note |
+| toolCredentials | 워크스페이스 연동 토큰 (기획 v2) | 워크스페이스 연동 토큰 |
 
 ## 1. 정상 흐름 (도구 호출 포함)
 
@@ -62,6 +73,44 @@ sequenceDiagram
     W-->>U: 응답 완료
 ```
 
+## 1.5 쓰기 도구 승인 흐름 (기획 v2)
+
+조회(read) 도구는 위 1번 흐름대로 자동 실행된다. 쓰기(write) 도구만 승인을 거친다.
+승인 주체는 **해당 메시지의 입력자 본인**이다 — 도구는 워크스페이스 연동 계정 명의로
+실행되지만, 실행 트리거에 대한 동의는 입력자가 한다. 관전자는 상태만 본다.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as 입력자
+    actor V as 관전자 (공유 챗봇)
+    participant W as heymoa-web
+    participant S as heymoa-server
+    participant A as heymoa-ai
+    participant EXT as Linear API
+
+    A-->>S: event: tool_approval_request<br/>{approvalId, tool, summary}
+    S-->>W: (passthrough) tool_approval_request
+    W-->>U: 승인/거절 카드 표시
+    Note over V: 히스토리 폴링의 pendingApproval로<br/>"OO님이 승인 대기 중" 표시
+    Note over A: LangGraph interrupt — 스트림은 열린 채 대기<br/>(타임아웃 만료 시 REJECTED 처리)
+
+    U->>W: 승인
+    W->>S: POST /v1/agent-chats/{chatId}/approvals/{approvalId}<br/>{decision: APPROVED}
+    S->>S: 입력자 본인 검증 (관전자는 403)
+    S->>A: POST /internal/v1/agent-chats/{chatId}/approvals/{approvalId}
+    A-->>S: event: tool_approval_resolved {decision: APPROVED}
+    S-->>W: (passthrough) tool_approval_resolved
+    A->>EXT: 도구 실행 (워크스페이스 연동 토큰)
+    EXT-->>A: 결과
+    A-->>S: event: tool_call_result {status: success, url}
+    S-->>W: (passthrough) tool_call_result
+    Note over W: "OO님이 승인 → APP-123 생성" 히스토리 기록
+```
+
+거절(REJECTED)이면 도구를 실행하지 않고 `tool_approval_resolved` 후 agent가
+거절을 반영해 응답을 이어간다 — 스트림은 정상 종료(message_end)된다.
+
 ## 2. 실패 분기
 
 두 가지 실패는 성격이 다르다 — **도구 실패는 스트림이 계속되고, 치명 오류만 스트림이 끝난다.**
@@ -102,5 +151,7 @@ sequenceDiagram
 | passthrough | server는 SSE 이벤트를 변환하지 않는다 — 양 구간 포맷 동일 |
 | tee | server는 유저 메시지(요청 시)와 `message_end.content`(정상 종료 시)만 저장 |
 | 대화 상태 | full state는 AI의 checkpointer 소유. server는 세션 레지스트리 + 표시용 사본만 |
-| toolCredentials | server가 발급한 단기 토큰. AI의 요청 스코프 메모리에만 존재 — DB·checkpoint·로그 금지 |
+| toolCredentials | **워크스페이스 연동**의 단기 토큰 (기획 v2). AI의 요청 스코프 메모리에만 존재 — DB·checkpoint·로그 금지 |
 | 실패 경계 | 도구 401 → `tool_call_result(error)` + 스트림 계속 / 치명 오류 → `error` + 스트림 종료 |
+| 승인 경계 | 쓰기 도구만 승인. 승인 주체는 입력자 본인 (관전자 403). 타임아웃 만료 → REJECTED |
+| 공유 챗봇 게이트 | 노트 ACTIVE에만 쓰기 (아니면 409). 입력 잠금 한 명, message_end/error·타임아웃에 해제 |

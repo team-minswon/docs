@@ -1,0 +1,715 @@
+# 기획 v2 선행 수기 초안 — 서버 미구현 경로의 계약.
+# 원본 기획: docs/superpowers/specs/2026-07-22-offline-meeting-product-design.md
+# 서버 구현(APP-104~107) 후 생성 스펙이 heymoa-server.openapi.yml 미러에 반영되면
+# 이 파일과 diff로 정합성을 검증하고 삭제한다.
+#
+# 기존 미러 대비 변경 요약:
+# - /v1/integrations/* → /v1/workspaces/{workspaceId}/integrations/* 로 이관 (워크스페이스 연동)
+# - 공유 챗봇 신설: /v1/notes/{noteId}/chat/messages
+# - 개인 챗봇: POST /v1/agent-chats 요청에 scope 추가, GET /v1/agent-chats/active 신설
+# - 도구 승인: POST /v1/agent-chats/{chatId}/approvals/{approvalId} 신설
+---
+openapi: "3.0.1"
+info:
+  title: "Heymoa API — 기획 v2 선행 초안"
+  description: "워크스페이스 연동·공유/개인 챗봇·도구 승인 경로의 수기 계약"
+  version: "2.0.0-draft"
+servers:
+- url: "/"
+paths:
+  /v1/workspaces/{workspaceId}/integrations:
+    get:
+      tags:
+      - "WorkspaceIntegration"
+      summary: "워크스페이스 연동 상태 조회"
+      description: "워크스페이스에 연결된 도구 연동 상태를 provider별로 조회한다. MEMBER 이상 열람 가능."
+      operationId: "getWorkspaceIntegrations"
+      parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceIntegrationsResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      integrations:
+                      - provider: "LINEAR"
+                        connected: true
+                        connectedBy: "김민수"
+                        connectedAt: "2026-07-22T00:00:00Z"
+                      - provider: "GITHUB"
+                        connected: false
+                        connectedBy: null
+                        connectedAt: null
+                    error: null
+        "403":
+          $ref: "#/components/responses/NotWorkspaceMember"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/workspaces/{workspaceId}/integrations/{provider}:
+    delete:
+      tags:
+      - "WorkspaceIntegration"
+      summary: "워크스페이스 연동 해제"
+      description: "도구 연동을 해제한다. ADMIN만 가능."
+      operationId: "disconnectWorkspaceIntegration"
+      parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+      - $ref: "#/components/parameters/Provider"
+      responses:
+        "204":
+          description: "처리 성공"
+        "403":
+          $ref: "#/components/responses/NotWorkspaceAdmin"
+        "404":
+          description: "연동 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                INTEGRATION_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "INTEGRATION_NOT_FOUND"
+                      message: "연동을 찾을 수 없습니다."
+                      details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/workspaces/{workspaceId}/integrations/{provider}/authorize:
+    get:
+      tags:
+      - "WorkspaceIntegration"
+      summary: "워크스페이스 연동 시작"
+      description: "도구 연동 OAuth를 시작하고 provider authorize로 리다이렉트한다. ADMIN만 가능."
+      operationId: "startWorkspaceIntegration"
+      parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+      - $ref: "#/components/parameters/Provider"
+      responses:
+        "302":
+          description: "provider OAuth authorize로 리다이렉트"
+          headers:
+            Location:
+              description: "provider의 OAuth authorize URL"
+              schema:
+                type: "string"
+            Set-Cookie:
+              description: "CSRF 방지용 nonce 쿠키(HttpOnly)"
+              schema:
+                type: "string"
+        "403":
+          $ref: "#/components/responses/NotWorkspaceAdmin"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/workspaces/{workspaceId}/integrations/{provider}/callback:
+    get:
+      tags:
+      - "WorkspaceIntegration"
+      summary: "워크스페이스 연동 콜백"
+      description: "provider OAuth 콜백을 처리하고 웹으로 리다이렉트한다. (permitAll, nonce 검증)"
+      operationId: "completeWorkspaceIntegration"
+      parameters:
+      - $ref: "#/components/parameters/WorkspaceId"
+      - $ref: "#/components/parameters/Provider"
+      - name: "code"
+        in: "query"
+        required: true
+        schema:
+          type: "string"
+      - name: "state"
+        in: "query"
+        required: true
+        schema:
+          type: "string"
+      responses:
+        "302":
+          description: "웹 연동 설정 화면으로 리다이렉트 (성공/실패 query 포함)"
+          headers:
+            Location:
+              schema:
+                type: "string"
+  /v1/notes/{noteId}/chat/messages:
+    get:
+      tags:
+      - "NoteSharedChat"
+      summary: "공유 챗봇 히스토리 + 잠금 상태 조회"
+      description: |
+        노트 공유 챗봇의 메시지를 시간순 조회한다. 노트 멤버 전원 가능.
+        잠금 상태(현재 입력 중인 멤버)와 승인 대기 상태를 함께 반환한다 — 관전자 표시용 폴링 대상.
+        메시지 createdAt은 전사 세그먼트와 시간순 조인해 아카이브 타임라인을 구성한다.
+      operationId: "getNoteSharedChatMessages"
+      parameters:
+      - $ref: "#/components/parameters/NoteId"
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoteSharedChatResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      chatId: "0K9GVJT2C4Q2A"
+                      lock:
+                        locked: true
+                        lockedBy: "김민수"
+                        pendingApproval:
+                          approvalId: "0K9GVJT2C4Q9Z"
+                          tool: "linear.create_issue"
+                          summary: "Linear 이슈 생성"
+                      messages:
+                      - messageId: "0K9GVJT2C4Q3B"
+                        role: "USER"
+                        authorName: "김민수"
+                        content: "방금 논의한 배포 이슈 요약해줘"
+                        createdAt: "2026-07-22T10:15:00Z"
+                      - messageId: "0K9GVJT2C4Q4C"
+                        role: "ASSISTANT"
+                        authorName: null
+                        content: "배포 관련 논의 요약입니다..."
+                        createdAt: "2026-07-22T10:15:21Z"
+                    error: null
+        "404":
+          $ref: "#/components/responses/NoteNotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+    post:
+      tags:
+      - "NoteSharedChat"
+      summary: "공유 챗봇 메시지 전송 (SSE 중계)"
+      description: |
+        공유 챗봇에 메시지를 보내고 응답을 SSE(text/event-stream)로 받는다.
+        이벤트 스키마는 agent-chat.web-server.asyncapi.yml 계약을 따른다.
+
+        게이트:
+        - 노트가 ACTIVE가 아니면 409 (MEETING_NOT_ACTIVE) — PAUSED/ENDED는 읽기 전용
+        - 다른 멤버가 입력 중(잠금)이면 409 (CHAT_LOCKED)
+        잠금은 요청 시작에 획득하고 message_end/error 시 해제하며 타임아웃이 있다.
+      operationId: "sendNoteSharedChatMessage"
+      parameters:
+      - $ref: "#/components/parameters/NoteId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendChatMessageRequest"
+            examples:
+              sendNoteSharedChatMessage_Success:
+                value:
+                  message: "방금 논의한 배포 이슈 요약해줘"
+      responses:
+        "200":
+          description: "SSE 스트림 (agent-chat.web-server.asyncapi.yml 계약)"
+          content:
+            text/event-stream:
+              schema:
+                type: "string"
+        "409":
+          description: "전송 불가 상태"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                MEETING_NOT_ACTIVE:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "MEETING_NOT_ACTIVE"
+                      message: "녹음 중에만 공유 챗봇을 사용할 수 있습니다."
+                      details: null
+                CHAT_LOCKED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "CHAT_LOCKED"
+                      message: "다른 멤버가 입력 중입니다."
+                      details: null
+        "404":
+          $ref: "#/components/responses/NoteNotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/agent-chats:
+    post:
+      tags:
+      - "AgentChat"
+      summary: "개인 챗봇 세션 생성 (v2: scope 추가)"
+      description: |
+        기존 POST /v1/agent-chats를 대체한다. scope가 컨텍스트 범위를 정한다.
+        - workspace: workspaceId 필수, 워크스페이스 전체 노트가 컨텍스트 (agentic 검색)
+        - note: noteId 필수, 해당 노트의 전사+요약이 컨텍스트
+        생성된 세션이 해당 유저의 활성 세션이 되며, 기존 활성 세션은 비활성으로 전환된다(히스토리 유지).
+      operationId: "createAgentChat"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAgentChatV2Request"
+            examples:
+              createAgentChat_WorkspaceScope:
+                value:
+                  scope: "workspace"
+                  workspaceId: "0HZX2K7M9Q4AA"
+                  title: "워크스페이스 질문"
+              createAgentChat_NoteScope:
+                value:
+                  scope: "note"
+                  noteId: "0HZX2K7M9Q4AF"
+                  title: "회의 후속"
+      responses:
+        "201":
+          description: "생성 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentChatV2Response"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      chatId: "0K9GVJT2C4Q2A"
+                      scope: "note"
+                      workspaceId: null
+                      noteId: "0HZX2K7M9Q4AF"
+                      title: "회의 후속"
+                      createdAt: "2026-07-22T00:00:00Z"
+                    error: null
+        "404":
+          $ref: "#/components/responses/NoteNotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/agent-chats/active:
+    get:
+      tags:
+      - "AgentChat"
+      summary: "개인 챗봇 활성 세션 조회"
+      description: |
+        현재 유저의 활성 세션을 조회한다 (새로고침 후 대화 복원용).
+        스코프 대상별로 최근 활성 세션 1개 — workspace 스코프는 workspaceId로,
+        note 스코프는 noteId로 조회한다. 없으면 data가 null이다.
+      operationId: "getActiveAgentChat"
+      parameters:
+      - name: "scope"
+        in: "query"
+        required: true
+        schema:
+          type: "string"
+          enum: ["workspace", "note"]
+      - name: "workspaceId"
+        in: "query"
+        required: false
+        schema:
+          type: "string"
+      - name: "noteId"
+        in: "query"
+        required: false
+        schema:
+          type: "string"
+      responses:
+        "200":
+          description: "요청 성공 (활성 세션 없으면 data null)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentChatV2NullableResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      chatId: "0K9GVJT2C4Q2A"
+                      scope: "workspace"
+                      workspaceId: "0HZX2K7M9Q4AA"
+                      noteId: null
+                      title: "워크스페이스 질문"
+                      createdAt: "2026-07-22T00:00:00Z"
+                    error: null
+                NO_ACTIVE:
+                  value:
+                    success: true
+                    data: null
+                    error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/agent-chats/{chatId}/approvals/{approvalId}:
+    post:
+      tags:
+      - "AgentChat"
+      summary: "도구 승인/거절"
+      description: |
+        tool_approval_request SSE 이벤트에 대한 응답. 공유·개인 챗봇 공용 (chatId 기준).
+        해당 메시지의 입력자 본인만 호출할 수 있다 — 관전자는 403.
+        승인 시 heymoa-ai의 중단된 도구 실행이 재개되고, 거절 시 도구를 실행하지 않고
+        스트림이 계속된다 (tool_approval_resolved 이벤트로 결과 전파).
+      operationId: "resolveToolApproval"
+      parameters:
+      - name: "chatId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+      - name: "approvalId"
+        in: "path"
+        required: true
+        schema:
+          type: "string"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveToolApprovalRequest"
+            examples:
+              resolveToolApproval_Approve:
+                value:
+                  decision: "APPROVED"
+              resolveToolApproval_Reject:
+                value:
+                  decision: "REJECTED"
+      responses:
+        "204":
+          description: "처리 성공"
+        "403":
+          description: "입력자 본인이 아님"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOT_APPROVAL_OWNER:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOT_APPROVAL_OWNER"
+                      message: "승인 권한이 없습니다."
+                      details: null
+        "404":
+          description: "승인 요청 없음 (만료 포함)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                APPROVAL_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "APPROVAL_NOT_FOUND"
+                      message: "승인 요청을 찾을 수 없습니다."
+                      details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+components:
+  parameters:
+    WorkspaceId:
+      name: "workspaceId"
+      in: "path"
+      required: true
+      description: "워크스페이스 13자리 TSID"
+      schema:
+        type: "string"
+      example: "0HZX2K7M9Q4AA"
+    NoteId:
+      name: "noteId"
+      in: "path"
+      required: true
+      description: "노트 13자리 TSID"
+      schema:
+        type: "string"
+      example: "0HZX2K7M9Q4AF"
+    Provider:
+      name: "provider"
+      in: "path"
+      required: true
+      description: "연동 provider"
+      schema:
+        type: "string"
+        enum: ["LINEAR", "GITHUB", "SLACK"]
+      example: "LINEAR"
+  responses:
+    Unauthorized:
+      description: "인증 실패"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AppErrorResponse"
+          examples:
+            UNAUTHORIZED:
+              value:
+                success: false
+                data: null
+                error:
+                  code: "UNAUTHORIZED"
+                  message: "인증이 필요합니다."
+                  details: null
+    NotWorkspaceMember:
+      description: "워크스페이스 멤버 아님"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AppErrorResponse"
+          examples:
+            NOT_WORKSPACE_MEMBER:
+              value:
+                success: false
+                data: null
+                error:
+                  code: "NOT_WORKSPACE_MEMBER"
+                  message: "워크스페이스 멤버가 아닙니다."
+                  details: null
+    NotWorkspaceAdmin:
+      description: "ADMIN 아님"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AppErrorResponse"
+          examples:
+            NOT_WORKSPACE_ADMIN:
+              value:
+                success: false
+                data: null
+                error:
+                  code: "NOT_WORKSPACE_ADMIN"
+                  message: "관리자만 가능합니다."
+                  details: null
+    NoteNotFound:
+      description: "노트 없음"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AppErrorResponse"
+          examples:
+            NOTE_NOT_FOUND:
+              value:
+                success: false
+                data: null
+                error:
+                  code: "NOTE_NOT_FOUND"
+                  message: "노트를 찾을 수 없습니다."
+                  details: null
+  schemas:
+    AppErrorResponse:
+      type: "object"
+      required: ["success", "error"]
+      properties:
+        success:
+          type: "boolean"
+          enum: [false]
+        data:
+          nullable: true
+        error:
+          type: "object"
+          required: ["code", "message"]
+          properties:
+            code:
+              type: "string"
+            message:
+              type: "string"
+            details:
+              nullable: true
+    WorkspaceIntegrationsResponse:
+      type: "object"
+      required: ["success", "data"]
+      properties:
+        success:
+          type: "boolean"
+          enum: [true]
+        data:
+          type: "object"
+          required: ["integrations"]
+          properties:
+            integrations:
+              type: "array"
+              items:
+                type: "object"
+                required: ["provider", "connected"]
+                properties:
+                  provider:
+                    type: "string"
+                    enum: ["LINEAR", "GITHUB", "SLACK"]
+                  connected:
+                    type: "boolean"
+                  connectedBy:
+                    type: "string"
+                    nullable: true
+                    description: "연동한 ADMIN 표시 이름"
+                  connectedAt:
+                    type: "string"
+                    format: "date-time"
+                    nullable: true
+        error:
+          nullable: true
+    NoteSharedChatResponse:
+      type: "object"
+      required: ["success", "data"]
+      properties:
+        success:
+          type: "boolean"
+          enum: [true]
+        data:
+          type: "object"
+          required: ["chatId", "lock", "messages"]
+          properties:
+            chatId:
+              type: "string"
+              description: "공유 챗봇 세션 id (승인 API 등에서 사용)"
+            lock:
+              type: "object"
+              required: ["locked"]
+              properties:
+                locked:
+                  type: "boolean"
+                lockedBy:
+                  type: "string"
+                  nullable: true
+                  description: "입력 중인 멤버 표시 이름"
+                pendingApproval:
+                  type: "object"
+                  nullable: true
+                  description: "승인 대기 중이면 관전자 표시용 정보"
+                  properties:
+                    approvalId:
+                      type: "string"
+                    tool:
+                      type: "string"
+                    summary:
+                      type: "string"
+            messages:
+              type: "array"
+              items:
+                type: "object"
+                required: ["messageId", "role", "content", "createdAt"]
+                properties:
+                  messageId:
+                    type: "string"
+                  role:
+                    type: "string"
+                    enum: ["USER", "ASSISTANT"]
+                  authorName:
+                    type: "string"
+                    nullable: true
+                    description: "USER 메시지의 작성자 표시 이름 (ASSISTANT는 null)"
+                  content:
+                    type: "string"
+                  createdAt:
+                    type: "string"
+                    format: "date-time"
+        error:
+          nullable: true
+    SendChatMessageRequest:
+      type: "object"
+      required: ["message"]
+      properties:
+        message:
+          type: "string"
+          minLength: 1
+    CreateAgentChatV2Request:
+      type: "object"
+      required: ["scope"]
+      properties:
+        scope:
+          type: "string"
+          enum: ["workspace", "note"]
+        workspaceId:
+          type: "string"
+          nullable: true
+          description: "scope=workspace일 때 필수"
+        noteId:
+          type: "string"
+          nullable: true
+          description: "scope=note일 때 필수"
+        title:
+          type: "string"
+          nullable: true
+    AgentChatV2Response:
+      type: "object"
+      required: ["success", "data"]
+      properties:
+        success:
+          type: "boolean"
+          enum: [true]
+        data:
+          $ref: "#/components/schemas/AgentChatV2"
+        error:
+          nullable: true
+    AgentChatV2NullableResponse:
+      type: "object"
+      required: ["success"]
+      properties:
+        success:
+          type: "boolean"
+          enum: [true]
+        data:
+          allOf:
+          - $ref: "#/components/schemas/AgentChatV2"
+          nullable: true
+        error:
+          nullable: true
+    AgentChatV2:
+      type: "object"
+      required: ["chatId", "scope", "createdAt"]
+      properties:
+        chatId:
+          type: "string"
+        scope:
+          type: "string"
+          enum: ["workspace", "note"]
+        workspaceId:
+          type: "string"
+          nullable: true
+        noteId:
+          type: "string"
+          nullable: true
+        title:
+          type: "string"
+          nullable: true
+        createdAt:
+          type: "string"
+          format: "date-time"
+    ResolveToolApprovalRequest:
+      type: "object"
+      required: ["decision"]
+      properties:
+        decision:
+          type: "string"
+          enum: ["APPROVED", "REJECTED"]
+  securitySchemes:
+    accessCookie:
+      type: "apiKey"
+      in: "cookie"
+      name: "access_token"
