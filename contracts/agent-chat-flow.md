@@ -34,9 +34,9 @@ sequenceDiagram
     W->>S: POST /v1/agent-chats/{chatId}/messages<br/>{message}
     S->>S: 인증(cookie)·채팅 세션 권한 확인
     S->>SDB: 유저 메시지 저장 (tee 1/2)
-    S->>SDB: 연동 도구 refresh token 조회
+    S->>SDB: 워크스페이스 연동 refresh token 조회
     S->>S: 단기 access token 발급<br/>(만료 시 refresh)
-    S->>A: POST /internal/v1/agent-chats/{chatId}/messages<br/>{message, noteId, toolCredentials}
+    S->>A: POST /internal/v1/agent-chats/{chatId}/messages<br/>{message, scope, workspaceId/noteId,<br/>requestedBy, toolCredentials}
     Note over S,A: toolCredentials는 로그 마스킹.<br/>AI는 요청 스코프 메모리에서만 사용
 
     A->>ADB: checkpoint 로드 (멀티턴 상태)
