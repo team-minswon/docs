@@ -5,6 +5,8 @@
 #
 # 기존 미러 대비 변경 요약:
 # - /v1/integrations/* → /v1/workspaces/{workspaceId}/integrations/* 로 이관 (워크스페이스 연동)
+#   단, OAuth 콜백은 provider에 등록된 redirect URI와 정확히 일치해야 하므로
+#   고정 경로 /v1/integrations/{provider}/callback 유지 — workspaceId는 서명된 state로 전달 (APP-104 검토 결정)
 # - 공유 챗봇 신설: /v1/notes/{noteId}/chat/messages
 # - 개인 챗봇: POST /v1/agent-chats 요청에 scope 추가, GET /v1/agent-chats/active 신설
 # - 도구 승인: POST /v1/agent-chats/{chatId}/approvals/{approvalId} 신설
@@ -48,8 +50,8 @@ paths:
                         connectedBy: null
                         connectedAt: null
                     error: null
-        "403":
-          $ref: "#/components/responses/NotWorkspaceMember"
+        "404":
+          $ref: "#/components/responses/WorkspaceNotFound"
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -68,9 +70,9 @@ paths:
         "204":
           description: "처리 성공"
         "403":
-          $ref: "#/components/responses/NotWorkspaceAdmin"
+          $ref: "#/components/responses/WorkspaceAccessDenied"
         "404":
-          description: "연동 없음"
+          description: "연동 없음 (비멤버는 WORKSPACE_NOT_FOUND)"
           content:
             application/json:
               schema:
@@ -111,20 +113,24 @@ paths:
               schema:
                 type: "string"
         "403":
-          $ref: "#/components/responses/NotWorkspaceAdmin"
+          $ref: "#/components/responses/WorkspaceAccessDenied"
+        "404":
+          $ref: "#/components/responses/WorkspaceNotFound"
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
       - accessCookie: []
-  /v1/workspaces/{workspaceId}/integrations/{provider}/callback:
+  /v1/integrations/{provider}/callback:
     get:
       tags:
       - "WorkspaceIntegration"
       summary: "워크스페이스 연동 콜백"
-      description: "provider OAuth 콜백을 처리하고 웹으로 리다이렉트한다. (permitAll, nonce 검증)"
+      description: |
+        provider OAuth 콜백을 처리하고 웹으로 리다이렉트한다. (permitAll, nonce 검증)
+        redirect URI는 provider에 사전 등록된 고정 경로여야 하므로 워크스페이스 경로를 쓰지 않는다 —
+        workspaceId는 authorize 때 발급된 서명 state에서 복원한다.
       operationId: "completeWorkspaceIntegration"
       parameters:
-      - $ref: "#/components/parameters/WorkspaceId"
       - $ref: "#/components/parameters/Provider"
       - name: "code"
         in: "query"
@@ -461,7 +467,7 @@ components:
       description: "연동 provider"
       schema:
         type: "string"
-        enum: ["LINEAR", "GITHUB", "SLACK"]
+        enum: ["LINEAR", "GITHUB"]
       example: "LINEAR"
   responses:
     Unauthorized:
@@ -479,35 +485,35 @@ components:
                   code: "UNAUTHORIZED"
                   message: "인증이 필요합니다."
                   details: null
-    NotWorkspaceMember:
-      description: "워크스페이스 멤버 아님"
+    WorkspaceNotFound:
+      description: "워크스페이스 없음 또는 비멤버 (존재 은닉)"
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/AppErrorResponse"
           examples:
-            NOT_WORKSPACE_MEMBER:
+            WORKSPACE_NOT_FOUND:
               value:
                 success: false
                 data: null
                 error:
-                  code: "NOT_WORKSPACE_MEMBER"
-                  message: "워크스페이스 멤버가 아닙니다."
+                  code: "WORKSPACE_NOT_FOUND"
+                  message: "워크스페이스를 찾을 수 없습니다."
                   details: null
-    NotWorkspaceAdmin:
-      description: "ADMIN 아님"
+    WorkspaceAccessDenied:
+      description: "멤버지만 ADMIN 아님"
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/AppErrorResponse"
           examples:
-            NOT_WORKSPACE_ADMIN:
+            WORKSPACE_ACCESS_DENIED:
               value:
                 success: false
                 data: null
                 error:
-                  code: "NOT_WORKSPACE_ADMIN"
-                  message: "관리자만 가능합니다."
+                  code: "WORKSPACE_ACCESS_DENIED"
+                  message: "워크스페이스를 변경할 권한이 없습니다."
                   details: null
     NoteNotFound:
       description: "노트 없음"
@@ -563,7 +569,7 @@ components:
                 properties:
                   provider:
                     type: "string"
-                    enum: ["LINEAR", "GITHUB", "SLACK"]
+                    enum: ["LINEAR", "GITHUB"]
                   connected:
                     type: "boolean"
                   connectedBy:
