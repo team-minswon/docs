@@ -950,7 +950,8 @@ components:
           nullable: true
     AgentChatV2NullableResponse:
       type: "object"
-      required: ["success"]
+      # data 키는 값이 null이어도 항상 존재한다 (nullable≠optional)
+      required: ["success", "data"]
       properties:
         success:
           type: "boolean"
