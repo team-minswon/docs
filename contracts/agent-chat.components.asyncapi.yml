@@ -68,7 +68,9 @@ components:
         (POST /v1/agent-chats/{chatId}/approvals/{approvalId})로 응답하면
         tool_approval_resolved가 이어진다.
         승인 대기에는 타임아웃이 있으며, 만료 시 REJECTED로 처리된다.
-        관전자(공유 챗봇)는 이 이벤트로 "OO님이 승인 대기 중"을 표시한다.
+        스트림 수신자는 입력자뿐이다 — 관전자(공유 챗봇)는 이 이벤트를 받지 않고,
+        히스토리 폴링(GET /v1/notes/{noteId}/chat/messages)의 pendingApproval로
+        "OO님이 승인 대기 중"을 표시한다 (MVP 확정: 관전자 실시간 push 없음).
       payload:
         type: object
         required: [approvalId, toolCallId, tool]

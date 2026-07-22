@@ -87,8 +87,11 @@ paths:
         (멀티턴 지원 — heymoa-server는 히스토리를 다시 보낼 필요 없음).
 
         기획 v2:
-        - scope가 컨텍스트를 정한다. note면 전사+요약을 통째로 주입하고,
-          workspace면 노트 목록(제목·날짜·요약)을 인덱스로 agentic 검색 도구를 쓴다.
+        - scope가 컨텍스트를 정한다. **컨텍스트 데이터는 heymoa-ai가 heymoa-server의
+          내부 조회 API로 당겨간다** (요청 payload에 전사를 싣지 않는다) —
+          note면 GET /internal/v1/notes/{noteId}/context(전사+요약 통째)를 주입하고,
+          workspace면 GET /internal/v1/workspaces/{workspaceId}/notes를 인덱스로
+          agentic 검색 도구를 쓴다 (heymoa-server.v2-draft.openapi.yml InternalAgentContext 참조).
         - 쓰기(write) 도구는 실행 전 tool_approval_request 이벤트를 발행하고
           LangGraph interrupt로 대기한다. 승인 재개는 resolveToolApproval 참조.
           조회(read) 도구는 자동 실행한다.
@@ -303,8 +306,9 @@ components:
           type: "string"
           enum: ["workspace", "note"]
           description: |
-            컨텍스트 범위. note면 heymoa-server가 보낸 전사+요약을 통째로 컨텍스트에 주입하고,
-            workspace면 노트 목록(제목·날짜·요약)을 인덱스로 agentic 검색 도구를 사용한다.
+            컨텍스트 범위. note면 heymoa-ai가 server 내부 API(GET /internal/v1/notes/{noteId}/context)로
+            전사+요약을 당겨와 통째로 주입하고, workspace면 노트 목록 내부 API를 인덱스로
+            agentic 검색 도구를 사용한다.
         workspaceId:
           type: "string"
           description: "scope=workspace일 때 필수. 공유 챗봇(scope=note)에서도 도구 자격 증명의 소속 확인용으로 항상 포함한다."
