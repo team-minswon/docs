@@ -1,6 +1,6 @@
 # Hermes PM 운영 문서
 
-Hermes `heymoa` 프로필을 Slack Gateway와 Orchestrator로 사용하고, 역할별 Profile에 분석을 위임한 뒤 승인된 작업만 실행하기 위한 운영 기준이다.
+Hermes `heymoa` 프로필을 Slack Gateway와 Orchestrator로 사용하고, 역할별 Profile에 분석을 위임해 일반 작업은 바로 처리하고 고위험 작업만 승인받기 위한 운영 기준이다.
 
 ## 핵심 원칙
 
@@ -11,10 +11,13 @@ Hermes `heymoa` 프로필을 Slack Gateway와 Orchestrator로 사용하고, 역�
 - Slack: 요청, 제안, 승인, 결과 확인
 - Hermes: 원본을 소유하지 않고 연결·비교·실행
 
-Hermes는 여러 원본을 읽을 수 있지만, 쓰기는 승인된 대상에만 수행한다. 기존 내용을 자동으로 이동하거나 삭제하지 않는다.
+Hermes는 여러 원본을 읽고 일반 작성·수정을 수행할 수 있다. 삭제, 권한 변경, push, merge와 배포는 Proposal과 승인을 거치며 기존 내용을 자동으로 이동하거나 삭제하지 않는다.
 
 ## 문서
 
+- [3인 팀 사용법](team-agent-usage.md): Slack 요청, 팀원별 SSH 키와 코딩 Agent 호출
+- [3인 팀 MCP 접근 설계](../designs/2026-07-22-hermes-pm-team-mcp-access-design.md): 권한·승인·네트워크 경계
+- [3인 팀 도입 계획](../plans/2026-07-22-hermes-pm-team-access-rollout.md): 홈서버 점검부터 APP-95 완료까지
 - [운영 모델](operating-model.md): PM Agent, 회의 준비, 승인과 실패 처리
 - [Hermes PM 연동·동기화 설계](../designs/2026-07-22-hermes-pm-sync-workflow-design.md)
 - [Slack 운영](../slack/README.md): 채널, 스레드, 승인 형식과 Gateway 설정
@@ -53,6 +56,7 @@ Hermes는 여러 원본을 읽을 수 있지만, 쓰기는 승인된 대상에�
 5. [x] 무멘션 조회, Profile terminal 알림과 named PM Alert 위임 검증
 6. [ ] 실제 회의록 한 건으로 수동 왕복 검증
 7. [ ] 수동 실행 3회 성공 후 Cron 도입 여부 재검토
+8. [ ] 팀원 3명 SSH one-shot PM 호출과 코딩 Agent 조회 검증
 
 Calendar 연결, 코드 변경, PR 생성·리뷰는 초기 범위에서 제외한다.
 
