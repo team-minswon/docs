@@ -261,10 +261,12 @@ paths:
       summary: "AI 내부 — 워크스페이스 노트 목록 (agentic 검색 인덱스)"
       description: |
         heymoa-ai의 워크스페이스 스코프 agentic 검색 도구(APP-108)가 사용하는 내부 API.
-        노트 제목·날짜·상태·요약 유무를 인덱스로 제공한다. 내부 네트워크 전용 (analysis callback과 동일 보안 모델).
+        노트 제목·날짜·상태·요약 유무를 인덱스로 제공한다.
+        X-Internal-Token 공유 시크릿으로 호출자를 검증한다 (없거나 틀리면 401. 네트워크 차단은 추가 방어선).
       operationId: "getInternalWorkspaceNotes"
       parameters:
       - $ref: "#/components/parameters/WorkspaceId"
+      - $ref: "#/components/parameters/InternalToken"
       responses:
         "200":
           description: "요청 성공"
@@ -284,6 +286,8 @@ paths:
                         createdAt: "2026-07-22T00:00:00Z"
                         hasAnalysis: true
                     error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
   /internal/v1/notes/{noteId}/context:
     get:
       tags:
@@ -293,9 +297,11 @@ paths:
         scope=note 챗봇의 컨텍스트 주입용 내부 API. heymoa-ai가 메시지 처리 시 당겨간다 —
         server가 메시지 요청에 전사를 실어 보내지 않는다 (payload 비대 방지).
         agentic 검색 도구가 특정 노트를 깊이 읽을 때도 동일 API를 쓴다.
+        X-Internal-Token 공유 시크릿으로 호출자를 검증한다 (없거나 틀리면 401. 네트워크 차단은 추가 방어선).
       operationId: "getInternalNoteContext"
       parameters:
       - $ref: "#/components/parameters/NoteId"
+      - $ref: "#/components/parameters/InternalToken"
       responses:
         "200":
           description: "요청 성공"
@@ -321,6 +327,8 @@ paths:
                     error: null
         "404":
           $ref: "#/components/responses/NoteNotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
   /v1/notes/{noteId}/chat/messages:
     get:
       tags:
@@ -666,6 +674,14 @@ components:
       schema:
         type: "string"
       example: "0HZX2K7M9Q4AF"
+    InternalToken:
+      name: "X-Internal-Token"
+      in: "header"
+      required: true
+      description: "내부 API 공유 시크릿 — heymoa-ai만 보유"
+      schema:
+        type: "string"
+      example: "internal-token"
     Provider:
       name: "provider"
       in: "path"
