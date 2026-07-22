@@ -28,6 +28,19 @@ Always include source URLs. Never copy status into Notion or decisions into Line
 
 Read every source required by the request and answer with source URLs. Do not change external data. Unknown owner, date, or acceptance condition becomes a question.
 
+## Profiles
+
+- `heymoa`: classify requests, handle approvals, and perform approved writes.
+- `pm`: compare Notion, Linear, and normalized Slack alerts; return proposals only.
+- `repo`: update clean default branches with `git pull --ff-only` and report changes.
+- `reviewer`: inspect GitHub PR, commit, diff, and verification evidence; never submit reviews.
+
+Use an explicitly assigned Kanban task for multi-source analysis. Keep one-link reads in `heymoa`.
+
+## Alert Brief
+
+Run `python3 scripts/slack_alerts.py --env-file /home/soma/.hermes/profiles/heymoa/.env` only when a PM request or meeting brief asks for alerts. Never run once per incoming alert. Pass normalized JSON to `pm`, classify items as new, repeated, resolved, or action-needed, and search Linear before proposing a new issue.
+
 ## Proposal
 
 Before a Notion or Linear write:
