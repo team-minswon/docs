@@ -48,7 +48,7 @@ HeyMoa와 Profile은 제품 원본을 소유하지 않는다. Kanban은 위임 �
 | Profile | 역할 | 허용 | 금지 |
 |---|---|---|---|
 | `heymoa` | Slack Gateway와 Orchestrator | 요청 분류, 짧은 조회, Kanban 위임, 승인된 Notion·Linear 쓰기 | 무승인 쓰기, worker 대신 장시간 구현 |
-| `pm` | PM 분석 | 회의록 정리, Notion·Linear 비교, Action 초안 | 외부 쓰기, 승인 처리 |
+| `pm` | PM 분석 | 회의록 정리, Notion·Linear 비교, Alert 분류, Action 초안 | 외부 쓰기, 승인 처리 |
 | `repo` | repository 분석 | clean checkout의 `git pull --ff-only`, source·docs 변경 분석 | dirty·diverged repo 변경, commit, push |
 | `reviewer` | 구현 근거 검토 | GitHub PR·commit·diff·검증 결과 읽기와 review 초안 | source 수정, review 제출, merge |
 
@@ -61,6 +61,7 @@ HeyMoa와 Profile은 제품 원본을 소유하지 않는다. Kanban은 위임 �
 - 자동 분해보다 `heymoa`의 명시적 라우팅을 먼저 사용한다.
 - `pm`, `repo`, `reviewer`는 근거 URL, 변경 파일, 검증과 남은 질문을 결과로 반환한다.
 - 외부 쓰기 Proposal과 승인 상태는 Kanban worker가 아니라 `heymoa`가 같은 `#heymoa-pm` 스레드에서 관리한다.
+- Alert 정리 요청에서는 `heymoa`가 허용 채널 이력을 읽고 정규화한 뒤 `pm` Profile에 분석 작업을 배정한다.
 
 ## Slack 구조
 
@@ -77,6 +78,18 @@ HeyMoa와 Profile은 제품 원본을 소유하지 않는다. Kanban은 위임 �
 | 기존 `#linear`, `#배포-로그` | Linear 이벤트와 배포 기록 | 기존 연동 유지 |
 
 Agent 채널에는 작업 ID, 담당 Profile, 시작·완료·차단·실패, 결과 요약과 산출물 링크만 남긴다. 내부 사고과정, raw log, token과 secret은 게시하지 않는다. 명령과 승인은 `#heymoa-pm`에서만 유효하다.
+
+## Slack Alert 조회
+
+- 기존 Slack App의 `channels:read`, `channels:history`, `groups:read`, `groups:history` 권한을 사용한다.
+- Slack Bot은 `#server-alert`, `#ai-alert`, `#web-alert`에 참여하지만 해당 채널은 `free_response_channels`에 넣지 않는다.
+- Alert가 게시될 때마다 Agent를 실행하거나 답변하지 않는다.
+- 사용자가 `#heymoa-pm`에서 요청하거나 회의 준비를 실행할 때 `heymoa`가 지정 기간의 메시지를 읽는다.
+- `heymoa`는 채널, 시각, severity, 요약, 원문 URL만 `pm` Profile 작업에 전달한다. Slack token과 raw payload는 전달하지 않는다.
+- `pm`은 Alert를 신규, 반복, 해결, 조치 필요로 분류하고 관련 Linear 이슈를 먼저 찾는다.
+- 작업이 필요하지만 연결된 이슈가 없으면 Linear 생성 Proposal을 `#heymoa-pm`에 제시한다.
+- 분석 결과는 `#agent-pm`에 요약하고 승인·실행은 원래 PM 스레드에서만 처리한다.
+- Critical 능동 통지는 Alert 형식과 severity 규약을 실제 메시지로 검증한 뒤 별도 승인한다.
 
 ## Repo 동기화
 
@@ -160,6 +173,7 @@ Notion의 작업 문장을 Linear에 그대로 복사하지 않는다. `이유 /
 - 담당자, 기한이나 완료 조건이 불명확하면 값을 만들지 않고 질문으로 전환한다.
 - Worker가 차단·실패하면 성공으로 포장하지 않고 해당 Agent 채널과 원래 PM 스레드에 이유를 남긴다.
 - Kanban terminal 알림은 완료·차단·실패를 중계하고, 장시간 작업의 중간 상태는 명시적 checkpoint만 게시한다.
+- Slack Alert 이력 조회가 실패하면 일부 채널 결과로 전체 상태를 단정하지 않고 누락 채널과 오류를 표시한다.
 
 ## 재현 시나리오
 
@@ -198,3 +212,4 @@ Notion의 작업 문장을 Linear에 그대로 복사하지 않는다. `이유 /
 - 각 Agent 채널에서 작업 시작과 terminal 결과를 확인할 수 있다.
 - clean repo만 fast-forward 동기화되고 위험한 repo 상태는 변경되지 않는다.
 - 서비스 Alert가 `server`, `ai`, `web` 채널로 분리된다.
+- PM 요청으로 세 Alert 채널을 읽고 신규·반복·해결·조치 필요 항목을 원문 링크와 함께 요약할 수 있다.
