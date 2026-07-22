@@ -16,6 +16,7 @@ Hermes는 여러 원본을 읽을 수 있지만, 쓰기는 승인된 대상에�
 ## 문서
 
 - [운영 모델](operating-model.md): PM Agent, 회의 준비, 승인과 실패 처리
+- [Hermes PM 연동·동기화 설계](../designs/2026-07-22-hermes-pm-sync-workflow-design.md)
 - [Slack 운영](../slack/README.md): 채널, 스레드, 승인 형식과 Gateway 설정
 - [Linear 운영](../linear/README.md): 이슈 형식, 상태 판단과 MCP 도구 범위
 - [Notion 운영](../notion/README.md): 초기 구조, 회의록과 자동화 단계
@@ -32,9 +33,10 @@ Hermes는 여러 원본을 읽을 수 있지만, 쓰기는 승인된 대상에�
 | Hermes | v0.19.0, `default` 프로필 Gateway 실행 중 |
 | Slack | Socket Mode 연결 완료, 팀원 3명 allowlist 설정됨 |
 | Slack 채널 제한 | `#heymoa-pm`만 허용, 홈 채널로 설정됨 |
-| Linear | OAuth MCP 연결 완료, 52개 도구가 모두 노출된 상태 |
-| Notion | Hermes에 연결되지 않음 |
-| Google Calendar | Hermes에 연결되지 않음 |
+| Linear | OAuth MCP 연결·조회 검증 완료 |
+| Notion | OAuth MCP 연결 완료, 20개 도구 조회 검증 완료 |
+| Notion 회의록 | `❇️ 회의록` DB와 기본 템플릿 연결 확인 |
+| Google Calendar | 현재 범위에서 제외 |
 | PM Skill | `default` 프로필에 `heymoa-pm` 설치됨 |
 | 홈서버 저장소 | `heymoa-web`, `heymoa-server`, `heymoa-ai` 존재 |
 | 공통 `docs` | 홈서버에 별도 checkout 없음 |
@@ -43,10 +45,10 @@ Hermes는 여러 원본을 읽을 수 있지만, 쓰기는 승인된 대상에�
 
 1. [x] `#heymoa-pm` 생성과 Hermes Bot 초대
 2. [x] 팀원 3명·PM 채널 allowlist와 스레드 대화 적용
-3. [x] `heymoa-pm` Skill 설치와 쓰기 제안 테스트
-4. [ ] Notion과 Google Calendar 연결
-5. [ ] 회의 준비를 2~3회 수동 실행
-6. [ ] 결과가 안정되면 회의 전 Cron 등록
+3. [x] Linear·Notion MCP 연결 검증
+4. [ ] 왕복 동기화 규칙을 포함한 PM Skill 배포
+5. [ ] 실제 회의록 한 건으로 수동 왕복 검증
+6. [ ] 수동 실행 3회 성공 후 Cron 도입 여부 재검토
 
 Calendar 연결, 코드 변경, PR 생성·리뷰는 초기 범위에서 제외한다.
 

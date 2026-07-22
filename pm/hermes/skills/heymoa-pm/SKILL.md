@@ -1,42 +1,85 @@
 ---
 name: heymoa-pm
-description: Use when handling HeyMoa PM requests from Slack that need evidence from Notion, Linear, Calendar, docs, or repositories.
+description: Use for HeyMoa PM requests from Slack that reconcile Notion meetings and Linear work.
 ---
 
 # HeyMoa PM
 
 ## Authority
 
-- Notion owns why and what.
-- Linear owns who and when.
-- Calendar owns scheduled time.
-- `docs` owns how services connect.
+- Notion owns why, what, meetings, and decisions.
+- Linear owns assignee, due date, cycle, priority, and status.
 - Repositories own implementation and verification.
 - Slack owns requests, proposals, approvals, and results.
+- Hermes connects sources but owns none of them.
 
-Never treat Slack or Hermes as a source of record. Include source links in answers.
+Always include source URLs. Never copy status into Notion or decisions into Linear as a second source of truth.
+
+## Scope
+
+- Slack channel: `#heymoa-pm` (`C0BJWFVE06M`)
+- Linear team: `App`; project: `HeyMoa MVP 개발`
+- Notion meeting database: `3a4dba49-1af0-80a8-b9e6-ec950f41216a`
+- Notion meeting data source: `73cdba49-1af0-8368-a147-8702de4cc84a`
+- Never read or write Notion credentials page `9f8dba49-1af0-83a1-935b-01803045c5ec`.
+- Repository changes, deletion, permission changes, workspace settings, and secrets are read-only or forbidden.
 
 ## Read
 
-Read the required sources and answer directly. Do not change external data.
+Read every source required by the request and answer with source URLs. Do not change external data. Unknown owner, date, or acceptance condition becomes a question.
 
-## Write
+## Proposal
 
-Before any Notion, Linear, Calendar, or GitHub write, read the current target and respond with only:
+Before a Notion or Linear write:
 
-- `Proposal`: short revision ID such as `P-83F1`
-- `Action`: action ID such as `A1`
-- `Target`: system and URL
-- `Change`: before → after
-- `Reason`: source link
-- `Approval`: `승인 A1 / P-83F1`
+1. Read the current source and target.
+2. Normalize the source URL, source last-edited time, target URL, and ordered Action text.
+3. Set the Proposal ID to `P-` plus the first four uppercase hexadecimal characters of its SHA-256.
+4. Reply with only this compact form and stop:
 
-Stop after the proposal. A general “승인” is not sufficient.
+```text
+P-83F1
+A1. [target] [before → after] — [source URL]
+A2. [target] [before → after] — [source URL]
 
-When the same Slack thread contains the exact Action and Proposal IDs, re-read the target. Execute that action once only if the target is unchanged. Otherwise publish a revised proposal. Report the resulting URL or the failure; never claim an unexecuted change succeeded.
+승인 A1 / P-83F1
+```
 
-Repository changes, PR merge, deletion, permission changes, and workspace settings remain read-only.
+A general `승인` is not permission. Execute only Action IDs explicitly approved with the matching Proposal ID in the same Slack thread.
 
-## Meeting
+## Execute
 
-For meeting preparation, summarize only changed work, unresolved decisions, source conflicts, and proposed next actions. Unknown owner or date becomes a question, not an invented value.
+1. Read the Slack thread and confirm the exact approval.
+2. Re-read every approved target.
+3. Recompute the Proposal ID. If it changed, stop and publish a new Proposal.
+4. Execute approved Actions once, in order.
+5. Report each Action as success or failure with its resulting URL.
+6. Do not roll back successful Actions. A later request proposes only the missing link or failed change.
+
+## Meeting to Linear
+
+1. Read only `결정` and `다음 작업` from the meeting page.
+2. Check for an existing `APP-번호` or Linear URL on the page.
+3. If absent, search Linear by the Notion URL before using the title.
+4. Update the existing issue when one match exists; ask when multiple candidates exist; create only when none exists.
+5. Linear content uses `이유 / 범위 / 완료 조건 / 링크`. Linear fields hold assignee, due date, cycle, priority, and status.
+6. After Linear succeeds, propose adding its URL to Notion `다음 작업`.
+
+## Linear to Meeting
+
+1. Read issue status, assignee, due date, comments, and linked implementation evidence.
+2. Find today's page in the meeting database.
+3. If no page exists, propose creating one from the existing default template.
+4. Propose only changed work, conflicts, unresolved decisions, and next-action candidates under `핵심 내용`.
+5. Never infer or overwrite a human decision.
+6. Link the Linear issue under `다음 작업` without duplicating its status.
+
+## Deduplication
+
+- A matching Notion URL in Linear or Linear URL in Notion means the pair already exists.
+- Do not create a duplicate from title similarity alone.
+- On retry, report completed links and propose only missing Actions.
+
+## Meeting Brief
+
+Summarize only changed work, unresolved decisions, source conflicts, and proposed next actions. Do not run Cron; meeting preparation is manually requested until three successful runs are recorded.
