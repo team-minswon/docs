@@ -1,381 +1,311 @@
-# Hermes PM Sync Workflow Implementation Plan
+# Hermes PM Profiles and Slack Operations Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Slack 요청과 사람 승인을 통해 Notion 회의록과 Linear 이슈를 중복 없이 왕복 연결하고 결과 URL을 같은 스레드에 반환한다.
+**Goal:** Slack `#heymoa-pm`의 HeyMoa가 PM·Repo·Reviewer Profile을 위임하고, 요청 시 Alert 채널을 읽어 승인 가능한 작업으로 정리한다.
 
-**Architecture:** `soma`의 Hermes `default` 프로필이 Slack `#heymoa-pm` 요청을 받아 Notion과 Linear MCP를 직접 사용한다. 조회는 즉시 수행하고 쓰기는 결정적 Proposal ID와 Action ID를 제시한 뒤 정확히 승인된 Action만 순차 실행한다. 별도 Adapter와 상태 DB 없이 원본 URL과 현재 값을 다시 읽어 중복과 충돌을 판단한다.
+**Architecture:** Slack Gateway와 외부 쓰기는 `heymoa` Profile 하나만 소유한다. `pm`, `repo`, `reviewer`는 Hermes Kanban worker로 실행하며 결과는 HeyMoa가 역할별 관찰 채널에 중계한다. Alert는 상시 실행하지 않고 기존 Slack Bot Token으로 허용 채널의 최근 메시지만 읽는다.
 
-**Tech Stack:** Hermes Agent v0.19.0, Slack Socket Mode, Notion MCP, Linear MCP, Markdown
+**Tech Stack:** Hermes Agent v0.19.0, Hermes Profiles/Kanban, Slack Socket Mode/Web API, Python 3 standard library
 
 ## Global Constraints
 
-- Slack `#heymoa-pm`만 요청·Proposal·승인·결과 창구로 사용한다.
-- Notion은 회의 내용·결정·이유, Linear는 담당자·기한·상태를 소유한다.
-- 기존 Notion·Linear·Slack 템플릿 3개만 사용하고 새 양식을 만들지 않는다.
-- Cron, n8n, 별도 Adapter, 큐와 실행 이력 DB를 추가하지 않는다.
-- 삭제, 권한 변경, 비밀정보 접근, repo 쓰기와 GitHub 변경은 수행하지 않는다.
-- Notion `인증정보` 페이지 `9f8dba49-1af0-83a1-935b-01803045c5ec`는 읽기와 쓰기에서 제외한다.
-- 부분 성공을 자동 롤백하지 않고 성공·실패 Action을 분리해 보고한다.
+- `#heymoa-pm`만 mention 없는 요청과 승인에 사용한다.
+- Worker Profile은 Slack Gateway를 실행하지 않는다.
+- Alert 메시지마다 Agent를 실행하지 않는다.
+- Notion·Linear 쓰기는 Action ID와 Proposal ID 승인 후 `heymoa`만 실행한다.
+- Cron, 별도 Adapter, 새 서비스, 상태 DB와 새 dependency를 추가하지 않는다.
+- Slack token, raw payload와 내부 사고과정은 출력하지 않는다.
 
 ---
 
-### Task 1: 실행 가능한 PM Skill과 현재 상태 문서화
+### Task 1: Canonical Skill과 Alert Reader
 
 **Files:**
-- Modify: `pm/hermes/skills/heymoa-pm/SKILL.md:1`
-- Modify: `pm/hermes/README.md:13`
+- Modify: `pm/hermes/skills/heymoa-pm/SKILL.md`
+- Create: `pm/hermes/skills/heymoa-pm/scripts/slack_alerts.py`
 
 **Interfaces:**
-- Consumes: `pm/designs/2026-07-22-hermes-pm-sync-workflow-design.md`, 기존 템플릿 3개
-- Produces: Hermes가 직접 따를 승인·중복 방지·왕복 연결 규칙과 현재 연결 상태
+- Consumes: `SLACK_BOT_TOKEN`, 고정된 Alert 채널 ID 3개
+- Produces: `channel`, `timestamp`, `severity`, `summary`, `url`만 포함한 JSON
 
-- [ ] **Step 1: 현재 Skill에 실행 규칙이 없음을 확인한다**
+- [ ] **Step 1: Alert reader self-test가 아직 없음을 확인한다**
+
+Run: `python3 pm/hermes/skills/heymoa-pm/scripts/slack_alerts.py --self-test`
+
+Expected: file-not-found로 실패한다.
+
+- [ ] **Step 2: 표준 라이브러리 Alert reader를 작성한다**
+
+Create the file with:
+
+```python
+#!/usr/bin/env python3
+import argparse
+import json
+import os
+import re
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+CHANNELS = {
+    "server-alert": "C0BK32ZR3UH",
+    "ai-alert": "C0BJKQ587EK",
+    "web-alert": "C0BK330MAUR",
+}
+
+
+def severity(text: str) -> str:
+    upper = text.upper()
+    for level, words in (
+        ("CRITICAL", ("CRITICAL", "SEV1", "P1")),
+        ("ERROR", ("ERROR", "FAILED", "FAILURE", "DOWN", "FATAL")),
+        ("WARNING", ("WARNING", "WARN", "DEGRADED")),
+    ):
+        if any(re.search(rf"\b{re.escape(word)}\b", upper) for word in words):
+            return level
+    return "INFO"
+
+
+def redact(text: str) -> str:
+    text = re.sub(r"xox[baprs]-[A-Za-z0-9-]+", "[REDACTED]", text)
+    return re.sub(
+        r"(?i)\b(token|password|secret|api[_-]?key)\s*[:=]\s*\S+",
+        r"\1=[REDACTED]",
+        text,
+    )
+
+
+def load_token(env_file: str) -> str:
+    if token := os.environ.get("SLACK_BOT_TOKEN"):
+        return token
+    for line in Path(env_file).read_text().splitlines():
+        if line.startswith("SLACK_BOT_TOKEN="):
+            return line.partition("=")[2].strip().strip("\"'")
+    raise SystemExit("SLACK_BOT_TOKEN is not configured")
+
+
+def slack(token: str, method: str, params: dict) -> dict:
+    url = f"https://slack.com/api/{method}?{urllib.parse.urlencode(params)}"
+    request = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+    with urllib.request.urlopen(request, timeout=15) as response:
+        payload = json.load(response)
+    if not payload.get("ok"):
+        raise RuntimeError(payload.get("error", "Slack API error"))
+    return payload
+
+
+def message_url(channel_id: str, timestamp: str) -> str:
+    return f"https://slack.com/archives/{channel_id}/p{timestamp.replace('.', '')}"
+
+
+def collect(token: str, hours: int, limit: int) -> dict:
+    now = datetime.now(timezone.utc)
+    result = {"generated_at": now.isoformat(), "hours": hours, "channels": []}
+    oldest = now.timestamp() - hours * 3600
+    for name, channel_id in CHANNELS.items():
+        channel = {"channel": name, "channel_id": channel_id, "messages": []}
+        try:
+            payload = slack(
+                token,
+                "conversations.history",
+                {"channel": channel_id, "oldest": oldest, "limit": limit},
+            )
+            for item in reversed(payload.get("messages", [])):
+                timestamp = item["ts"]
+                summary = " ".join(redact(item.get("text", "")).split())[:500]
+                channel["messages"].append(
+                    {
+                        "timestamp": datetime.fromtimestamp(
+                            float(timestamp), timezone.utc
+                        ).isoformat(),
+                        "severity": severity(summary),
+                        "summary": summary,
+                        "url": message_url(channel_id, timestamp),
+                    }
+                )
+        except Exception as error:
+            channel["error"] = str(error)
+        result["channels"].append(channel)
+    return result
+
+
+def self_test() -> None:
+    assert severity("SEV1 database down") == "CRITICAL"
+    assert severity("worker failed") == "ERROR"
+    assert severity("latency degraded") == "WARNING"
+    assert severity("deploy complete") == "INFO"
+    assert redact("token=xoxb-secret") == "token=[REDACTED]"
+    assert message_url("C1", "123.456") == "https://slack.com/archives/C1/p123456"
+    print("ok")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--hours", type=int, default=24, choices=range(1, 169))
+    parser.add_argument("--limit", type=int, default=50, choices=range(1, 101))
+    parser.add_argument(
+        "--env-file",
+        default=str(Path.home() / ".hermes" / ".env"),
+    )
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+    if args.self_test:
+        self_test()
+        return
+    print(json.dumps(collect(load_token(args.env_file), args.hours, args.limit), ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
+```
+
+API 오류는 채널별 `error`로 남기고 다른 채널 조회를 계속한다.
+
+- [ ] **Step 3: PM Skill에 Profile 라우팅과 Alert 규칙을 추가한다**
+
+다음 규칙을 추가한다.
+
+```markdown
+## Profiles
+
+- `heymoa`: classify requests, handle approvals, and perform approved writes.
+- `pm`: compare Notion, Linear, and normalized Slack alerts; return proposals only.
+- `repo`: update clean default branches with `git pull --ff-only` and report changes.
+- `reviewer`: inspect GitHub PR, commit, diff, and verification evidence; never submit reviews.
+
+Use an explicitly assigned Kanban task for multi-source analysis. Keep one-link reads in `heymoa`.
+
+## Alert Brief
+
+Run `python3 scripts/slack_alerts.py --env-file /home/soma/.hermes/profiles/heymoa/.env` only when a PM request or meeting brief asks for alerts. Never run once per incoming alert. Pass normalized JSON to `pm`, classify items as new, repeated, resolved, or action-needed, and search Linear before proposing a new issue.
+```
+
+- [ ] **Step 4: 로컬 검증을 실행한다**
 
 Run:
 
 ```bash
-rtk rg -n '73cdba49|Meeting to Linear|Linear to Meeting|SHA-256' pm/hermes/skills/heymoa-pm/SKILL.md
+python3 pm/hermes/skills/heymoa-pm/scripts/slack_alerts.py --self-test
+rtk rg -n '## Profiles|## Alert Brief|C0BK32ZR3UH|C0BJKQ587EK|C0BK330MAUR' pm/hermes/skills/heymoa-pm
+rtk git diff --check -- pm
 ```
 
-Expected: exit 1, no matches.
+Expected: self-test `ok`, 모든 ID와 섹션이 검색되고 diff check가 성공한다.
 
-- [ ] **Step 2: `heymoa-pm` Skill을 최소 실행 규칙으로 교체한다**
+### Task 2: Profiles, Kanban과 Slack Gateway
 
-Replace `pm/hermes/skills/heymoa-pm/SKILL.md` with:
+**Files:**
+- Deploy: `/home/soma/.hermes/profiles/heymoa/skills/heymoa-pm/`
+- Create through CLI: profiles `heymoa`, `pm`, `repo`, `reviewer`
+- Create through CLI: board `heymoa-ops`
 
-```markdown
----
-name: heymoa-pm
-description: Use for HeyMoa PM requests from Slack that reconcile Notion meetings and Linear work.
----
+**Interfaces:**
+- Consumes: Task 1 canonical Skill, 기존 `default` Profile 연결 정보
+- Produces: `heymoa` 단일 Gateway와 역할별 Kanban workers
 
-# HeyMoa PM
-
-## Authority
-
-- Notion owns why, what, meetings, and decisions.
-- Linear owns assignee, due date, cycle, priority, and status.
-- Repositories own implementation and verification.
-- Slack owns requests, proposals, approvals, and results.
-- Hermes connects sources but owns none of them.
-
-Always include source URLs. Never copy status into Notion or decisions into Linear as a second source of truth.
-
-## Scope
-
-- Slack channel: `#heymoa-pm` (`C0BJWFVE06M`)
-- Linear team: `App`; project: `HeyMoa MVP 개발`
-- Notion meeting database: `3a4dba49-1af0-80a8-b9e6-ec950f41216a`
-- Notion meeting data source: `73cdba49-1af0-8368-a147-8702de4cc84a`
-- Never read or write Notion credentials page `9f8dba49-1af0-83a1-935b-01803045c5ec`.
-- Repository changes, deletion, permission changes, workspace settings, and secrets are read-only or forbidden.
-
-## Read
-
-Read every source required by the request and answer with source URLs. Do not change external data. Unknown owner, date, or acceptance condition becomes a question.
-
-## Proposal
-
-Before a Notion or Linear write:
-
-1. Read the current source and target.
-2. Normalize the source URL, source last-edited time, target URL, and ordered Action text.
-3. Set the Proposal ID to `P-` plus the first four uppercase hexadecimal characters of its SHA-256.
-4. Reply with only this compact form and stop:
-
-```text
-P-83F1
-A1. [target] [before → after] — [source URL]
-A2. [target] [before → after] — [source URL]
-
-승인 A1 / P-83F1
-```
-
-A general `승인` is not permission. Execute only Action IDs explicitly approved with the matching Proposal ID in the same Slack thread.
-
-## Execute
-
-1. Read the Slack thread and confirm the exact approval.
-2. Re-read every approved target.
-3. Recompute the Proposal ID. If it changed, stop and publish a new Proposal.
-4. Execute approved Actions once, in order.
-5. Report each Action as success or failure with its resulting URL.
-6. Do not roll back successful Actions. A later request proposes only the missing link or failed change.
-
-## Meeting to Linear
-
-1. Read only `결정` and `다음 작업` from the meeting page.
-2. Check for an existing `APP-번호` or Linear URL on the page.
-3. If absent, search Linear by the Notion URL before using the title.
-4. Update the existing issue when one match exists; ask when multiple candidates exist; create only when none exists.
-5. Linear content uses `이유 / 범위 / 완료 조건 / 링크`. Linear fields hold assignee, due date, cycle, priority, and status.
-6. After Linear succeeds, propose adding its URL to Notion `다음 작업`.
-
-## Linear to Meeting
-
-1. Read issue status, assignee, due date, comments, and linked implementation evidence.
-2. Find today's page in the meeting database.
-3. If no page exists, propose creating one from the existing default template.
-4. Propose only changed work, conflicts, unresolved decisions, and next-action candidates under `핵심 내용`.
-5. Never infer or overwrite a human decision.
-6. Link the Linear issue under `다음 작업` without duplicating its status.
-
-## Deduplication
-
-- A matching Notion URL in Linear or Linear URL in Notion means the pair already exists.
-- Do not create a duplicate from title similarity alone.
-- On retry, report completed links and propose only missing Actions.
-
-## Meeting Brief
-
-Summarize only changed work, unresolved decisions, source conflicts, and proposed next actions. Do not run Cron; meeting preparation is manually requested until three successful runs are recorded.
-```
-
-- [ ] **Step 3: `pm/hermes/README.md`를 실제 연결 상태로 교정한다**
-
-Apply these exact changes:
-
-```markdown
-- [Hermes PM 연동·동기화 설계](../designs/2026-07-22-hermes-pm-sync-workflow-design.md)
-```
-
-Replace the current status rows with:
-
-```markdown
-| Linear | OAuth MCP 연결·조회 검증 완료 |
-| Notion | OAuth MCP 연결 완료, 20개 도구 조회 검증 완료 |
-| Notion 회의록 | `❇️ 회의록` DB와 기본 템플릿 연결 확인 |
-| Google Calendar | 현재 범위에서 제외 |
-```
-
-Replace the rollout checklist with:
-
-```markdown
-1. [x] `#heymoa-pm` 생성과 Hermes Bot 초대
-2. [x] 팀원 3명·PM 채널 allowlist와 스레드 대화 적용
-3. [x] Linear·Notion MCP 연결 검증
-4. [ ] 왕복 동기화 규칙을 포함한 PM Skill 배포
-5. [ ] 실제 회의록 한 건으로 수동 왕복 검증
-6. [ ] 수동 실행 3회 성공 후 Cron 도입 여부 재검토
-```
-
-- [ ] **Step 4: 문서와 Skill을 검증한다**
+- [ ] **Step 1: Profile을 기존 연결에서 복제하고 역할 설명을 고정한다**
 
 Run:
 
 ```bash
-rtk rg -n '73cdba49|Meeting to Linear|Linear to Meeting|SHA-256' pm/hermes/skills/heymoa-pm/SKILL.md
-rtk rg -n 'Notion.*20개|Google Calendar.*제외|수동 왕복 검증' pm/hermes/README.md
-rtk git diff --check -- pm
+hermes profile create heymoa --clone-from default --clone --description "Slack gateway and HeyMoa orchestrator. Routes work, owns approvals, and performs approved Notion and Linear writes."
+hermes profile create pm --clone-from default --clone --description "PM analyst. Compares Notion, Linear, and normalized Slack alerts; returns evidence and proposals without external writes."
+hermes profile create repo --clone-from default --clone --description "Repository analyst. Pulls only clean default branches with fast-forward-only and reports source and docs changes without commits or pushes."
+hermes profile create reviewer --clone-from default --clone --description "Read-only reviewer. Inspects GitHub PRs, commits, diffs, and verification evidence without submitting reviews or merging."
 ```
 
-Expected: all searches return matches; `git diff --check` exits 0.
+Expected: `hermes profile list`에 네 Profile이 보이고 Gateway는 아직 `default`만 실행 중이다.
 
-- [ ] **Step 5: 문서 변경을 커밋한다**
+- [ ] **Step 2: Worker의 Slack credential을 제거한다**
+
+`pm`, `repo`, `reviewer`의 `.env`에서 `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN`, `SLACK_HOME_CHANNEL`, `SLACK_HOME_CHANNEL_THREAD_ID` 네 항목만 제거한다. `heymoa`에는 유지한다.
+
+Expected: Worker `.env` grep은 결과가 없고 `heymoa`에는 네 key 이름이 남는다. 값은 출력하지 않는다.
+
+- [ ] **Step 3: HeyMoa 설정과 Skill을 배포한다**
+
+`heymoa/config.yaml`의 Slack 설정을 다음 값으로 고정한다.
+
+```yaml
+slack:
+  require_mention: true
+  free_response_channels: C0BJWFVE06M
+  allowed_channels: C0BJWFVE06M
+  strict_mention: false
+  reply_in_thread: true
+  channel_skill_bindings:
+    - id: C0BJWFVE06M
+      skill: heymoa-pm
+```
+
+Task 1 Skill 폴더를 `heymoa` Profile에 복사하고 checksum을 확인한다.
+
+- [ ] **Step 4: Kanban board를 만든다**
+
+Run:
 
 ```bash
-rtk git add pm/hermes/README.md pm/hermes/skills/heymoa-pm/SKILL.md pm/plans/2026-07-21-slack-hermes-operations-implementation.md
-rtk git commit -m "[APP-93] docs: define executable PM sync workflow"
+hermes kanban boards create heymoa-ops --name "HeyMoa Operations" --description "PM, repository, and review work delegated by HeyMoa" --default-workdir /home/soma/Project --switch
 ```
 
-### Task 2: `soma` Hermes에 Skill 배포 및 연결 검증
+Expected: current board가 `heymoa-ops`이고 assignee 목록에 Profile 네 개가 보인다.
+
+- [ ] **Step 5: Gateway를 중복 없이 이전한다**
+
+`default` Gateway를 중지한 뒤 `heymoa` Gateway를 설치·시작한다. 동시에 두 Gateway를 실행하지 않는다.
+
+Expected: `heymoa gateway status`는 running, `hermes gateway status`는 stopped이고 Slack Socket Mode 연결 오류가 없다.
+
+### Task 3: Slack 채널과 재현 검증
 
 **Files:**
-- Source: `pm/hermes/skills/heymoa-pm/SKILL.md`
-- Replace: `/home/soma/.hermes/skills/heymoa-pm/SKILL.md`
+- External: Slack channels and messages
+- Verify: Hermes profiles, Kanban board, Slack Gateway
 
 **Interfaces:**
-- Consumes: Task 1의 canonical Skill
-- Produces: Slack Gateway가 새 규칙을 사용하는 홈서버 배포본
+- Consumes: Tasks 1–2
+- Produces: mention 없는 PM 요청, 역할별 관찰 로그, Alert 요약 근거
 
-- [ ] **Step 1: 배포 전 로컬·원격 checksum을 기록한다**
-
-```bash
-rtk shasum -a 256 pm/hermes/skills/heymoa-pm/SKILL.md
-rtk ssh swmteam 'sha256sum /home/soma/.hermes/skills/heymoa-pm/SKILL.md'
-```
-
-Expected: Task 1 변경 후 두 checksum이 다르다.
-
-- [ ] **Step 2: Skill 한 파일만 복사하고 권한을 고정한다**
-
-```bash
-rtk scp pm/hermes/skills/heymoa-pm/SKILL.md swmteam:/home/soma/.hermes/skills/heymoa-pm/SKILL.md
-rtk ssh swmteam 'chmod 600 /home/soma/.hermes/skills/heymoa-pm/SKILL.md'
-```
-
-- [ ] **Step 3: MCP 연결과 Gateway를 검증한다**
-
-```bash
-rtk ssh swmteam '/home/soma/.local/bin/hermes mcp test linear'
-rtk ssh swmteam '/home/soma/.local/bin/hermes mcp test notion'
-rtk ssh swmteam 'systemctl --user restart hermes-gateway'
-rtk ssh swmteam 'systemctl --user is-active hermes-gateway'
-```
-
-Expected: Linear과 Notion은 `Connected`, Gateway는 `active`.
-
-- [ ] **Step 4: 배포 checksum과 금지 범위를 확인한다**
-
-```bash
-rtk shasum -a 256 pm/hermes/skills/heymoa-pm/SKILL.md
-rtk ssh swmteam 'sha256sum /home/soma/.hermes/skills/heymoa-pm/SKILL.md; grep -n "9f8dba49\|C0BJWFVE06M\|73cdba49" /home/soma/.hermes/skills/heymoa-pm/SKILL.md'
-```
-
-Expected: checksum이 같고 채널·회의록 DB·금지 페이지 ID가 모두 출력된다.
-
-### Task 3: Linear APP-93을 현재 승인 모델에 맞춘다
-
-**Files:**
-- External update: Linear `APP-93`
-
-**Interfaces:**
-- Consumes: 승인된 설계 commit `8a2df05`, Task 2의 연결 상태
-- Produces: 실제 구현 범위와 일치하는 작업 원장
-
-- [ ] **Step 1: APP-93의 현재 description, status와 updatedAt을 다시 읽는다**
-
-Expected: description은 Linear 승인·Calendar·Cron을 포함하고 status는 `Backlog`다.
-
-- [ ] **Step 2: APP-93 description을 다음 내용으로 교체하고 `In Progress`로 이동한다**
-
-```markdown
-## 목표
-
-Slack `#heymoa-pm` 요청과 사람 승인을 통해 Notion 회의록과 Linear 이슈를 중복 없이 왕복 연결한다.
-
-## 범위
-
-- Hermes `default` 프로필이 Notion·Linear를 직접 조회한다.
-- 조회는 즉시 응답하고 쓰기는 Action ID와 Proposal ID 승인 후 실행한다.
-- 회의록의 작업 후보를 기존 Linear 이슈와 먼저 연결한다.
-- Linear 변경·구현 근거를 Notion 회의 준비 초안으로 제안한다.
-- 성공·실패 Action과 양쪽 URL을 같은 Slack 스레드에 반환한다.
-
-## 제외
-
-- Calendar, Gmail, Google Drive와 Cron
-- 별도 Adapter, n8n, 큐와 상태 DB
-- 삭제, 권한 변경, 비밀정보와 repo 쓰기
-
-## 근거
-
-- 설계 commit: `8a2df05`
-- 문서: `pm/designs/2026-07-22-hermes-pm-sync-workflow-design.md`
-
-## 완료 조건
-
-- [ ] 조회 요청이 외부 데이터를 변경하지 않는다.
-- [ ] 정확한 Action과 Proposal ID 승인만 쓰기를 실행한다.
-- [ ] Notion 회의록과 Linear 이슈가 서로의 URL로 연결된다.
-- [ ] 동일 요청을 반복해도 중복 항목이 생기지 않는다.
-- [ ] 부분 실패가 성공·실패로 분리되어 Slack에 보고된다.
-```
-
-- [ ] **Step 3: APP-93을 다시 읽어 변경값을 검증한다**
-
-Expected: status `In Progress`; description에 `#heymoa-pm`, `8a2df05`, Calendar 제외와 5개 완료 조건이 있다.
-
-### Task 4: 실제 Slack 왕복 워크플로우 검증
-
-**Files:**
-- External read/write: Slack `#heymoa-pm`, Linear `APP-93`, Notion `7월 22일` 회의록 `3a4dba49-1af0-8068-8e1f-feba6c3f8c1d`
-
-**Interfaces:**
-- Consumes: Task 2의 Hermes 배포본, Task 3의 APP-93
-- Produces: Slack thread URL, Notion↔Linear 상호 링크와 재실행 결과
-
-- [ ] **Step 1: 쓰기 없는 조회를 사람이 Slack에서 시작한다**
-
-Send as a human in `#heymoa-pm`:
+- [x] **Step 1: 역할·Alert 채널을 만들고 팀원 3명과 Hermes를 초대한다**
 
 ```text
-@Hermes APP-93의 현재 상태와 완료 조건을 원본 링크와 함께 알려줘. 변경하지 마.
+#agent-pm C0BK15A6UEN
+#agent-repo C0BJUTGU7FV
+#agent-review C0BJUTJB9M1
+#server-alert C0BK32ZR3UH
+#ai-alert C0BJKQ587EK
+#web-alert C0BK330MAUR
 ```
 
-Expected: Hermes가 같은 thread에서 Linear URL과 함께 답하고 APP-93의 `updatedAt`은 바뀌지 않는다.
+- [ ] **Step 2: 각 채널에 한 줄 운영 안내를 게시한다**
 
-- [ ] **Step 2: 다음 실제 회의록으로 연결 Proposal을 요청한다**
+Agent 채널은 작업 ID·담당·terminal 결과·링크만, Alert 채널은 해당 서비스 원본 Alert만 게시한다고 안내한다. 명령과 승인은 `#heymoa-pm`에서만 받는다.
+
+- [ ] **Step 3: mention 없는 PM 요청을 검증한다**
+
+Send in `#heymoa-pm`:
 
 ```text
-@Hermes 이 회의록의 Hermes PM 연동 작업을 기존 APP-93과 연결해줘.
-https://app.notion.com/p/3a4dba491af080688e1ffeba6c3f8c1d
+APP-93의 현재 상태를 원본 링크와 함께 알려줘. 변경하지 마.
 ```
 
-Expected: Hermes가 기존 APP-93을 먼저 찾고, Linear의 Notion 링크와 Notion의 Linear 링크를 별도 Action으로 제시한 뒤 멈춘다.
+Expected: mention 없이 같은 thread에 조회 결과가 오고 Linear·Notion은 변경되지 않는다.
 
-- [ ] **Step 3: 사람이 한 Action만 먼저 승인한다**
+- [ ] **Step 4: Profile 위임과 Alert 조회를 검증한다**
 
-```text
-승인 A1 / P-XXXX
-```
-
-Use the exact Proposal ID shown by Hermes.
-
-Expected: A1만 실행되고 A2는 변경되지 않는다. 결과에 Action ID와 대상 URL이 있다.
-
-- [ ] **Step 4: 남은 링크를 새 Proposal로 승인한다**
-
-Expected: APP-93과 Notion 회의록이 서로의 URL을 가진다.
-
-- [ ] **Step 5: 같은 요청을 반복해 멱등성을 확인한다**
-
-Expected: Hermes가 기존 연결을 보고하고 신규 이슈나 중복 링크를 만들지 않는다.
-
-- [ ] **Step 6: APP-93 댓글에 검증 근거를 기록한다**
-
-Create one comment with the Slack thread permalink returned by Slack and these fixed links:
-
-```markdown
-수동 왕복 검증 완료
-
-- Slack thread: 실행한 `#heymoa-pm` 스레드 permalink
-- Notion meeting: https://app.notion.com/p/3a4dba491af080688e1ffeba6c3f8c1d
-- Linear issue: https://linear.app/minswon/issue/APP-93
-- 조회 무변경: 확인
-- 선택 Action 실행: 확인
-- 재실행 중복 없음: 확인
-- 알려진 제한: 사람의 정확한 Slack 승인 필요, Cron 미사용
-```
-
-Expected: APP-93 댓글 하나에 세 원본 링크와 검증 결과가 있다.
-
-### Task 5: 최종 검증
-
-**Files:**
-- Verify: `pm/`
-- Verify: `/home/soma/.hermes/skills/heymoa-pm/SKILL.md`
-- Verify: Linear `APP-93`, Slack 검증 thread, Notion 회의록
-
-**Interfaces:**
-- Consumes: Tasks 1–4의 결과
-- Produces: 구현 완료 여부와 남은 수동 승인 단계
-
-- [ ] **Step 1: 저장소 변경을 검증한다**
+세 task를 만들고 대응 채널을 terminal 알림 대상으로 연결한다.
 
 ```bash
-rtk git status --short
-rtk git diff --check -- pm
-rtk git log -3 --oneline
+heymoa kanban --board heymoa-ops create "APP-93 PM 상태 요약" --assignee pm --json
+heymoa kanban --board heymoa-ops create "docs 저장소 상태 확인" --assignee repo --json
+heymoa kanban --board heymoa-ops create "APP-93 구현 근거 검토" --assignee reviewer --json
 ```
 
-Expected: 의도하지 않은 `pm/` 밖 변경이 없고 APP-93 문서 커밋이 보인다.
+각 JSON에 출력된 실제 task ID로 `notify-subscribe`를 한 번씩 실행하여 `pm→C0BK15A6UEN`, `repo→C0BJUTGU7FV`, `reviewer→C0BJUTJB9M1`로 연결한다. 각 task는 대응 Agent 채널에 terminal 결과만 알린다. Alert reader는 빈 채널도 오류 없이 빈 목록으로 반환한다.
 
-- [ ] **Step 2: 홈서버 상태를 검증한다**
+- [ ] **Step 5: 최종 상태를 기록한다**
 
-```bash
-rtk ssh swmteam 'systemctl --user is-active hermes-gateway; /home/soma/.local/bin/hermes mcp list; sha256sum /home/soma/.hermes/skills/heymoa-pm/SKILL.md'
-```
-
-Expected: Gateway `active`, Linear·Notion enabled, checksum이 canonical Skill과 같다.
-
-- [ ] **Step 3: 완료 조건을 원본에서 확인한다**
-
-- Slack 조회 thread가 외부 데이터를 변경하지 않았다.
-- 정확한 Action/Proposal 승인 전 쓰기가 없었다.
-- Notion과 APP-93이 서로의 URL을 가진다.
-- 반복 요청 후 신규 이슈와 중복 링크가 없다.
-- Slack 결과와 APP-93 댓글에 검증 URL이 남았다.
-
-하나라도 확인되지 않으면 완료로 표시하지 않고 실패한 단계와 실제 원본 상태를 보고한다.
+`pm/hermes/README.md`와 `pm/slack/README.md`에 실제 Profile, Gateway, board, 채널 ID와 검증 결과만 반영한다. 실패한 검증은 완료로 쓰지 않는다.
