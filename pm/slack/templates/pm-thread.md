@@ -3,7 +3,7 @@
 요청은 링크와 원하는 결과만 적는다.
 
 ```text
-@Hermes [원하는 결과]
+[원하는 결과]
 [Notion·Linear·GitHub 링크]
 ```
 
