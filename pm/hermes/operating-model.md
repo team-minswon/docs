@@ -6,17 +6,15 @@ Linear·Slack·Notion이 완전히 정형화되기 전부터 하나의 PM Agent�
 
 ## PM Agent
 
-초기에는 `default` 프로필 하나를 PM Agent로 사용한다.
+`heymoa`를 단일 Slack Gateway와 Orchestrator로 사용하고 전문 작업만 named Profile에 맡긴다.
 
 - Slack 대화와 요청 분류
-- Notion·Linear·repo·`docs` 직접 조회
-- 여러 원본의 비교와 변경 제안
+- 짧은 Notion·Linear·repo·`docs` 조회
+- 여러 원본의 비교 작업을 `pm`, `repo`, `reviewer`에 명시적으로 위임
 - Slack 승인 후 Notion·Linear 직접 실행
 - 회의 전 수동 준비와 추후 Cron 실행
 
-대화형 요청을 `notion`, `delivery` 프로필에 Kanban으로 넘기지 않는다. 기본 dispatcher 대기와 추가 모델 실행 때문에 응답이 느려지고 문맥이 손실될 수 있기 때문이다.
-
-전문 프로필은 다음 조건이 생겼을 때 추가한다.
+전문 Profile은 다음 조건에서 Kanban으로 사용한다.
 
 - 장시간 코드 작업이나 PR review
 - 독립된 메모리와 모델이 필요한 반복 업무
@@ -30,13 +28,13 @@ Linear·Slack·Notion이 완전히 정형화되기 전부터 하나의 PM Agent�
 - Notion: [제품·회의 기록](../notion/README.md)
 - GitHub·repo: [구현 근거](../github/README.md)
 
-PM Agent는 필요한 MCP를 직접 사용한다. 프로필 분리 대신 각 MCP의 도구 include·exclude와 대상 범위로 권한을 제한한다.
+`heymoa`는 승인과 쓰기를 소유한다. `pm`은 Linear·Notion 읽기 비교, `repo`와 `reviewer`는 저장소·GitHub 읽기를 담당한다. Profile은 filesystem sandbox가 아니므로 작업 지침과 도구 범위를 함께 적용한다.
 
 ## 요청형 흐름
 
 ### 조회
 
-1. 사용자가 `#heymoa-pm`의 최상위 메시지에서 PM Agent를 mention한다.
+1. 사용자가 `#heymoa-pm`의 최상위 메시지에서 mention 없이 요청한다.
 2. PM Agent가 필요한 원본을 직접 조회한다.
 3. 답변에 Notion URL, Linear URL, commit SHA와 파일 경로를 포함한다.
 4. 외부 데이터는 변경하지 않는다.
@@ -104,22 +102,21 @@ repo 변경만으로 Linear 이슈를 Done 처리하지 않는다. Linear 이슈
 
 ## Kanban 사용 기준
 
-Kanban은 대화형 PM 요청에 사용하지 않는다. 다음과 같은 장시간 작업에만 사용한다.
+Kanban은 한 링크를 읽는 짧은 요청에는 사용하지 않는다. 다음 작업은 named Profile에 배정한다.
 
+- Alert·Notion·Linear처럼 여러 원본을 비교하는 PM 분석
 - repo 전체 분석
-- 코드 작성·테스트·PR 준비
+- PR·commit·검증 근거 review
 - 실패 후 재시도가 필요한 백그라운드 작업
-- 여러 전문 프로필이 병렬로 수행하는 조사
 
-회의 준비 Cron도 처음에는 PM Agent가 직접 실행한다. 처리 시간이 실제 운영에서 문제가 될 때만 하위 작업을 Kanban으로 분리한다.
+Profile 결과는 역할별 Agent 채널에 terminal 상태만 게시한다. 명령과 승인은 `#heymoa-pm`에서만 처리한다.
 
 ## 도입 순서
 
 1. `#heymoa-pm` 생성, Bot 초대, 사용자·채널 allowlist 적용
-2. `default` 프로필에 PM Skill과 필요한 읽기·쓰기 MCP 연결
-3. Linear MCP 도구 범위 축소
-4. Notion 연결과 대상 상위 페이지 지정
+2. `heymoa`, `pm`, `repo`, `reviewer`와 `heymoa-ops` board 생성
+3. Linear·Notion MCP와 Slack Alert 읽기 연결
+4. 역할별 Agent 채널과 서비스별 Alert 채널 연결
 5. Notion 초기 구조 Proposal 생성과 승인
 6. 회의 준비를 수동으로 2~3회 실행
 7. 회의 전 Cron과 자동 회의 페이지 생성을 별도로 승인
-8. 코드 작업이 필요해지면 `coder` 프로필과 Kanban을 설계

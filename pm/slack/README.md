@@ -9,12 +9,14 @@ Slack은 사람이 Hermes에 요청하고 변경안을 승인하는 **운영 인
 ## 현재 운영 방식
 
 - `#heymoa-pm`이 Hermes의 요청·제안·승인 채널이자 홈 채널이다. 팀원 3명과 Hermes가 참여한다.
-- Hermes는 `#heymoa-pm`에서만 새 요청을 처리하며 최상위 메시지에 mention이 필요하다. 같은 스레드의 후속 대화에는 mention이 필요 없다.
+- Hermes는 `#heymoa-pm`에서만 새 요청을 처리하며 mention은 필요 없다. 답변과 후속 대화는 같은 스레드에 유지한다.
+- `#agent-pm`, `#agent-repo`, `#agent-review`는 역할별 Kanban terminal 결과를 보는 관찰 채널이다.
+- `#server-alert`, `#ai-alert`, `#web-alert`는 서비스별 원본 Alert 채널이며 Hermes가 게시마다 자동 응답하지 않는다.
 - 기존 `#hermes-nortify`는 과거 기록을 보존하지만 Hermes 요청 채널로 사용하지 않는다.
 - `#linear`에는 Linear 이슈 생성 알림이 자동 전송된다. 최근에는 짧은 시간에 많은 생성 이벤트가 들어왔지만, 이슈 제목·상태 변화·결정 배경을 한눈에 파악하기는 어렵다.
 - `#알림`, `#배포-로그`, `#작업-로그`, `#회의록`, `#backend` 등 목적별 채널이 이미 있으나 대부분 가입 메시지 외의 실제 운영 기록이 거의 없다.
 - `#배포-로그`에는 배포 기록이 아니라 Hermes의 장문 사업 아이디어 조사 결과가 다수 게시되어 채널 이름과 내용이 어긋난다.
-- 별도의 `#heymoa-alerts`는 만들지 않고 기존 알림 채널을 유지한다.
+- 기존 `#알림`은 Gateway·홈서버 공통 인프라에 유지하고 서비스 Alert는 세 채널로 분리한다.
 
 즉, 채널 수는 많지만 실제 업무 흐름은 정착되지 않았고, 자동 메시지는 목적에 맞는 분류와 요약 없이 흩어져 있다.
 
@@ -28,11 +30,13 @@ Slack은 사람이 Hermes에 요청하고 변경안을 승인하는 **운영 인
 
 ## 집중할 지점
 
-채널을 더 세분화하기보다 다음 세 경계를 먼저 고정한다.
+다음 경계를 고정한다.
 
 | 구분 | 권장 채널 | 용도 |
 |---|---|---|
 | 사람 ↔ PM Agent | `#heymoa-pm` | 요청, 회의 준비, 변경 제안, 승인, 실행 결과 |
+| Profile 관찰 | `#agent-pm`, `#agent-repo`, `#agent-review` | task ID, 완료·차단·실패와 결과 링크 |
+| 서비스 Alert | `#server-alert`, `#ai-alert`, `#web-alert` | 원본 Alert 수신, 요청 시 PM 요약 |
 | 제품·개발 이벤트 | `#linear` | Linear·GitHub의 원본 이벤트 알림 전용 |
 | 시스템 운영 이벤트 | `#알림` 또는 `#배포-로그` | 장애, 배포, Gateway 상태 전용 |
 
@@ -85,12 +89,16 @@ group_sessions_per_user: false
 
 slack:
   require_mention: true
+  free_response_channels: "C0BJWFVE06M"
   strict_mention: false
   reply_in_thread: true
   allowed_channels: "C0BJWFVE06M"
+  channel_skill_bindings:
+    - id: "C0BJWFVE06M"
+      skill: heymoa-pm
 ```
 
-- 최상위 메시지는 mention으로 시작하고 활성화된 스레드에서는 mention 없이 대화를 잇는다.
+- `#heymoa-pm` 최상위 메시지와 활성화된 스레드 모두 mention 없이 대화한다.
 - DM은 개인 조회와 초안 작성에만 쓰고 외부 쓰기 승인은 운영 채널에 남긴다.
 - Bot에는 채널 생성·삭제·관리 권한을 주지 않는다. 채널 생성과 이름 변경은 사람이 수행한다.
 - PM 채널과 허용 사용자 allowlist를 적용한다.
@@ -105,7 +113,7 @@ slack:
 
 ## 완료 조건
 
-- 허용 사용자의 mention만 PM 채널에서 새 작업을 시작한다.
+- 허용 사용자만 PM 채널에서 mention 없이 새 작업을 시작한다.
 - 답변, 제안, 승인이 원래 스레드에 유지된다.
 - 알림 채널의 원본 이벤트와 PM 채널의 요약·의사결정이 분리된다.
 - 모든 쓰기 결과에 대상 URL과 Action ID가 포함된다.

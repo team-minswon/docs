@@ -24,18 +24,19 @@
 **Files:**
 - Modify: `pm/hermes/skills/heymoa-pm/SKILL.md`
 - Create: `pm/hermes/skills/heymoa-pm/scripts/slack_alerts.py`
+- Create: `pm/hermes/skills/heymoa-pm/scripts/delegate_alerts.py`
 
 **Interfaces:**
 - Consumes: `SLACK_BOT_TOKEN`, 고정된 Alert 채널 ID 3개
 - Produces: `channel`, `timestamp`, `severity`, `summary`, `url`만 포함한 JSON
 
-- [ ] **Step 1: Alert reader self-test가 아직 없음을 확인한다**
+- [x] **Step 1: Alert reader self-test가 아직 없음을 확인한다**
 
 Run: `python3 pm/hermes/skills/heymoa-pm/scripts/slack_alerts.py --self-test`
 
 Expected: file-not-found로 실패한다.
 
-- [ ] **Step 2: 표준 라이브러리 Alert reader를 작성한다**
+- [x] **Step 2: 표준 라이브러리 Alert reader를 작성한다**
 
 Create the file with:
 
@@ -164,7 +165,7 @@ if __name__ == "__main__":
 
 API 오류는 채널별 `error`로 남기고 다른 채널 조회를 계속한다.
 
-- [ ] **Step 3: PM Skill에 Profile 라우팅과 Alert 규칙을 추가한다**
+- [x] **Step 3: PM Skill에 Profile 라우팅과 Alert 규칙을 추가한다**
 
 다음 규칙을 추가한다.
 
@@ -183,7 +184,7 @@ Use an explicitly assigned Kanban task for multi-source analysis. Keep one-link 
 Run `python3 scripts/slack_alerts.py --env-file /home/soma/.hermes/profiles/heymoa/.env` only when a PM request or meeting brief asks for alerts. Never run once per incoming alert. Pass normalized JSON to `pm`, classify items as new, repeated, resolved, or action-needed, and search Linear before proposing a new issue.
 ```
 
-- [ ] **Step 4: 로컬 검증을 실행한다**
+- [x] **Step 4: 로컬 검증을 실행한다**
 
 Run:
 
@@ -206,7 +207,7 @@ Expected: self-test `ok`, 모든 ID와 섹션이 검색되고 diff check가 성�
 - Consumes: Task 1 canonical Skill, 기존 `default` Profile 연결 정보
 - Produces: `heymoa` 단일 Gateway와 역할별 Kanban workers
 
-- [ ] **Step 1: Profile을 기존 연결에서 복제하고 역할 설명을 고정한다**
+- [x] **Step 1: Profile을 기존 연결에서 복제하고 역할 설명을 고정한다**
 
 Run:
 
@@ -219,13 +220,15 @@ hermes profile create reviewer --clone-from default --clone --description "Read-
 
 Expected: `hermes profile list`에 네 Profile이 보이고 Gateway는 아직 `default`만 실행 중이다.
 
-- [ ] **Step 2: Worker의 Slack credential을 제거한다**
+- [x] **Step 2: Worker의 Slack credential을 제거한다**
 
 `pm`, `repo`, `reviewer`의 `.env`에서 `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN`, `SLACK_HOME_CHANNEL`, `SLACK_HOME_CHANNEL_THREAD_ID` 네 항목만 제거한다. `heymoa`에는 유지한다.
 
+Linear·Notion OAuth cache는 `heymoa`와 읽기 비교가 필요한 `pm`에만 권한 보존 복사한다. `repo`, `reviewer`에는 복사하지 않는다.
+
 Expected: Worker `.env` grep은 결과가 없고 `heymoa`에는 네 key 이름이 남는다. 값은 출력하지 않는다.
 
-- [ ] **Step 3: HeyMoa 설정과 Skill을 배포한다**
+- [x] **Step 3: HeyMoa 설정과 Skill을 배포한다**
 
 `heymoa/config.yaml`의 Slack 설정을 다음 값으로 고정한다.
 
@@ -243,7 +246,7 @@ slack:
 
 Task 1 Skill 폴더를 `heymoa` Profile에 복사하고 checksum을 확인한다.
 
-- [ ] **Step 4: Kanban board를 만든다**
+- [x] **Step 4: Kanban board를 만든다**
 
 Run:
 
@@ -253,11 +256,13 @@ hermes kanban boards create heymoa-ops --name "HeyMoa Operations" --description 
 
 Expected: current board가 `heymoa-ops`이고 assignee 목록에 Profile 네 개가 보인다.
 
-- [ ] **Step 5: Gateway를 중복 없이 이전한다**
+- [x] **Step 5: Gateway를 중복 없이 이전한다**
 
 `default` Gateway를 중지한 뒤 `heymoa` Gateway를 설치·시작한다. 동시에 두 Gateway를 실행하지 않는다.
 
 Expected: `heymoa gateway status`는 running, `hermes gateway status`는 stopped이고 Slack Socket Mode 연결 오류가 없다.
+
+named non-multiplex Profile의 Kanban 알림이 현재 adapter를 사용하도록 Hermes 로컬 commit `8c9e8b52d`를 적용했다. 관련 authz·notifier 테스트 16개가 통과했다.
 
 ### Task 3: Slack 채널과 재현 검증
 
@@ -280,11 +285,11 @@ Expected: `heymoa gateway status`는 running, `hermes gateway status`는 stopped
 #web-alert C0BK330MAUR
 ```
 
-- [ ] **Step 2: 각 채널에 한 줄 운영 안내를 게시한다**
+- [x] **Step 2: 각 채널에 한 줄 운영 안내를 게시한다**
 
 Agent 채널은 작업 ID·담당·terminal 결과·링크만, Alert 채널은 해당 서비스 원본 Alert만 게시한다고 안내한다. 명령과 승인은 `#heymoa-pm`에서만 받는다.
 
-- [ ] **Step 3: mention 없는 PM 요청을 검증한다**
+- [x] **Step 3: mention 없는 PM 요청을 검증한다**
 
 Send in `#heymoa-pm`:
 
@@ -294,7 +299,7 @@ APP-93의 현재 상태를 원본 링크와 함께 알려줘. 변경하지 마.
 
 Expected: mention 없이 같은 thread에 조회 결과가 오고 Linear·Notion은 변경되지 않는다.
 
-- [ ] **Step 4: Profile 위임과 Alert 조회를 검증한다**
+- [x] **Step 4: Profile 위임과 Alert 조회를 검증한다**
 
 세 task를 만들고 대응 채널을 terminal 알림 대상으로 연결한다.
 
@@ -306,6 +311,6 @@ heymoa kanban --board heymoa-ops create "APP-93 구현 근거 검토" --assignee
 
 각 JSON에 출력된 실제 task ID로 `notify-subscribe`를 한 번씩 실행하여 `pm→C0BK15A6UEN`, `repo→C0BJUTGU7FV`, `reviewer→C0BJUTJB9M1`로 연결한다. 각 task는 대응 Agent 채널에 terminal 결과만 알린다. Alert reader는 빈 채널도 오류 없이 빈 목록으로 반환한다.
 
-- [ ] **Step 5: 최종 상태를 기록한다**
+- [x] **Step 5: 최종 상태를 기록한다**
 
 `pm/hermes/README.md`와 `pm/slack/README.md`에 실제 Profile, Gateway, board, 채널 ID와 검증 결과만 반영한다. 실패한 검증은 완료로 쓰지 않는다.

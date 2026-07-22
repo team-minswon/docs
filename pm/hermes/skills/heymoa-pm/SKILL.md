@@ -39,7 +39,7 @@ Use an explicitly assigned Kanban task for multi-source analysis. Keep one-link 
 
 ## Alert Brief
 
-Run `python3 scripts/slack_alerts.py --env-file /home/soma/.hermes/profiles/heymoa/.env` only when a PM request or meeting brief asks for alerts. Never run once per incoming alert. Pass normalized JSON to `pm`, classify items as new, repeated, resolved, or action-needed, and search Linear before proposing a new issue.
+Never use `delegate_task` for an Alert Brief. Run `python3 scripts/delegate_alerts.py --env-file /home/soma/.hermes/profiles/heymoa/.env --hours N` only when a PM request or meeting brief asks for alerts. It reads normalized data, creates a named `pm` Kanban task, and subscribes `#agent-pm`. Reply with the task ID and channel, then stop. Never run once per incoming alert. The `pm` result classifies items as new, repeated, resolved, or action-needed and searches Linear before proposing a new issue.
 
 ## Proposal
 
