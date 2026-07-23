@@ -16,8 +16,9 @@ info:
 
     인증: heymoa-server의 기존 세션 방식(access_token cookie)을 따른다.
 
-    **heartbeat (APP-107 확정)**: 이벤트가 없는 구간에서 server는 SSE comment(`: keepalive`)를
-    **20초 이하 간격**으로 web에 보낸다. 중간 프록시·로드 밸런서의 유휴 타임아웃이 승인 대기
+    **heartbeat (APP-107 확정)**: server는 SSE comment(`: keepalive`)를 **20초 이하 간격**으로
+    web에 보낸다. 이벤트가 흐르는 구간에서도 멈추지 않는다 — 독립 타이머라 전송 여부를 이벤트에
+    맞춰 조절하지 않는다(comment는 무시되므로 섞여도 무해하고, 조건 분기를 없애 간격 보장이 단순해진다). 중간 프록시·로드 밸런서의 유휴 타임아웃이 승인 대기
     상한(300초)보다 짧아 스트림이 먼저 끊기는 것을 막기 위함이다. upstream(heymoa-ai)의
     keepalive는 server가 소비하므로 그대로 흘러가지 않는다 — server가 자기 구간의 heartbeat를
     **독립 타이머**로 따로 발행한다. 따라서 이 간격은 upstream 사정과 무관하게 지켜진다:
