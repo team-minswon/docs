@@ -591,7 +591,7 @@ components:
         required: [chatId, messageId]
         properties:
           chatId:
-            type: string
+            $ref: '#/components/schemas/Tsid'
           messageId:
             type: string
             description: 이 assistant 응답의 id
@@ -662,7 +662,8 @@ components:
         required: [approvalId, toolCallId, tool]
         properties:
           approvalId:
-            type: string
+            allOf:
+              - $ref: '#/components/schemas/Tsid'
             description: |
               승인 API 호출에 쓰는 id. **heymoa-ai가 13자 TSID로 발급한다** —
               server의 승인 API path와 공유 챗봇 조회 응답(`pendingApproval.approvalId`)에
@@ -703,7 +704,7 @@ components:
         required: [approvalId, decision]
         properties:
           approvalId:
-            type: string
+            $ref: '#/components/schemas/Tsid'
           decision:
             type: string
             enum: [APPROVED, REJECTED]
