@@ -16,9 +16,9 @@ info:
     하는 구간에서 heymoa-ai는 SSE comment(`: keepalive`)를 **15초 이하 간격**으로 발행한다.
     server의 유휴 read timeout(60초)이 대기 중 스트림을 끊지 않게 하기 위함이다.
     comment는 이벤트가 아니므로 web으로 passthrough되지 않는다 — server가 수신 시점에 소비한다
-    (입력 잠금 갱신·취소 감지·web 구간 heartbeat 발행이 모두 이 행 단위에서 이뤄진다).
-    **15초인 이유**: server는 upstream 행이 도착할 때만 web 구간 heartbeat(20초 이하)를
-    낼 수 있으므로, 이 간격이 그보다 작아야 web 쪽 보장이 성립한다.
+    (입력 잠금 갱신·취소 감지가 이 행 단위에서 이뤄진다).
+    web 구간 heartbeat(20초 이하)는 이 간격과 **무관하다** — server가 독립 타이머로 발행하므로
+    upstream이 조용해도(도구 실행 지연·LLM 장고) web 연결은 유지된다.
 
     producer는 heymoa-ai다. server는 이 스트림을 변환 없이 web 구간
     (agent-chat.web-server.asyncapi.yml)으로 통과시키므로 이벤트 포맷이
