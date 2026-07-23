@@ -63,6 +63,17 @@ paths:
                 callbackUrl은 heymoa-server의
                 POST /internal/v1/callbacks/analyses/{analysisId} 이다.
                 heymoa-server는 이미 완료 처리된 잡에 대한 중복 callback을 무시한다(멱등).
+
+                **X-Internal-Token 공유 시크릿을 실어야 한다 (APP-122 확정).**
+                heymoa-server는 /internal 하위 전 경로를 이 헤더로 차단한다 —
+                헤더가 없으면 401이고 결과가 저장되지 않는다.
+              parameters:
+                - name: "X-Internal-Token"
+                  in: "header"
+                  required: true
+                  description: "heymoa-server와 공유하는 내부 시크릿"
+                  schema:
+                    type: "string"
               requestBody:
                 required: true
                 content:
@@ -72,6 +83,8 @@ paths:
               responses:
                 "204":
                   description: "수신 완료"
+                "401":
+                  description: "X-Internal-Token 없음 또는 불일치"
   /internal/v1/agent-chats/{chatId}/messages:
     post:
       tags:
@@ -94,7 +107,8 @@ paths:
           note면 GET /internal/v1/notes/{noteId}/context(전사+요약 통째)를 주입하고,
           workspace면 GET /internal/v1/workspaces/{workspaceId}/notes를 인덱스로
           agentic 검색 도구를 쓴다 (heymoa-server.openapi.yml InternalAgentContext 참조).
-          **이 두 경로는 X-Internal-Token 공유 시크릿을 요구한다** — heymoa-ai가 헤더를 실어야 한다.
+          **heymoa-server의 /internal 하위 전 경로가 X-Internal-Token 공유 시크릿을 요구한다**
+          (APP-122) — 이 두 조회 경로와 위 분석 결과 callback 모두 heymoa-ai가 헤더를 실어야 한다.
         - 컨텍스트는 **매 턴 다시 당겨간다**. 회의 진행 중이면 그 시점까지 확정된 전사가
           반영되고(기획 v2 §3.2 "답변은 질문 시점의 스냅숏"), 대화 히스토리에는 전사를
           쌓지 않는다 — checkpoint에는 메시지만 남는다.
