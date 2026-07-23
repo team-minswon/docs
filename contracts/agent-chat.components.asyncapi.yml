@@ -80,7 +80,15 @@ components:
         properties:
           approvalId:
             type: string
-            description: 승인 API 호출에 쓰는 id
+            description: |
+              승인 API 호출에 쓰는 id. **heymoa-ai가 13자 TSID로 발급한다** —
+              server의 승인 API path와 공유 챗봇 조회 응답(pendingApproval.approvalId)에
+              그대로 노출되는 공개 식별자이고, server는 외부 식별자를 13자 TSID로 통일한다.
+              13자가 아니면 server가 승인 row 등록을 건너뛰어 승인 API가 404가 된다.
+            pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+            minLength: 13
+            maxLength: 13
+            examples: ["0K9GVJT2C4Q7F"]
           toolCallId:
             type: string
           tool:

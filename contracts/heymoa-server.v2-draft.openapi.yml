@@ -368,7 +368,7 @@ paths:
                         locked: true
                         lockedBy: "김민수"
                         pendingApproval:
-                          approvalId: "ap-9f1c2b"
+                          approvalId: "0K9GVJT2C4Q7F"
                           tool: "linear.create_issue"
                           summary: "Linear 이슈 생성"
                       messages:
@@ -636,9 +636,14 @@ paths:
           type: "string"
       - name: "approvalId"
         in: "path"
+        description: "승인 요청의 13자 TSID (heymoa-ai 발급)"
         required: true
         schema:
           type: "string"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0K9GVJT2C4Q7F"
       requestBody:
         required: true
         content:
@@ -925,7 +930,11 @@ components:
                   properties:
                     approvalId:
                       type: "string"
-                      description: "heymoa-ai가 발급한 id (TSID 아님, 1~64자)"
+                      description: "heymoa-ai가 발급한 13자 TSID (승인 API 경로에 사용)"
+                      pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                      minLength: 13
+                      maxLength: 13
+                      example: "0K9GVJT2C4Q7F"
                     tool:
                       type: "string"
                     summary:
