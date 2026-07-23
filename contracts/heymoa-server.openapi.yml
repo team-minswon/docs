@@ -51,7 +51,10 @@ paths:
       responses:
         "204":
           description: "처리 성공"
-      security: []
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - internalToken: []
   /internal/v1/notes/{noteId}/context:
     get:
       tags:
@@ -73,13 +76,6 @@ paths:
           minLength: 13
           maxLength: 13
         example: "0HZX2K7M9Q4AF"
-      - name: "X-Internal-Token"
-        in: "header"
-        description: "내부 API 공유 시크릿 — heymoa-ai만 보유"
-        required: true
-        schema:
-          type: "string"
-        example: "internal-token"
       responses:
         "200":
           description: "요청 성공"
@@ -133,7 +129,10 @@ paths:
                       code: "BAD_REQUEST"
                       message: "잘못된 요청입니다."
                       details: null
-      security: []
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - internalToken: []
   /internal/v1/workspaces/{workspaceId}/notes:
     get:
       tags:
@@ -155,13 +154,6 @@ paths:
           minLength: 13
           maxLength: 13
         example: "0HZX2K7M9Q4AD"
-      - name: "X-Internal-Token"
-        in: "header"
-        description: "내부 API 공유 시크릿 — heymoa-ai만 보유"
-        required: true
-        schema:
-          type: "string"
-        example: "internal-token"
       responses:
         "400":
           description: "잘못된 요청"
@@ -196,7 +188,10 @@ paths:
                         createdAt: "2026-07-22T00:00:00Z"
                         hasAnalysis: true
                     error: null
-      security: []
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - internalToken: []
   /v1/agent-chats:
     post:
       tags:
@@ -5327,6 +5322,11 @@ components:
       in: "cookie"
       name: "access_token"
       description: "로그인 후 발급되는 HttpOnly access token 쿠키"
+    internalToken:
+      type: "apiKey"
+      in: "header"
+      name: "X-Internal-Token"
+      description: "heymoa-ai와 공유하는 내부 시크릿. /internal 하위 전 경로에 필요하다"
   responses:
     Unauthorized:
       description: "인증 필요"
