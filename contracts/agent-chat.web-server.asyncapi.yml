@@ -15,6 +15,13 @@ info:
     이벤트 스키마는 agent-chat.components.asyncapi.yml 이 단일 출처다.
 
     인증: heymoa-server의 기존 세션 방식(access_token cookie)을 따른다.
+
+    **heartbeat (APP-107 확정)**: 승인 대기처럼 이벤트가 없는 구간에서 server는
+    SSE comment(`: keepalive`)를 **20초 이하 간격**으로 web에 보낸다. 중간 프록시·로드
+    밸런서의 유휴 타임아웃이 승인 대기 상한(300초)보다 짧아 스트림이 먼저 끊기는 것을
+    막기 위함이다. upstream(heymoa-ai)의 keepalive는 server가 소비하므로 그대로
+    흘러가지 않는다 — server가 자기 구간의 heartbeat를 따로 발행한다.
+    comment는 이벤트가 아니므로 web은 무시하면 된다(EventSource·fetch 파서 모두 자동 무시).
 defaultContentType: application/json
 servers:
   production:

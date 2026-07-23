@@ -169,6 +169,7 @@ sequenceDiagram
 | toolCredentials | **워크스페이스 연동**의 단기 토큰 (기획 v2). AI의 요청 스코프 메모리에만 존재 — DB·checkpoint·로그 금지. LangGraph **runtime context**로만 주입한다 (`configurable`은 checkpoint metadata로 복사된다) |
 | 실패 경계 | 도구 401 → `tool_call_result(error)` + 스트림 계속 / 치명 오류 → `error` + 스트림 종료 |
 | 승인 경계 | 쓰기 도구만 승인. 승인 주체는 입력자 본인 (관전자 403). 타임아웃 만료 → REJECTED (**대기 상한 300초**). 승인은 스트림 밖 별도 HTTP 요청이므로 server는 재개 직전에 **현재 멤버십을 다시 검증**한다 — 요청 시점 권한만 믿으면 그 사이 탈퇴한 유저가 도구 실행을 승인할 수 있다 |
+| heartbeat | 이벤트 없는 구간(승인 대기 등)에 **두 구간 모두** comment를 흘린다 — ai→server 30초 이하, server→web 20초 이하. upstream keepalive는 server가 소비하므로 web 구간 heartbeat는 server가 따로 발행한다. 안 하면 프록시 유휴 타임아웃이 승인 대기보다 먼저 브라우저 연결을 끊는다 |
 | 스트림 수명 | 정상 수명 제어는 **upstream 유휴 read timeout(60초)** 이 한다 — keepalive(30초 이하)가 있는 한 승인 대기 중에도 스트림이 산다. web SSE emitter 타임아웃은 좀비 방지용 **절대 상한**일 뿐이며 승인 대기 상한(300초)보다 충분히 커야 한다. 입력 잠금은 스트림이 살아 있는 동안 갱신되므로 이 축과 독립이다 |
 | 공유 챗봇 게이트 | 노트 ACTIVE에만 쓰기 (아니면 409). **ACTIVE 판정 = meetingStatus == IN_PROGRESS && meetingStartedBy != null** (녹음 시작 후). 입력 잠금 한 명, message_end/error·타임아웃에 해제. 단 **pendingApproval 존재 시 잠금 타임아웃 정지** — 구현은 "정지"가 아니라 **스트림 생존에 의한 지속 갱신**이다: 승인 대기 중 AI가 keepalive comment를 발행(server-ai asyncapi)하고, server는 SSE 입력 행마다 잠금을 갱신하므로 스트림이 살아 있는 한 잠금이 만료되지 않는다. 승인 타임아웃(만료 REJECTED → 스트림 정상 종료)이 잠금 해제를 트리거 (이전 스트림의 interrupt 대기와 checkpoint 동시 접근 방지) |
 | 컨텍스트 전달 | 전사·요약은 요청 payload에 싣지 않는다 — AI가 server 내부 조회 API(`/internal/v1/notes/{noteId}/context`, `/internal/v1/workspaces/{workspaceId}/notes`)로 당겨간다. **두 경로 모두 `X-Internal-Token` 필요** |
