@@ -397,6 +397,12 @@ paths:
         공유 챗봇에 메시지를 보내고 응답을 SSE(text/event-stream)로 받는다.
         이벤트 스키마는 agent-chat.web-server.asyncapi.yml 계약을 따른다.
 
+        **Accept 헤더 요구**: 성공은 text/event-stream, 아래 4xx는 application/json으로 응답한다.
+        스트림을 열기 전 동기 단계에서 검증하므로 오류는 SSE가 아니라 일반 JSON 응답이다 —
+        클라이언트는 `Accept: text/event-stream, application/json`을 보내야 두 경우를 모두 받는다.
+        (SSE만 보내면 오류 응답을 협상하지 못해 406이 된다. POST+SSE라 EventSource가 아닌
+        fetch 기반 구현이므로 Accept 지정이 가능하다.)
+
         게이트:
         - 노트가 ACTIVE가 아니면 409 (MEETING_NOT_ACTIVE) — **ACTIVE 판정 = meetingStatus == IN_PROGRESS
           && meetingStartedBy != null** (녹음 시작 후). PAUSED/ENDED·녹음 전은 읽기 전용
