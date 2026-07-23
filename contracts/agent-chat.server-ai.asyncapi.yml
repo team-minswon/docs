@@ -69,3 +69,10 @@ operations:
       heymoa-ai가 producer다. 대화 full state는 heymoa-ai의 LangGraph
       checkpointer(heymoa_ai database)가 chatId 기준으로 유지한다 —
       server가 히스토리를 다시 보낼 필요 없다.
+
+      **단절 시 run 수명 (APP-142 확정)**: server가 이 SSE 연결을 끊으면(클라이언트 취소·
+      read timeout·프로세스 종료) heymoa-ai는 진행 중인 run을 **취소하고 대기 중인 interrupt를
+      폐기한다**. 따라서 그 뒤에 도착하는 승인 재개 요청은 **404**이고 도구는 실행되지 않는다.
+      스트림이 끝난 뒤 도구만 실행돼 이력 없이 외부가 바뀌는 창은 존재하지 않는다.
+      (근거: 승인 대기가 SSE 요청 코루틴 안에 있어 단절이 그 태스크를 취소하고,
+      취소가 승인 레지스트리의 정리 경로를 태워 pending을 지운다.)
