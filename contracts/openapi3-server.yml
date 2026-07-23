@@ -1235,7 +1235,8 @@ paths:
           content:
             text/event-stream:
               schema:
-                $ref: "#/components/schemas/v1-notes-noteId-chat-messages486549215"
+                type: "string"
+                description: "SSE 이벤트 스트림. 이벤트별 payload는 AsyncAPI 계약을 따른다."
               examples:
                 sendAgentChatMessage_Success:
                   value: "event:message_start\ndata:{\"chatId\":\"0K9GVJT2C4Q2A\"\
@@ -3390,7 +3391,8 @@ paths:
           content:
             text/event-stream:
               schema:
-                $ref: "#/components/schemas/v1-notes-noteId-chat-messages486549215"
+                type: "string"
+                description: "SSE 이벤트 스트림. 이벤트별 payload는 AsyncAPI 계약을 따른다."
               examples:
                 sendNoteSharedChatMessage_Success:
                   value: "event:message_start\ndata:{\"chatId\":\"0K9GVJT2C4Q2A\"\
@@ -5102,8 +5104,6 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
-    v1-notes-noteId-chat-messages486549215:
-      type: "object"
     LogoutResponse:
       title: "LogoutResponse"
       required:
