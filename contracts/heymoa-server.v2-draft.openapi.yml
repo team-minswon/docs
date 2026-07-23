@@ -368,7 +368,7 @@ paths:
                         locked: true
                         lockedBy: "김민수"
                         pendingApproval:
-                          approvalId: "0K9GVJT2C4Q9Z"
+                          approvalId: "ap-9f1c2b"
                           tool: "linear.create_issue"
                           summary: "Linear 이슈 생성"
                       messages:
@@ -396,6 +396,12 @@ paths:
       description: |
         공유 챗봇에 메시지를 보내고 응답을 SSE(text/event-stream)로 받는다.
         이벤트 스키마는 agent-chat.web-server.asyncapi.yml 계약을 따른다.
+
+        **Accept 헤더 요구**: 성공은 text/event-stream, 아래 4xx는 application/json으로 응답한다.
+        스트림을 열기 전 동기 단계에서 검증하므로 오류는 SSE가 아니라 일반 JSON 응답이다 —
+        클라이언트는 `Accept: text/event-stream, application/json`을 보내야 두 경우를 모두 받는다.
+        (SSE만 보내면 오류 응답을 협상하지 못해 406이 된다. POST+SSE라 EventSource가 아닌
+        fetch 기반 구현이므로 Accept 지정이 가능하다.)
 
         게이트:
         - 노트가 ACTIVE가 아니면 409 (MEETING_NOT_ACTIVE) — **ACTIVE 판정 = meetingStatus == IN_PROGRESS
@@ -649,6 +655,23 @@ paths:
       responses:
         "204":
           description: "처리 성공"
+        "400":
+          description: "잘못된 요청 (decision이 APPROVED/REJECTED 외)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details:
+                      - field: "decision"
+                        message: "decision은 APPROVED 또는 REJECTED여야 합니다."
         "403":
           description: "입력자 본인이 아님"
           content:
@@ -893,25 +916,31 @@ components:
                 pendingApproval:
                   type: "object"
                   nullable: true
-                  description: "승인 대기 중이면 관전자 표시용 정보"
+                  description: |
+                    승인 대기 중이면 관전자 표시용 정보. 프로세스 중단으로 남은 잔존 대기는
+                    다음 스트림 종료 시 정리되므로, 드물게 locked=false && pendingApproval != null
+                    조합이 관측될 수 있다 — 프론트는 두 값을 독립적으로 다룬다.
+                  # nullable ≠ optional — 키는 항상 존재한다.
+                  required: ["approvalId", "tool", "summary"]
                   properties:
                     approvalId:
                       type: "string"
+                      description: "heymoa-ai가 발급한 id (TSID 아님, 1~64자)"
                     tool:
                       type: "string"
                     summary:
                       type: "string"
+                      nullable: true
             messages:
               type: "array"
               items:
                 type: "object"
-                required: ["messageId", "role", "authorName", "content", "createdAt"]
+                required: ["messageId", "role", "authorName", "content", "toolEvent", "createdAt"]
                 description: |
                   개인 챗봇 히스토리(GET /v1/agent-chats/{chatId}/messages)도 동일하게 확장된다.
                   TOOL 메시지는 server가 tool_approval_resolved·tool_call_result 이벤트 수신 시
                   tee 저장한다 (APP-107) — 관전자 폴링·아카이브 타임라인에서 승인/도구 기록이 보이도록.
-                  nullable ≠ optional — authorName은 null이어도 키가 항상 존재하므로 required다.
-                  toolEvent도 APP-107에서 role=TOOL 도입 시 같은 규칙으로 required에 넣는다.
+                  nullable ≠ optional — authorName·toolEvent는 null이어도 키가 항상 존재하므로 required다.
                 properties:
                   messageId:
                     type: "string"
@@ -929,6 +958,8 @@ components:
                     type: "object"
                     nullable: true
                     description: "role=TOOL일 때만. 구조화된 승인/도구 실행 기록"
+                    # nullable ≠ optional — 키는 항상 존재한다.
+                    required: ["tool", "decision", "status", "url"]
                     properties:
                       tool:
                         type: "string"
