@@ -368,7 +368,7 @@ paths:
                         locked: true
                         lockedBy: "김민수"
                         pendingApproval:
-                          approvalId: "0K9GVJT2C4Q9Z"
+                          approvalId: "ap-9f1c2b"
                           tool: "linear.create_issue"
                           summary: "Linear 이슈 생성"
                       messages:
@@ -655,6 +655,23 @@ paths:
       responses:
         "204":
           description: "처리 성공"
+        "400":
+          description: "잘못된 요청 (decision이 APPROVED/REJECTED 외)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details:
+                      - field: "decision"
+                        message: "decision은 APPROVED 또는 REJECTED여야 합니다."
         "403":
           description: "입력자 본인이 아님"
           content:
@@ -899,14 +916,21 @@ components:
                 pendingApproval:
                   type: "object"
                   nullable: true
-                  description: "승인 대기 중이면 관전자 표시용 정보"
+                  description: |
+                    승인 대기 중이면 관전자 표시용 정보. 프로세스 중단으로 남은 잔존 대기는
+                    다음 스트림 종료 시 정리되므로, 드물게 locked=false && pendingApproval != null
+                    조합이 관측될 수 있다 — 프론트는 두 값을 독립적으로 다룬다.
+                  # nullable ≠ optional — 키는 항상 존재한다.
+                  required: ["approvalId", "tool", "summary"]
                   properties:
                     approvalId:
                       type: "string"
+                      description: "heymoa-ai가 발급한 id (TSID 아님, 1~64자)"
                     tool:
                       type: "string"
                     summary:
                       type: "string"
+                      nullable: true
             messages:
               type: "array"
               items:
@@ -934,6 +958,8 @@ components:
                     type: "object"
                     nullable: true
                     description: "role=TOOL일 때만. 구조화된 승인/도구 실행 기록"
+                    # nullable ≠ optional — 키는 항상 존재한다.
+                    required: ["tool", "decision", "status", "url"]
                     properties:
                       tool:
                         type: "string"
