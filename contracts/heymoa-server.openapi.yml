@@ -1,7 +1,6 @@
 # 이 파일은 heymoa-server 빌드가 생성한다 (restdocs-api-spec → OpenApi3Normalizer).
 # 손으로 수정하지 말 것. 갱신: heymoa-server에서 ./gradlew openapi3 후 이 파일로 복사.
 ---
----
 openapi: "3.0.1"
 info:
   title: "Heymoa API"
@@ -53,6 +52,151 @@ paths:
         "204":
           description: "처리 성공"
       security: []
+  /internal/v1/notes/{noteId}/context:
+    get:
+      tags:
+      - "InternalAgentContext"
+      summary: "AI 내부 — 노트 컨텍스트"
+      description: "scope=note 챗봇 컨텍스트 주입용 전사+요약 통째 조회. heymoa-ai가 메시지 처리 시 당겨간다.\
+        \ X-Internal-Token 공유 시크릿 필요 (+네트워크 차단은 추가 방어선)."
+      operationId: "getInternalNoteContext"
+      parameters:
+      - name: "noteId"
+        in: "path"
+        description: "노트 식별자"
+        required: true
+        schema:
+          type: "string"
+          description: "노트 식별자"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AF"
+      - name: "X-Internal-Token"
+        in: "header"
+        description: "내부 API 공유 시크릿 — heymoa-ai만 보유"
+        required: true
+        schema:
+          type: "string"
+        example: "internal-token"
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InternalNoteContextResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      noteId: "0HZX2K7M9Q4AF"
+                      title: "7월 3주차 스프린트 회의"
+                      meetingStatus: "ENDED"
+                      transcript:
+                      - text: "이번 주 배포 이슈부터 볼게요"
+                        startMs: 0
+                      analysis:
+                        overview: "배포 이슈 논의…"
+                        actionItems: "- APP-123 수정…"
+                        insights: "- 릴리즈 주기…"
+                    error: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOTE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+      security: []
+  /internal/v1/workspaces/{workspaceId}/notes:
+    get:
+      tags:
+      - "InternalAgentContext"
+      summary: "AI 내부 — 워크스페이스 노트 목록"
+      description: "heymoa-ai의 agentic 검색 인덱스용 노트 목록. X-Internal-Token 공유 시크릿 필요 (+네\
+        트워크 차단은 추가 방어선)."
+      operationId: "getInternalWorkspaceNotes"
+      parameters:
+      - name: "workspaceId"
+        in: "path"
+        description: "워크스페이스 식별자"
+        required: true
+        schema:
+          type: "string"
+          description: "워크스페이스 식별자"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AD"
+      - name: "X-Internal-Token"
+        in: "header"
+        description: "내부 API 공유 시크릿 — heymoa-ai만 보유"
+        required: true
+        schema:
+          type: "string"
+        example: "internal-token"
+      responses:
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InternalWorkspaceNotesResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      notes:
+                      - noteId: "0HZX2K7M9Q4AF"
+                        title: "7월 3주차 스프린트 회의"
+                        meetingStatus: "ENDED"
+                        createdAt: "2026-07-22T00:00:00Z"
+                        hasAnalysis: true
+                    error: null
+      security: []
   /v1/agent-chats:
     post:
       tags:
@@ -64,24 +208,32 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/v1-agent-chats-2014120418"
+              $ref: "#/components/schemas/CreateAgentChatV2Request"
             examples:
               createAgentChat_NoteNotFoundException:
                 value:
+                  scope: "note"
                   noteId: "0HZX2K7M9Q4AF"
                   title: "회의 후속"
               createAgentChat_WorkspaceNotFoundException:
                 value:
-                  noteId: "0HZX2K7M9Q4AF"
-                  title: "회의 후속"
+                  scope: "workspace"
+                  workspaceId: "0HZX2K7M9Q4AD"
+                  title: "워크스페이스 질문"
               createAgentChat_Success:
                 value:
+                  scope: "note"
                   noteId: "0HZX2K7M9Q4AF"
                   title: "회의 후속"
               createAgentChat_ProjectNotFoundException:
                 value:
+                  scope: "note"
                   noteId: "0HZX2K7M9Q4AF"
                   title: "회의 후속"
+              createAgentChat_BadRequest:
+                value:
+                  scope: "workspace"
+                  title: "워크스페이스 질문"
       responses:
         "404":
           description: "요청한 리소스를 찾을 수 없음"
@@ -119,50 +271,34 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AgentChatResponse"
+                $ref: "#/components/schemas/AgentChatV2Response"
               examples:
                 SUCCESS:
                   value:
                     success: true
                     data:
                       chatId: "0K9GVJT2C4Q2A"
+                      scope: "note"
+                      workspaceId: null
                       noteId: "0HZX2K7M9Q4AF"
                       title: "회의 후속"
                       createdAt: "2026-07-22T00:00:00Z"
                     error: null
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-      security:
-      - accessCookie: []
-  /v1/integrations:
-    get:
-      tags:
-      - "Integration"
-      summary: "연동 상태 조회"
-      description: "유저의 도구 연동 상태를 provider별로 조회한다."
-      operationId: "getToolConnections"
-      responses:
-        "200":
-          description: "요청 성공"
+        "400":
+          description: "잘못된 요청"
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ToolConnectionsResponse"
+                $ref: "#/components/schemas/AppErrorResponse"
               examples:
-                SUCCESS:
+                BAD_REQUEST:
                   value:
-                    success: true
-                    data:
-                      connections:
-                      - provider: "LINEAR"
-                        connected: true
-                        scope: "read"
-                        connectedAt: "2026-07-22T00:00:00Z"
-                      - provider: "GITHUB"
-                        connected: false
-                        scope: null
-                        connectedAt: null
-                    error: null
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -249,6 +385,89 @@ paths:
                       description: "제품을 만드는 팀의 워크스페이스"
                       role: "ADMIN"
                       isDefault: false
+                    error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/agent-chats/active:
+    get:
+      tags:
+      - "AgentChat"
+      summary: "활성 세션 조회"
+      description: "scope와 대상 식별자가 일치하지 않으면 400으로 응답한다 (workspace→workspaceId 필수,\
+        \ note→noteId 필수)."
+      operationId: "getActiveAgentChat"
+      parameters:
+      - name: "scope"
+        in: "query"
+        description: "컨텍스트 범위 (workspace: 워크스페이스 전체, note: 노트 단건)"
+        required: true
+        schema:
+          type: "string"
+          description: "컨텍스트 범위 (workspace: 워크스페이스 전체, note: 노트 단건)"
+          nullable: false
+          enum:
+          - "workspace"
+          - "note"
+        example: "workspace"
+      - name: "workspaceId"
+        in: "query"
+        description: "조회할 워크스페이스 TSID (scope=workspace일 때 필수)"
+        required: false
+        schema:
+          type: "string"
+          description: "조회할 워크스페이스 TSID (scope=workspace일 때 필수)"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AD"
+      - name: "noteId"
+        in: "query"
+        description: "조회할 노트 TSID (scope=note일 때 필수)"
+        required: false
+        schema:
+          type: "string"
+          description: "조회할 노트 TSID (scope=note일 때 필수)"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AF"
+      responses:
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentChatV2NullableResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      chatId: "0K9GVJT2C4Q2A"
+                      scope: "workspace"
+                      workspaceId: "0HZX2K7M9Q4AD"
+                      noteId: null
+                      title: "워크스페이스 질문"
+                      createdAt: "2026-07-22T00:00:00Z"
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -353,63 +572,6 @@ paths:
                       message: "토큰이 갱신되었습니다."
                     error: null
       security: []
-  /v1/integrations/{provider}:
-    delete:
-      tags:
-      - "Integration"
-      summary: "연동 해제"
-      description: "도구 연동을 해제한다."
-      operationId: "disconnectTool"
-      parameters:
-      - name: "provider"
-        in: "path"
-        description: "연동 provider (LINEAR, GITHUB)"
-        required: true
-        schema:
-          type: "string"
-          description: "연동 provider (LINEAR, GITHUB)"
-          nullable: false
-          enum:
-          - "LINEAR"
-          - "GITHUB"
-        example: "LINEAR"
-      responses:
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                INTEGRATION_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "INTEGRATION_NOT_FOUND"
-                      message: "연동을 찾을 수 없습니다."
-                      details: null
-        "400":
-          description: "잘못된 요청"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                BAD_REQUEST:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
-                      details: null
-        "204":
-          description: "처리 성공"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-      security:
-      - accessCookie: []
   /v1/notes/{noteId}:
     get:
       tags:
@@ -494,6 +656,9 @@ paths:
                       createdAt: "2026-07-14T01:02:03Z"
                       updatedAt: "2026-07-14T01:02:03Z"
                       meetingStatus: "IN_PROGRESS"
+                      meetingStartedBy:
+                        userId: "0HZX2K7M9Q4AC"
+                        name: "홍길동"
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -557,6 +722,9 @@ paths:
                       createdAt: "2026-07-14T01:02:03Z"
                       updatedAt: "2026-07-14T01:02:03Z"
                       meetingStatus: "IN_PROGRESS"
+                      meetingStartedBy:
+                        userId: "0HZX2K7M9Q4AC"
+                        name: "홍길동"
                     error: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
@@ -932,7 +1100,8 @@ paths:
       tags:
       - "AgentChat"
       summary: "채팅 히스토리 조회"
-      description: "채팅 세션의 표시용 메시지를 시간순 조회한다."
+      description: "채팅 세션의 표시용 메시지를 시간순 조회한다. TOOL 메시지는 승인/도구 실행 기록(toolEvent)을 포함\
+        한다."
       operationId: "getAgentChatMessages"
       parameters:
       - name: "chatId"
@@ -962,10 +1131,20 @@ paths:
                       messages:
                       - role: "USER"
                         content: "질문"
+                        toolEvent: null
                         createdAt: "2026-07-22T00:00:00Z"
                       - role: "ASSISTANT"
                         content: "답변"
+                        toolEvent: null
                         createdAt: "2026-07-22T00:00:01Z"
+                      - role: "TOOL"
+                        content: "Linear APP-123 생성"
+                        toolEvent:
+                          tool: "linear.create_issue"
+                          decision: null
+                          status: "success"
+                          url: "https://linear.app/heymoa/issue/APP-123"
+                        createdAt: "2026-07-22T00:00:02Z"
                     error: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
@@ -1050,64 +1229,15 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       security:
       - accessCookie: []
-  /v1/integrations/{provider}/authorize:
-    get:
-      tags:
-      - "Integration"
-      summary: "연동 시작"
-      description: "도구 연동 OAuth를 시작하고 provider authorize로 리다이렉트한다."
-      operationId: "startToolConnection"
-      parameters:
-      - name: "provider"
-        in: "path"
-        description: "연동 provider (LINEAR, GITHUB)"
-        required: true
-        schema:
-          type: "string"
-          description: "연동 provider (LINEAR, GITHUB)"
-          nullable: false
-          enum:
-          - "LINEAR"
-          - "GITHUB"
-        example: "LINEAR"
-      responses:
-        "302":
-          description: "302"
-          headers:
-            Location:
-              description: "provider의 OAuth authorize URL"
-              schema:
-                type: "string"
-            Set-Cookie:
-              description: "CSRF 방지용 nonce 쿠키(HttpOnly)"
-              schema:
-                type: "string"
-        "400":
-          description: "잘못된 요청"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                BAD_REQUEST:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
-                      details: null
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-      security:
-      - accessCookie: []
   /v1/integrations/{provider}/callback:
     get:
       tags:
-      - "Integration"
-      summary: "연동 콜백"
-      description: "provider OAuth 콜백을 처리하고 웹으로 리다이렉트한다. (permitAll)"
-      operationId: "completeToolConnection"
+      - "WorkspaceIntegration"
+      summary: "워크스페이스 연동 콜백"
+      description: "provider OAuth 콜백을 처리하고 웹으로 리다이렉트한다. (permitAll) redirect URI는\
+        \ provider에 사전 등록된 고정 경로여야 하므로 워크스페이스 경로를 쓰지 않는다 — workspaceId는 서명된 state에\
+        서 복원한다."
+      operationId: "completeWorkspaceIntegration"
       parameters:
       - name: "provider"
         in: "path"
@@ -1301,6 +1431,21 @@ paths:
                       code: "MEETING_ALREADY_ENDED"
                       message: "이미 종료된 회의입니다."
                       details: null
+        "403":
+          description: "권한 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOT_MEETING_STARTER:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOT_MEETING_STARTER"
+                      message: "회의 시작자만 조작할 수 있습니다."
+                      details: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
           content:
@@ -1347,6 +1492,210 @@ paths:
                       noteId: "0HZX2K7M9Q4AF"
                       status: "PENDING"
                     error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/notes/{noteId}/meeting-pause:
+    post:
+      tags:
+      - "Meeting"
+      summary: "회의 중지"
+      description: "회의를 중지한다(PAUSED). 회의 시작자만 가능하고 진행 중인 전사 세션이 있으면 409를 응답한다."
+      operationId: "pauseMeeting"
+      parameters:
+      - name: "noteId"
+        in: "path"
+        description: "노트의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "노트의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AF"
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeetingStatusResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      meetingStatus: "PAUSED"
+                    error: null
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                MEETING_NOT_IN_PROGRESS:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "MEETING_NOT_IN_PROGRESS"
+                      message: "진행 중인 회의가 아닙니다."
+                      details: null
+                ACTIVE_TRANSCRIPTION_SESSION:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "ACTIVE_TRANSCRIPTION_SESSION"
+                      message: "이미 진행 가능한 전사 세션이 있습니다."
+                      details: null
+        "403":
+          description: "권한 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOT_MEETING_STARTER:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOT_MEETING_STARTER"
+                      message: "회의 시작자만 조작할 수 있습니다."
+                      details: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOTE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/notes/{noteId}/meeting-resume:
+    post:
+      tags:
+      - "Meeting"
+      summary: "회의 재개"
+      description: "중지된 회의를 재개한다(IN_PROGRESS). 회의 시작자만 가능하다."
+      operationId: "resumeMeeting"
+      parameters:
+      - name: "noteId"
+        in: "path"
+        description: "노트의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "노트의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AF"
+      responses:
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                MEETING_NOT_PAUSED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "MEETING_NOT_PAUSED"
+                      message: "중지된 회의가 아닙니다."
+                      details: null
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeetingStatusResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      meetingStatus: "IN_PROGRESS"
+                    error: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOTE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
+                      details: null
+        "403":
+          description: "권한 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOT_MEETING_STARTER:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOT_MEETING_STARTER"
+                      message: "회의 시작자만 조작할 수 있습니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -1462,6 +1811,21 @@ paths:
           maxLength: 13
         example: "0HZX2K7M9Q4AF"
       responses:
+        "403":
+          description: "권한 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOT_MEETING_STARTER:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOT_MEETING_STARTER"
+                      message: "회의 시작자만 조작할 수 있습니다."
+                      details: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
           content:
@@ -1594,6 +1958,9 @@ paths:
                         updatedAt: "2026-07-14T01:02:03Z"
                         lastRecordedAt: "2026-07-14T01:02:03Z"
                         recordedDurationMs: 6500
+                        meetingStartedBy:
+                          userId: "0HZX2K7M9Q4AC"
+                          name: "홍길동"
                     error: null
         "400":
           description: "잘못된 요청"
@@ -1669,6 +2036,9 @@ paths:
                       createdAt: "2026-07-14T01:02:03Z"
                       updatedAt: "2026-07-14T01:02:03Z"
                       meetingStatus: "IN_PROGRESS"
+                      meetingStartedBy:
+                        userId: "0HZX2K7M9Q4AC"
+                        name: "홍길동"
                     error: null
         "400":
           description: "잘못된 요청"
@@ -1789,6 +2159,67 @@ paths:
                       code: "WORKSPACE_NOT_FOUND"
                       message: "워크스페이스를 찾을 수 없습니다."
                       details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/workspaces/{workspaceId}/integrations:
+    get:
+      tags:
+      - "WorkspaceIntegration"
+      summary: "워크스페이스 연동 상태 조회"
+      description: "워크스페이스에 연결된 도구 연동 상태를 provider별로 조회한다. MEMBER 이상 열람 가능."
+      operationId: "getWorkspaceIntegrations"
+      parameters:
+      - name: "workspaceId"
+        in: "path"
+        description: "워크스페이스 식별자"
+        required: true
+        schema:
+          type: "string"
+          description: "워크스페이스 식별자"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AD"
+      responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ToolConnectionsResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      integrations:
+                      - provider: "LINEAR"
+                        connected: true
+                        connectedBy: "김민수"
+                        connectedAt: "2026-07-22T00:00:00Z"
+                      - provider: "GITHUB"
+                        connected: false
+                        connectedBy: null
+                        connectedAt: null
+                    error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -1957,6 +2388,128 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       security:
       - accessCookie: []
+  /v1/agent-chats/{chatId}/approvals/{approvalId}:
+    post:
+      tags:
+      - "AgentChat"
+      summary: "도구 승인/거절"
+      description: "tool_approval_request SSE 이벤트에 대한 응답. 공유·개인 챗봇 공용 (chatId 기준).\
+        \ 해당 메시지의 입력자 본인만 호출할 수 있다 — 관전자는 403. 승인 시 heymoa-ai의 중단된 도구 실행이 재개되고, 거절\
+        \ 시 도구를 실행하지 않고 스트림이 계속된다 (tool_approval_resolved 이벤트로 결과 전파)."
+      operationId: "resolveToolApproval"
+      parameters:
+      - name: "chatId"
+        in: "path"
+        description: "채팅 세션의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "채팅 세션의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0K9GVJT2C4Q2A"
+      - name: "approvalId"
+        in: "path"
+        description: "승인 요청의 13자 TSID (heymoa-ai 발급)"
+        required: true
+        schema:
+          type: "string"
+          description: "승인 요청의 13자 TSID (heymoa-ai 발급)"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0K9GVJT2C4Q7F"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveToolApprovalRequest"
+            examples:
+              resolveToolApproval_Success:
+                value:
+                  decision: "APPROVED"
+              resolveToolApproval_MeetingNotActiveException:
+                value:
+                  decision: "APPROVED"
+              resolveToolApproval_BadRequest:
+                value:
+                  decision: "MAYBE"
+              resolveToolApproval_ApprovalNotFoundException:
+                value:
+                  decision: "REJECTED"
+              resolveToolApproval_NotApprovalOwnerException:
+                value:
+                  decision: "APPROVED"
+      responses:
+        "204":
+          description: "처리 성공"
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                MEETING_NOT_ACTIVE:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "MEETING_NOT_ACTIVE"
+                      message: "녹음 중에만 공유 챗봇을 사용할 수 있습니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                APPROVAL_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "APPROVAL_NOT_FOUND"
+                      message: "승인 요청을 찾을 수 없습니다."
+                      details: null
+        "403":
+          description: "권한 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOT_APPROVAL_OWNER:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOT_APPROVAL_OWNER"
+                      message: "승인 권한이 없습니다."
+                      details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
   /v1/notes/{noteId}/analyses/latest:
     get:
       tags:
@@ -2013,6 +2566,337 @@ paths:
                       errorCode: null
                       errorMessage: null
                     error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/notes/{noteId}/chat/messages:
+    get:
+      tags:
+      - "NoteSharedChat"
+      summary: "공유 챗봇 히스토리 + 잠금 상태 조회"
+      description: "노트 공유 챗봇의 메시지를 시간순 조회한다. 노트 멤버 전원이 조회할 수 있고, 챗이 아직 없으면 조회 시점에\
+        \ 생성한다(chatId는 항상 존재). 잠금 상태(현재 입력 중인 멤버)와 승인 대기 상태(pendingApproval)를 함께 반\
+        환하며 관전자 표시용 폴링 대상이다. 접근할 수 없는 노트면 404다."
+      operationId: "getNoteSharedChatMessages"
+      parameters:
+      - name: "noteId"
+        in: "path"
+        description: "노트의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "노트의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AF"
+      responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOTE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
+                      details: null
+                PROJECT_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "PROJECT_NOT_FOUND"
+                      message: "프로젝트를 찾을 수 없습니다."
+                      details: null
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoteSharedChatResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      chatId: "0K9GVJT2C4Q2A"
+                      lock:
+                        locked: true
+                        lockedBy: "홍길동"
+                        pendingApproval:
+                          approvalId: "0K9GVJT2C4Q7F"
+                          tool: "linear.create_issue"
+                          summary: "Linear 이슈 생성"
+                      messages:
+                      - messageId: "0K9GVJT2C4Q3B"
+                        role: "USER"
+                        authorName: "홍길동"
+                        content: "방금 논의한 배포 이슈 요약해줘"
+                        toolEvent: null
+                        createdAt: "2026-07-22T10:15:00Z"
+                      - messageId: "0K9GVJT2C4Q4C"
+                        role: "ASSISTANT"
+                        authorName: null
+                        content: "배포 관련 논의 요약입니다..."
+                        toolEvent: null
+                        createdAt: "2026-07-22T10:15:21Z"
+                      - messageId: "0K9GVJT2C4Q5D"
+                        role: "TOOL"
+                        authorName: null
+                        content: "홍길동님이 승인 → Linear 이슈 생성"
+                        toolEvent:
+                          tool: "linear.create_issue"
+                          decision: "APPROVED"
+                          status: null
+                          url: null
+                        createdAt: "2026-07-22T10:15:40Z"
+                      - messageId: "0K9GVJT2C4Q6E"
+                        role: "TOOL"
+                        authorName: null
+                        content: "Linear APP-123 생성"
+                        toolEvent:
+                          tool: "linear.create_issue"
+                          decision: null
+                          status: "success"
+                          url: "https://linear.app/heymoa/issue/APP-123"
+                        createdAt: "2026-07-22T10:15:45Z"
+                    error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+    post:
+      tags:
+      - "NoteSharedChat"
+      summary: "공유 챗봇 메시지 전송 (SSE 중계)"
+      description: "공유 챗봇에 메시지를 보내고 응답을 SSE(text/event-stream)로 passthrough한다. 이벤트\
+        \ 페이로드 계약은 AsyncAPI(agent-chat.web-server) 참고. 게이트는 스트림을 열기 전에 동기 검증한다 — 접\
+        근할 수 없는 노트면 404, 녹음이 진행 중(IN_PROGRESS + 시작자 존재)이 아니면 409(MEETING_NOT_ACTIVE),\
+        \ 다른 멤버가 입력 중이면 409(CHAT_LOCKED). 입력 잠금은 요청 시작에 획득하고 스트림 종료 시 해제하며 TTL은 300초\
+        다."
+      operationId: "sendNoteSharedChatMessage"
+      parameters:
+      - name: "noteId"
+        in: "path"
+        description: "노트의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "노트의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AF"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendNoteSharedChatMessageRequest"
+            examples:
+              sendNoteSharedChatMessage_WorkspaceNotFoundException:
+                value:
+                  message: "방금 논의한 배포 이슈 요약해줘"
+              sendNoteSharedChatMessage_NoteNotFoundException:
+                value:
+                  message: "방금 논의한 배포 이슈 요약해줘"
+              sendNoteSharedChatMessage_Success:
+                value:
+                  message: "방금 논의한 배포 이슈 요약해줘"
+              sendNoteSharedChatMessage_MeetingNotActiveException:
+                value:
+                  message: "방금 논의한 배포 이슈 요약해줘"
+              sendNoteSharedChatMessage_BadRequest:
+                value:
+                  message: "   "
+              sendNoteSharedChatMessage_ProjectNotFoundException:
+                value:
+                  message: "방금 논의한 배포 이슈 요약해줘"
+              sendNoteSharedChatMessage_ChatLockedException:
+                value:
+                  message: "방금 논의한 배포 이슈 요약해줘"
+      responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+                NOTE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
+                      details: null
+                PROJECT_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "PROJECT_NOT_FOUND"
+                      message: "프로젝트를 찾을 수 없습니다."
+                      details: null
+        "200":
+          description: "요청 성공"
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/v1-agent-chats-chatId-messages486549215"
+              examples:
+                sendNoteSharedChatMessage_Success:
+                  value: "event:message_start\ndata:{\"chatId\":\"0K9GVJT2C4Q2A\"\
+                    ,\"messageId\":\"0K9GVJT2C4Q4C\"}\n\nevent:token\ndata:{\"delta\"\
+                    :\"배포\"}\n\nevent:message_end\ndata:{\"messageId\":\"0K9GVJT2C4Q4C\"\
+                    ,\"content\":\"배포 관련 논의 요약입니다...\"}\n\n"
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                MEETING_NOT_ACTIVE:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "MEETING_NOT_ACTIVE"
+                      message: "녹음 중에만 공유 챗봇을 사용할 수 있습니다."
+                      details: null
+                CHAT_LOCKED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "CHAT_LOCKED"
+                      message: "다른 멤버가 입력 중입니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/workspaces/{workspaceId}/integrations/{provider}:
+    delete:
+      tags:
+      - "WorkspaceIntegration"
+      summary: "워크스페이스 연동 해제"
+      description: "도구 연동을 해제한다. ADMIN만 가능."
+      operationId: "disconnectWorkspaceIntegration"
+      parameters:
+      - name: "workspaceId"
+        in: "path"
+        description: "워크스페이스 식별자"
+        required: true
+        schema:
+          type: "string"
+          description: "워크스페이스 식별자"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AD"
+      - name: "provider"
+        in: "path"
+        description: "연동 provider (LINEAR, GITHUB)"
+        required: true
+        schema:
+          type: "string"
+          description: "연동 provider (LINEAR, GITHUB)"
+          nullable: false
+          enum:
+          - "LINEAR"
+          - "GITHUB"
+        example: "LINEAR"
+      responses:
+        "204":
+          description: "처리 성공"
+        "403":
+          description: "권한 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_ACCESS_DENIED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_ACCESS_DENIED"
+                      message: "워크스페이스를 변경할 권한이 없습니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                INTEGRATION_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "INTEGRATION_NOT_FOUND"
+                      message: "연동을 찾을 수 없습니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -2330,6 +3214,99 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       security:
       - accessCookie: []
+  /v1/workspaces/{workspaceId}/integrations/{provider}/authorize:
+    get:
+      tags:
+      - "WorkspaceIntegration"
+      summary: "워크스페이스 연동 시작"
+      description: "도구 연동 OAuth를 시작하고 provider authorize로 리다이렉트한다. ADMIN만 가능."
+      operationId: "startWorkspaceIntegration"
+      parameters:
+      - name: "workspaceId"
+        in: "path"
+        description: "워크스페이스 식별자"
+        required: true
+        schema:
+          type: "string"
+          description: "워크스페이스 식별자"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AD"
+      - name: "provider"
+        in: "path"
+        description: "연동 provider (LINEAR, GITHUB)"
+        required: true
+        schema:
+          type: "string"
+          description: "연동 provider (LINEAR, GITHUB)"
+          nullable: false
+          enum:
+          - "LINEAR"
+          - "GITHUB"
+        example: "LINEAR"
+      responses:
+        "403":
+          description: "권한 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_ACCESS_DENIED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_ACCESS_DENIED"
+                      message: "워크스페이스를 변경할 권한이 없습니다."
+                      details: null
+        "302":
+          description: "302"
+          headers:
+            Location:
+              description: "provider의 OAuth authorize URL"
+              schema:
+                type: "string"
+            Set-Cookie:
+              description: "CSRF 방지용 nonce 쿠키(HttpOnly)"
+              schema:
+                type: "string"
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
 components:
   schemas:
     StartTranscriptionSessionResponse:
@@ -2404,8 +3381,77 @@ components:
               - "STT_PROVIDER_ERROR"
               - "INTERNAL_ERROR"
               - "MEETING_ENDED"
+              - "MEETING_PAUSED"
           description: "성공 응답 데이터"
           nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          type: "object"
+          description: "성공 시 null인 오류 정보"
+          nullable: true
+    AgentChatV2NullableResponse:
+      title: "AgentChatV2NullableResponse"
+      required:
+      - "error"
+      - "success"
+      - "data"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "chatId"
+          - "createdAt"
+          - "scope"
+          type: "object"
+          properties:
+            createdAt:
+              type: "string"
+              description: "생성 시각"
+              nullable: false
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
+            chatId:
+              type: "string"
+              description: "채팅 세션의 13자리 TSID"
+              nullable: false
+              example: "0K9GVJT2C4Q2A"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            scope:
+              type: "string"
+              description: "컨텍스트 범위"
+              nullable: false
+              example: "workspace"
+              enum:
+              - "workspace"
+              - "note"
+            noteId:
+              type: "string"
+              description: "연결된 노트 (scope=workspace면 null)"
+              nullable: true
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            title:
+              type: "string"
+              description: "대화 제목"
+              nullable: true
+              example: "워크스페이스 질문"
+            workspaceId:
+              type: "string"
+              description: "연결된 워크스페이스 (scope=note면 null)"
+              nullable: true
+              example: "0HZX2K7M9Q4AD"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+          description: "성공 응답 데이터"
+          nullable: true
         success:
           type: "boolean"
           description: "요청 성공 여부"
@@ -2457,6 +3503,42 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
+    CreateAgentChatV2Request:
+      title: "CreateAgentChatV2Request"
+      required:
+      - "scope"
+      type: "object"
+      properties:
+        scope:
+          type: "string"
+          description: "컨텍스트 범위 (workspace: 워크스페이스 전체, note: 노트 단건)"
+          nullable: false
+          example: "note"
+          enum:
+          - "workspace"
+          - "note"
+        noteId:
+          type: "string"
+          description: "연결할 노트 TSID (scope=note일 때 필수)"
+          nullable: true
+          example: "0HZX2K7M9Q4AF"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        title:
+          type: "string"
+          description: "대화 제목 (없으면 기본값, 최대 200자)"
+          nullable: true
+          example: "회의 후속"
+          maxLength: 200
+        workspaceId:
+          type: "string"
+          description: "연결할 워크스페이스 TSID (scope=workspace일 때 필수)"
+          nullable: true
+          example: "0HZX2K7M9Q4AD"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
     TranscriptionSessionResponse:
       title: "TranscriptionSessionResponse"
       required:
@@ -2488,6 +3570,7 @@ components:
               - "STT_PROVIDER_ERROR"
               - "INTERNAL_ERROR"
               - "MEETING_ENDED"
+              - "MEETING_PAUSED"
             endedAt:
               type: "string"
               description: "전사 종료 시각"
@@ -2532,107 +3615,6 @@ components:
               - "ACTIVE"
               - "COMPLETED"
               - "INTERRUPTED"
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          type: "object"
-          description: "성공 시 null인 오류 정보"
-          nullable: true
-    AgentChatMessagesResponse:
-      title: "AgentChatMessagesResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          type: "object"
-          properties:
-            messages:
-              type: "array"
-              items:
-                required:
-                - "content"
-                - "createdAt"
-                - "role"
-                type: "object"
-                properties:
-                  createdAt:
-                    type: "string"
-                    description: "메시지 시각"
-                    nullable: false
-                    example: "2026-07-14T01:02:03Z"
-                    format: "date-time"
-                  role:
-                    type: "string"
-                    description: "메시지 역할"
-                    nullable: false
-                    example: "USER"
-                    enum:
-                    - "USER"
-                    - "ASSISTANT"
-                  content:
-                    type: "string"
-                    description: "메시지 내용"
-                    nullable: false
-                    example: "질문"
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          type: "object"
-          description: "성공 시 null인 오류 정보"
-          nullable: true
-    AgentChatResponse:
-      title: "AgentChatResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "chatId"
-          - "createdAt"
-          - "title"
-          - "noteId"
-          type: "object"
-          properties:
-            createdAt:
-              type: "string"
-              description: "생성 시각"
-              nullable: false
-              example: "2026-07-14T01:02:03Z"
-              format: "date-time"
-            chatId:
-              type: "string"
-              description: "채팅 세션의 13자리 TSID"
-              nullable: false
-              example: "0K9GVJT2C4Q2A"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            noteId:
-              type: "string"
-              description: "연결된 노트 (없으면 null)"
-              nullable: true
-              example: "0HZX2K7M9Q4AF"
-            title:
-              type: "string"
-              description: "대화 제목"
-              nullable: false
-              example: "회의 후속"
           description: "성공 응답 데이터"
           nullable: false
         success:
@@ -2737,92 +3719,20 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
-    NoteListResponse:
-      title: "NoteListResponse"
+    ResolveToolApprovalRequest:
+      title: "ResolveToolApprovalRequest"
       required:
-      - "data"
-      - "error"
-      - "success"
+      - "decision"
       type: "object"
       properties:
-        data:
-          required:
-          - "notes"
-          type: "object"
-          properties:
-            notes:
-              type: "array"
-              description: "노트 목록"
-              items:
-                required:
-                - "createdAt"
-                - "lastRecordedAt"
-                - "noteId"
-                - "projectId"
-                - "recordedDurationMs"
-                - "title"
-                - "updatedAt"
-                type: "object"
-                properties:
-                  createdAt:
-                    type: "string"
-                    description: "노트 생성 시각"
-                    nullable: false
-                    example: "2026-07-14T01:02:03Z"
-                    format: "date-time"
-                  lastRecordedAt:
-                    type: "string"
-                    description: "가장 최근 녹음 시작 시각"
-                    nullable: true
-                    example: "2026-07-14T01:02:03Z"
-                    format: "date-time"
-                  recordedDurationMs:
-                    type: "integer"
-                    description: "전사 세션별 마지막 구간을 합산한 누적 녹음 시간(ms)"
-                    nullable: false
-                    example: 6500
-                    format: "int64"
-                    minimum: 0
-                  noteId:
-                    type: "string"
-                    description: "노트의 13자리 TSID"
-                    nullable: false
-                    example: "0HZX2K7M9Q4AF"
-                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                    minLength: 13
-                    maxLength: 13
-                  title:
-                    type: "string"
-                    description: "노트 제목"
-                    nullable: false
-                    example: "주간 회의"
-                    maxLength: 200
-                  projectId:
-                    type: "string"
-                    description: "프로젝트의 13자리 TSID"
-                    nullable: false
-                    example: "0HZX2K7M9Q4AE"
-                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                    minLength: 13
-                    maxLength: 13
-                  updatedAt:
-                    type: "string"
-                    description: "노트 수정 시각"
-                    nullable: false
-                    example: "2026-07-14T01:02:03Z"
-                    format: "date-time"
-              nullable: false
-          description: "성공 응답 데이터"
+        decision:
+          type: "string"
+          description: "승인 결정 (APPROVED: 도구 실행 재개, REJECTED: 도구 미실행)"
           nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          type: "object"
-          description: "성공 시 null인 오류 정보"
-          nullable: true
+          example: "APPROVED"
+          enum:
+          - "APPROVED"
+          - "REJECTED"
     CreateWorkspaceRequest:
       title: "CreateWorkspaceRequest"
       required:
@@ -2842,6 +3752,199 @@ components:
           nullable: true
           example: "제품을 만드는 팀의 워크스페이스"
           maxLength: 1000
+    MeetingStatusResponse:
+      title: "MeetingStatusResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "meetingStatus"
+          type: "object"
+          properties:
+            meetingStatus:
+              type: "string"
+              description: "회의 상태"
+              nullable: false
+              example: "IN_PROGRESS"
+              enum:
+              - "IN_PROGRESS"
+              - "PAUSED"
+              - "ENDED"
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          type: "object"
+          description: "성공 시 null인 오류 정보"
+          nullable: true
+    NoteResponse:
+      title: "NoteResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "createdAt"
+          - "meetingStartedBy"
+          - "meetingStatus"
+          - "noteId"
+          - "projectId"
+          - "title"
+          - "updatedAt"
+          type: "object"
+          properties:
+            createdAt:
+              type: "string"
+              description: "노트 생성 시각"
+              nullable: false
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
+            meetingStartedBy:
+              required:
+              - "name"
+              - "userId"
+              type: "object"
+              properties:
+                name:
+                  type: "string"
+                  description: "회의 시작자 이름"
+                  nullable: false
+                  example: "홍길동"
+                userId:
+                  type: "string"
+                  description: "회의 시작자의 13자리 TSID"
+                  nullable: false
+                  example: "0HZX2K7M9Q4AC"
+                  pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  minLength: 13
+                  maxLength: 13
+              description: "회의 시작자 (녹음을 최초로 시작한 유저, 녹음 전이면 null)"
+              nullable: true
+            meetingStatus:
+              type: "string"
+              description: "회의 상태"
+              nullable: false
+              example: "IN_PROGRESS"
+              enum:
+              - "IN_PROGRESS"
+              - "PAUSED"
+              - "ENDED"
+            noteId:
+              type: "string"
+              description: "노트의 13자리 TSID"
+              nullable: false
+              example: "0HZX2K7M9Q4AF"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            title:
+              type: "string"
+              description: "노트 제목"
+              nullable: false
+              example: "주간 회의"
+              maxLength: 200
+            projectId:
+              type: "string"
+              description: "프로젝트의 13자리 TSID"
+              nullable: false
+              example: "0HZX2K7M9Q4AE"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            updatedAt:
+              type: "string"
+              description: "노트 수정 시각"
+              nullable: false
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          type: "object"
+          description: "성공 시 null인 오류 정보"
+          nullable: true
+    InternalWorkspaceNotesResponse:
+      title: "InternalWorkspaceNotesResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          type: "object"
+          properties:
+            notes:
+              type: "array"
+              items:
+                required:
+                - "createdAt"
+                - "hasAnalysis"
+                - "meetingStatus"
+                - "noteId"
+                - "title"
+                type: "object"
+                properties:
+                  createdAt:
+                    type: "string"
+                    description: "노트 생성 시각"
+                    nullable: false
+                    example: "2026-07-22T00:00:00Z"
+                    format: "date-time"
+                  hasAnalysis:
+                    type: "boolean"
+                    description: "성공한 분석(요약) 존재 여부 — 깊이 읽을 노트 선별용"
+                    nullable: false
+                    example: true
+                  meetingStatus:
+                    type: "string"
+                    description: "회의 상태"
+                    nullable: false
+                    example: "ENDED"
+                    enum:
+                    - "IN_PROGRESS"
+                    - "PAUSED"
+                    - "ENDED"
+                  noteId:
+                    type: "string"
+                    description: "노트 식별자"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AF"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    minLength: 13
+                    maxLength: 13
+                  title:
+                    type: "string"
+                    description: "노트 제목"
+                    nullable: false
+                    example: "7월 3주차 스프린트 회의"
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          type: "object"
+          description: "성공 시 null인 오류 정보"
+          nullable: true
     AppErrorResponse:
       title: "AppErrorResponse"
       type: "object"
@@ -2964,6 +4067,19 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
+    SendNoteSharedChatMessageRequest:
+      title: "SendNoteSharedChatMessageRequest"
+      required:
+      - "message"
+      type: "object"
+      properties:
+        message:
+          type: "string"
+          description: "유저 메시지 (공백만으로 구성 불가)"
+          nullable: false
+          example: "방금 논의한 배포 이슈 요약해줘"
+          pattern: "[\\s\\S]*\\S[\\s\\S]*"
+          minLength: 1
     AnalysisResponse:
       title: "AnalysisResponse"
       required:
@@ -3005,74 +4121,6 @@ components:
               - "RUNNING"
               - "SUCCEEDED"
               - "FAILED"
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          type: "object"
-          description: "성공 시 null인 오류 정보"
-          nullable: true
-    NoteResponse:
-      title: "NoteResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "createdAt"
-          - "meetingStatus"
-          - "noteId"
-          - "projectId"
-          - "title"
-          - "updatedAt"
-          type: "object"
-          properties:
-            createdAt:
-              type: "string"
-              description: "노트 생성 시각"
-              nullable: false
-              example: "2026-07-14T01:02:03Z"
-              format: "date-time"
-            meetingStatus:
-              type: "string"
-              description: "회의 상태"
-              nullable: false
-              example: "IN_PROGRESS"
-            noteId:
-              type: "string"
-              description: "노트의 13자리 TSID"
-              nullable: false
-              example: "0HZX2K7M9Q4AF"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            title:
-              type: "string"
-              description: "노트 제목"
-              nullable: false
-              example: "주간 회의"
-              maxLength: 200
-            projectId:
-              type: "string"
-              description: "프로젝트의 13자리 TSID"
-              nullable: false
-              example: "0HZX2K7M9Q4AE"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            updatedAt:
-              type: "string"
-              description: "노트 수정 시각"
-              nullable: false
-              example: "2026-07-14T01:02:03Z"
-              format: "date-time"
           description: "성공 응답 데이터"
           nullable: false
         success:
@@ -3147,6 +4195,74 @@ components:
           example: "주간 회의"
           minLength: 1
           maxLength: 200
+    AgentChatV2Response:
+      title: "AgentChatV2Response"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "chatId"
+          - "createdAt"
+          - "scope"
+          type: "object"
+          properties:
+            createdAt:
+              type: "string"
+              description: "생성 시각"
+              nullable: false
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
+            chatId:
+              type: "string"
+              description: "채팅 세션의 13자리 TSID"
+              nullable: false
+              example: "0K9GVJT2C4Q2A"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            scope:
+              type: "string"
+              description: "컨텍스트 범위"
+              nullable: false
+              example: "note"
+              enum:
+              - "workspace"
+              - "note"
+            noteId:
+              type: "string"
+              description: "연결된 노트 (scope=workspace면 null)"
+              nullable: true
+              example: "0HZX2K7M9Q4AF"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            title:
+              type: "string"
+              description: "대화 제목"
+              nullable: true
+              example: "회의 후속"
+            workspaceId:
+              type: "string"
+              description: "연결된 워크스페이스 (scope=note면 null)"
+              nullable: true
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          type: "object"
+          description: "성공 시 null인 오류 정보"
+          nullable: true
     TranscriptResponse:
       title: "TranscriptResponse"
       required:
@@ -3227,6 +4343,186 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
+    InternalNoteContextResponse:
+      title: "InternalNoteContextResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "meetingStatus"
+          - "noteId"
+          - "title"
+          - "analysis"
+          type: "object"
+          properties:
+            transcript:
+              type: "array"
+              items:
+                required:
+                - "startMs"
+                - "text"
+                type: "object"
+                properties:
+                  startMs:
+                    type: "integer"
+                    description: "발화 시작 시각 (ms)"
+                    nullable: false
+                    example: 0
+                    format: "int64"
+                  text:
+                    type: "string"
+                    description: "확정(final) 전사 본문, 시간순"
+                    nullable: false
+                    example: "이번 주 배포 이슈부터 볼게요"
+            meetingStatus:
+              type: "string"
+              description: "회의 상태"
+              nullable: false
+              example: "ENDED"
+              enum:
+              - "IN_PROGRESS"
+              - "PAUSED"
+              - "ENDED"
+            noteId:
+              type: "string"
+              description: "노트 식별자"
+              nullable: false
+              example: "0HZX2K7M9Q4AF"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            analysis:
+              type: "object"
+              properties:
+                overview:
+                  type: "string"
+                  description: "회의 개요 (markdown)"
+                  nullable: false
+                  example: "배포 이슈 논의…"
+                insights:
+                  type: "string"
+                  description: "insight 목록 (markdown)"
+                  nullable: false
+                  example: "- 릴리즈 주기…"
+                actionItems:
+                  type: "string"
+                  description: "action item 목록 (markdown)"
+                  nullable: false
+                  example: "- APP-123 수정…"
+              description: "요약 3종 — 성공한 분석이 없으면 null"
+              nullable: true
+              required:
+              - "overview"
+              - "actionItems"
+              - "insights"
+            title:
+              type: "string"
+              description: "노트 제목"
+              nullable: false
+              example: "7월 3주차 스프린트 회의"
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          type: "object"
+          description: "성공 시 null인 오류 정보"
+          nullable: true
+    AgentChatMessagesResponse:
+      title: "AgentChatMessagesResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          type: "object"
+          properties:
+            messages:
+              type: "array"
+              items:
+                required:
+                - "content"
+                - "createdAt"
+                - "role"
+                - "toolEvent"
+                type: "object"
+                properties:
+                  createdAt:
+                    type: "string"
+                    description: "메시지 시각"
+                    nullable: false
+                    example: "2026-07-14T01:02:03Z"
+                    format: "date-time"
+                  role:
+                    type: "string"
+                    description: "메시지 역할"
+                    nullable: false
+                    example: "USER"
+                    enum:
+                    - "USER"
+                    - "ASSISTANT"
+                    - "TOOL"
+                  toolEvent:
+                    type: "object"
+                    properties:
+                      decision:
+                        type: "string"
+                        description: "승인 확정 기록이면 결정, 실행 결과 기록이면 null"
+                        nullable: true
+                        example: "APPROVED"
+                        enum:
+                        - "APPROVED"
+                        - "REJECTED"
+                      url:
+                        type: "string"
+                        description: "생성된 외부 리소스 링크 (없으면 null)"
+                        nullable: true
+                        example: "https://linear.app/heymoa/issue/APP-123"
+                      tool:
+                        type: "string"
+                        description: "도구 이름"
+                        nullable: false
+                        example: "linear.create_issue"
+                      status:
+                        type: "string"
+                        description: "실행 결과 기록이면 상태, 승인 확정 기록이면 null"
+                        nullable: true
+                        example: "success"
+                        enum:
+                        - "success"
+                        - "error"
+                    description: "role=TOOL일 때만 값이 있는 구조화된 승인/도구 실행 기록 (그 외 null)"
+                    nullable: true
+                    required:
+                    - "tool"
+                    - "decision"
+                    - "status"
+                    - "url"
+                  content:
+                    type: "string"
+                    description: "메시지 내용 (TOOL이면 표시용 요약)"
+                    nullable: false
+                    example: "질문"
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          type: "object"
+          description: "성공 시 null인 오류 정보"
+          nullable: true
     ToolConnectionsResponse:
       title: "ToolConnectionsResponse"
       required:
@@ -3238,13 +4534,13 @@ components:
         data:
           type: "object"
           properties:
-            connections:
+            integrations:
               type: "array"
               items:
                 required:
                 - "connected"
                 - "provider"
-                - "scope"
+                - "connectedBy"
                 - "connectedAt"
                 type: "object"
                 properties:
@@ -3267,11 +4563,11 @@ components:
                     enum:
                     - "LINEAR"
                     - "GITHUB"
-                  scope:
+                  connectedBy:
                     type: "string"
-                    description: "연동 스코프 (미연동 시 null)"
+                    description: "연동한 ADMIN 표시 이름 (미연동 시 null)"
                     nullable: true
-                    example: "read"
+                    example: "김민수"
           description: "성공 응답 데이터"
           nullable: false
         success:
@@ -3283,23 +4579,114 @@ components:
           type: "object"
           description: "성공 시 null인 오류 정보"
           nullable: true
-    v1-agent-chats-2014120418:
+    NoteListResponse:
+      title: "NoteListResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
       type: "object"
       properties:
-        noteId:
-          type: "string"
-          description: "연결할 노트 TSID (선택, null 허용)"
+        data:
+          required:
+          - "notes"
+          type: "object"
+          properties:
+            notes:
+              type: "array"
+              description: "노트 목록"
+              items:
+                required:
+                - "createdAt"
+                - "lastRecordedAt"
+                - "meetingStartedBy"
+                - "noteId"
+                - "projectId"
+                - "recordedDurationMs"
+                - "title"
+                - "updatedAt"
+                type: "object"
+                properties:
+                  createdAt:
+                    type: "string"
+                    description: "노트 생성 시각"
+                    nullable: false
+                    example: "2026-07-14T01:02:03Z"
+                    format: "date-time"
+                  lastRecordedAt:
+                    type: "string"
+                    description: "가장 최근 녹음 시작 시각"
+                    nullable: true
+                    example: "2026-07-14T01:02:03Z"
+                    format: "date-time"
+                  meetingStartedBy:
+                    required:
+                    - "name"
+                    - "userId"
+                    type: "object"
+                    properties:
+                      name:
+                        type: "string"
+                        description: "회의 시작자 이름"
+                        nullable: false
+                        example: "홍길동"
+                      userId:
+                        type: "string"
+                        description: "회의 시작자의 13자리 TSID"
+                        nullable: false
+                        example: "0HZX2K7M9Q4AC"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                        minLength: 13
+                        maxLength: 13
+                    description: "회의 시작자 (녹음을 최초로 시작한 유저, 녹음 전이면 null)"
+                    nullable: true
+                  recordedDurationMs:
+                    type: "integer"
+                    description: "전사 세션별 마지막 구간을 합산한 누적 녹음 시간(ms)"
+                    nullable: false
+                    example: 6500
+                    format: "int64"
+                    minimum: 0
+                  noteId:
+                    type: "string"
+                    description: "노트의 13자리 TSID"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AF"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    minLength: 13
+                    maxLength: 13
+                  title:
+                    type: "string"
+                    description: "노트 제목"
+                    nullable: false
+                    example: "주간 회의"
+                    maxLength: 200
+                  projectId:
+                    type: "string"
+                    description: "프로젝트의 13자리 TSID"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AE"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    minLength: 13
+                    maxLength: 13
+                  updatedAt:
+                    type: "string"
+                    description: "노트 수정 시각"
+                    nullable: false
+                    example: "2026-07-14T01:02:03Z"
+                    format: "date-time"
+              nullable: false
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          type: "object"
+          description: "성공 시 null인 오류 정보"
           nullable: true
-          example: "0HZX2K7M9Q4AF"
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-          minLength: 13
-          maxLength: 13
-        title:
-          type: "string"
-          description: "대화 제목 (없으면 기본값, 최대 200자)"
-          nullable: true
-          example: "회의 후속"
-          maxLength: 200
     CurrentUserResponse:
       title: "CurrentUserResponse"
       required:
@@ -3476,6 +4863,169 @@ components:
                     pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
                     minLength: 13
                     maxLength: 13
+              nullable: false
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          type: "object"
+          description: "성공 시 null인 오류 정보"
+          nullable: true
+    NoteSharedChatResponse:
+      title: "NoteSharedChatResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "chatId"
+          - "lock"
+          - "messages"
+          type: "object"
+          properties:
+            chatId:
+              type: "string"
+              description: "공유 챗봇 세션의 13자리 TSID (승인 API 등에서 사용)"
+              nullable: false
+              example: "0K9GVJT2C4Q2A"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            messages:
+              type: "array"
+              description: "표시용 메시지 목록 (시간순, 없으면 빈 배열)"
+              items:
+                required:
+                - "content"
+                - "createdAt"
+                - "messageId"
+                - "role"
+                - "authorName"
+                - "toolEvent"
+                type: "object"
+                properties:
+                  createdAt:
+                    type: "string"
+                    description: "메시지 시각"
+                    nullable: false
+                    example: "2026-07-14T01:02:03Z"
+                    format: "date-time"
+                  role:
+                    type: "string"
+                    description: "메시지 역할"
+                    nullable: false
+                    example: "USER"
+                    enum:
+                    - "USER"
+                    - "ASSISTANT"
+                    - "TOOL"
+                  toolEvent:
+                    type: "object"
+                    properties:
+                      decision:
+                        type: "string"
+                        description: "승인 확정 기록이면 결정, 실행 결과 기록이면 null"
+                        nullable: true
+                        example: "APPROVED"
+                        enum:
+                        - "APPROVED"
+                        - "REJECTED"
+                      url:
+                        type: "string"
+                        description: "생성된 외부 리소스 링크 (없으면 null)"
+                        nullable: true
+                        example: "https://linear.app/heymoa/issue/APP-123"
+                      tool:
+                        type: "string"
+                        description: "도구 이름"
+                        nullable: false
+                        example: "linear.create_issue"
+                      status:
+                        type: "string"
+                        description: "실행 결과 기록이면 상태, 승인 확정 기록이면 null"
+                        nullable: true
+                        example: "success"
+                        enum:
+                        - "success"
+                        - "error"
+                    description: "role=TOOL일 때만 값이 있는 구조화된 승인/도구 실행 기록 (그 외 null)"
+                    nullable: true
+                    required:
+                    - "tool"
+                    - "decision"
+                    - "status"
+                    - "url"
+                  authorName:
+                    type: "string"
+                    description: "USER 메시지의 작성자 표시 이름 (ASSISTANT/TOOL은 null)"
+                    nullable: true
+                    example: "홍길동"
+                  messageId:
+                    type: "string"
+                    description: "메시지의 13자리 TSID"
+                    nullable: false
+                    example: "0K9GVJT2C4Q3B"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    minLength: 13
+                    maxLength: 13
+                  content:
+                    type: "string"
+                    description: "메시지 내용 (TOOL이면 표시용 요약)"
+                    nullable: false
+                    example: "방금 논의한 배포 이슈 요약해줘"
+              nullable: false
+            lock:
+              required:
+              - "locked"
+              - "lockedBy"
+              - "pendingApproval"
+              type: "object"
+              properties:
+                lockedBy:
+                  type: "string"
+                  description: "입력 중인 멤버 표시 이름 (잠금이 없으면 null)"
+                  nullable: true
+                  example: "홍길동"
+                locked:
+                  type: "boolean"
+                  description: "현재 다른 멤버가 입력 중인지 여부 (만료된 잠금은 false)"
+                  nullable: false
+                  example: true
+                pendingApproval:
+                  required:
+                  - "approvalId"
+                  - "tool"
+                  - "summary"
+                  type: "object"
+                  properties:
+                    summary:
+                      type: "string"
+                      description: "도구 실행 요약 (AI가 제공하지 않으면 null)"
+                      nullable: true
+                      example: "Linear 이슈 생성"
+                    approvalId:
+                      type: "string"
+                      description: "승인 요청의 13자 TSID (heymoa-ai 발급) — 승인 API 경로에 사용"
+                      nullable: false
+                      example: "0K9GVJT2C4Q7F"
+                      pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                      minLength: 13
+                      maxLength: 13
+                    tool:
+                      type: "string"
+                      description: "승인 대기 중인 도구 이름"
+                      nullable: false
+                      example: "linear.create_issue"
+                  description: "승인 대기 중이면 관전자 표시용 정보 (대기가 없으면 null) — 관전자 폴링 대상"
+                  nullable: true
+              description: "입력 잠금 상태"
               nullable: false
           description: "성공 응답 데이터"
           nullable: false

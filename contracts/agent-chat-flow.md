@@ -1,6 +1,6 @@
 # Agent 채팅 흐름 (heymoa-web → heymoa-server → heymoa-ai)
 
-계약: [heymoa-ai.openapi.yml](heymoa-ai.openapi.yml) · [agent-chat.web-server.asyncapi.yml](agent-chat.web-server.asyncapi.yml) · [agent-chat.server-ai.asyncapi.yml](agent-chat.server-ai.asyncapi.yml) · [heymoa-server.v2-draft.openapi.yml](heymoa-server.v2-draft.openapi.yml)
+계약: [heymoa-ai.openapi.yml](heymoa-ai.openapi.yml) · [agent-chat.web-server.asyncapi.yml](agent-chat.web-server.asyncapi.yml) · [agent-chat.server-ai.asyncapi.yml](agent-chat.server-ai.asyncapi.yml) · [heymoa-server.openapi.yml](heymoa-server.openapi.yml)
 기획: `docs/superpowers/specs/2026-07-22-offline-meeting-product-design.md`
 
 핵심 구조: **server는 유일한 public edge이자 SSE passthrough 중계자**다.

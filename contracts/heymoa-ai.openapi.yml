@@ -93,7 +93,7 @@ paths:
           내부 조회 API로 당겨간다** (요청 payload에 전사를 싣지 않는다) —
           note면 GET /internal/v1/notes/{noteId}/context(전사+요약 통째)를 주입하고,
           workspace면 GET /internal/v1/workspaces/{workspaceId}/notes를 인덱스로
-          agentic 검색 도구를 쓴다 (heymoa-server.v2-draft.openapi.yml InternalAgentContext 참조).
+          agentic 검색 도구를 쓴다 (heymoa-server.openapi.yml InternalAgentContext 참조).
           **이 두 경로는 X-Internal-Token 공유 시크릿을 요구한다** — heymoa-ai가 헤더를 실어야 한다.
         - 컨텍스트는 **매 턴 다시 당겨간다**. 회의 진행 중이면 그 시점까지 확정된 전사가
           반영되고(기획 v2 §3.2 "답변은 질문 시점의 스냅숏"), 대화 히스토리에는 전사를
