@@ -1,6 +1,6 @@
 # Agent 채팅 흐름 (heymoa-web → heymoa-server → heymoa-ai)
 
-계약: [heymoa-ai.openapi.yml](heymoa-ai.openapi.yml) · [agent-chat.web-server.asyncapi.yml](agent-chat.web-server.asyncapi.yml) · [agent-chat.server-ai.asyncapi.yml](agent-chat.server-ai.asyncapi.yml) · [heymoa-server.openapi.yml](heymoa-server.openapi.yml)
+계약: [openapi3-server.yml](openapi3-server.yml) · [asyncapi-web-server.yml](asyncapi-web-server.yml) · [asyncapi-server-ai.yml](asyncapi-server-ai.yml) · [openapi3-ai.yml](openapi3-ai.yml)
 기획: `docs/superpowers/specs/2026-07-22-offline-meeting-product-design.md`
 
 핵심 구조: **server는 유일한 public edge이자 SSE passthrough 중계자**다.
@@ -171,7 +171,7 @@ sequenceDiagram
 | 승인 경계 | 쓰기 도구만 승인. 승인 주체는 입력자 본인 (관전자 403). 타임아웃 만료 → REJECTED (**대기 상한 300초**). 승인은 스트림 밖 별도 HTTP 요청이므로 server는 재개 직전에 **현재 멤버십을 다시 검증**한다 — 요청 시점 권한만 믿으면 그 사이 탈퇴한 유저가 도구 실행을 승인할 수 있다. 공유 챗은 **회의 ACTIVE 재검증 + 승인 claim을 노트 행 락 하나의 트랜잭션**으로 묶어 회의 종료와 직렬화한다(AI 호출은 그 락 **밖** — 외부 HTTP를 락 안에 두면 노트가 그만큼 잠긴다). 그래도 "claim 성공 후 AI 호출 전에 회의가 끝나는" 창은 남으며, 그 잔여 창의 피해는 위 tee 규칙(TOOL tee 무게이트)이 없앤다 |
 | heartbeat | 이벤트 없는 구간(승인 대기, 도구 실행 지연, LLM 장고 등)에 **두 구간 모두** comment를 흘린다 — ai→server 15초 이하, server→web 20초 이하. **두 구간은 독립이다**: server는 upstream 입력 행과 무관하게 자기 타이머(현재 10초 주기)로 발행하므로, upstream이 20초 넘게 조용해도 web 연결은 유지된다. upstream keepalive는 server가 소비하므로 그대로 흘러가지 않는다. 안 하면 프록시 유휴 타임아웃이 승인 대기보다 먼저 브라우저 연결을 끊는다. 구현 주의: 타이머 스레드와 중계 스레드가 같은 emitter에 쓰므로 전송은 emitter별 lock으로 직렬화한다 |
 | 스트림 수명 | 정상 수명 제어는 **upstream 유휴 read timeout(60초)** 이 한다 — keepalive(30초 이하)가 있는 한 승인 대기 중에도 스트림이 산다. web SSE emitter 타임아웃은 좀비 방지용 **절대 상한**일 뿐이며 승인 대기 상한(300초)보다 충분히 커야 한다. 입력 잠금은 스트림이 살아 있는 동안 갱신되므로 이 축과 독립이다 |
-| 공유 챗봇 게이트 | 노트 ACTIVE에만 쓰기 (아니면 409). **ACTIVE 판정 = meetingStatus == IN_PROGRESS && meetingStartedBy != null** (녹음 시작 후). 입력 잠금 한 명, message_end/error·타임아웃에 해제. 단 **pendingApproval 존재 시 잠금 타임아웃 정지** — 구현은 "정지"가 아니라 **스트림 생존에 의한 지속 갱신**이다: 승인 대기 중 AI가 keepalive comment를 발행(server-ai asyncapi)하고, server는 SSE 입력 행마다 잠금을 갱신하므로 스트림이 살아 있는 한 잠금이 만료되지 않는다. 승인 타임아웃(만료 REJECTED → 스트림 정상 종료)이 잠금 해제를 트리거 (이전 스트림의 interrupt 대기와 checkpoint 동시 접근 방지) |
+| 공유 챗봇 게이트 | 노트 ACTIVE에만 쓰기 (아니면 409). **ACTIVE 판정 = meetingStatus == IN_PROGRESS && meetingStartedBy != null** (녹음 시작 후). 입력 잠금 한 명, message_end/error·타임아웃에 해제. 단 **pendingApproval 존재 시 잠금 타임아웃 정지** — 구현은 "정지"가 아니라 **스트림 생존에 의한 지속 갱신**이다: 승인 대기 중 AI가 keepalive comment를 발행(asyncapi-server-ai.yml)하고, server는 SSE 입력 행마다 잠금을 갱신하므로 스트림이 살아 있는 한 잠금이 만료되지 않는다. 승인 타임아웃(만료 REJECTED → 스트림 정상 종료)이 잠금 해제를 트리거 (이전 스트림의 interrupt 대기와 checkpoint 동시 접근 방지) |
 | 컨텍스트 전달 | 전사·요약은 요청 payload에 싣지 않는다 — AI가 server 내부 조회 API(`/internal/v1/notes/{noteId}/context`, `/internal/v1/workspaces/{workspaceId}/notes`)로 당겨간다. **두 경로 모두 `X-Internal-Token` 필요** |
 | 컨텍스트 갱신 | AI가 **매 턴 다시 당겨간다.** 진행 중 회의면 그 시점 스냅숏이 반영되고, 전사는 대화 히스토리에 안 쌓인다 — checkpoint에는 메시지만 남는다 |
 | agent 종류 | `chatKind`(`personal`\|`shared`)로 구분한다. `scope`만으로는 공유 챗봇과 노트 스코프 개인 챗봇이 안 갈린다 |
