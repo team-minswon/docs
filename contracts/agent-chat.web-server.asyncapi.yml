@@ -4,8 +4,11 @@ info:
   version: 1.0.0
   description: |
     heymoa-web(브라우저)과 heymoa-server 사이의 agent 채팅 구간 계약이다.
-    web이 POST /api/agent-chats/{chatId}/messages 로 유저 메시지를 보내면
-    응답 본문이 text/event-stream(SSE)으로 스트리밍된다.
+    web이 유저 메시지를 보내면 응답 본문이 text/event-stream(SSE)으로 스트리밍된다.
+
+    기획 v2: 진입점이 두 개다 (이벤트 포맷은 동일).
+    - 개인 챗봇: POST /v1/agent-chats/{chatId}/messages
+    - 공유 챗봇: POST /v1/notes/{noteId}/chat/messages (heymoa-server.v2-draft.openapi.yml)
 
     producer는 heymoa-server다 (실제 이벤트 생산자는 heymoa-ai이며 server는
     passthrough 중계자 — server↔ai 구간은 agent-chat.server-ai.asyncapi.yml 참조).
@@ -20,14 +23,14 @@ servers:
     description: heymoa-server public edge. POST 응답이 SSE 스트림이다.
 channels:
   agentChatStream:
-    address: /api/agent-chats/{chatId}/messages
-    title: agent 채팅 응답 스트림 (web ↔ server)
+    address: /v1/agent-chats/{chatId}/messages
+    title: 개인 챗봇 응답 스트림 (web ↔ server)
     description: |
       POST 요청 본문은 {message: string} 이다 (heymoa-server public OpenAPI에서 정의).
       응답 SSE 스트림이 이 채널의 이벤트를 전달한다.
     parameters:
       chatId:
-        description: heymoa-server가 발급한 채팅 세션 id (UUID)
+        description: heymoa-server가 발급한 채팅 세션 id (13자 TSID)
     messages:
       MessageStart:
         $ref: 'agent-chat.components.asyncapi.yml#/components/messages/MessageStart'
@@ -35,6 +38,37 @@ channels:
         $ref: 'agent-chat.components.asyncapi.yml#/components/messages/Token'
       ToolCallStart:
         $ref: 'agent-chat.components.asyncapi.yml#/components/messages/ToolCallStart'
+      ToolApprovalRequest:
+        $ref: 'agent-chat.components.asyncapi.yml#/components/messages/ToolApprovalRequest'
+      ToolApprovalResolved:
+        $ref: 'agent-chat.components.asyncapi.yml#/components/messages/ToolApprovalResolved'
+      ToolCallResult:
+        $ref: 'agent-chat.components.asyncapi.yml#/components/messages/ToolCallResult'
+      MessageEnd:
+        $ref: 'agent-chat.components.asyncapi.yml#/components/messages/MessageEnd'
+      Error:
+        $ref: 'agent-chat.components.asyncapi.yml#/components/messages/Error'
+  noteSharedChatStream:
+    address: /v1/notes/{noteId}/chat/messages
+    title: 공유 챗봇 응답 스트림 (web ↔ server)
+    description: |
+      노트 공유 챗봇 진입점 (heymoa-server.v2-draft.openapi.yml에서 정의).
+      노트가 ACTIVE가 아니거나 다른 멤버가 입력 중이면 스트림 대신 409를 받는다.
+      이벤트 포맷은 개인 챗봇 채널과 동일하다.
+    parameters:
+      noteId:
+        description: 노트 id (13자 TSID)
+    messages:
+      MessageStart:
+        $ref: 'agent-chat.components.asyncapi.yml#/components/messages/MessageStart'
+      Token:
+        $ref: 'agent-chat.components.asyncapi.yml#/components/messages/Token'
+      ToolCallStart:
+        $ref: 'agent-chat.components.asyncapi.yml#/components/messages/ToolCallStart'
+      ToolApprovalRequest:
+        $ref: 'agent-chat.components.asyncapi.yml#/components/messages/ToolApprovalRequest'
+      ToolApprovalResolved:
+        $ref: 'agent-chat.components.asyncapi.yml#/components/messages/ToolApprovalResolved'
       ToolCallResult:
         $ref: 'agent-chat.components.asyncapi.yml#/components/messages/ToolCallResult'
       MessageEnd:
@@ -46,7 +80,16 @@ operations:
     action: receive
     channel:
       $ref: '#/channels/agentChatStream'
-    summary: heymoa-web이 SSE로 agent 응답 이벤트를 수신한다
+    summary: heymoa-web이 SSE로 개인 챗봇 응답 이벤트를 수신한다
     description: |
       heymoa-server가 producer다. server는 heymoa-ai의 이벤트를 변환 없이
       중계하며, 유저 메시지와 message_end.content만 자기 DB에 저장(tee)한다.
+  receiveNoteSharedChatEvents:
+    action: receive
+    channel:
+      $ref: '#/channels/noteSharedChatStream'
+    summary: heymoa-web이 SSE로 공유 챗봇 응답 이벤트를 수신한다
+    description: |
+      스트림 수신자는 입력자다. 관전자는 히스토리 폴링
+      (GET /v1/notes/{noteId}/chat/messages)으로 잠금·승인 대기 상태와
+      완성된 메시지를 본다.

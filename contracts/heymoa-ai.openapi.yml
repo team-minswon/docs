@@ -16,7 +16,7 @@ servers:
     description: "내부 네트워크의 heymoa-ai 인스턴스"
 tags:
   - name: "Analyses"
-    description: "전사 종료 후 비동기 분석 (202 + callback 패턴)"
+    description: "회의 종료 후 비동기 분석 (202 + callback 패턴)"
   - name: "AgentChats"
     description: "agent 채팅 (SSE 스트리밍)"
 paths:
@@ -26,7 +26,8 @@ paths:
         - "Analyses"
       summary: "분석 잡 접수"
       description: |
-        전사 전체를 받아 overview / actionItems / insights 분석을 시작한다.
+        회의 종료 시 노트의 전사 전체를 받아 overview / actionItems / insights 분석을 시작한다.
+        id(analysisId, noteId)는 heymoa-server가 발급하는 13자 TSID 문자열이다.
         검증 후 즉시 202를 반환하고 비동기로 처리하며, 완료·실패 시
         heymoa-server의 callback endpoint로 결과를 POST한다.
 
@@ -84,6 +85,22 @@ paths:
 
         대화 상태는 chatId 기준으로 heymoa-ai의 LangGraph checkpointer가 유지한다
         (멀티턴 지원 — heymoa-server는 히스토리를 다시 보낼 필요 없음).
+
+        기획 v2:
+        - **(chatKind, scope) 조합이 agent profile을 정한다.** scope만으로는 갈리지 않는다 —
+          공유 챗봇과 노트 스코프 개인 챗봇이 둘 다 scope=note로 온다.
+        - scope가 컨텍스트를 정한다. **컨텍스트 데이터는 heymoa-ai가 heymoa-server의
+          내부 조회 API로 당겨간다** (요청 payload에 전사를 싣지 않는다) —
+          note면 GET /internal/v1/notes/{noteId}/context(전사+요약 통째)를 주입하고,
+          workspace면 GET /internal/v1/workspaces/{workspaceId}/notes를 인덱스로
+          agentic 검색 도구를 쓴다 (heymoa-server.v2-draft.openapi.yml InternalAgentContext 참조).
+          **이 두 경로는 X-Internal-Token 공유 시크릿을 요구한다** — heymoa-ai가 헤더를 실어야 한다.
+        - 컨텍스트는 **매 턴 다시 당겨간다**. 회의 진행 중이면 그 시점까지 확정된 전사가
+          반영되고(기획 v2 §3.2 "답변은 질문 시점의 스냅숏"), 대화 히스토리에는 전사를
+          쌓지 않는다 — checkpoint에는 메시지만 남는다.
+        - 쓰기(write) 도구는 실행 전 tool_approval_request 이벤트를 발행하고
+          LangGraph interrupt로 대기한다. 승인 재개는 resolveToolApproval 참조.
+          조회(read) 도구는 자동 실행한다.
       operationId: "sendAgentChatMessage"
       parameters:
         - name: "chatId"
@@ -92,7 +109,6 @@ paths:
           description: "heymoa-server가 발급한 채팅 세션 id"
           schema:
             type: "string"
-            format: "uuid"
       requestBody:
         required: true
         content:
@@ -115,6 +131,50 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /internal/v1/agent-chats/{chatId}/approvals/{approvalId}:
+    post:
+      tags:
+        - "AgentChats"
+      summary: "쓰기 도구 승인/거절 (interrupt 재개)"
+      description: |
+        tool_approval_request로 대기 중인 LangGraph interrupt를 재개한다.
+        heymoa-server가 입력자 검증을 마친 뒤 호출한다 (heymoa-ai는 권한을 재검증하지 않는다).
+        APPROVED면 도구를 실행하고, REJECTED면 도구 없이 agent가 거절을 반영해 응답을 이어간다.
+        어느 쪽이든 열려 있는 SSE 스트림으로 tool_approval_resolved가 발행된다.
+        승인 대기 타임아웃이 지난 approvalId면 404를 반환한다.
+      operationId: "resolveToolApproval"
+      parameters:
+        - name: "chatId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "approvalId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveToolApprovalRequest"
+      responses:
+        "204":
+          description: "재개 처리됨"
+        "404":
+          description: "대기 중인 승인 요청 없음 (타임아웃 만료 포함)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "400":
+          description: "payload 검증 실패"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
     CreateAnalysisRequest:
@@ -127,11 +187,9 @@ components:
       properties:
         analysisId:
           type: "string"
-          format: "uuid"
-          description: "heymoa-server가 발급한 잡 id. 멱등성 키."
+          description: "heymoa-server가 발급한 잡 id (13자 TSID). 멱등성 키."
         noteId:
           type: "string"
-          format: "uuid"
         callbackUrl:
           type: "string"
           format: "uri"
@@ -176,7 +234,6 @@ components:
       properties:
         analysisId:
           type: "string"
-          format: "uuid"
         status:
           type: "string"
           enum: ["ACCEPTED"]
@@ -200,7 +257,6 @@ components:
       properties:
         analysisId:
           type: "string"
-          format: "uuid"
         status:
           type: "string"
           enum: ["SUCCEEDED"]
@@ -208,28 +264,16 @@ components:
           type: "string"
           description: "회의 개요 (markdown)"
         actionItems:
-          type: "array"
-          description: "없으면 빈 배열"
-          items:
-            type: "object"
-            required:
-              - "content"
-            properties:
-              content:
-                type: "string"
-              assignee:
-                type: "string"
-                description: "담당자로 언급된 참석자 이름 (불명확하면 생략)"
+          type: "string"
+          description: |
+            action item 목록 (markdown). 없으면 빈 문자열.
+            담당자가 명확하면 본문에 함께 표기한다.
+            server는 이 값을 파싱 없이 그대로 저장하고, web이 markdown으로 렌더한다.
         insights:
-          type: "array"
-          description: "없으면 빈 배열"
-          items:
-            type: "object"
-            required:
-              - "content"
-            properties:
-              content:
-                type: "string"
+          type: "string"
+          description: |
+            insight 목록 (markdown). 없으면 빈 문자열.
+            server는 이 값을 파싱 없이 그대로 저장하고, web이 markdown으로 렌더한다.
     AnalysisFailedCallback:
       type: "object"
       required:
@@ -239,7 +283,6 @@ components:
       properties:
         analysisId:
           type: "string"
-          format: "uuid"
         status:
           type: "string"
           enum: ["FAILED"]
@@ -260,28 +303,71 @@ components:
       type: "object"
       required:
         - "message"
+        - "scope"
       properties:
         message:
           type: "string"
           description: "유저 메시지"
+        scope:
+          type: "string"
+          enum: ["workspace", "note"]
+          description: |
+            컨텍스트 범위. note면 heymoa-ai가 server 내부 API(GET /internal/v1/notes/{noteId}/context)로
+            전사+요약을 당겨와 통째로 주입하고, workspace면 노트 목록 내부 API를 인덱스로
+            agentic 검색 도구를 사용한다.
+        chatKind:
+          type: "string"
+          enum: ["personal", "shared"]
+          default: "personal"
+          description: |
+            이 채팅이 개인 챗봇인가 노트 공유 챗봇인가. **scope만으로는 갈리지 않는다** —
+            공유 챗봇과 노트 스코프 개인 챗봇이 둘 다 scope=note로 오고,
+            기획 v2 §3.2가 "진행 중인 회의에 대한 개인 챗봇 질문도 가능하다"고 정해서
+            meetingStatus로 대신 가를 수도 없다.
+
+            heymoa-ai는 (chatKind, scope) 조합으로 agent profile을 고른다:
+            (shared, note)=회의 진행 보조 / (personal, note)=노트 조사 / (personal, workspace)=워크스페이스 조사.
+            profile 이름은 heymoa-ai 내부 개념이라 server가 알 필요 없다 — server는
+            자기가 아는 사실(공유인가 개인인가)만 보낸다.
+
+            optional이고 기본값은 personal이다. 노트 공유 챗봇(APP-105)이 붙기 전까지
+            개인 챗봇만 오므로, 필수로 하면 지금 도는 요청이 깨진다.
+        workspaceId:
+          type: "string"
+          description: "scope=workspace일 때 필수. 공유 챗봇(scope=note)에서도 도구 자격 증명의 소속 확인용으로 항상 포함한다."
         noteId:
           type: "string"
-          format: "uuid"
-          description: "채팅 컨텍스트가 되는 note (선택)"
+          nullable: true
+          description: "scope=note일 때 필수. 채팅 컨텍스트가 되는 note. scope=workspace면 null로 직렬화된다."
+        requestedBy:
+          type: "string"
+          description: "메시지 입력자 표시 이름 (도구 실행 기록·승인 카드 표시용)"
         toolCredentials:
           type: "object"
           description: |
-            유저가 연동한 외부 도구의 단기 access token.
-            heymoa-ai는 이 값을 요청 스코프 메모리에서만 사용한다.
-            DB·파일·LangGraph state(checkpoint) 저장 금지, 로그 마스킹 필수.
+            워크스페이스에 연동된 외부 도구의 단기 access token (기획 v2: 개인 아닌 워크스페이스 자산).
+            heymoa-ai는 이 값을 요청 스코프 메모리에서만 사용한다 — LangGraph **runtime context**
+            (`context=` 인자)로만 주입한다. graph state는 물론 **`configurable`에 넣어도 안 된다**:
+            `get_checkpoint_metadata`가 configurable의 스칼라를 전부 checkpoint metadata로 복사해서
+            DB에 영속화한다. DB·파일 저장 금지, 로그 마스킹 필수.
             양쪽 서비스 모두 요청 로깅 시 이 필드를 마스킹한다.
           properties:
             linear:
               type: "string"
             github:
               type: "string"
+            slack:
+              type: "string"
           additionalProperties:
             type: "string"
+    ResolveToolApprovalRequest:
+      type: "object"
+      required:
+        - "decision"
+      properties:
+        decision:
+          type: "string"
+          enum: ["APPROVED", "REJECTED"]
     ErrorResponse:
       type: "object"
       required:

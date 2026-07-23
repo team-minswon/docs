@@ -12,6 +12,10 @@ info:
 
     각 SSE 프레임은 `event: <이벤트명>` 과 `data: <JSON>` 으로 구성된다.
     스트림은 정상 시 message_end, 실패 시 error 이벤트로 끝난다.
+
+    기획 v2: 도구는 조회(read)/쓰기(write)로 구분된다. 조회 도구는 자동 실행되고,
+    쓰기 도구는 tool_approval_request로 스트림이 열린 채 대기하다가
+    입력자의 승인/거절(server의 승인 API)로 재개된다.
 defaultContentType: application/json
 channels: {}
 components:
@@ -26,10 +30,8 @@ components:
         properties:
           chatId:
             type: string
-            format: uuid
           messageId:
             type: string
-            format: uuid
             description: 이 assistant 응답의 id
     Token:
       name: token
@@ -57,6 +59,49 @@ components:
           summary:
             type: string
             description: UI 표시용 한 줄 설명 (예 "Linear 이슈 생성 중")
+    ToolApprovalRequest:
+      name: tool_approval_request
+      title: 쓰기 도구 승인 요청
+      description: |
+        agent가 쓰기 도구를 실행하기 전 입력자 승인을 요청한다.
+        스트림은 열린 채 유지되고, 입력자가 server의 승인 API
+        (POST /v1/agent-chats/{chatId}/approvals/{approvalId})로 응답하면
+        tool_approval_resolved가 이어진다.
+        승인 대기에는 타임아웃이 있으며, 만료 시 REJECTED로 처리된다.
+        스트림 수신자는 입력자뿐이다 — 관전자(공유 챗봇)는 이 이벤트를 받지 않고,
+        히스토리 폴링(GET /v1/notes/{noteId}/chat/messages)의 pendingApproval로
+        "OO님이 승인 대기 중"을 표시한다 (MVP 확정: 관전자 실시간 push 없음).
+      payload:
+        type: object
+        required: [approvalId, toolCallId, tool]
+        properties:
+          approvalId:
+            type: string
+            description: 승인 API 호출에 쓰는 id
+          toolCallId:
+            type: string
+          tool:
+            type: string
+            description: 도구 이름 (예 linear.create_issue)
+          summary:
+            type: string
+            description: 승인 카드 표시용 설명 (예 "Linear 이슈 'APP 버그 수정' 생성")
+    ToolApprovalResolved:
+      name: tool_approval_resolved
+      title: 승인 처리 결과
+      description: |
+        tool_approval_request와 approvalId로 짝을 이룬다.
+        APPROVED면 도구가 실행되고 tool_call_result가 이어진다.
+        REJECTED(타임아웃 포함)면 도구를 실행하지 않고 agent가 거절을 반영해 응답을 이어간다.
+      payload:
+        type: object
+        required: [approvalId, decision]
+        properties:
+          approvalId:
+            type: string
+          decision:
+            type: string
+            enum: [APPROVED, REJECTED]
     ToolCallResult:
       name: tool_call_result
       title: 도구 호출 결과
@@ -92,7 +137,6 @@ components:
         properties:
           messageId:
             type: string
-            format: uuid
           content:
             type: string
             description: 완성된 assistant 응답 전문 (markdown)

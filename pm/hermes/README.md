@@ -1,6 +1,6 @@
 # Hermes PM 운영 문서
 
-Hermes `default` 프로필을 Slack의 PM Agent로 사용하고, 여러 원본을 직접 조회한 뒤 승인된 작업을 같은 대화에서 실행하기 위한 운영 기준이다.
+Hermes `heymoa` 프로필을 Slack Gateway와 Orchestrator로 사용하고, 역할별 Profile에 분석을 위임해 일반 작업은 바로 처리하고 고위험 작업만 승인받기 위한 운영 기준이다.
 
 ## 핵심 원칙
 
@@ -11,11 +11,15 @@ Hermes `default` 프로필을 Slack의 PM Agent로 사용하고, 여러 원본�
 - Slack: 요청, 제안, 승인, 결과 확인
 - Hermes: 원본을 소유하지 않고 연결·비교·실행
 
-Hermes는 여러 원본을 읽을 수 있지만, 쓰기는 승인된 대상에만 수행한다. 기존 내용을 자동으로 이동하거나 삭제하지 않는다.
+Hermes는 여러 원본을 읽고 일반 작성·수정을 수행할 수 있다. 삭제, 권한 변경, push, merge와 배포는 Proposal과 승인을 거치며 기존 내용을 자동으로 이동하거나 삭제하지 않는다.
 
 ## 문서
 
+- [3인 팀 사용법](team-agent-usage.md): Slack 요청, 팀원별 SSH 키와 코딩 Agent 호출
+- [3인 팀 MCP 접근 설계](../designs/2026-07-22-hermes-pm-team-mcp-access-design.md): 권한·승인·네트워크 경계
+- [3인 팀 도입 계획](../plans/2026-07-22-hermes-pm-team-access-rollout.md): 홈서버 점검부터 APP-95 완료까지
 - [운영 모델](operating-model.md): PM Agent, 회의 준비, 승인과 실패 처리
+- [Hermes PM 연동·동기화 설계](../designs/2026-07-22-hermes-pm-sync-workflow-design.md)
 - [Slack 운영](../slack/README.md): 채널, 스레드, 승인 형식과 Gateway 설정
 - [Linear 운영](../linear/README.md): 이슈 형식, 상태 판단과 MCP 도구 범위
 - [Notion 운영](../notion/README.md): 초기 구조, 회의록과 자동화 단계
@@ -25,27 +29,34 @@ Hermes는 여러 원본을 읽을 수 있지만, 쓰기는 승인된 대상에�
 
 ## 현재 상태
 
-2026-07-21 홈서버 확인 결과다.
+2026-07-22 홈서버 확인 결과다.
 
 | 항목 | 상태 |
 |---|---|
-| Hermes | v0.19.0, `default` 프로필 Gateway 실행 중 |
-| Slack | Socket Mode 연결 완료, 사용자 allowlist 설정됨 |
-| Slack 채널 제한 | 미적용. 운영 채널 생성 후 allowlist 설정 필요 |
-| Linear | OAuth MCP 연결 완료, 52개 도구가 모두 노출된 상태 |
-| Notion | Hermes에 연결되지 않음 |
-| Google Calendar | Hermes에 연결되지 않음 |
+| Hermes | v0.19.0, `heymoa` 프로필 Gateway 실행 중 |
+| Profile | `heymoa`, `pm`, `repo`, `reviewer` 생성·Kanban 실행 검증 완료 |
+| Kanban | `heymoa-ops` board와 역할별 Slack terminal 알림 검증 완료 |
+| Slack | Socket Mode 연결 완료, 팀원 3명 allowlist 설정됨 |
+| Slack 채널 제한 | `#heymoa-pm`만 무멘션 요청 허용, 다른 채널은 관찰·Alert 전용 |
+| Linear | OAuth MCP 연결·조회 검증 완료 |
+| Notion | OAuth MCP 연결 완료, 20개 도구 조회 검증 완료 |
+| Notion 회의록 | `❇️ 회의록` DB와 기본 템플릿 연결 확인 |
+| Google Calendar | 현재 범위에서 제외 |
+| PM Skill | `heymoa` 프로필에 `heymoa-pm`과 Alert reader·named PM 위임 helper 설치됨 |
 | 홈서버 저장소 | `heymoa-web`, `heymoa-server`, `heymoa-ai` 존재 |
-| 공통 `docs` | 홈서버에 별도 checkout 없음 |
+| 공통 `docs` | `/home/soma/Project/docs`의 `main`은 clean이지만 APP-93 문서 commit 전 상태 |
+| Hermes 보정 | named Profile Kanban 알림 fix 로컬 commit `8c9e8b52d`, push하지 않음 |
 
-## 초기 적용 범위
+## 적용 상태와 다음 순서
 
-1. `#heymoa-pm`을 사람이 만들고 Hermes Bot을 초대한다.
-2. 해당 채널을 Hermes의 유일한 대화·승인 채널로 제한한다.
-3. Notion 연결 후 현재 구조를 읽고 최소 구조를 제안한다.
-4. 승인된 Notion 구조와 템플릿만 생성한다.
-5. 회의 준비를 2~3회 수동 실행해 결과를 조정한다.
-6. 안정된 후 회의 전 Cron 시각을 정한다.
+1. [x] `#heymoa-pm` 생성과 Hermes Bot 초대
+2. [x] 팀원 3명·PM 채널 allowlist와 스레드 대화 적용
+3. [x] Linear·Notion MCP 연결 검증
+4. [x] `heymoa`, `pm`, `repo`, `reviewer` Profile과 `heymoa-ops` board 적용
+5. [x] 무멘션 조회, Profile terminal 알림과 named PM Alert 위임 검증
+6. [ ] 실제 회의록 한 건으로 수동 왕복 검증
+7. [ ] 수동 실행 3회 성공 후 Cron 도입 여부 재검토
+8. [ ] 팀원 3명 SSH one-shot PM 호출과 코딩 Agent 조회 검증
 
 Calendar 연결, 코드 변경, PR 생성·리뷰는 초기 범위에서 제외한다.
 
