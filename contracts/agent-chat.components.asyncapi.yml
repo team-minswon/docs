@@ -70,7 +70,7 @@ components:
         승인 대기에는 타임아웃이 있으며, 만료 시 REJECTED로 처리된다.
         **대기 타임아웃 상한은 300초다** — heymoa-ai는 이보다 오래 대기하지 않는다.
         server는 이 상한을 근거로 SSE 수명을 잡으므로(아래) 값이 바뀌면 양쪽을 함께 고쳐야 한다.
-        대기 중 heymoa-ai는 keepalive comment를 30초 이하 간격으로 발행한다(server-ai 계약).
+        대기 중 heymoa-ai는 keepalive comment를 15초 이하 간격으로 발행한다(server-ai 계약).
         스트림 수신자는 입력자뿐이다 — 관전자(공유 챗봇)는 이 이벤트를 받지 않고,
         히스토리 폴링(GET /v1/notes/{noteId}/chat/messages)의 pendingApproval로
         "OO님이 승인 대기 중"을 표시한다 (MVP 확정: 관전자 실시간 push 없음).
