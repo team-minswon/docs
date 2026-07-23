@@ -911,13 +911,12 @@ components:
               type: "array"
               items:
                 type: "object"
-                required: ["messageId", "role", "authorName", "content", "createdAt"]
+                required: ["messageId", "role", "authorName", "content", "toolEvent", "createdAt"]
                 description: |
                   개인 챗봇 히스토리(GET /v1/agent-chats/{chatId}/messages)도 동일하게 확장된다.
                   TOOL 메시지는 server가 tool_approval_resolved·tool_call_result 이벤트 수신 시
                   tee 저장한다 (APP-107) — 관전자 폴링·아카이브 타임라인에서 승인/도구 기록이 보이도록.
-                  nullable ≠ optional — authorName은 null이어도 키가 항상 존재하므로 required다.
-                  toolEvent도 APP-107에서 role=TOOL 도입 시 같은 규칙으로 required에 넣는다.
+                  nullable ≠ optional — authorName·toolEvent는 null이어도 키가 항상 존재하므로 required다.
                 properties:
                   messageId:
                     type: "string"

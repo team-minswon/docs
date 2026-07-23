@@ -12,6 +12,12 @@ info:
     (note = 전사+요약 통째 / workspace = agentic 검색). 쓰기 도구는
     tool_approval_request로 대기하고 승인 재개 endpoint로 재개된다.
 
+    **keepalive (APP-107 확정)**: 승인 대기(interrupt)처럼 이벤트 없이 스트림을 열어 둬야
+    하는 구간에서 heymoa-ai는 SSE comment(`: keepalive`)를 **30초 이하 간격**으로 발행한다.
+    server의 유휴 read timeout(60초)이 대기 중 스트림을 끊지 않게 하기 위함이다.
+    comment는 이벤트가 아니므로 web으로 passthrough되지 않아도 된다 — server가 수신
+    시점에 소비한다(입력 잠금 갱신·취소 감지도 이 행 단위에서 이뤄진다).
+
     producer는 heymoa-ai다. server는 이 스트림을 변환 없이 web 구간
     (agent-chat.web-server.asyncapi.yml)으로 통과시키므로 이벤트 포맷이
     두 구간에서 동일하다. 이벤트 스키마는 agent-chat.components.asyncapi.yml

@@ -169,7 +169,7 @@ sequenceDiagram
 | toolCredentials | **워크스페이스 연동**의 단기 토큰 (기획 v2). AI의 요청 스코프 메모리에만 존재 — DB·checkpoint·로그 금지. LangGraph **runtime context**로만 주입한다 (`configurable`은 checkpoint metadata로 복사된다) |
 | 실패 경계 | 도구 401 → `tool_call_result(error)` + 스트림 계속 / 치명 오류 → `error` + 스트림 종료 |
 | 승인 경계 | 쓰기 도구만 승인. 승인 주체는 입력자 본인 (관전자 403). 타임아웃 만료 → REJECTED |
-| 공유 챗봇 게이트 | 노트 ACTIVE에만 쓰기 (아니면 409). **ACTIVE 판정 = meetingStatus == IN_PROGRESS && meetingStartedBy != null** (녹음 시작 후). 입력 잠금 한 명, message_end/error·타임아웃에 해제. 단 **pendingApproval 존재 시 잠금 타임아웃 정지** — 승인 타임아웃(만료 REJECTED → 스트림 정상 종료)이 잠금 해제를 트리거 (이전 스트림의 interrupt 대기와 checkpoint 동시 접근 방지) |
+| 공유 챗봇 게이트 | 노트 ACTIVE에만 쓰기 (아니면 409). **ACTIVE 판정 = meetingStatus == IN_PROGRESS && meetingStartedBy != null** (녹음 시작 후). 입력 잠금 한 명, message_end/error·타임아웃에 해제. 단 **pendingApproval 존재 시 잠금 타임아웃 정지** — 구현은 "정지"가 아니라 **스트림 생존에 의한 지속 갱신**이다: 승인 대기 중 AI가 keepalive comment를 발행(server-ai asyncapi)하고, server는 SSE 입력 행마다 잠금을 갱신하므로 스트림이 살아 있는 한 잠금이 만료되지 않는다. 승인 타임아웃(만료 REJECTED → 스트림 정상 종료)이 잠금 해제를 트리거 (이전 스트림의 interrupt 대기와 checkpoint 동시 접근 방지) |
 | 컨텍스트 전달 | 전사·요약은 요청 payload에 싣지 않는다 — AI가 server 내부 조회 API(`/internal/v1/notes/{noteId}/context`, `/internal/v1/workspaces/{workspaceId}/notes`)로 당겨간다. **두 경로 모두 `X-Internal-Token` 필요** |
 | 컨텍스트 갱신 | AI가 **매 턴 다시 당겨간다.** 진행 중 회의면 그 시점 스냅숏이 반영되고, 전사는 대화 히스토리에 안 쌓인다 — checkpoint에는 메시지만 남는다 |
 | agent 종류 | `chatKind`(`personal`\|`shared`)로 구분한다. `scope`만으로는 공유 챗봇과 노트 스코프 개인 챗봇이 안 갈린다 |
