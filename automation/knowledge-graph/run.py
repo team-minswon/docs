@@ -17,6 +17,8 @@ from zoneinfo import ZoneInfo
 
 DOCS_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = Path(__file__).with_name("config.json")
+APPROVED_PROMPT_PATH = "automation/knowledge-graph/prompt.md"
+APPROVED_RESULT_SCHEMA_PATH = "automation/knowledge-graph/result.schema.json"
 EXPECTED_REPOSITORIES = [
     {"name": "heymoa-server", "path": "/home/soma/Project/heymoa-server", "branch": "dev"},
     {"name": "heymoa-web", "path": "/home/soma/Project/heymoa-web", "branch": "dev"},
@@ -72,6 +74,10 @@ def validate_config(config: dict[str, Any]) -> None:
     _path_inside_docs_root(config.get("event_log_root"), "event_log_root")
     _path_inside_docs_root(config.get("prompt_path"), "prompt_path")
     _path_inside_docs_root(config.get("result_schema_path"), "result_schema_path")
+    if config.get("prompt_path") != APPROVED_PROMPT_PATH:
+        raise LauncherError(f"prompt_path must be exactly {APPROVED_PROMPT_PATH}")
+    if config.get("result_schema_path") != APPROVED_RESULT_SCHEMA_PATH:
+        raise LauncherError(f"result_schema_path must be exactly {APPROVED_RESULT_SCHEMA_PATH}")
 
 
 def parse_now(value: str | None) -> datetime:
@@ -99,11 +105,11 @@ def build_plan(config: dict[str, Any], now: datetime) -> dict[str, Any]:
         "mode": mode,
         "repositories": config["repositories"],
         "resultPath": str(result_path),
-        "resultSchemaPath": config["result_schema_path"],
+        "resultSchemaPath": APPROVED_RESULT_SCHEMA_PATH,
         "runId": run_id,
     }
     instruction = (
-        f"Read {config['prompt_path']} and follow it. Runtime context: "
+        f"Read {APPROVED_PROMPT_PATH} and follow it. Runtime context: "
         f"{json.dumps(runtime_context, ensure_ascii=False, sort_keys=True)}."
     )
     return {
@@ -146,9 +152,19 @@ def write_event(event_log_path: Path, run_id: str, returncode: int) -> None:
     )
 
 
+def reserve_result_path(result_path: Path) -> None:
+    result_path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with result_path.open("x", encoding="utf-8"):
+            pass
+    except FileExistsError as error:
+        raise LauncherError("result path already exists for this runId") from error
+
+
 def execute(plan: dict[str, Any]) -> int:
     result_path = Path(plan["resultPath"])
     with exclusive_lock(result_path.parent.parent / "run.lock"):
+        reserve_result_path(result_path)
         try:
             completed = subprocess.run(
                 plan["argv"],

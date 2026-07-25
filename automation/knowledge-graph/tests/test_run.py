@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import fcntl
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -78,6 +79,85 @@ class DryRunTests(unittest.TestCase):
 
         self.assertEqual(completed.returncode, 2)
         self.assertIn("must be inside the docs root", completed.stderr)
+
+    def test_dry_run_rejects_substituted_approved_contract_paths(self) -> None:
+        """Using another in-repository contract could direct Codex to an unreviewed contract."""
+        for field, substituted_path in (
+            ("prompt_path", "automation/knowledge-graph/alternate-prompt.md"),
+            ("result_schema_path", "automation/knowledge-graph/alternate-result.schema.json"),
+        ):
+            with self.subTest(field=field):
+                config = self._valid_config()
+                config[field] = substituted_path
+
+                completed = self._run_with_config(config)
+
+                self.assertEqual(completed.returncode, 2)
+                self.assertIn(f"{field} must be exactly", completed.stderr)
+
+    def test_dry_run_rejects_event_prompt_and_schema_paths_outside_docs(self) -> None:
+        """An outside path could leak logs or replace the reviewed launcher contract."""
+        for field in ("event_log_root", "prompt_path", "result_schema_path"):
+            with self.subTest(field=field):
+                config = self._valid_config()
+                config[field] = "/tmp/outside-docs"
+
+                completed = self._run_with_config(config)
+
+                self.assertEqual(completed.returncode, 2)
+                self.assertIn("must be inside the docs root", completed.stderr)
+
+    def test_dry_run_never_invokes_the_codex_executable(self) -> None:
+        """Launching Codex in dry-run would turn a safe inspection into a state-changing operation."""
+        with tempfile.TemporaryDirectory() as directory:
+            marker = Path(directory) / "codex-invoked"
+            environment = self._fake_codex_environment(Path(directory), marker)
+
+            completed = subprocess.run(
+                [sys.executable, str(SCRIPT), "--dry-run", "--now", "2026-07-26T03:04:05Z"],
+                cwd=SCRIPT.parents[2],
+                capture_output=True,
+                text=True,
+                env=environment,
+            )
+            self.assertFalse(marker.exists())
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+
+    def test_second_run_for_the_same_second_fails_without_replacing_the_first_result(self) -> None:
+        """Reusing a run ID must not let a later run overwrite an earlier result."""
+        config = self._valid_config()
+        config["output_root"] = "automation/knowledge-graph/test-runs"
+        config["event_log_root"] = "automation/knowledge-graph/test-logs"
+        output_root = SCRIPT.parents[2] / "automation/knowledge-graph/test-runs"
+        event_root = SCRIPT.parents[2] / "automation/knowledge-graph/test-logs"
+        shutil.rmtree(output_root, ignore_errors=True)
+        shutil.rmtree(event_root, ignore_errors=True)
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                marker = Path(directory) / "codex-invocations"
+                environment = self._fake_codex_environment(Path(directory), marker)
+
+                first = self._run_with_config(
+                    config,
+                    dry_run=False,
+                    now="2026-07-26T03:04:05Z",
+                    env=environment,
+                )
+                second = self._run_with_config(
+                    config,
+                    dry_run=False,
+                    now="2026-07-26T03:04:05Z",
+                    env=environment,
+                )
+
+                self.assertEqual(first.returncode, 0, first.stderr)
+                self.assertEqual(second.returncode, 2)
+                self.assertIn("result path already exists", second.stderr)
+                self.assertEqual(marker.read_text(encoding="utf-8"), "1")
+        finally:
+            shutil.rmtree(output_root, ignore_errors=True)
+            shutil.rmtree(event_root, ignore_errors=True)
 
     def test_an_existing_flock_prevents_a_second_launcher_from_starting(self) -> None:
         """Ignoring this lock would allow two Codex runs to publish the same graph."""
@@ -162,15 +242,46 @@ class DryRunTests(unittest.TestCase):
             "event_log_root": "automation/knowledge-graph/logs",
         }
 
-    def _run_with_config(self, config: dict[str, object]) -> subprocess.CompletedProcess[str]:
+    @staticmethod
+    def _fake_codex_environment(directory: Path, marker: Path) -> dict[str, str]:
+        executable = directory / "codex"
+        executable.write_text(
+            f"#!{sys.executable}\n"
+            "from pathlib import Path\n"
+            "import sys\n"
+            f"marker = Path({str(marker)!r})\n"
+            "marker.write_text(marker.read_text() + '1' if marker.exists() else '1', encoding='utf-8')\n"
+            "result_path = Path(sys.argv[sys.argv.index('--output-last-message') + 1])\n"
+            "result_path.parent.mkdir(parents=True, exist_ok=True)\n"
+            "result_path.write_text('{\\\"status\\\": \\\"ok\\\"}', encoding='utf-8')\n",
+            encoding="utf-8",
+        )
+        executable.chmod(0o755)
+        return {"PATH": str(directory)}
+
+    def _run_with_config(
+        self,
+        config: dict[str, object],
+        *,
+        dry_run: bool = True,
+        now: str | None = None,
+        env: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory() as directory:
             config_path = Path(directory) / "config.json"
             config_path.write_text(json.dumps(config), encoding="utf-8")
+            command = [sys.executable, str(SCRIPT)]
+            if dry_run:
+                command.append("--dry-run")
+            if now:
+                command.extend(["--now", now])
+            command.extend(["--config", str(config_path)])
             return subprocess.run(
-                [sys.executable, str(SCRIPT), "--dry-run", "--config", str(config_path)],
+                command,
                 cwd=SCRIPT.parents[2],
                 capture_output=True,
                 text=True,
+                env=env,
             )
 
 
