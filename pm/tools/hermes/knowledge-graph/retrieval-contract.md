@@ -10,13 +10,13 @@ Hermes는 `docs/main`의 허용된 **전체 Git 추적 지식 문서**를 공식
 
 ## 단순 인출
 
-질문을 처리하기 전에 읽기용 docs main checkout에서 `git pull --ff-only origin main`을 실행한다. pull이 실패하면 현재 checkout을 최신 공식 상태로 표현하지 않는다.
+질문을 처리하기 전에 `git fetch --prune origin main`으로 remote ref만 갱신한다. local main이 diverged하거나 작업 중이어도 checkout·pull·reset하지 않는다. fetch가 실패하면 기존 ref를 최신 공식 상태로 표현하지 않는다.
 
-- `OFFICIAL`: pull에 성공한 current main SHA
-- `OFFICIAL_NOT_FRESH`: pull 실패. 현재 상태라고 단정하지 않는다.
+- `OFFICIAL`: fetch에 성공한 `origin/main` SHA
+- `OFFICIAL_NOT_FRESH`: fetch 실패. 현재 상태라고 단정하지 않는다.
 - `PROVISIONAL`: 허용된 열린 docs PR의 head SHA
 
-공식 문서와 provisional 문서는 별도 절로 답한다. 루트 INDEX → 하위 INDEX → 선택 원문 순서로 읽고, 부족할 때만 `rg`로 전체 checkout을 검색한다. 삭제·이동·추가는 pull 결과와 같은 commit의 INDEX에서 자연스럽게 반영된다.
+공식 문서와 provisional 문서는 별도 절로 답한다. `git show origin/main:INDEX.md`에서 시작해 하위 INDEX와 선택 원문을 읽고, 부족할 때만 `git grep origin/main`으로 전체 tree를 검색한다. 삭제·이동·추가는 fetch된 tree와 같은 commit의 INDEX에서 자연스럽게 반영된다.
 
 문서·cron·하네스를 수정할 때는 main checkout에 쓰지 않는다. 최신 `origin/main`에서 task별 worktree branch를 만들고 docs PR로 반영한다.
 

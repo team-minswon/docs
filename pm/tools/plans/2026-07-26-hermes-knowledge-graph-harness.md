@@ -101,8 +101,8 @@
 - Consumes: Slack Gateway 질문, current `docs/main` SHA, 루트·하위 `INDEX.md`, 허용된 Git 추적 문서 전체와 선택적인 provisional PR
 - Produces: 근거 문서 경로·상태·main SHA를 포함한 Hermes 답변과, 추후 memd/OpenViking을 교체 가능하게 하는 retrieval 계약
 
-- [ ] **Step 1:** 질문 전에 읽기용 docs main checkout에서 `git pull --ff-only origin main`을 실행하고 실패 시 stale 상태를 표시하는 최소 계약을 작성한다.
-- [ ] **Step 2:** 루트 INDEX → 하위 INDEX → 선택 원문 → 부족할 때 `rg` 전체 검색 순서와 source 역할을 `heymoa-docs-retrieval` 스킬에 구현한다.
+- [ ] **Step 1:** 질문 전에 local main을 건드리지 않고 `git fetch --prune origin main`으로 remote ref를 갱신하며 실패 시 stale 상태를 표시하는 최소 계약을 작성한다.
+- [ ] **Step 2:** `origin/main`의 루트 INDEX → 하위 INDEX → 선택 원문 → 부족할 때 `git grep` 전체 tree 검색 순서와 source 역할을 `heymoa-docs-retrieval` 스킬에 구현한다.
 - [ ] **Step 3:** 공식 main과 provisional PR을 분리하고 답변에 상태·main SHA·근거 Git path를 표시한다.
 - [ ] **Step 4:** 별도 helper, memd, OpenViking, embedding과 index daemon을 만들지 않는다. 문서·cron·하네스 수정은 최신 `origin/main` 기반 별도 worktree branch에서 수행한다.
 - [ ] **Step 5:** Hermes가 Slack에서 일반 질의는 바로 답하고, 분석은 Codex에 위임하며, push·merge·cron 변경·수동 full run은 기존 Proposal/승인 정책을 따르도록 운영 문서와 INDEX를 갱신한다.
