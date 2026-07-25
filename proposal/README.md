@@ -17,6 +17,7 @@ HeyMoa의 **방향성 단일 출처**이자 **살아있는 PM 문서 체계**.
 | [4-user-stories/](4-user-stories/README.md) | 에픽 E1~E8 · 스토리 Given/When/Then · 검증 메모 | 누구를 위해 |
 | [5-research/](5-research/README.md) | 시장·트렌드 + 경쟁 딥리서치(한국어/글로벌/에이전트/플랫폼) + 공백 검증 | 어떤 근거 |
 | [6-sprints/](6-sprints/README.md) | **MVP 1 기준선(사후 구조화)** · MVP 2 계획 · 확장 백로그 · insights/ | 어떻게 확장 |
+| [7-reference/](7-reference/README.md) | 인터랙티브 HTML 레퍼런스 — 문서화 전략 카탈로그(30종) | 열람용 뷰 |
 
 ## 읽는 순서
 
