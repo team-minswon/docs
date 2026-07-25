@@ -1,0 +1,23 @@
+{
+  "repositories": [
+    {
+      "name": "heymoa-server",
+      "path": "/home/soma/Project/heymoa-server",
+      "branch": "dev"
+    },
+    {
+      "name": "heymoa-web",
+      "path": "/home/soma/Project/heymoa-web",
+      "branch": "dev"
+    },
+    {
+      "name": "heymoa-ai",
+      "path": "/home/soma/Project/heymoa-ai",
+      "branch": "dev"
+    }
+  ],
+  "prompt_path": "automation/knowledge-graph/prompt.md",
+  "result_schema_path": "automation/knowledge-graph/result.schema.json",
+  "output_root": "automation/knowledge-graph/runs",
+  "event_log_root": "automation/knowledge-graph/logs"
+}

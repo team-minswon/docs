@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""Launch the bounded knowledge-graph Codex run from the docs repository."""
+
+from __future__ import annotations
+
+import argparse
+import fcntl
+import json
+import subprocess
+import sys
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Iterator
+from zoneinfo import ZoneInfo
+
+
+DOCS_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_CONFIG = Path(__file__).with_name("config.json")
+EXPECTED_REPOSITORIES = [
+    {"name": "heymoa-server", "path": "/home/soma/Project/heymoa-server", "branch": "dev"},
+    {"name": "heymoa-web", "path": "/home/soma/Project/heymoa-web", "branch": "dev"},
+    {"name": "heymoa-ai", "path": "/home/soma/Project/heymoa-ai", "branch": "dev"},
+]
+OPERATING_TIMEZONE = ZoneInfo("Asia/Seoul")
+
+
+class LauncherError(ValueError):
+    """Raised when launcher inputs cannot safely produce a run."""
+
+
+class AlreadyRunningError(LauncherError):
+    """Raised when the single-run lock is already held."""
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run", action="store_true", help="print the plan without running Codex")
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="launcher JSON configuration")
+    parser.add_argument("--now", help="UTC ISO-8601 timestamp for deterministic verification")
+    return parser.parse_args(argv)
+
+
+def load_config(path: Path) -> dict[str, Any]:
+    try:
+        parsed = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise LauncherError(f"cannot read config: {path}") from error
+    if not isinstance(parsed, dict):
+        raise LauncherError("config must be a JSON object")
+    return parsed
+
+
+def _path_inside_docs_root(value: Any, field_name: str) -> Path:
+    if not isinstance(value, str) or not value:
+        raise LauncherError(f"{field_name} must be a non-empty path")
+    candidate = Path(value)
+    if not candidate.is_absolute():
+        candidate = DOCS_ROOT / candidate
+    candidate = candidate.resolve(strict=False)
+    try:
+        candidate.relative_to(DOCS_ROOT.resolve())
+    except ValueError as error:
+        raise LauncherError(f"{field_name} must be inside the docs root") from error
+    return candidate
+
+
+def validate_config(config: dict[str, Any]) -> None:
+    if config.get("repositories") != EXPECTED_REPOSITORIES:
+        raise LauncherError("repositories must be exactly the three approved dev inputs")
+    _path_inside_docs_root(config.get("output_root"), "output_root")
+    _path_inside_docs_root(config.get("event_log_root"), "event_log_root")
+    _path_inside_docs_root(config.get("prompt_path"), "prompt_path")
+    _path_inside_docs_root(config.get("result_schema_path"), "result_schema_path")
+
+
+def parse_now(value: str | None) -> datetime:
+    if value is None:
+        return datetime.now(timezone.utc)
+    normalized = value[:-1] + "+00:00" if value.endswith("Z") else value
+    try:
+        parsed = datetime.fromisoformat(normalized)
+    except ValueError as error:
+        raise LauncherError("--now must be an ISO-8601 timestamp") from error
+    if parsed.tzinfo is None:
+        raise LauncherError("--now must include a timezone")
+    return parsed.astimezone(timezone.utc)
+
+
+def build_plan(config: dict[str, Any], now: datetime) -> dict[str, Any]:
+    run_id = now.strftime("%Y%m%dT%H%M%SZ")
+    local_now = now.astimezone(OPERATING_TIMEZONE)
+    day = local_now.strftime("%Y-%m-%d")
+    mode = "full" if local_now.weekday() == 6 else "incremental"
+    result_path = _path_inside_docs_root(config["output_root"], "output_root") / day / f"{run_id}.result.json"
+    event_log_path = _path_inside_docs_root(config["event_log_root"], "event_log_root") / day / f"{run_id}.events.jsonl"
+    runtime_context = {
+        "eventLogPath": str(event_log_path),
+        "mode": mode,
+        "repositories": config["repositories"],
+        "resultPath": str(result_path),
+        "resultSchemaPath": config["result_schema_path"],
+        "runId": run_id,
+    }
+    instruction = (
+        f"Read {config['prompt_path']} and follow it. Runtime context: "
+        f"{json.dumps(runtime_context, ensure_ascii=False, sort_keys=True)}."
+    )
+    return {
+        "argv": [
+            "codex",
+            "exec",
+            "--json",
+            "--sandbox",
+            "workspace-write",
+            "--output-last-message",
+            str(result_path),
+            instruction,
+        ],
+        "eventLogPath": str(event_log_path),
+        "mode": mode,
+        "resultPath": str(result_path),
+        "runId": run_id,
+    }
+
+
+@contextmanager
+def exclusive_lock(lock_path: Path) -> Iterator[None]:
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with lock_path.open("a+", encoding="utf-8") as lock_file:
+        try:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            raise AlreadyRunningError("another knowledge-graph run is already active") from error
+        try:
+            yield
+        finally:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+
+
+def write_event(event_log_path: Path, run_id: str, returncode: int) -> None:
+    event_log_path.parent.mkdir(parents=True, exist_ok=True)
+    event_log_path.write_text(
+        json.dumps({"event": "codex.completed", "returncode": returncode, "runId": run_id}) + "\n",
+        encoding="utf-8",
+    )
+
+
+def execute(plan: dict[str, Any]) -> int:
+    result_path = Path(plan["resultPath"])
+    with exclusive_lock(result_path.parent.parent / "run.lock"):
+        try:
+            completed = subprocess.run(
+                plan["argv"],
+                cwd=DOCS_ROOT,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+        except OSError:
+            write_event(Path(plan["eventLogPath"]), plan["runId"], 127)
+            return 127
+        write_event(Path(plan["eventLogPath"]), plan["runId"], completed.returncode)
+        return completed.returncode
+
+
+def main(argv: list[str] | None = None) -> int:
+    try:
+        args = parse_args(argv)
+        config = load_config(args.config)
+        validate_config(config)
+        plan = build_plan(config, parse_now(args.now))
+        if args.dry_run:
+            print(json.dumps(plan, ensure_ascii=False, sort_keys=True))
+            return 0
+        return execute(plan)
+    except LauncherError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
