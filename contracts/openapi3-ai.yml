@@ -1,3 +1,5 @@
+# heymoa-ai가 heymoa-server에 제공할 내부 REST. **계획 문서** — 구현이 이 계약을 따른다.
+# 생성물이 아니라 수기 작성이며, 계약이 먼저이고 구현이 따라온다.
 openapi: "3.1.0"
 info:
   title: "Heymoa AI Internal API"
@@ -10,7 +12,32 @@ info:
     - 진실의 원본은 heymoa-server. heymoa-ai는 파생 데이터(임베딩, checkpoint)만 소유한다.
     - 데이터는 오직 API payload로만 이동한다 (cross-database 접근 금지).
     - toolCredentials는 요청 스코프에서만 존재한다. 저장·로깅 금지 (아래 각 필드 설명 참조).
-  version: "1.0.0"
+
+    ## 호출자가 거는 타임아웃 (heymoa-server 실측값)
+
+    이 값들이 응답 지연의 상한이다. 넘기면 server가 연결을 끊고 유저에게 오류가 간다.
+
+    | 경로 | connect | read |
+    |---|---|---|
+    | `POST /internal/v1/agent-chats/{chatId}/messages` (SSE) | 5초 | **60초 유휴** — 행 간격 기준 |
+    | `POST /internal/v1/agent-chats/{chatId}/approvals/{approvalId}` | 3초 | **10초** |
+
+    SSE의 60초는 전체 소요가 아니라 **입력 행 사이 간격**이다. 승인 대기·도구 실행처럼 이벤트가
+    없는 구간은 keepalive comment(15초 이하)로 채운다 — asyncapi-server-ai.yml 참조.
+
+    승인 재개는 10초 안에 응답해야 한다. 도구 실행 완료를 기다리고 응답하면 넘긴다 —
+    **재개 신호만 주고 즉시 204**를 내고, 실행 결과는 열려 있는 SSE 스트림으로 보낸다.
+
+    ## 인증 — 이 방향은 비어 있다
+
+    server → ai 요청에는 **인증 헤더가 없다.** 네트워크 격리가 유일한 경계다.
+    반대 방향(ai → server의 `/internal/**`, 아래 분석 callback과 컨텍스트 조회)은
+    `X-Internal-Token` 공유 시크릿을 요구한다(APP-122).
+
+    비대칭이 의도된 것인지 미결이다. 대칭으로 가려면 server의 두 클라이언트
+    (`AgentChatSseClient`, `AgentChatApprovalClient`)와 분석 클라이언트가 헤더를 실어야 하므로,
+    **먼저 정한 뒤 양쪽을 같은 변경으로 맞춘다** — 여기만 고치면 모든 호출이 401이 된다.
+  version: "1.1.0"
 servers:
   - url: "/"
     description: "내부 네트워크의 heymoa-ai 인스턴스"
@@ -63,6 +90,17 @@ paths:
                 callbackUrl은 heymoa-server의
                 POST /internal/v1/callbacks/analyses/{analysisId} 이다.
                 heymoa-server는 이미 완료 처리된 잡에 대한 중복 callback을 무시한다(멱등).
+
+                **X-Internal-Token 공유 시크릿을 실어야 한다 (APP-122 확정).**
+                heymoa-server는 /internal 하위 전 경로를 이 헤더로 차단한다 —
+                헤더가 없으면 401이고 결과가 저장되지 않는다.
+              parameters:
+                - name: "X-Internal-Token"
+                  in: "header"
+                  required: true
+                  description: "heymoa-server와 공유하는 내부 시크릿"
+                  schema:
+                    type: "string"
               requestBody:
                 required: true
                 content:
@@ -72,6 +110,8 @@ paths:
               responses:
                 "204":
                   description: "수신 완료"
+                "401":
+                  description: "X-Internal-Token 없음 또는 불일치"
   /internal/v1/agent-chats/{chatId}/messages:
     post:
       tags:
@@ -80,8 +120,17 @@ paths:
       description: |
         유저 메시지를 받아 LangGraph agent 루프를 실행하고,
         응답을 text/event-stream(SSE)으로 스트리밍한다.
-        이벤트 스키마는 agent-chat.server-ai.asyncapi.yml 계약을 따른다
-        (message_start / token / tool_call_start / tool_call_result / message_end / error).
+        이벤트 스키마는 asyncapi-server-ai.yml 계약을 따른다
+        (message_start / token / tool_call_start / tool_approval_request /
+        tool_approval_resolved / tool_call_result / message_end / error).
+
+        스트림 규약 세 가지는 어기면 조용히 깨진다:
+        - **반드시 message_end 또는 error로 끝낸다.** 종료 이벤트 없이 연결이 닫히면 server는
+          실패로 처리하고 응답을 저장하지 않는다.
+        - **message_end.content는 비어 있지 않은 문자열이어야 한다.** 아니면 server가 스트림을
+          실패시킨다 (저장을 건너뛰지 않는다).
+        - **approvalId·toolCallId는 이벤트 사이에서 짝이 맞아야 한다.** approvalId는 13자 TSID다 —
+          아니면 승인 API가 404가 되어 카드가 죽는다.
 
         대화 상태는 chatId 기준으로 heymoa-ai의 LangGraph checkpointer가 유지한다
         (멀티턴 지원 — heymoa-server는 히스토리를 다시 보낼 필요 없음).
@@ -93,8 +142,9 @@ paths:
           내부 조회 API로 당겨간다** (요청 payload에 전사를 싣지 않는다) —
           note면 GET /internal/v1/notes/{noteId}/context(전사+요약 통째)를 주입하고,
           workspace면 GET /internal/v1/workspaces/{workspaceId}/notes를 인덱스로
-          agentic 검색 도구를 쓴다 (heymoa-server.v2-draft.openapi.yml InternalAgentContext 참조).
-          **이 두 경로는 X-Internal-Token 공유 시크릿을 요구한다** — heymoa-ai가 헤더를 실어야 한다.
+          agentic 검색 도구를 쓴다 (openapi3-server.yml InternalAgentContext 참조).
+          **heymoa-server의 /internal 하위 전 경로가 X-Internal-Token 공유 시크릿을 요구한다**
+          (APP-122) — 이 두 조회 경로와 위 분석 결과 callback 모두 heymoa-ai가 헤더를 실어야 한다.
         - 컨텍스트는 **매 턴 다시 당겨간다**. 회의 진행 중이면 그 시점까지 확정된 전사가
           반영되고(기획 v2 §3.2 "답변은 질문 시점의 스냅숏"), 대화 히스토리에는 전사를
           쌓지 않는다 — checkpoint에는 메시지만 남는다.
@@ -119,12 +169,12 @@ paths:
         "200":
           description: |
             SSE 스트림. 각 이벤트는 `event: <type>` + `data: <json>` 형식이며
-            payload 스키마는 agent-chat.server-ai.asyncapi.yml에 정의한다.
+            payload 스키마는 asyncapi-server-ai.yml에 정의한다.
           content:
             text/event-stream:
               schema:
                 type: "string"
-                description: "agent-chat.server-ai.asyncapi.yml 계약을 따르는 SSE 이벤트 스트림"
+                description: "asyncapi-server-ai.yml 계약을 따르는 SSE 이벤트 스트림"
         "400":
           description: "payload 검증 실패"
           content:
@@ -142,6 +192,15 @@ paths:
         APPROVED면 도구를 실행하고, REJECTED면 도구 없이 agent가 거절을 반영해 응답을 이어간다.
         어느 쪽이든 열려 있는 SSE 스트림으로 tool_approval_resolved가 발행된다.
         승인 대기 타임아웃이 지난 approvalId면 404를 반환한다.
+
+        **도구 실행을 기다리지 말고 응답한다.** 호출자의 read timeout은 10초이고, 결과는
+        SSE 스트림으로 가므로 이 응답이 실행 완료를 뜻할 필요가 없다.
+
+        **상태 코드는 셋만 의미가 있다.** server는 2xx를 성공으로, 404를 "대기 중인 승인 없음"
+        (유저에게 404)으로 해석하고, **그 외 모든 코드를 500으로 바꾼다** — 400을 돌려줘도
+        유저는 500을 본다. 재개가 불가능한 상황은 반드시 404로 표현한다.
+
+        멱등성: 이미 확정된 approvalId 재호출은 새 실행을 만들지 않는다. 대기 중이 아니면 404다.
       operationId: "resolveToolApproval"
       parameters:
         - name: "chatId"
@@ -332,6 +391,10 @@ components:
 
             optional이고 기본값은 personal이다. 노트 공유 챗봇(APP-105)이 붙기 전까지
             개인 챗봇만 오므로, 필수로 하면 지금 도는 요청이 깨진다.
+
+            **현재 heymoa-server는 이 필드를 보내지 않는다** (요청 DTO에 없다). 공유 챗봇이
+            AI에 붙는 시점에 server가 함께 실어야 하며, 그 전까지 heymoa-ai가 받는 값은 항상
+            기본값 personal이다.
         workspaceId:
           type: "string"
           description: "scope=workspace일 때 필수. 공유 챗봇(scope=note)에서도 도구 자격 증명의 소속 확인용으로 항상 포함한다."
