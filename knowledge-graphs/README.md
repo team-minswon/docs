@@ -1,23 +1,27 @@
 # Hermes 지식 그래프 저장소
 
-`/home/soma/Project/docs`는 Hermes 지식 그래프의 유일한 Git SSOT다. `heymoa-server`, `heymoa-web`, `heymoa-ai`의 `dev`는 읽기 전용 분석 입력이며, 어떤 그래프·baseline·commit·push·PR도 해당 코드 저장소에 만들지 않는다.
+`/home/soma/Project/docs`는 Hermes 지식 그래프의 유일한 Git SSOT다. 세 code repository의 `dev`는 읽기 전용 입력이고, 분석은 각 `origin/dev` SHA의 detached disposable worktree에서만 한다. 따라서 로컬 현재 작업 트리의 변경 사항은 graph에 포함되지 않는다.
 
 ## 저장 구조
 
 ```text
 knowledge-graphs/
+├── .staging/<runId>/<repository>/.ua/   # 미완료 산출물, Git ignore
 ├── manifest.json
-└── <repository>/
-    └── runs/
-        └── <runId>/
-            ├── graph.json
-            └── baseline.json
+└── <repository>/runs/<runId>/.ua/
+    ├── knowledge-graph.json
+    ├── meta.json
+    ├── fingerprints.json
+    ├── .understandignore
+    └── intermediate/scan-result.json
 ```
 
-각 run 디렉터리에는 해당 `dev` source SHA를 포함한 한국어 graph와 baseline을 둔다. 실행 마지막 JSON 결과는 `automation/knowledge-graph/result.schema.json`을 따라야 하며, graph와 baseline의 경로 및 검증 결과를 함께 기록한다.
+incremental 실행은 `manifest.json`의 공통 `activeRunId`와 repository별 `sourceSha`·`baselinePath`를 검증한 뒤, 직전 durable `.ua` 전체를 disposable worktree로 복사해 복원한다. active baseline이 없거나 한 파일이라도 불완전하면 incremental 실행은 실패하며 manifest를 고치지 않는다.
 
-## manifest 승격 규칙
+## staging 및 manifest 승격
 
-`manifest.json`은 현재 공통 run만 가리킨다. 세 저장소 모두 동일한 `runId`로 `success`를 반환하고 graph·baseline JSON, source SHA, `dev` branch 검증을 통과한 뒤에만 승격한다. `no_changes` 또는 `failed`가 하나라도 있으면 기존 manifest는 유지한다.
+각 run은 먼저 `knowledge-graphs/.staging/<runId>/`에서 세 `.ua` complete set과 source SHA를 검증한다. 세 저장소 모두 동일한 `runId`로 `success`, `dev`, source SHA, JSON 검증을 통과해야 run directory를 승격할 수 있다. 이후 staging manifest를 같은 filesystem에서 atomic rename으로 `manifest.json`에 교체한다.
+
+어느 단계든 실패하면 incomplete staging은 정리하거나 Git ignore 상태로 남기고 기존 active manifest는 변경하지 않는다. 실행 마지막 JSON 결과는 `automation/knowledge-graph/result.schema.json`을 따르며, 실패도 `manifestPromoted: false`로 기록한다.
 
 docs 전용 작업 branch는 `automation/knowledge-graph-<runId>`이고 대상은 `main`이다. 외부 push, PR·자동 병합, Slack 공지는 운영자 승인으로 3회 파일럿이 성공하기 전까지 비활성이다.

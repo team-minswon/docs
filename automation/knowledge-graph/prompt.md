@@ -1,35 +1,44 @@
 # Hermes 지식 그래프 분석·발행 계약
 
-런처가 이 문서와 함께 주입한 런타임 컨텍스트(`runId`, `mode`, `repositories`, `resultPath`, `resultSchemaPath`)만 사용한다. 컨텍스트가 아래 고정 입력과 하나라도 다르면 즉시 실패 결과를 작성하고, 분석·발행을 진행하지 않는다.
+런처가 주입한 런타임 컨텍스트(`runId`, `mode`, `repositories`, `resultPath`, `resultSchemaPath`)만 사용한다. 컨텍스트가 아래 고정 입력과 하나라도 다르면 분석·발행을 중단하되, 아래 결과 Schema에 맞는 실패 JSON 하나를 마지막 메시지로 남긴다.
 
-| 이름 | 경로 | 분석 branch |
+| 이름 | 원본 경로 | 분석 branch |
 | --- | --- | --- |
 | `heymoa-server` | `/home/soma/Project/heymoa-server` | `dev` |
 | `heymoa-web` | `/home/soma/Project/heymoa-web` | `dev` |
 | `heymoa-ai` | `/home/soma/Project/heymoa-ai` | `dev` |
 
-## 분석 경계
+`/home/soma/Project/docs`는 지식 그래프의 유일한 Git SSOT다. 원본 코드 저장소는 분석 입력일 뿐이며 원본 코드 저장소에는 쓰지 않는다. graph·baseline·commit·branch·push·PR을 원본에 만들지 않는다.
 
-1. 각 저장소에서 `dev`의 source SHA를 읽고 기록한다. 다른 branch, 다른 저장소, 작업 중인 변경 사항은 분석 대상이 아니다.
-2. 각 저장소마다 반드시 `understand-anything:understand`를 사용해 분석한다. `mode`가 `incremental`이면 직전 baseline과의 차이도 분석하고, `full`이면 전체를 다시 분석한다.
-3. 원본 코드 저장소에는 쓰지 않는다. 그래프·baseline·커밋·branch·push·PR을 원본 코드 저장소에 만들지 않는다. 분석 도구가 쓰기 가능한 checkout을 요구하면 `/tmp` 아래의 **임시 worktree**만 사용하고, 원본 코드 저장소에는 쓰지 않는다.
-4. `/home/soma/Project/docs`가 지식 그래프의 유일한 Git SSOT다. 내구성 있는 graph와 baseline은 이 저장소의 `knowledge-graphs/`로만 복사한다.
+## 고정 source SHA와 disposable worktree
 
-## 산출물과 검증
+저장소별로 먼저 원본의 `origin` URL을 읽고 `git ls-remote`로 `origin/dev`의 40자리 SHA를 캡처한다. 캡처한 SHA가 없거나 예상한 `dev` ref가 아니면 해당 저장소는 실패다. 현재 작업 트리의 변경 사항은 제외한다. 분석은 언제나 캡처한 remote `dev` SHA에서 하므로 로컬 checkout, 로컬 branch, uncommitted 변경을 분석하지 않는다.
 
-각 저장소의 산출물은 다음 경로에 둔다. 모든 텍스트 산출물은 한국어로 작성한다.
+원본 Git metadata도 변경하지 않기 위해 원본에서 `git worktree add`를 실행하지 않는다. 각 repository의 `origin`을 `/tmp/knowledge-graph-<runId>/<repository>/clone`에 disposable clone으로 준비한 뒤, 그 disposable clone에서 캡처 SHA를 확인하고 `/tmp/knowledge-graph-<runId>/<repository>/worktree`에 `git worktree add --detach`로 detached disposable **임시 worktree**를 만든다. 모든 checkout·분석·삭제는 이 `/tmp` disposable 영역에서만 한다.
 
-```text
-knowledge-graphs/<repository>/runs/<runId>/graph.json
-knowledge-graphs/<repository>/runs/<runId>/baseline.json
-```
+각 detached worktree 안에서 반드시 `UNDERSTAND_NO_WORKTREE_REDIRECT=1`을 설정하고 `understand-anything:understand`를 호출한다. 이 환경변수로 `.ua`가 disposable worktree에 남아야 한다. `mode`가 `full`이면 새 `.ua`에서 전체 분석한다.
 
-각 graph와 baseline이 존재하고 JSON으로 파싱되며, 기록한 source SHA와 `dev` branch를 가리키는지 검증한다. 세 저장소 모두의 검증이 끝난 뒤에만 `knowledge-graphs/manifest.json`을 갱신할 수 있다. 갱신되는 항목은 모두 같은 `runId`여야 하고, 세 결과의 상태가 모두 `success`여야 한다. 하나라도 `no_changes` 또는 `failed`이면 manifest를 승격하지 않는다.
+## 결정론적 incremental baseline 복원
 
-실행의 마지막 메시지는 `resultSchemaPath`의 JSON Schema에 맞는 JSON 하나여야 한다. 결과에는 `success`, `no_changes`, `failed` 중 하나의 전체 상태와, 저장소별 source SHA, 검증 결과, graph·baseline 경로를 포함한다. `failed`일 때는 실패 원인을 `failure`에 기록한다. 비밀정보, credential, Slack 원시 payload, 원시 agent transcript는 결과·graph·baseline·manifest에 기록하지 않는다.
+`mode`가 `incremental`이면 분석 전에 `/home/soma/Project/docs/knowledge-graphs/manifest.json`을 JSON으로 읽는다. `activeRunId`가 비어 있으면 incremental을 추측하지 말고 schema-valid 실패 결과를 남긴다. 각 repository에 대해 다음을 모두 확인한다.
 
-## docs 발행 안전선
+1. manifest가 정확히 이 세 repository만 포함하고 entry의 `branch`가 `dev`인지
+2. entry의 `runId`가 공통 `activeRunId`와 같고 entry의 `sourceSha`가 유효한 SHA인지
+3. entry의 `baselinePath`가 `knowledge-graphs/<repository>/runs/<activeRunId>/.ua`이며 docs root 내부인지
+4. 해당 durable `.ua`에 `knowledge-graph.json`, `meta.json`, `fingerprints.json`, `.understandignore`, `intermediate/scan-result.json`이 모두 존재하고 JSON 파일이 파싱되는지
 
-발행 대상 branch 이름은 `automation/knowledge-graph-<runId>`이며 대상은 `main`이다. 이 branch는 docs 저장소에서만 다룬다. 위험한 sandbox 우회 옵션과 자동 승인 우회 옵션은 사용하지 않는다.
+검증이 하나라도 실패하면 baseline을 대체하거나 manifest를 고치지 않고 실패한다. 통과한 durable `.ua` 전체를 해당 detached worktree의 `.ua`로 복사한 뒤에만 Understand incremental 분석을 실행한다.
 
-외부 `push`, PR 생성·병합, Slack 전송은 운영자 승인으로 3회 파일럿이 성공하기 전까지 **금지**다. 파일럿 게이트 전에는 검증 가능한 docs 내 산출물과 JSON 결과만 만들고, 외부 시스템을 변경하지 않는다.
+## docs staging, 전수 검증, manifest 승격
+
+Understand가 성공한 repository마다 detached worktree의 정확한 `.ua` 파일 다섯 개(`knowledge-graph.json`, `meta.json`, `fingerprints.json`, `.understandignore`, `intermediate/scan-result.json`)만 staging root `knowledge-graphs/.staging/<runId>/` 아래의 `<repository>/.ua`로 복사한다. source SHA는 캡처 값, `.ua` metadata, 결과 entry에서 서로 일치해야 한다.
+
+세 repository 모두 staging complete set, `dev`, source SHA, JSON 파싱을 통과한 뒤에만 발행을 시작한다. 먼저 staging 안에 새 manifest를 `knowledge-graphs/.staging/<runId>/manifest.json.tmp`로 작성·검증한다. 이후 각 complete `.ua` directory를 `knowledge-graphs/<repository>/runs/<runId>/.ua`로 승격하고, 마지막에 같은 filesystem의 **원자적 rename**(atomic rename)으로 `manifest.json.tmp`를 `knowledge-graphs/manifest.json`으로 교체한다. 새 manifest의 세 entry는 동일한 `runId`와 검증된 source SHA를 반드시 기록한다.
+
+하나라도 실패하면 불완전한 staging을 정리하거나 그대로 ignore한다. active manifest를 변경하지 않는다. staging은 Git에 추가하지 않는다. durable graph와 baseline은 docs의 `knowledge-graphs/`에만 남긴다.
+
+## 실행 결과와 외부 발행 안전선
+
+실행의 마지막 메시지는 성공·변경 없음·실패 어느 경우에도 `resultSchemaPath`에 맞는 JSON 하나여야 한다. **실패해도** 세 repository entry와 `manifestPromoted: false`를 포함한다. source SHA를 캡처하지 못한 entry는 `sourceSha: null`, artifact를 만들지 못한 entry는 path `null`로 명시하고, `failure`에 원인을 기록한다. 비밀정보, credential, Slack 원시 payload, 원시 agent transcript는 결과·graph·baseline·manifest에 기록하지 않는다.
+
+발행 대상 branch 이름은 `automation/knowledge-graph-<runId>`이고 대상은 `main`이다. 이 branch는 docs 저장소에서만 다룬다. 위험한 sandbox 우회 옵션과 자동 승인 우회 옵션은 사용하지 않는다. 외부 `push`, PR 생성·병합, Slack 전송은 운영자 승인으로 3회 파일럿이 성공하기 전까지 **금지**다.
