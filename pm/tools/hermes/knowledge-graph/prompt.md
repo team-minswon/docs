@@ -20,22 +20,22 @@
 
 ## 결정론적 incremental baseline 복원
 
-`mode`가 `incremental`이면 분석 전에 `/home/soma/Project/docs/knowledge-graphs/manifest.json`을 JSON으로 읽는다. `activeRunId`가 비어 있으면 incremental을 추측하지 말고 schema-valid 실패 결과를 남긴다. 각 repository에 대해 다음을 모두 확인한다.
+`mode`가 `incremental`이면 분석 전에 `/home/soma/Project/docs/pm/tools/hermes/knowledge-graph/graphs/manifest.json`을 JSON으로 읽는다. `activeRunId`가 비어 있으면 incremental을 추측하지 말고 schema-valid 실패 결과를 남긴다. 각 repository에 대해 다음을 모두 확인한다.
 
 1. manifest가 정확히 이 세 repository만 포함하고 entry의 `branch`가 `dev`인지
 2. entry의 `runId`가 공통 `activeRunId`와 같고 entry의 `sourceSha`가 유효한 SHA인지
-3. entry의 `baselinePath`가 `knowledge-graphs/<repository>/runs/<activeRunId>/.ua`이며 docs root 내부인지
+3. entry의 `baselinePath`가 `pm/tools/hermes/knowledge-graph/graphs/<repository>/runs/<activeRunId>/.ua`이며 docs root 내부인지
 4. 해당 durable `.ua`에 `knowledge-graph.json`, `meta.json`, `fingerprints.json`, `.understandignore`, `intermediate/scan-result.json`이 모두 존재하고 JSON 파일이 파싱되는지
 
 검증이 하나라도 실패하면 baseline을 대체하거나 manifest를 고치지 않고 실패한다. 통과한 durable `.ua` 전체를 해당 detached worktree의 `.ua`로 복사한 뒤에만 Understand incremental 분석을 실행한다.
 
 ## docs staging, 전수 검증, manifest 승격
 
-Understand가 성공한 repository마다 detached worktree의 정확한 `.ua` 파일 다섯 개(`knowledge-graph.json`, `meta.json`, `fingerprints.json`, `.understandignore`, `intermediate/scan-result.json`)만 staging root `knowledge-graphs/.staging/<runId>/` 아래의 `<repository>/.ua`로 복사한다. source SHA는 캡처 값, `.ua` metadata, 결과 entry에서 서로 일치해야 한다. 각 결과 artifact에는 timestamp 형식 `artifact.runId`를 반드시 넣고, 이것이 top-level `runId`와 같으며 graphPath·baselinePath가 그 **정확한 runId**를 `/runs/<runId>/`에 포함하는지 검증한다. portable Draft 2020-12 Schema은 sibling 값 비교를 할 수 없으므로 이 equality 검증은 실행 contract와 stdlib validator가 맡는다.
+Understand가 성공한 repository마다 detached worktree의 정확한 `.ua` 파일 다섯 개(`knowledge-graph.json`, `meta.json`, `fingerprints.json`, `.understandignore`, `intermediate/scan-result.json`)만 staging root `pm/tools/hermes/knowledge-graph/graphs/.staging/<runId>/` 아래의 `<repository>/.ua`로 복사한다. source SHA는 캡처 값, `.ua` metadata, 결과 entry에서 서로 일치해야 한다. 각 결과 artifact에는 timestamp 형식 `artifact.runId`를 반드시 넣고, 이것이 top-level `runId`와 같으며 graphPath·baselinePath가 그 **정확한 runId**를 `/runs/<runId>/`에 포함하는지 검증한다. portable Draft 2020-12 Schema은 sibling 값 비교를 할 수 없으므로 이 equality 검증은 실행 contract와 stdlib validator가 맡는다.
 
-세 repository 모두 staging complete set, `dev`, source SHA, JSON 파싱을 통과한 뒤에만 발행을 시작한다. 먼저 staging 안에 새 manifest를 `knowledge-graphs/.staging/<runId>/manifest.json.tmp`로 작성·검증한다. 이후 각 complete `.ua` directory를 `knowledge-graphs/<repository>/runs/<runId>/.ua`로 승격하고, 마지막에 같은 filesystem의 **원자적 rename**(atomic rename)으로 `manifest.json.tmp`를 `knowledge-graphs/manifest.json`으로 교체한다. 새 manifest의 세 entry는 동일한 `runId`와 검증된 source SHA를 반드시 기록한다.
+세 repository 모두 staging complete set, `dev`, source SHA, JSON 파싱을 통과한 뒤에만 발행을 시작한다. 먼저 staging 안에 새 manifest를 `pm/tools/hermes/knowledge-graph/graphs/.staging/<runId>/manifest.json.tmp`로 작성·검증한다. 이후 각 complete `.ua` directory를 `pm/tools/hermes/knowledge-graph/graphs/<repository>/runs/<runId>/.ua`로 승격하고, 마지막에 같은 filesystem의 **원자적 rename**(atomic rename)으로 `manifest.json.tmp`를 `pm/tools/hermes/knowledge-graph/graphs/manifest.json`으로 교체한다. 새 manifest의 세 entry는 동일한 `runId`와 검증된 source SHA를 반드시 기록한다.
 
-하나라도 실패하면 불완전한 staging을 정리하거나 그대로 ignore한다. active manifest를 변경하지 않는다. staging은 Git에 추가하지 않는다. durable graph와 baseline은 docs의 `knowledge-graphs/`에만 남긴다.
+하나라도 실패하면 불완전한 staging을 정리하거나 그대로 ignore한다. active manifest를 변경하지 않는다. staging은 Git에 추가하지 않는다. durable graph와 baseline은 docs의 `pm/tools/hermes/knowledge-graph/graphs/`에만 남긴다.
 
 ## 실행 결과와 외부 발행 안전선
 

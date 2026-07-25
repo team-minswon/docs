@@ -7,6 +7,7 @@ Hermes는 원본을 소유하지 않고 **연결·비교·실행**한다. 일반
 | [README.md](README.md) | 핵심 원칙 · 현재 상태 표 · **적용 상태와 다음 순서** (2026-07-22 홈서버 확인) | Hermes 운영 상태를 확인할 때 |
 | [operating-model.md](operating-model.md) | PM Agent 운영 모델 — Profile 위임, 회의 준비, 승인과 실패 처리 | 회의 준비 자동화·승인 흐름 설계 |
 | [team-agent-usage.md](team-agent-usage.md) | 3인 팀 사용법 — Slack 요청, 팀원별 SSH 키, 코딩 Agent 호출 | 팀원이 Hermes를 호출할 때 |
+| [knowledge-graph/](knowledge-graph/INDEX.md) | Codex one-shot 지식 그래프 launcher·계약·운영 gate | graph 갱신, pilot, cron 또는 발행 복구를 운영할 때 |
 
 ## 설치된 스킬 (`skills/heymoa-pm/`)
 

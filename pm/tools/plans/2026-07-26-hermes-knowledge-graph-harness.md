@@ -6,7 +6,7 @@
 
 **Goal:** Hermes가 `docs` 저장소에서 Codex를 one-shot 실행하여 `heymoa-server`, `heymoa-web`, `heymoa-ai`의 `dev` 지식 그래프를 생성하고, 결과를 `docs` 단일 원본으로 갱신할 수 있는 하네스를 구축한다.
 
-**Architecture:** cron은 Hermes `heymoa` Profile에 한 번 요청하고 Hermes는 저장소의 deterministic launcher를 실행한다. Launcher는 고정 prompt와 JSON Schema를 사용해 Codex를 `docs` 작업 루트에서 실행하며 세 코드 저장소는 분석 입력으로만 허용한다. Codex는 Understand Anything 분석, 중앙 산출물 검증, docs 전용 branch·PR·auto-merge와 Slack 결과 보고를 수행한다.
+**Architecture:** Hermes native `--no-agent --script` cron은 저장소의 deterministic launcher를 실행한다. Launcher는 clean docs runtime worktree와 disposable source checkout, 고정 prompt와 JSON Schema를 사용해 Codex를 one-shot 실행한다. Codex는 Understand Anything 분석과 staging 산출물 생성을 담당하고 launcher/publisher가 검증·Git 게시를 결정적으로 수행한다. Hermes는 Slack Gateway 질의응답, 승인, 실행 상태와 main 반영 후 알림을 책임진다. Hermes brain은 특정 폴더가 아니라 `docs/main`의 허용된 Git 추적 지식 문서 전체를 corpus로 사용하며, `INDEX.md`와 원문이 사람이 읽는 단일 원본이다.
 
 **Tech Stack:** Python 3 standard library, Codex CLI 0.145+, Hermes Agent 0.19+, Git/GitHub CLI, Understand Anything skill
 
@@ -20,6 +20,9 @@
 - 위험한 sandbox 우회, Hermes `--yolo`, Codex `--dangerously-bypass-approvals-and-sandbox`를 사용하지 않는다.
 - Token, credential, Slack raw payload와 원시 agent transcript를 저장소에 기록하지 않는다.
 - 실제 cron 설치, Slack 전송, push, PR과 merge는 dry-run 검증과 운영자 승인 후에만 활성화한다.
+- Hermes brain corpus는 `pm/**`, `contracts/**`, `superpowers/**`를 포함하되 현재나 미래의 폴더명으로 제한하지 않는다.
+- 공식 지식은 `docs/main`, 열린 PR의 지식은 명시적으로 provisional이며 로컬 개인 branch는 기본 corpus에서 제외한다.
+- machine index, embedding과 memory database는 Git 밖의 파생 캐시다. 답변의 최종 근거는 현재 main SHA의 원문이다.
 
 ---
 
@@ -61,22 +64,49 @@
 - [ ] **Step 5:** JSON parser와 `rg`로 schema·금지 옵션·branch 계약을 검증한다.
 - [ ] **Step 6:** 변경을 커밋한다.
 
-### Task 3: Hermes cron, PR, Slack operations
+### Task 3: Hermes cron, deterministic publication, Slack operations
 
 **Files:**
-- Create: `automation/knowledge-graph/README.md`
+- Move: `automation/knowledge-graph/**` → `pm/tools/hermes/knowledge-graph/**`
+- Move: `knowledge-graphs/**` → `pm/tools/hermes/knowledge-graph/graphs/**`
+- Create: `pm/tools/hermes/knowledge-graph/README.md`
+- Create: `pm/tools/hermes/knowledge-graph/INDEX.md`
 - Modify: `pm/tools/hermes/README.md`
 - Modify: `pm/tools/hermes/operating-model.md`
 - Modify: `pm/tools/hermes/INDEX.md`
 - Modify: `pm/tools/plans/INDEX.md`
 
 **Interfaces:**
-- Consumes: cron → Hermes `heymoa` Profile one-shot → Task 1 launcher
-- Produces: 운영자용 bootstrap, 수동 dry-run, 3회 파일럿, cron 활성화, 실패 복구 절차
+- Consumes: Hermes native `--no-agent --script` cron → Task 1 launcher → ephemeral Codex one-shot
+- Produces: 운영자용 bootstrap, clean runtime worktree, 수동 dry-run, 3회 파일럿, deterministic Git publisher, cron 활성화, 실패 복구 절차
 
-- [ ] **Step 1:** 문서 검증 테스트에 cron이 `03:00 Asia/Seoul`, Hermes가 docs cwd에서 launcher를 실행하고 실제 channel ID는 secret으로 주입한다는 요구를 추가하고 실패를 확인한다.
+- [ ] **Step 1:** 최신 `AGENTS.md`에 맞춰 루트 임시 경로를 `pm/tools/hermes/knowledge-graph/`로 이동하고 launcher·prompt·schema·테스트의 경로 계약을 먼저 실패 테스트로 고정한다.
 - [ ] **Step 2:** push·PR·auto-merge와 Slack `#공지`는 dry-run 및 수동 3회 성공 전 비활성이라는 운영 게이트를 문서화한다.
-- [ ] **Step 3:** cron 예시, 환경변수, 최소 GitHub·Slack 권한, 수동 실행과 rollback 없는 실패 복구 절차를 문서화한다.
+- [ ] **Step 3:** cron이 `03:00 Asia/Seoul`에 Hermes native `--no-agent --script`로 launcher를 실행하는 예시, clean docs runtime worktree, 환경변수, 최소 GitHub·Slack 권한, 수동 실행과 rollback 없는 실패 복구 절차를 문서화한다.
 - [ ] **Step 4:** 전체 테스트와 launcher dry-run을 실행한다.
-- [ ] **Step 5:** secret placeholder, unsafe flag와 코드 저장소 쓰기 명령이 없는지 정적 검색한다.
+- [ ] **Step 5:** 부모·하위 `INDEX.md`, 상대 링크, secret placeholder, unsafe flag와 코드 저장소 쓰기 명령이 없는지 정적 검증한다.
 - [ ] **Step 6:** 변경을 커밋한다.
+
+### Task 4: Whole-docs Hermes brain retrieval
+
+**Files:**
+- Create: `pm/tools/hermes/skills/heymoa-docs-retrieval/SKILL.md`
+- Create: `pm/tools/hermes/skills/heymoa-docs-retrieval/scripts/docs_brain.py`
+- Create: `pm/tools/hermes/knowledge-graph/retrieval-contract.md`
+- Create: `pm/tools/hermes/knowledge-graph/tests/test_retrieval_contract.py`
+- Create: `pm/tools/hermes/knowledge-graph/tests/test_docs_brain.py`
+- Modify: `pm/tools/hermes/knowledge-graph/INDEX.md`
+- Modify: `pm/tools/hermes/INDEX.md`
+- Modify: `pm/tools/hermes/README.md`
+- Modify: `pm/tools/hermes/operating-model.md`
+
+**Interfaces:**
+- Consumes: Slack Gateway 질문, current `docs/main` SHA, 루트·하위 `INDEX.md`, 허용된 Git 추적 문서 전체와 선택적인 provisional PR
+- Produces: 근거 문서 경로·상태·main SHA를 포함한 Hermes 답변과, 추후 memd/OpenViking을 교체 가능하게 하는 retrieval 계약
+
+- [ ] **Step 1:** 특정 `pm/**` 또는 `contracts/**` allowlist가 아니라 current main의 허용된 Git 추적 지식 문서 전체가 corpus임을 검증하는 실패 테스트를 작성하고 실패를 확인한다.
+- [ ] **Step 2:** `INDEX.md` 우선 탐색, 전체 corpus 검색, 선택 원문 재확인, accepted/implemented/proposed/superseded/provisional 상태 구분, 근거 path와 main SHA 표기를 검증하는 실패 테스트를 작성하고 실패를 확인한다.
+- [ ] **Step 3:** `snapshot`, `retrieve`, `read`, `health`의 안정된 JSON 인터페이스와 SHA 고정·공식/임시 상태·삭제 반영을 검증하는 실패 테스트를 작성하고, 표준 라이브러리와 read-only Git 명령만 사용하는 `docs_brain.py`를 최소 구현한다.
+- [ ] **Step 4:** 문서 추가·변경·삭제를 current main tree로 처리하고, 공식 main과 provisional PR을 분리하며, secret·임시 파일·Git 밖 캐시를 제외하는 retrieval 계약과 간결한 `heymoa-docs-retrieval` 스킬을 구현한다. 별도 memd/OpenViking은 설치하지 않고 Git+INDEX+원문 인출을 기본으로 하며 semantic provider는 immutable main-SHA namespace를 따르는 후속 확장점으로만 남긴다.
+- [ ] **Step 5:** Hermes가 Slack에서 일반 질의는 바로 답하고, 분석은 Codex에 위임하며, push·merge·cron 변경·수동 full run은 기존 Proposal/승인 정책을 따르도록 운영 문서와 INDEX를 갱신한다.
+- [ ] **Step 6:** retrieval 계약 테스트, 전체 하네스 테스트, 상대 링크와 INDEX 정합성을 검증하고 변경을 커밋한다.

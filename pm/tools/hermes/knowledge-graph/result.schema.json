@@ -93,8 +93,8 @@
       "required": ["runId", "graphPath", "baselinePath"],
       "properties": {
         "runId": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z$"},
-        "graphPath": {"type": "string", "pattern": "^knowledge-graphs/heymoa-server/runs/[0-9]{8}T[0-9]{6}Z/\\.ua/knowledge-graph\\.json$"},
-        "baselinePath": {"type": "string", "pattern": "^knowledge-graphs/heymoa-server/runs/[0-9]{8}T[0-9]{6}Z/\\.ua$"}
+        "graphPath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/heymoa-server/runs/[0-9]{8}T[0-9]{6}Z/\\.ua/knowledge-graph\\.json$"},
+        "baselinePath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/heymoa-server/runs/[0-9]{8}T[0-9]{6}Z/\\.ua$"}
       }
     },
     "heymoaWebArtifacts": {
@@ -103,8 +103,8 @@
       "required": ["runId", "graphPath", "baselinePath"],
       "properties": {
         "runId": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z$"},
-        "graphPath": {"type": "string", "pattern": "^knowledge-graphs/heymoa-web/runs/[0-9]{8}T[0-9]{6}Z/\\.ua/knowledge-graph\\.json$"},
-        "baselinePath": {"type": "string", "pattern": "^knowledge-graphs/heymoa-web/runs/[0-9]{8}T[0-9]{6}Z/\\.ua$"}
+        "graphPath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/heymoa-web/runs/[0-9]{8}T[0-9]{6}Z/\\.ua/knowledge-graph\\.json$"},
+        "baselinePath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/heymoa-web/runs/[0-9]{8}T[0-9]{6}Z/\\.ua$"}
       }
     },
     "heymoaAiArtifacts": {
@@ -113,8 +113,8 @@
       "required": ["runId", "graphPath", "baselinePath"],
       "properties": {
         "runId": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z$"},
-        "graphPath": {"type": "string", "pattern": "^knowledge-graphs/heymoa-ai/runs/[0-9]{8}T[0-9]{6}Z/\\.ua/knowledge-graph\\.json$"},
-        "baselinePath": {"type": "string", "pattern": "^knowledge-graphs/heymoa-ai/runs/[0-9]{8}T[0-9]{6}Z/\\.ua$"}
+        "graphPath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/heymoa-ai/runs/[0-9]{8}T[0-9]{6}Z/\\.ua/knowledge-graph\\.json$"},
+        "baselinePath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/heymoa-ai/runs/[0-9]{8}T[0-9]{6}Z/\\.ua$"}
       }
     },
     "repositoryResult": {

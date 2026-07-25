@@ -73,6 +73,12 @@ Linear·Slack·Notion이 완전히 정형화되기 전부터 하나의 PM Agent�
 
 repo 변경만으로 Linear 이슈를 Done 처리하지 않는다. Linear 이슈 내용만으로 실제 회의 결정사항을 만들지 않는다. 불명확한 값은 채우지 않고 질문으로 남긴다.
 
+## 지식 그래프 정기 실행
+
+지식 그래프는 Slack 대화형 PM 업무와 분리한다. Hermes는 Slack Gateway에서 질의응답·승인·상태만 담당하고, 승인된 scheduler는 native `--no-agent --script`로 deterministic launcher를 호출한다. Codex는 disposable source checkout 분석과 staging만 수행하며, launcher/publisher가 validation·docs Git 발행을 소유한다.
+
+cron 예시, clean runtime worktree, 03:00 Asia/Seoul, 수동 dry-run·3회 pilot gate, Git/Slack 최소 권한과 rollback 없는 복구는 [지식 그래프 운영](knowledge-graph/README.md)이 정본이다. 그 gate 전에는 push, PR, auto-merge와 `#공지` 전송을 하지 않는다. main 반영 확인 뒤에만 Hermes notifier가 결과를 보낼 수 있다.
+
 ## 승인 단계
 
 ### 초기
@@ -120,3 +126,4 @@ Profile 결과는 역할별 Agent 채널에 terminal 상태만 게시한다. 명
 5. Notion 초기 구조 Proposal 생성과 승인
 6. 회의 준비를 수동으로 2~3회 실행
 7. 회의 전 Cron과 자동 회의 페이지 생성을 별도로 승인
+8. 지식 그래프 dry-run과 수동 pilot 3회 증빙 후, 별도 Proposal로 publisher·notifier·cron을 활성화

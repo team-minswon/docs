@@ -15,10 +15,10 @@ from typing import Any, Iterator
 from zoneinfo import ZoneInfo
 
 
-DOCS_ROOT = Path(__file__).resolve().parents[2]
+DOCS_ROOT = Path(__file__).resolve().parents[4]
 DEFAULT_CONFIG = Path(__file__).with_name("config.json")
-APPROVED_PROMPT_PATH = "automation/knowledge-graph/prompt.md"
-APPROVED_RESULT_SCHEMA_PATH = "automation/knowledge-graph/result.schema.json"
+APPROVED_PROMPT_PATH = "pm/tools/hermes/knowledge-graph/prompt.md"
+APPROVED_RESULT_SCHEMA_PATH = "pm/tools/hermes/knowledge-graph/result.schema.json"
 EXPECTED_REPOSITORIES = [
     {"name": "heymoa-server", "path": "/home/soma/Project/heymoa-server", "branch": "dev"},
     {"name": "heymoa-web", "path": "/home/soma/Project/heymoa-web", "branch": "dev"},

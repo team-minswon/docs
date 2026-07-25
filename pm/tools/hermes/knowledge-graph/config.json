@@ -16,8 +16,8 @@
       "branch": "dev"
     }
   ],
-  "prompt_path": "automation/knowledge-graph/prompt.md",
-  "result_schema_path": "automation/knowledge-graph/result.schema.json",
-  "output_root": "automation/knowledge-graph/runs",
-  "event_log_root": "automation/knowledge-graph/logs"
+  "prompt_path": "pm/tools/hermes/knowledge-graph/prompt.md",
+  "result_schema_path": "pm/tools/hermes/knowledge-graph/result.schema.json",
+  "output_root": "pm/tools/hermes/knowledge-graph/runs",
+  "event_log_root": "pm/tools/hermes/knowledge-graph/logs"
 }

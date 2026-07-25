@@ -21,6 +21,7 @@ Hermes는 여러 원본을 읽고 일반 작성·수정을 수행할 수 있다.
 - [3인 팀 MCP 접근 설계](../designs/2026-07-22-hermes-pm-team-mcp-access-design.md): 권한·승인·네트워크 경계
 - [3인 팀 도입 계획](../plans/2026-07-22-hermes-pm-team-access-rollout.md): 홈서버 점검부터 APP-95 완료까지
 - [운영 모델](operating-model.md): PM Agent, 회의 준비, 승인과 실패 처리
+- [지식 그래프 운영](knowledge-graph/README.md): Codex one-shot, 03:00 cron 예시, 3회 pilot gate와 deterministic publication
 - [Hermes PM 연동·동기화 설계](../designs/2026-07-22-hermes-pm-sync-workflow-design.md)
 - [Slack 운영](../slack/README.md): 채널, 스레드, 승인 형식과 Gateway 설정
 - [Linear 운영](../linear/README.md): 이슈 형식, 상태 판단과 MCP 도구 범위
@@ -59,6 +60,7 @@ Hermes는 여러 원본을 읽고 일반 작성·수정을 수행할 수 있다.
 6. [ ] 실제 회의록 한 건으로 수동 왕복 검증
 7. [ ] 수동 실행 3회 성공 후 Cron 도입 여부 재검토
 8. [ ] 팀원 3명 SSH one-shot PM 호출과 코딩 Agent 조회 검증
+9. [ ] 지식 그래프 launcher dry-run과 수동 pilot 3회 증빙 후, 별도 승인으로 docs Git 발행·`#공지` notifier·cron 활성화 검토
 
 Calendar 연결, 코드 변경, PR 생성·리뷰는 초기 범위에서 제외한다.
 

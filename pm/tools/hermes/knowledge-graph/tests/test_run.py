@@ -14,6 +14,7 @@ from pathlib import Path
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "run.py"
+ROOT = Path.cwd()
 
 
 class DryRunTests(unittest.TestCase):
@@ -21,15 +22,15 @@ class DryRunTests(unittest.TestCase):
         """A missing --json/--sandbox/result target would make this fail."""
         completed = subprocess.run(
             [sys.executable, str(SCRIPT), "--dry-run", "--now", "2026-07-26T03:04:05Z"],
-            cwd=SCRIPT.parents[2],
+            cwd=ROOT,
             capture_output=True,
             text=True,
         )
 
         self.assertEqual(completed.returncode, 0, completed.stderr)
         payload = json.loads(completed.stdout)
-        root = SCRIPT.parents[2]
-        result_path = root / "automation/knowledge-graph/runs/2026-07-26/20260726T030405Z.result.json"
+        root = ROOT
+        result_path = root / "pm/tools/hermes/knowledge-graph/runs/2026-07-26/20260726T030405Z.result.json"
         self.assertEqual(payload["runId"], "20260726T030405Z")
         self.assertEqual(payload["mode"], "full")
         self.assertEqual(
@@ -42,17 +43,17 @@ class DryRunTests(unittest.TestCase):
                 "workspace-write",
                 "--output-last-message",
                 str(result_path),
-                "Read automation/knowledge-graph/prompt.md and follow it. "
+                "Read pm/tools/hermes/knowledge-graph/prompt.md and follow it. "
                 "Runtime context: {\"eventLogPath\": \"%s\", \"mode\": \"full\", "
                 "\"repositories\": [{\"branch\": \"dev\", \"name\": \"heymoa-server\", "
                 "\"path\": \"/home/soma/Project/heymoa-server\"}, {\"branch\": \"dev\", "
                 "\"name\": \"heymoa-web\", \"path\": \"/home/soma/Project/heymoa-web\"}, "
                 "{\"branch\": \"dev\", \"name\": \"heymoa-ai\", "
                 "\"path\": \"/home/soma/Project/heymoa-ai\"}], \"resultPath\": \"%s\", "
-                "\"resultSchemaPath\": \"automation/knowledge-graph/result.schema.json\", "
+                "\"resultSchemaPath\": \"pm/tools/hermes/knowledge-graph/result.schema.json\", "
                 "\"runId\": \"20260726T030405Z\"}."
                 % (
-                    root / "automation/knowledge-graph/logs/2026-07-26/20260726T030405Z.events.jsonl",
+                    root / "pm/tools/hermes/knowledge-graph/logs/2026-07-26/20260726T030405Z.events.jsonl",
                     result_path,
                 ),
             ],
@@ -115,7 +116,7 @@ class DryRunTests(unittest.TestCase):
 
             completed = subprocess.run(
                 [sys.executable, str(SCRIPT), "--dry-run", "--now", "2026-07-26T03:04:05Z"],
-                cwd=SCRIPT.parents[2],
+                cwd=ROOT,
                 capture_output=True,
                 text=True,
                 env=environment,
@@ -127,10 +128,10 @@ class DryRunTests(unittest.TestCase):
     def test_second_run_for_the_same_second_fails_without_replacing_the_first_result(self) -> None:
         """Reusing a run ID must not let a later run overwrite an earlier result."""
         config = self._valid_config()
-        config["output_root"] = "automation/knowledge-graph/test-runs"
-        config["event_log_root"] = "automation/knowledge-graph/test-logs"
-        output_root = SCRIPT.parents[2] / "automation/knowledge-graph/test-runs"
-        event_root = SCRIPT.parents[2] / "automation/knowledge-graph/test-logs"
+        config["output_root"] = "pm/tools/hermes/knowledge-graph/test-runs"
+        config["event_log_root"] = "pm/tools/hermes/knowledge-graph/test-logs"
+        output_root = ROOT / "pm/tools/hermes/knowledge-graph/test-runs"
+        event_root = ROOT / "pm/tools/hermes/knowledge-graph/test-logs"
         shutil.rmtree(output_root, ignore_errors=True)
         shutil.rmtree(event_root, ignore_errors=True)
         try:
@@ -161,14 +162,14 @@ class DryRunTests(unittest.TestCase):
 
     def test_an_existing_flock_prevents_a_second_launcher_from_starting(self) -> None:
         """Ignoring this lock would allow two Codex runs to publish the same graph."""
-        lock_path = SCRIPT.parents[2] / "automation/knowledge-graph/runs/run.lock"
+        lock_path = ROOT / "pm/tools/hermes/knowledge-graph/runs/run.lock"
         lock_path.parent.mkdir(parents=True, exist_ok=True)
         with lock_path.open("a+", encoding="utf-8") as lock_file:
             fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             try:
                 completed = subprocess.run(
                     [sys.executable, str(SCRIPT)],
-                    cwd=SCRIPT.parents[2],
+                    cwd=ROOT,
                     capture_output=True,
                     text=True,
                 )
@@ -183,7 +184,7 @@ class DryRunTests(unittest.TestCase):
         """Dropping the date partition or inserting a token into a path would be a logging bug."""
         completed = subprocess.run(
             [sys.executable, str(SCRIPT), "--dry-run", "--now", "2026-07-27T03:04:05Z"],
-            cwd=SCRIPT.parents[2],
+            cwd=ROOT,
             capture_output=True,
             text=True,
             env={"PATH": os.environ["PATH"], "KNOWLEDGE_GRAPH_TOKEN": "do-not-log-me"},
@@ -195,8 +196,8 @@ class DryRunTests(unittest.TestCase):
         self.assertEqual(
             payload["eventLogPath"],
             str(
-                SCRIPT.parents[2]
-                / "automation/knowledge-graph/logs/2026-07-27/20260727T030405Z.events.jsonl"
+                ROOT
+                / "pm/tools/hermes/knowledge-graph/logs/2026-07-27/20260727T030405Z.events.jsonl"
             ),
         )
         self.assertNotIn("do-not-log-me", payload["eventLogPath"])
@@ -206,7 +207,7 @@ class DryRunTests(unittest.TestCase):
         """Using UTC here would skip the required Sunday full analysis for seven Seoul hours."""
         completed = subprocess.run(
             [sys.executable, str(SCRIPT), "--dry-run", "--now", "2026-07-25T17:04:05Z"],
-            cwd=SCRIPT.parents[2],
+            cwd=ROOT,
             capture_output=True,
             text=True,
         )
@@ -236,10 +237,10 @@ class DryRunTests(unittest.TestCase):
                     "branch": "dev",
                 },
             ],
-            "prompt_path": "automation/knowledge-graph/prompt.md",
-            "result_schema_path": "automation/knowledge-graph/result.schema.json",
-            "output_root": "automation/knowledge-graph/runs",
-            "event_log_root": "automation/knowledge-graph/logs",
+            "prompt_path": "pm/tools/hermes/knowledge-graph/prompt.md",
+            "result_schema_path": "pm/tools/hermes/knowledge-graph/result.schema.json",
+            "output_root": "pm/tools/hermes/knowledge-graph/runs",
+            "event_log_root": "pm/tools/hermes/knowledge-graph/logs",
         }
 
     @staticmethod
@@ -278,7 +279,7 @@ class DryRunTests(unittest.TestCase):
             command.extend(["--config", str(config_path)])
             return subprocess.run(
                 command,
-                cwd=SCRIPT.parents[2],
+                cwd=ROOT,
                 capture_output=True,
                 text=True,
                 env=env,

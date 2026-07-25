@@ -8,11 +8,11 @@ import unittest
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[3]
-PROMPT = ROOT / "automation/knowledge-graph/prompt.md"
-SCHEMA = ROOT / "automation/knowledge-graph/result.schema.json"
-MANIFEST = ROOT / "knowledge-graphs/manifest.json"
-README = ROOT / "knowledge-graphs/README.md"
+ROOT = Path.cwd()
+PROMPT = ROOT / "pm/tools/hermes/knowledge-graph/prompt.md"
+SCHEMA = ROOT / "pm/tools/hermes/knowledge-graph/result.schema.json"
+MANIFEST = ROOT / "pm/tools/hermes/knowledge-graph/graphs/manifest.json"
+README = ROOT / "pm/tools/hermes/knowledge-graph/graphs/README.md"
 REPOSITORIES = {"heymoa-server", "heymoa-web", "heymoa-ai"}
 
 
@@ -30,7 +30,7 @@ class AnalysisContractTests(unittest.TestCase):
             "`understand-anything:understand`",
             "현재 작업 트리의 변경 사항은 제외",
             "원본 코드 저장소에는 쓰지 않는다",
-            "`knowledge-graphs/`",
+            "`pm/tools/hermes/knowledge-graph/graphs/`",
         ):
             self.assertIn(required, prompt)
 
@@ -45,7 +45,7 @@ class AnalysisContractTests(unittest.TestCase):
             "fingerprints.json",
             ".understandignore",
             "intermediate/scan-result.json",
-            "`knowledge-graphs/.staging/<runId>/`",
+            "`pm/tools/hermes/knowledge-graph/graphs/.staging/<runId>/`",
             "원자적 rename",
             "artifact.runId",
             "top-level `runId`",
@@ -121,7 +121,7 @@ class ResultSchemaTests(unittest.TestCase):
         mismatched_artifact_run["repositories"][0]["artifacts"]["runId"] = "20260727T030405Z"
         mismatched_path_run = _success_result()
         mismatched_path_run["repositories"][1]["artifacts"]["graphPath"] = (
-            "knowledge-graphs/heymoa-web/runs/20260727T030405Z/.ua/knowledge-graph.json"
+            "pm/tools/hermes/knowledge-graph/graphs/heymoa-web/runs/20260727T030405Z/.ua/knowledge-graph.json"
         )
 
         self.assertTrue(_sample_obeys_contract(valid_success, self.schema))
@@ -167,7 +167,7 @@ def _success_result() -> dict[str, object]:
     run_id = "20260726T030405Z"
     repositories = []
     for name in ("heymoa-server", "heymoa-web", "heymoa-ai"):
-        root = f"knowledge-graphs/{name}/runs/{run_id}/.ua"
+        root = f"pm/tools/hermes/knowledge-graph/graphs/{name}/runs/{run_id}/.ua"
         repositories.append(
             {
                 "name": name,
