@@ -1,0 +1,408 @@
+<title>문서화 전략 카탈로그 — HeyMoa</title>
+<style>
+:root{
+  --paper:#f2f2ec; --card:#fbfaf6; --ink:#20241f; --ink-soft:#5a5f56; --line:#d8d7cc;
+  --stamp:#2f55a4; --stamp-soft:#e6ebf6; --olive:#6b705c; --hit:#fff3c2;
+  --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --serif:Georgia,'Times New Roman','Apple SD Gothic Neo',serif;
+  --sans:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  --paper:#15171a; --card:#1d2025; --ink:#e8e7e0; --ink-soft:#9aa094; --line:#33373d;
+  --stamp:#8fade0; --stamp-soft:#243043; --olive:#a3a893; --hit:#4a4420;
+}}
+:root[data-theme="dark"]{
+  --paper:#15171a; --card:#1d2025; --ink:#e8e7e0; --ink-soft:#9aa094; --line:#33373d;
+  --stamp:#8fade0; --stamp-soft:#243043; --olive:#a3a893; --hit:#4a4420;
+}
+:root[data-theme="light"]{
+  --paper:#f2f2ec; --card:#fbfaf6; --ink:#20241f; --ink-soft:#5a5f56; --line:#d8d7cc;
+  --stamp:#2f55a4; --stamp-soft:#e6ebf6; --olive:#6b705c; --hit:#fff3c2;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.65;font-size:15px}
+.wrap{max-width:1060px;margin:0 auto;padding:40px 24px 80px}
+header{border-bottom:2px solid var(--ink);padding-bottom:24px;margin-bottom:8px}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--stamp)}
+h1{font-family:var(--serif);font-weight:600;font-size:clamp(26px,4.5vw,38px);margin:.25em 0 .2em;text-wrap:balance}
+.sub{color:var(--ink-soft);max-width:62ch;margin:0}
+.meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-family:var(--mono);font-size:12px;color:var(--ink-soft)}
+.meta b{color:var(--ink);font-variant-numeric:tabular-nums}
+/* filter bar */
+.bar{position:sticky;top:0;background:var(--paper);padding:14px 0 12px;z-index:5;border-bottom:1px solid var(--line);margin-bottom:26px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tab{font:inherit;font-size:13px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink-soft);cursor:pointer}
+.tab:hover{border-color:var(--olive)}
+.tab.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.tab:focus-visible,.rec-toggle:focus-visible,#q:focus-visible,.card summary:focus-visible{outline:2px solid var(--stamp);outline-offset:2px}
+.tools{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;align-items:center}
+#q{font:inherit;font-size:13px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:230px}
+.rec-toggle{font:inherit;font-size:13px;padding:5px 12px;border:1.5px dashed var(--stamp);border-radius:4px;background:none;color:var(--stamp);cursor:pointer;font-family:var(--mono);letter-spacing:.03em}
+.rec-toggle.on{background:var(--stamp);color:var(--paper);border-style:solid}
+#count{font-family:var(--mono);font-size:12px;color:var(--ink-soft);margin-left:auto}
+/* sections */
+.cat{margin:34px 0 10px}
+.cat h2{font-family:var(--serif);font-size:21px;font-weight:600;margin:0 0 2px;display:flex;align-items:baseline;gap:10px}
+.cat h2 .no{font-family:var(--mono);font-size:12px;color:var(--stamp);letter-spacing:.1em}
+.cat p{margin:0 0 14px;color:var(--ink-soft);font-size:13.5px;max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+/* card = library index card */
+.card{background:var(--card);border:1px solid var(--line);border-radius:3px;position:relative;box-shadow:0 1px 0 var(--line)}
+.card::before{content:"";position:absolute;top:0;left:0;right:0;height:26px;border-bottom:1px solid var(--line);background:
+  repeating-linear-gradient(90deg,transparent 0 7px,var(--line) 7px 8px);opacity:.35;pointer-events:none;border-radius:3px 3px 0 0}
+.card summary{list-style:none;cursor:pointer;padding:14px 16px 12px}
+.card summary::-webkit-details-marker{display:none}
+.chead{display:flex;align-items:flex-start;gap:8px}
+.cname{font-family:var(--serif);font-weight:700;font-size:16.5px;line-height:1.3}
+.cen{font-family:var(--mono);font-size:10.5px;color:var(--ink-soft);letter-spacing:.05em;margin-top:2px}
+.cdef{margin:8px 0 0;font-size:13.5px;color:var(--ink-soft)}
+.stamp{margin-left:auto;flex-shrink:0;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;color:var(--stamp);border:1.5px solid var(--stamp);border-radius:3px;padding:2px 6px;transform:rotate(3deg);opacity:.9;white-space:nowrap}
+.cbody{padding:0 16px 16px;border-top:1px dashed var(--line);display:grid;gap:12px;padding-top:12px}
+.f h4{margin:0 0 4px;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--olive)}
+.f p{margin:0;font-size:13.5px}
+.f pre{margin:0;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font-family:var(--mono);font-size:11.5px;line-height:1.55;overflow-x:auto;white-space:pre}
+.use{color:var(--ink)} .avoid{color:var(--ink-soft)}
+.use::before{content:"○ 쓸 때 — ";font-family:var(--mono);font-size:11px;color:var(--stamp)}
+.avoid::before{content:"× 피할 때 — ";font-family:var(--mono);font-size:11px;color:#a05252}
+:root[data-theme="dark"] .avoid::before{color:#d09090}
+@media (prefers-color-scheme: dark){.avoid::before{color:#d09090}}
+:root[data-theme="light"] .avoid::before{color:#a05252}
+.src{display:flex;gap:10px;flex-wrap:wrap}
+.src a{font-family:var(--mono);font-size:11px;color:var(--stamp);text-decoration:none;border-bottom:1px dotted var(--stamp)}
+.hm{background:var(--stamp-soft);border-radius:4px;padding:8px 10px;font-size:12.5px}
+.hm::before{content:"HeyMoa — ";font-family:var(--mono);font-size:10.5px;color:var(--stamp);letter-spacing:.05em}
+mark{background:var(--hit);color:inherit;border-radius:2px}
+/* bottom sections */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:22px 24px;margin-top:44px}
+.panel h2{font-family:var(--serif);font-size:21px;margin:0 0 6px}
+.panel .lead{color:var(--ink-soft);font-size:13.5px;margin:0 0 16px;max-width:75ch}
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:640px}
+th{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--olive);text-align:left;padding:8px 12px 6px;border-bottom:2px solid var(--ink)}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:600;white-space:nowrap}
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--ink-soft);margin:1px 2px 1px 0;white-space:nowrap}
+.tag.ok{border-color:var(--stamp);color:var(--stamp)}
+.tag.gap{border-color:#a05252;color:#a05252}
+:root[data-theme="dark"] .tag.gap{border-color:#d09090;color:#d09090}
+@media (prefers-color-scheme: dark){.tag.gap{border-color:#d09090;color:#d09090}}
+:root[data-theme="light"] .tag.gap{border-color:#a05252;color:#a05252}
+footer{margin-top:40px;font-family:var(--mono);font-size:11.5px;color:var(--ink-soft);border-top:1px solid var(--line);padding-top:14px}
+@media (prefers-reduced-motion:no-preference){.card[open] .cbody{animation:fade .18s ease}@keyframes fade{from{opacity:0;transform:translateY(-3px)}to{opacity:1}}}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Documentation Field Catalog · 2026-07</div>
+  <h1>문서화 전략 카탈로그</h1>
+  <p class="sub">유저 스토리부터 피드백 문서, ADR, AI 시대 스펙 주도 개발까지 — 30개 전략의 형식·쓸 때·피할 때. 3인 팀 · 3주 스프린트 기준 추천에는 <span style="font-family:var(--mono);font-size:11px;color:var(--stamp);border:1.5px solid var(--stamp);border-radius:3px;padding:1px 5px">3인 팀 채택</span> 스탬프가 찍혀 있다.</p>
+  <div class="meta"><span>전략 <b>30</b></span><span>카테고리 <b>7</b></span><span>3인 팀 스탬프 <b>9</b></span><span>출처: 웹 딥리서치 (2024–26)</span></div>
+</header>
+
+<div class="bar">
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="tools">
+    <input id="q" type="search" placeholder="검색 — 예: 회고, ADR, 인수 조건" aria-label="전략 검색">
+    <button class="rec-toggle" id="recBtn">★ 3인 팀 추천만</button>
+    <span id="count"></span>
+  </div>
+</div>
+
+<main id="main"></main>
+
+<section class="panel">
+  <h2>추천 조합 — 3인 팀 · 3주 스프린트 운영 리듬</h2>
+  <p class="lead">3인 팀의 커뮤니케이션 경로는 3개뿐 — 문서의 목적이 "합의 전달"에서 <b>"미래의 나 + AI 에이전트를 위한 기록"</b>으로 이동한다. 기준: 작성 15분 내외 · 코드와 같은 repo · AI가 읽고 쓰는 플레인텍스트.</p>
+  <div class="tblwrap"><table>
+    <thead><tr><th>문서</th><th>리듬</th><th>왜 이것인가</th></tr></thead>
+    <tbody>
+      <tr><td>1-pager 피치 (Shape Up 축약)</td><td>스프린트당 1~2건</td><td>3주 = "베팅" 사이클. Appetite(시간 상한)가 소규모 팀 최대 리스크인 범위 폭주를 구조적으로 차단. 전통 PRD는 과잉</td></tr>
+      <tr><td>인수 조건 붙은 작업 항목</td><td>상시</td><td>구현자≠리뷰어의 최소 장치. 복잡한 규칙만 Given-When-Then. AI 에이전트에 맡길 때 그대로 스펙이 됨</td></tr>
+      <tr><td>ADR (Nygard 미니멀)</td><td>비싼 결정마다</td><td>3인 팀엔 회의록이 없다 — ADR이 유일한 결정 기록. 대안 비교 필요 시만 MADR 승격</td></tr>
+      <tr><td>인터뷰 스냅숏 (Torres)</td><td>인터뷰 직후 30분</td><td>리서치 리포지토리는 과잉, 노트 방치는 낭비 — 딱 중간. 분기 1회 PMF 서베이 병행</td></tr>
+      <tr><td>KPT 회고 + 액션 1~3개</td><td>스프린트 말 30분</td><td>Problem→Try(실험) 변환이 명확. 액션 미추적이면 안 한 것과 같다</td></tr>
+      <tr><td>CHANGELOG.md</td><td>릴리스마다</td><td>릴리스 노트·고객 공지·스프린트 리뷰 자료를 한 원천에서. Conventional Commits로 초안 자동 생성</td></tr>
+      <tr><td>AGENTS.md + README</td><td>상시 유지</td><td>2026년, 4번째 팀원은 AI 에이전트다. 온보딩 문서와 에이전트 가드레일을 겸함. C4는 Context+Container 2장만</td></tr>
+    </tbody>
+  </table></div>
+  <p class="lead" style="margin-top:14px"><b>명시적 비채택</b> — PR/FAQ·6-pager(피벗급 베팅 때만 1회성) · RFC·DACI(8인+ 승격) · 리서치 리포지토리(피드백 주 20건+ 시) · Diátaxis 디렉터리(외부 문서 10쪽+ 시) · 정식 포스트모템(유료 고객 발생 시 경량판부터).</p>
+</section>
+
+<section class="panel">
+  <h2>HeyMoa 현행 체계 매핑</h2>
+  <p class="lead">docs/pm/ 체계가 이미 채택한 것과 비어 있는 것. <span class="tag ok">채택</span> <span class="tag gap">공백</span></p>
+  <div class="tblwrap"><table>
+    <thead><tr><th>전략</th><th>상태</th><th>현재 위치</th></tr></thead>
+    <tbody>
+      <tr><td>Connextra + 인수 조건</td><td><span class="tag ok">채택</span></td><td>4-user-stories/ — US 32개, Given/When/Then + 검증 메모</td></tr>
+      <tr><td>docs-as-code</td><td><span class="tag ok">채택</span></td><td>전 문서가 git repo + 마크다운. contracts/는 계약-코드 정합까지</td></tr>
+      <tr><td>Living documentation</td><td><span class="tag ok">채택</span></td><td>openapi 미러=빌드 생성물, orval이 계약 위반을 빌드타임 검출</td></tr>
+      <tr><td>ADR</td><td><span class="tag ok">채택</span></td><td>heymoa-agent/docs/decisions/ 존재. server·web에도 확산 여지</td></tr>
+      <tr><td>회고 + 인사이트 루프</td><td><span class="tag ok">채택</span></td><td>0-operations/ 템플릿(sprint-review·insight) — KPT와 동형</td></tr>
+      <tr><td>AGENTS.md / CLAUDE.md</td><td><span class="tag ok">채택</span></td><td>각 repo에 존재. 하네스 스킬 체계까지 운용 중</td></tr>
+      <tr><td>스토리 매핑</td><td><span class="tag gap">공백</span></td><td>MVP 3(프로젝트 기억) 착수 워크숍에서 1회성으로 추천</td></tr>
+      <tr><td>인터뷰 스냅숏</td><td><span class="tag gap">공백</span></td><td>사용자 인터뷰 시작 시(expansion-backlog 권장 항목) 5-research/user-research/에 도입</td></tr>
+      <tr><td>CHANGELOG (Keep a Changelog)</td><td><span class="tag gap">공백</span></td><td>MVP 2부터 릴리스 단위 기록 추천 — 시연·보고 자료의 원천</td></tr>
+      <tr><td>PMF 서베이 (Sean Ellis)</td><td><span class="tag gap">공백</span></td><td>MVP 6 실팀 검증에서 "very disappointed 40%" 판정 도구로</td></tr>
+      <tr><td>경량 포스트모템</td><td><span class="tag gap">공백</span></td><td>실사용자 발생(MVP 6) 시 도입 — success-metrics 가드레일과 연결</td></tr>
+      <tr><td>Spec-driven 검증 (Verifier)</td><td><span class="tag gap">공백</span></td><td>인수 조건→에이전트 검증 루프. 하네스가 이미 있어 도입 비용 낮음</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<footer>조사: 2026-07-26 · 웹 딥리서치 기반, 출처는 각 카드에 · HeyMoa pm/ 체계와 연동 — 갱신은 insight-loop 절차로</footer>
+</div>
+
+<script>
+const CATS=[
+ ["story","1 · 유저 스토리 계열","요구를 사용자 가치 단위로 쪼개고 완료 조건을 합의하는 형식들."],
+ ["spec","2 · PRD / 스펙 계열","무엇을 왜 만드는지 합의하는 문서 — 분량과 형식이 사고의 밀도를 결정한다."],
+ ["decision","3 · 의사결정·아키텍처 기록","\"왜 이렇게 돼 있지?\"에 답하는 기록. 미래의 팀원과 AI 에이전트가 독자다."],
+ ["feedback","4 · 피드백·리서치 문서","사용자의 말을 증거로 바꾸는 형식 — 원문과 해석의 분리가 핵심 원칙."],
+ ["retro","5 · 회고·스프린트 문서","프로세스를 점검하고 실험으로 변환하는 리듬 문서."],
+ ["system","6 · 문서 체계론","개별 문서가 아니라 문서 전체의 구조와 수명을 다루는 접근."],
+ ["ai","7 · AI 시대 트렌드 (2025–26)","AI가 읽고, 쓰고, 검증하는 문서 — 스펙이 실행 입력이 되는 전환."]
+];
+const S=[
+{c:"story",n:"Connextra 유저 스토리",e:"As a / I want / so that",rec:1,
+ d:"기능이 아니라 '누가·무엇을·왜'를 한 문장으로. Card–Conversation–Confirmation(3C)으로 운용하는 애자일 표준.",
+ f:"As a <역할/페르소나>,\nI want <원하는 것>,\nso that <얻는 가치>.",
+ u:"백로그를 사용자 가치 단위로 쪼갤 때, '왜'를 놓고 대화를 유도할 때.",
+ a:"사용자 없는 기술 작업에 억지 적용(\"As a developer…\"는 형식주의), 요구가 이미 정밀 스펙일 때.",
+ hm:"4-user-stories/의 32개 스토리가 이 형식.",
+ s:[["agilealliance.org","https://www.agilealliance.org/glossary/user-story-template/"],["mountaingoatsoftware.com","https://www.mountaingoatsoftware.com/agile/user-stories"]]},
+{c:"story",n:"Job Stories (JTBD)",e:"When / I want to / so I can",
+ d:"페르소나 대신 상황(situation)을 앞세우는 형식 — Jobs-to-be-Done 이론의 실무 적용판 (Alan Klement).",
+ f:"When <상황/맥락>,\nI want to <동기/행동>,\nso I can <기대 결과>.",
+ u:"페르소나가 인위적일 때, 트리거·맥락이 설계의 핵심일 때(온보딩·알림·결제).",
+ a:"역할별 권한이 명확한 B2B 멀티롤 제품(As a가 더 정확), 'When'을 형식적으로 채우는 팀.",
+ hm:"개입 조건(충돌·누락 감지) 스토리는 Job Story 형식이 더 맞을 수 있음 — MVP 4에서 실험 여지.",
+ s:[["jtbd.info","https://jtbd.info/replacing-the-user-story-with-the-job-story-af7cdee10c27"],["intercom.com","https://www.intercom.com/blog/using-job-stories-design-features-ui-ux/"]]},
+{c:"story",n:"Gherkin / BDD",e:"Given–When–Then",rec:1,
+ d:"실행 가능한 시나리오 언어 (Dan North). Cucumber 등이 자연어 시나리오를 자동 테스트로 연결.",
+ f:"Scenario: 첫 구매 쿠폰 적용\n  Given 신규 사용자가 로그인해 있고\n  And 장바구니에 30,000원 상품이 있을 때\n  When 첫구매 쿠폰을 적용하면\n  Then 총액이 25,000원으로 표시된다",
+ u:"비즈니스 규칙이 복잡하고 예외가 많을 때(요금·권한·상태 전이), 인수 테스트 자동화 의지가 있을 때.",
+ a:"UI 탐색·시각 검증, 자동화 없는 'Gherkin 코스프레'(유지비만 발생), 조합 폭발 로직(결정 테이블이 낫다).",
+ hm:"인수 조건에 이미 사용 중 — 회의 상태 머신·승인 게이트 같은 규칙형에 적합.",
+ s:[["cucumber.io","https://cucumber.io/docs/gherkin/reference/"],["dannorth.net","https://dannorth.net/introducing-bdd/"]]},
+{c:"story",n:"INVEST 기준",e:"quality checklist",
+ d:"좋은 스토리의 6항목 점검표 (Bill Wake, 2003): Independent · Negotiable · Valuable · Estimable · Small · Testable.",
+ f:"백로그 정제 때 스토리마다:\nI 독립적인가  N 협상 가능한가  V 가치 있는가\nE 추정 가능한가  S 작은가  T 테스트 가능한가",
+ u:"스토리가 스프린트를 넘기거나 추정이 계속 빗나갈 때 원인 진단 도구로.",
+ a:"6개 전부 만족시키려 쪼개기에 과도한 시간을 쓸 때 — 기준이지 법이 아니다. Independent는 자주 타협된다.",
+ s:[["xp123.com","https://xp123.com/invest-in-good-stories-and-smart-tasks/"],["agilealliance.org","https://www.agilealliance.org/glossary/invest/"]]},
+{c:"story",n:"스토리 매핑",e:"Jeff Patton, 2014",
+ d:"평평한 백로그의 대안 — 사용자 여정을 가로축, 우선순위를 세로축으로 놓는 2차원 백로그 시각화.",
+ f:"1행  백본: 사용자 활동(시간순)\n2행  활동별 태스크\n3행+ 태스크별 스토리 (위→아래 = 우선순위)\n─── 가로 절취선 = 릴리스 슬라이스 (MVP 경계)",
+ u:"신규 제품/대형 기능 착수 시 전체 그림과 MVP 경계를 정할 때.",
+ a:"유지보수·버그 중심 업무, 여정이 한 단계뿐인 도구. 갱신 주인이 없으면 착수 워크숍 1회성으로만.",
+ hm:"MVP 3(프로젝트 기억) 착수 워크숍 후보 — 결정·확정·질의·실행 여정이 복잡해지는 시점.",
+ s:[["jpattonassociates.com","https://jpattonassociates.com/story-mapping/"]]},
+{c:"story",n:"인수 조건 작성법",e:"acceptance criteria",rec:1,
+ d:"스토리의 '완료' 판정 조건. Definition of Done(팀 공통)과 달리 스토리마다 다르다.",
+ f:"규칙형: - [ ] 이메일 형식 아니면 인라인 오류 표시\n시나리오형: Given–When–Then\n성질: 결과 서술(방법 아님) · 이진 판정 · 개발 전 합의",
+ u:"모든 스토리에. 특히 QA/리뷰어가 구현자와 다를 때 필수. AI 에이전트 위임 시 그대로 스펙.",
+ a:"20개 넘으면 스토리 분할 신호. 픽셀 스펙을 옮겨 적기(디자인 링크가 낫다).",
+ hm:"4-user-stories/ 전 스토리에 적용 중 + 검증 메모 표로 회귀 추적.",
+ s:[["agilealliance.org","https://www.agilealliance.org/glossary/acceptance-criteria/"],["atlassian.com","https://www.atlassian.com/work-management/project-management/acceptance-criteria"]]},
+{c:"spec",n:"현대적 PRD",e:"product requirements doc",
+ d:"목적·대상·요구·성공 지표의 기준 문서. 현대판은 Marty Cagan 계열 '문제 중심·해법 최소' 1~3쪽.",
+ f:"1 배경/문제 (왜 지금)\n2 목표·비목표(Non-goals)\n3 대상·유스케이스\n4 요구사항 (P0/P1/P2)\n5 성공 지표 (측정법 포함)\n6 열린 질문·리스크·마일스톤",
+ u:"여러 사람이 수 주 이상 협업하는 기능, 이해관계자 합의가 필요한 변경.",
+ a:"하루짜리 개선, 실험으로 답이 나오는 가설, '쓰고 던지는' 폭포수식 인계 문서.",
+ hm:"2-product/가 이 구조 — 단일 거대 PRD 대신 폴더 분할로 부패 속도를 늦춤.",
+ s:[["svpg.com","https://www.svpg.com/how-to-write-a-good-prd/"],["atlassian.com","https://www.atlassian.com/agile/product-management/requirements"]]},
+{c:"spec",n:"Amazon PR/FAQ",e:"working backwards",
+ d:"만들기 전에 출시 보도자료와 FAQ를 먼저 쓴다 — 고객 가치가 언어로 서술 안 되면 만들 가치가 없다는 강제 장치.",
+ f:"PR 1쪽: 헤드라인→요약→고객 문제→해결책→인용→시작법\nFAQ ~5쪽: 외부(고객 관점) + 내부(시장 규모·난제·왜 우리가)\n회의는 발표 없이 전원 묵독 후 토론",
+ u:"신규 제품/큰 베팅의 go/no-go, 고객 가치 서술이 안 되는 아이디어 거르기.",
+ a:"점진 개선·내부 도구(가상 보도자료가 억지). 소규모 팀이 전 기능에 적용하면 과잉.",
+ s:[["workingbackwards.com","https://workingbackwards.com/"],["productplan.com","https://www.productplan.com/glossary/working-backward-amazon-method/"]]},
+{c:"spec",n:"Shape Up Pitch",e:"Basecamp, Ryan Singer",rec:1,
+ d:"고정 시간·가변 범위. 추정 대신 애피타이트(쓸 시간의 상한)를 고정하고 적당한 추상도로 다듬어 베팅하는 문서.",
+ f:"1 Problem — 원 사례\n2 Appetite — 시간 상한 (예: 3주)\n3 Solution — fat-marker 스케치 수준\n4 Rabbit holes — 미리 밝히는 함정\n5 No-gos — 명시적 제외 범위",
+ u:"3주 스프린트를 '베팅' 단위로 운영할 때 — 범위 폭주를 구조적으로 차단.",
+ a:"범위를 못 줄이는 규제/계약 요건, 지속 운영 업무, shaping할 시니어가 없는 팀.",
+ hm:"mvp-N-plan이 이 축약형 — Appetite=3주 고정, P2가 No-gos 역할.",
+ s:[["basecamp.com/shapeup","https://basecamp.com/shapeup"]]},
+{c:"spec",n:"1-pager / 6-pager",e:"narrative memo",
+ d:"분량 상한으로 사고 밀도를 강제하는 내러티브 메모. Amazon은 슬라이드 금지, 6쪽 산문 묵독.",
+ f:"1-pager: 문제→제안→근거→비용·리스크→요청(결정)\n6-pager: 산문 서술, 도입→목표→현황→교훈→전략→계획\n데이터는 부록으로",
+ u:"결정권자의 시간을 아낄 때, 슬라이드가 논리 비약을 숨긴다고 느낄 때.",
+ a:"시각 자료가 본질인 논의(디자인 리뷰), 묵독 문화 없는 조직에 형식만 이식.",
+ s:[["writingcooperative.com","https://writingcooperative.com/the-anatomy-of-an-amazon-6-pager-fc79f31a41c9"],["lennysnewsletter.com","https://www.lennysnewsletter.com/p/how-to-write-a-one-pager"]]},
+{c:"spec",n:"Design Doc (구글식)",e:"engineering design doc",
+ d:"구현 전 설계의 트레이드오프와 대안을 서술 — 코드 리뷰 앞단의 설계 리뷰를 가능케 하는 문서.",
+ f:"1 Context & Scope\n2 Goals / Non-goals\n3 The Actual Design (다이어그램·API·데이터)\n4 Alternatives Considered ← 핵심\n5 Cross-cutting (보안·관측성)",
+ u:"되돌리기 비싼 설계(스키마·프로토콜·인프라), 여러 팀에 걸치는 변경.",
+ a:"해법이 자명하거나 프로토타입이 문서보다 쌀 때, '승인 관문'으로 관료화될 때.",
+ hm:"superpowers/specs/가 이 역할 — MVP 3 결정 도메인 스키마 설계에 재사용.",
+ s:[["industrialempathy.com","https://www.industrialempathy.com/posts/design-docs-at-google/"]]},
+{c:"spec",n:"RFC 프로세스",e:"request for comments",
+ d:"변경 제안을 공개 문서로 올리고 정해진 기간 비동기 코멘트를 받아 결정 — 템플릿보다 프로세스가 본체.",
+ f:"RFC-NNN: 제목\nStatus: Draft→In Review→Approved→Implemented\n코멘트 기한 명시\n요약/배경/제안/대안/미해결 질문",
+ u:"여러 팀에 영향을 주는 결정, 원격·비동기 조직, 결정 과정 자체를 남겨야 할 때.",
+ a:"3인 팀 — 전원이 한 대화에 있을 수 있으면 회의+ADR이 더 싸다. 속도가 생명인 실험 단계.",
+ s:[["pragmaticengineer.com","https://blog.pragmaticengineer.com/scaling-engineering-teams-via-writing-things-down-rfcs/"],["Oxide RFD","https://rfd.shared.oxide.computer/rfd/0001"]]},
+{c:"spec",n:"Lean Canvas",e:"Ash Maurya",
+ d:"Business Model Canvas의 스타트업 개조판 — 1쪽 사업 가설 보드 (『Running Lean』).",
+ f:"9칸: 문제 / 고객 세그먼트 / 고유 가치 제안 /\n솔루션 / 채널 / 수익원 / 비용 구조 /\n핵심 지표 / 경쟁 우위(Unfair Advantage)",
+ u:"착수 전 사업 가설을 한 장으로 정렬, 분기마다 가설 변화 추적.",
+ a:"PMF 이후의 기능 기획(PRD 영역), 캔버스 채우기를 검증으로 착각할 때 — 가설 목록이지 증거가 아니다.",
+ s:[["leanstack.com","https://leanstack.com/lean-canvas"]]},
+{c:"decision",n:"ADR (Nygard)",e:"architecture decision record",rec:1,
+ d:"중요 결정 1건당 1개의 짧은 불변 문서 — 맥락과 결과를 미래의 팀원과 AI 에이전트에게 남긴다 (2011).",
+ f:"# ADR-001: 제목\nStatus: Proposed|Accepted|Superseded by ADR-00X\nContext — 결정을 강제한 힘들\nDecision — \"We will ...\" 능동태\nConsequences — 좋아지는 것과 나빠지는 것 모두",
+ u:"DB/프레임워크/프로토콜 선택, 되돌리기 비싼 구조 결정, \"왜 이렇게 돼 있지?\"가 반복되는 팀.",
+ a:"뒤집기 쉬운 세부까지 전부 기록(노이즈), 한참 지나 소급 작문(기억 왜곡).",
+ hm:"heymoa-agent/docs/decisions/ 운용 중 — server·web 확산 여지.",
+ s:[["cognitect.com","https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions"],["adr.github.io","https://adr.github.io/"]]},
+{c:"decision",n:"MADR 4.0",e:"markdown ADR + 대안 비교",
+ d:"ADR의 구조화 확장 — 대안 비교(pros/cons)를 1급 요소로. 4.0.0은 2024-09 릴리스.",
+ f:"# 제목\nContext and Problem Statement\nDecision Drivers / Considered Options\nDecision Outcome — \"Chosen: X, because...\"\nConsequences (Good/Bad) / Confirmation\nPros and Cons of the Options",
+ u:"후보가 여럿이고 비교 근거를 남겨야 하는 결정 — Nygard보다 리뷰 가능성 높음.",
+ a:"대안이 사실상 하나인 결정(Nygard 미니멀이 낫다), 템플릿 전 항목 채우기가 목적이 될 때.",
+ s:[["adr.github.io/madr","https://adr.github.io/madr/"],["ozimmer.ch","https://www.ozimmer.ch/practices/2022/11/22/MADRTemplatePrimer.html"]]},
+{c:"decision",n:"Decision Log",e:"경량 결정 원장",
+ d:"제품·운영 결정을 한 표에 시간순으로 — ADR이 '문서 1건/결정'이면 이건 '행 1개/결정'.",
+ f:"| 날짜 | 결정 | 맥락(1줄) | 대안 | 결정자 | 상태 | 링크 |",
+ u:"회의 결정이 증발하는 팀, ADR을 쓰기엔 가벼운 제품 결정(\"무료 플랜 한도 3개\").",
+ a:"근거가 긴 아키텍처 결정(ADR로), 입력 마찰이 높은 도구에 둘 때(안 쓰게 된다).",
+ hm:"pm/ 각 문서의 '변경 이력' 표가 이 역할의 분산판.",
+ s:[["atlassian.com","https://www.atlassian.com/software/confluence/templates/decision"]]},
+{c:"decision",n:"DACI / RACI",e:"역할 매트릭스",
+ d:"RACI는 작업 책임, DACI는 의사결정 전용 — Driver / Approver(1명) / Contributors / Informed.",
+ f:"결정 × 사람 매트릭스\nDACI 1쪽: 4역할 명시 + 배경/옵션/추천안",
+ u:"결정이 늘어지거나 \"누가 결정하지?\"가 반복될 때, 부서 간 프로젝트.",
+ a:"3인 팀 — 전원이 R이고 A가 자명한 규모에선 자기 참조적 낭비. 8인+ 시 도입.",
+ s:[["atlassian.com/daci","https://www.atlassian.com/team-playbook/plays/daci"]]},
+{c:"feedback",n:"인터뷰 노트 템플릿",e:"원문·해석 분리",
+ d:"반구조화 인터뷰 기록 표준 — 발화 원문과 관찰자 해석을 2열로 분리하는 것이 핵심 원칙.",
+ f:"참가자(익명 ID·세그먼트) / 일시·진행·기록\n리서치 질문 1~3개\n[타임스탬프] 발화 인용 ←→ 관찰/해석 (2열)\nTop 3 takeaways / 후속 질문",
+ u:"모든 고객 대화 — 기억 왜곡 전 24시간 내 정리.",
+ a:"노트만 쌓고 종합(synthesis)을 안 할 때 — 노트는 원자재일 뿐.",
+ s:[["nngroup.com","https://www.nngroup.com/articles/user-interviews/"]]},
+{c:"feedback",n:"인터뷰 스냅숏",e:"Teresa Torres",rec:1,
+ d:"인터뷰 1건 = 1쪽 시각 요약, 직후 30분 내 작성 — Opportunity Solution Tree의 입력 (『Continuous Discovery Habits』).",
+ f:"1쪽, 스크롤 없이:\n참가자 + Quick facts / 기억에 남는 인용 1개\nInsights (새로 배운 것)\nOpportunities (미충족 니즈 — 고객 언어로)\n간단한 경험 맵",
+ u:"주 1회+ 인터뷰하는 제품 트리오 — 3인 팀에 특히 적합.",
+ a:"정량 검증 단계(n=1 정성 도구), 분기 1회 몰아서 인터뷰하는 팀(정식 종합 리포트로).",
+ hm:"사용자 인터뷰 시작 시(expansion-backlog 권장) 5-research/user-research/에 이 형식으로.",
+ s:[["producttalk.org","https://www.producttalk.org/"],["userinterviews.com","https://www.userinterviews.com/blog/interview-snapshot-template"]]},
+{c:"feedback",n:"NPS · CSAT · PMF 서베이",e:"정량 피드백 3종",
+ d:"NPS는 장기 추세, CSAT는 접점 개선, PMF 서베이(Sean Ellis)는 초기 방향 판정 — 초기 팀엔 PMF가 가장 유용.",
+ f:"NPS: 추천 의향 0–10 → 추천자% − 비추천자%\nCSAT: 접점 직후 만족도 1–5\nPMF: \"못 쓰게 되면?\" → Very disappointed ≥40%\n본체는 점수가 아니라 서술 답변의 주제 분류",
+ u:"PMF 서베이는 MVP 검증기 필수. 세그먼트별로 잘라 'very' 응답자의 애정 이유를 분석.",
+ a:"n<100에서 점수 등락에 의미 부여(대부분 소음), 점수만 기록하고 서술 답변을 버릴 때.",
+ hm:"MVP 6 실팀 검증의 판정 도구 후보 — success-metrics와 연결.",
+ s:[["hbr.org","https://hbr.org/2003/12/the-one-number-you-need-to-grow"],["firstround.com (Superhuman)","https://review.firstround.com/how-superhuman-built-an-engine-to-find-product-market-fit/"]]},
+{c:"feedback",n:"Win/Loss · 피드백 분류",e:"환류 체계",
+ d:"수주/실주 사유를 구매자 인터뷰로 규명(Win/Loss) + 다채널 피드백을 인사이트→기회로 연결하는 트리아지(Productboard식).",
+ f:"Win/Loss 1쪽: 거래 개요/결정 요인 Top3/인용/제품 갭\n분류 계층: 원문(출처·메타) → 인사이트(태그) → 기회 노드\n루프 닫기: 반영 시 요청 고객에게 통지",
+ u:"영업 사이클 있는 B2B(Win/Loss), 피드백 주 수십 건+(분류 체계).",
+ a:"셀프서브 B2C(행동 데이터가 낫다), 피드백 주 몇 건인 초기(스프레드시트로 충분).",
+ s:[["klue.com","https://klue.com/blog/win-loss-analysis"],["productboard.com","https://www.productboard.com/blog/how-to-build-customer-feedback-repository/"]]},
+{c:"retro",n:"회고 형식 3종",e:"4L · Start-Stop-Continue · KPT",rec:1,
+ d:"자유 발산을 구조화하는 틀. 공통 산출물은 담당자·기한 있는 액션 1~3개 — 없으면 하소연 세션이다.",
+ f:"4L: Liked/Learned/Lacked/Longed for — 신규 팀·마일스톤\nSSC: Start/Stop/Continue — 가장 단순, 행동 직결\nKPT: Keep/Problem/Try — Problem→Try(실험) 변환 명확\n다음 회고 첫 순서 = 지난 액션 점검",
+ u:"매 스프린트 말. 같은 형식이 뻔해지면 로테이션.",
+ a:"심리적 안전 붕괴 상태의 공개 회고(익명 수집 선행), 액션 추적 없는 형식 반복.",
+ hm:"sprint-review 템플릿 §6이 KPT 축약형.",
+ s:[["atlassian.com","https://www.atlassian.com/team-playbook/plays/retrospective"],["retromat.org","https://retromat.org/"]]},
+{c:"retro",n:"Blameless 포스트모템",e:"Google SRE",
+ d:"장애 후 개인 비난 없이 시스템적 원인과 재발 방지를 기록 — \"사람이 아니라 시스템과 프로세스를 고친다\".",
+ f:"Impact(사용자·기간·매출) / Summary 3문장\nTimeline: 탐지→에스컬레이션→완화→해결\nRoot Causes — \"X가 실수\" 금지, \"시스템이 X를 허용\"\nWhat went well/poorly/lucky\nAction Items — 담당·기한·티켓 필수",
+ u:"사용자 영향이 있던 모든 장애 + 니어미스. 임계 기준을 사전 정의(\"5분+ 다운타임이면 무조건\").",
+ a:"징계 자료가 될 수 있는 환경(blameless가 깨지면 정보가 숨는다), 액션 미추적이면 쓰지 마라.",
+ hm:"유료 사용자 발생(MVP 6) 시 경량판 도입 — 오실행 0 가드레일과 연결.",
+ s:[["sre.google","https://sre.google/sre-book/postmortem-culture/"],["danluu/post-mortems","https://github.com/danluu/post-mortems"]]},
+{c:"system",n:"Diátaxis",e:"tutorial · how-to · reference · explanation",
+ d:"사용자 필요를 2축(행동/인지 × 학습/작업)으로 나눠 문서를 4유형으로 강제 분리 (Daniele Procida). Django·Cloudflare 채택.",
+ f:"            학습 지향        목표 지향\n실행    Tutorial(수업)   How-to(레시피)\n인지    Explanation(왜)  Reference(사전)",
+ u:"문서가 '튜토리얼인지 레퍼런스인지 잡탕'일 때 진단 도구로. 개발자 대상 제품 문서.",
+ a:"문서 4~5장뿐인 초기에 4분면 디렉터리부터 파기(공식 권고: 유기적으로), 마케팅·내부 문서.",
+ s:[["diataxis.fr","https://diataxis.fr/"]]},
+{c:"system",n:"Docs-as-Code",e:"문서 = 코드 워크플로",rec:1,
+ d:"플레인텍스트 + Git + PR 리뷰 + CI 빌드·린트로 문서를 다루는 관행. AI 에이전트 친화성의 기반.",
+ f:"md 소스 → PR 리뷰(코드와 같은 repo)\n→ CI: 링크 체크·스타일 린트(Vale)\n→ 정적 사이트 자동 배포",
+ u:"개발자가 문서를 쓰는 모든 팀 — 코드와 문서를 같은 PR로 묶는 것이 최대 장점.",
+ a:"비개발 직군이 주 작성자인데 Git을 강제할 때(위키 병행), 그림 위주 문서.",
+ hm:"docs/ 전체가 이미 이 방식.",
+ s:[["writethedocs.org","https://www.writethedocs.org/guide/docs-as-code/"]]},
+{c:"system",n:"Living Documentation",e:"자동 생성·검증되는 문서",
+ d:"문서를 지식의 원천(코드·테스트·스펙)에서 자동 생성·검증 — 실행 가능한 명세, 생성형 API 문서 (Martraire, Adzic).",
+ f:"원칙 4: Reliable(원천과 동기화) / Low-effort /\nCollaborative / Insightful\n예: Gherkin→CI 실행, OpenAPI→문서 생성",
+ u:"문서 부패가 반복되는 장수 프로젝트, 명세-구현 정합 증빙이 필요할 때.",
+ a:"파이프라인 구축 비용 > 문서 가치인 초단기 프로젝트.",
+ hm:"contracts/ 미러=빌드 생성물, orval 빌드타임 검출 — 이미 실천 중.",
+ s:[["gojko.net","https://gojko.net/books/specification-by-example/"]]},
+{c:"system",n:"C4 모델 · Changelog · README",e:"구조 표준 3종",
+ d:"C4는 아키텍처 다이어그램의 4단계 줌(Context→Container→Component→Code), Keep a Changelog는 '사람을 위한' 변경 이력, Standard Readme는 진입 문서 규격.",
+ f:"C4: 소규모 팀은 Context+Container 2장이면 충분\nChangelog: ## [1.2.0] - 날짜 / Added·Changed·Fixed·Security\nREADME: 한 줄 설명→Install→Usage(복붙 예제)→담당",
+ u:"온보딩 그림(C4), 외부 소비자 있는 모든 릴리스(Changelog), 모든 repo(README).",
+ a:"C4 Component/Code 수동 유지(즉시 부패), git log 덤프를 changelog로(규약이 명시 반대), README를 전체 문서 대체로.",
+ hm:"CHANGELOG.md가 현재 공백 — MVP 2부터 도입 추천.",
+ s:[["c4model.com","https://c4model.com/"],["keepachangelog.com","https://keepachangelog.com/en/1.1.0/"],["standard-readme","https://github.com/RichardLitt/standard-readme"]]},
+{c:"ai",n:"AGENTS.md · CLAUDE.md · llms.txt",e:"AI가 읽는 문서",rec:1,
+ d:"AI 에이전트·LLM을 1급 독자로 상정한 규격. AGENTS.md는 2025-12 Linux Foundation 기증으로 표준화, llms.txt는 사이트용 LLM 개요.",
+ f:"# 프로젝트 개요 (1~2문단)\n## 명령어: 빌드/테스트/린트 (정확한 커맨드)\n## 아키텍처: 디렉터리별 역할 한 줄\n## 컨벤션·주의: 하지 말 것, 알려진 함정\n원칙: 짧게(수백 줄↓)·명령형·최신 유지",
+ u:"AI 에이전트로 개발하는 모든 repo — 2026년 기본 위생. 문서 사이트의 AI 인용 유도(llms.txt).",
+ a:"사람용 문서를 폐기하고 이것만 남기기 — 색인이지 본문 대체가 아니다. llms.txt 실효엔 회의론도.",
+ hm:"전 repo에 AGENTS.md 운용 중 + 하네스 스킬 체계까지 — 업계 표준 선행.",
+ s:[["agents.md","https://agents.md/"],["llmstxt.org","https://llmstxt.org/"],["claude memory","https://code.claude.com/docs/en/memory"]]},
+{c:"ai",n:"AI 문서 생성·유지 파이프라인",e:"AI drafts, human verifies",
+ d:"초안 생성·갱신·번역을 LLM에 위임하고 사람은 검토자로 — 소수 인원이 넓은 문서 면적을 감당하는 지렛대.",
+ f:"신호 기반: PR 머지·API 변경 → 문서 수정 초안 자동 생성 → 사람 리뷰 → 게시\n생성 대상: changelog(커밋→), API 가이드(스펙→)\n원칙: 원천은 코드/스펙, 수치·명령어는 반드시 사람 검증",
+ u:"문서 갱신이 릴리스 속도를 못 따라갈 때 — 3인 팀의 최대 지렛대.",
+ a:"리뷰 없는 전자동 게시(환각이 공식 문서가 된다), 법적·보안 민감 문서.",
+ s:[["mintlify.com","https://www.mintlify.com/blog/ai-documentation-trends-whats-changing-in-2025"],["ibm.com","https://www.ibm.com/think/insights/ai-code-documentation-benefits-top-tips"]]},
+{c:"ai",n:"Spec-Driven Development",e:"GitHub Spec Kit · AWS Kiro",
+ d:"2025년 급부상 — 스펙을 '읽는 문서'가 아니라 AI 에이전트의 실행 입력이자 검증 기준으로 격상. Thoughtworks 지목 핵심 관행.",
+ f:"/constitution → 불변 원칙\n/specify → spec.md (무엇을·왜)\n/plan → plan.md / /tasks → 작업 분해\n/implement → 구현 → 별도 Verifier 에이전트가 스펙 대조",
+ u:"에이전트에게 굵은 기능을 맡길 때(스펙=가드레일), 재생성 루프가 잦을 때.",
+ a:"탐색적 프로토타이핑(스펙이 탐색을 막는다), 유지 의지 없는 1회용 스펙 — 낡은 스펙은 문서 부패보다 해롭다(에이전트가 진실로 믿는다).",
+ hm:"인수 조건→Verifier 검증 루프 도입 후보 — 하네스가 이미 있어 비용 낮음.",
+ s:[["github/spec-kit","https://github.com/github/spec-kit"],["thoughtworks.com","https://www.thoughtworks.com/en-us/insights/blog/agile-engineering-practices/spec-driven-development-unpacking-2025-new-engineering-practices"]]}
+];
+
+const main=document.getElementById('main'),tabs=document.getElementById('tabs'),q=document.getElementById('q'),
+recBtn=document.getElementById('recBtn'),count=document.getElementById('count');
+let cat='all',recOnly=false,query='';
+
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function hl(s){if(!query)return esc(s);const i=s.toLowerCase().indexOf(query.toLowerCase());if(i<0)return esc(s);
+ return esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+query.length))+'</mark>'+esc(s.slice(i+query.length))}
+function match(x){const t=(x.n+' '+x.e+' '+x.d+' '+x.u+' '+x.a+' '+(x.hm||'')).toLowerCase();
+ return (cat==='all'||x.c===cat)&&(!recOnly||x.rec)&&(!query||t.includes(query.toLowerCase()))}
+
+function render(){
+ let shown=0;
+ main.innerHTML=CATS.map(([id,title,desc])=>{
+  const items=S.filter(x=>x.c===id&&match(x));
+  if(!items.length)return '';
+  shown+=items.length;
+  return `<section class="cat"><h2><span class="no">${title.split(' · ')[0].padStart(2,'0')}</span>${esc(title.split(' · ')[1])}</h2><p>${esc(desc)}</p>
+  <div class="grid">${items.map(x=>`
+   <details class="card"${query?' open':''}>
+    <summary><div class="chead"><div><div class="cname">${hl(x.n)}</div><div class="cen">${esc(x.e)}</div></div>${x.rec?'<span class="stamp">3인 팀 채택</span>':''}</div>
+    <p class="cdef">${hl(x.d)}</p></summary>
+    <div class="cbody">
+      <div class="f"><h4>형식</h4><pre>${esc(x.f)}</pre></div>
+      <div class="f"><p class="use">${hl(x.u)}</p></div>
+      <div class="f"><p class="avoid">${hl(x.a)}</p></div>
+      ${x.hm?`<div class="hm">${hl(x.hm)}</div>`:''}
+      <div class="src">${x.s.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</div>
+    </div>
+   </details>`).join('')}</div></section>`;
+ }).join('');
+ count.textContent=shown+' / '+S.length;
+}
+
+tabs.innerHTML=`<button class="tab on" data-c="all" role="tab">전체</button>`+
+ CATS.map(([id,t])=>`<button class="tab" data-c="${id}" role="tab">${t.split(' · ')[1]}</button>`).join('');
+tabs.addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;
+ tabs.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');cat=b.dataset.c;render()});
+recBtn.addEventListener('click',()=>{recOnly=!recOnly;recBtn.classList.toggle('on',recOnly);render()});
+q.addEventListener('input',()=>{query=q.value.trim();render()});
+render();
+</script>

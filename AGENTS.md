@@ -1,0 +1,98 @@
+# AGENTS.md — 이 저장소에서 에이전트가 지킬 규칙
+
+`team-minswon/docs`는 **문서 전용** 저장소다. 코드·빌드·테스트가 없다. 제품 판단(`pm/`), 서비스 계약(`contracts/`), 교차 서비스 설계(`superpowers/`)만 담는다.
+
+## 1. 탐색은 INDEX.md에서 시작한다
+
+**저장소 전체를 grep하기 전에 `INDEX.md`를 먼저 읽는다.**
+
+```
+INDEX.md                    ← 여기서 시작
+ └ pm/INDEX.md              ← 층위 선택
+    └ pm/2-product/INDEX.md ← 파일 선택
+       └ domain-model.md    ← 읽는다
+```
+
+- 루트 [INDEX.md](INDEX.md)에 **"자주 찾는 문서"** 표가 있다. 대부분의 질문은 여기서 한 번에 끝난다.
+- 각 INDEX의 "이럴 때 읽는다" 열이 라우팅 신호다. 제목만 보고 추측하지 말고 이 열을 읽는다.
+- INDEX에 없는 파일을 찾고 있다면 두 가지 중 하나다 — 그 파일이 없거나, **INDEX가 낡았다**. 후자면 아래 2번을 실행한다.
+- 파일을 통째로 읽기 전에 INDEX의 한 줄 설명으로 필요한 문서인지 판단한다. 이 저장소의 문서는 길다.
+
+### INDEX.md와 README.md의 역할
+
+| 파일 | 무엇 | 누구를 위해 |
+|---|---|---|
+| `INDEX.md` | 그 폴더의 **파일 목록** — 파일명 · 한 줄 내용 · 언제 읽나 | 에이전트 라우팅 |
+| `README.md` | 그 폴더의 **서술** — 왜 존재하나, 규칙, 관계, 경계 | 사람의 이해 |
+
+같은 내용을 양쪽에 쓰지 않는다. 판단 근거는 README, 파일 위치는 INDEX.
+
+## 2. 인덱스 갱신은 선택이 아니다
+
+문서를 **추가·이동·삭제·개명**하면 **같은 커밋에서** 인덱스를 고친다.
+
+- 해당 폴더의 `INDEX.md`에 행을 추가/수정/삭제한다. 한 줄 내용과 "이럴 때 읽는다"를 반드시 채운다 — 빈 칸은 인덱스를 무용하게 만든다.
+- 상위 폴더 INDEX에 그 폴더의 설명이 있으면 함께 본다 (항목 수·성격이 바뀌었는지).
+- **새 폴더**를 만들면: 상위 INDEX에 행 추가 + 그 폴더에 `INDEX.md` 생성.
+- **폴더를 옮기면**: `git mv`로 옮기고, 루트 [README.md](README.md)의 **이관 원장**에 행을 추가한다.
+- 루트 INDEX의 "자주 찾는 문서"는 진짜 자주 찾는 것만 유지한다. 전부 나열하면 목록이 죽는다.
+
+인덱스를 고치지 않은 문서 추가는 미완성 작업이다.
+
+### INDEX.md를 두는 위치
+
+최상위 폴더와 **`README.md`를 가진 폴더**에 둔다. `templates/`·`competitive/`·`designs/`·`specs/`처럼 얕은 수집 폴더는 별도 INDEX를 만들지 않고 **가장 가까운 상위 INDEX에 파일을 나열**한다. 파일 2~4개짜리 폴더마다 인덱스를 두면 갱신 부담만 늘고 아무도 안 고친다.
+
+## 3. 정본과 우선순위
+
+```
+pm/            무엇을 왜 만드나 (제품 판단의 정본)
+ └ pm/tools/   어떤 도구로 굴리나 — 원본을 소유하지 않는다
+superpowers/   교차 서비스 설계·이슈 분해
+contracts/     서비스가 어떻게 연결되나 (계약 registry)
+각 구현 repo    실제로 어떻게 만들었나
+```
+
+- 충돌 시: **`pm/` > `superpowers/specs` > `contracts`**. 계약은 구현을 비추는 산출물이다.
+- 같은 사실을 두 곳에 복사하지 않는다. 어느 쪽이 원본인지만 명시한다.
+- 문서와 실물이 어긋난 것을 발견하면 [pm/2-product/open-issues.md](pm/2-product/open-issues.md)에 **등재 규격 4요소**(문서 인용 · 코드 인용 · 영향받는 주체 · 구체 수정)를 갖춰 등재한다. 4요소를 못 채우면 발견이 아니라 조사할 질문이다.
+
+## 4. contracts/ 를 만질 때
+
+**수정 전 [contracts/README.md](contracts/README.md)의 원본·미러 방향을 확인한다.**
+
+- `openapi3-server.yml`은 heymoa-server 빌드 **생성물**이다. 손으로 고치면 다음 생성에서 덮인다.
+- `asyncapi-web-server.yml`은 합본 — 전사 STOMP 구간은 미러, agent 채팅 SSE 구간은 이 파일이 원본이다. 어느 구간을 고치는지 먼저 확인한다.
+- 계약을 바꿨으면 관련 repo PR과 Linear에 그 **commit SHA**를 남긴다.
+
+## 5. 문서를 쓸 때
+
+- **언어: 한국어.** 기술 용어·식별자는 원문 유지.
+- 모든 문서 상단에 갱신일 또는 조사일을 둔다. 리서치 문서는 조사일이 없으면 신뢰할 수 없다.
+- **확인한 사실과 제안을 구분해서 쓴다.** `pm/tools/`의 기존 문서가 이 방식을 따른다 ("관찰된 문제"는 사실, "집중할 지점" 이후는 제안).
+- 실행하지 않은 검증을 성공처럼 쓰지 않는다. 설치·설정은 **실제로 적용한 뒤에만** 적용된 것으로 표시한다.
+- 링크는 상대 경로. 이관 후에는 전수 검증한다:
+
+```bash
+python3 - <<'PY'
+import re, pathlib, urllib.parse
+files=[p for p in pathlib.Path(".").rglob("*") if p.suffix in (".md",".html") and ".git" not in p.parts]
+pat=re.compile(r'\[[^\]]*\]\(([^)\s]+)\)'); bad=[]
+for f in files:
+    for m in pat.finditer(f.read_text()):
+        t=m.group(1)
+        if t.startswith(("http://","https://","#","mailto:")): continue
+        t=urllib.parse.unquote(t.split("#")[0])
+        if t and not (f.parent/t).resolve().exists(): bad.append(f"{f}\t{m.group(1)}")
+print(f"파일 {len(files)} / 깨진 링크 {len(bad)}")
+[print("  ✗",b) for b in bad]
+PY
+```
+
+## 6. 하지 않을 것
+
+- 번호 체계 변경 — `FR-{n}`, `US-{에픽}.{번호}`, `E{n}`, `S{n}`은 **영구 불변**이다. 폐기는 상태 표기(`❌`)로 하고 번호를 재사용하지 않는다.
+- `pm/6-sprints/mvp-N-baseline.md`·`mvp-N-review.md` 수정 — 작성 후 불변인 스냅숏이다. 정정이 필요하면 다음 리뷰에 적는다.
+- 진행 중인 `mvp-N-plan.md` 수정 — 변경은 리뷰에 기록한다.
+- 커밋·push — 사용자가 요청할 때만 한다.
+- 이관만을 위한 대규모 외부 참조 수정 — 루트 README 이관 원장의 체크박스로 추적하고, 그 도구를 만질 일이 생겼을 때 함께 고친다.

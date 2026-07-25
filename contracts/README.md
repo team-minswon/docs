@@ -1,5 +1,7 @@
 # 통신 계약 (contracts)
 
+> 파일 목록: [INDEX.md](INDEX.md) — 문서를 추가·이동·삭제하면 INDEX.md를 같은 커밋에서 갱신한다.
+
 heymoa-web / heymoa-server / heymoa-ai가 분리 작업하기 위한 계약의 단일 출처.
 설계 근거: [3-서비스 아키텍처 설계 스펙](../superpowers/specs/2026-07-21-heymoa-service-contracts-design.md)
 
