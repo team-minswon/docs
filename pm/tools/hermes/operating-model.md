@@ -35,9 +35,11 @@ Linear·Slack·Notion이 완전히 정형화되기 전부터 하나의 PM Agent�
 ### 조회
 
 1. 사용자가 `#heymoa-pm`의 최상위 메시지에서 mention 없이 요청한다.
-2. PM Agent가 필요한 원본을 직접 조회한다.
-3. 답변에 Notion URL, Linear URL, commit SHA와 파일 경로를 포함한다.
-4. 외부 데이터는 변경하지 않는다.
+2. 프로젝트·코드베이스 질문이면 current `docs/main` SHA를 고정하고 `INDEX.md`에서 시작한다.
+3. 목표·사용자·기능·설계·계약·결정은 docs 원문을 먼저 읽는다. 구현 사실이 필요할 때만 코드 저장소와 Knowledge Graph로 교차 검증한다.
+4. 담당자·상태·기한은 Linear, 특정 회의의 원문은 Notion을 먼저 읽는다.
+5. 답변에 source 상태, docs main SHA, Git path 또는 외부 source URL을 포함한다.
+6. 외부 데이터는 변경하지 않는다.
 
 ### 변경
 

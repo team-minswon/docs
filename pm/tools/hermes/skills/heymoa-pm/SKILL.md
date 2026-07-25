@@ -7,13 +7,18 @@ description: Use for HeyMoa PM requests from Slack that reconcile Notion meeting
 
 ## Authority
 
-- Notion owns why, what, meetings, and decisions.
+- Docs is the first source for project and codebase questions: product, design, contracts, accepted decisions, plans, and operations.
+- Implementation repositories own actual code, tests, and current implemented behavior.
+- Knowledge Graph supports structure and impact analysis but never replaces source code.
+- Notion owns meeting originals, discussion context, and decision candidates not yet promoted to docs.
 - Linear owns assignee, due date, cycle, priority, and status.
 - Repositories own implementation and verification.
 - Slack owns requests, proposals, approvals, and results.
 - Hermes connects sources but owns none of them.
 
 Always include source URLs. Never copy status into Notion or decisions into Linear as a second source of truth.
+
+For product goals, users, features, architecture, contracts, decisions, or codebase questions, use `heymoa-docs-retrieval` first. Use Linear first only for owner, status, priority, due date, or cycle. Use Notion first only for what was said in a meeting. When docs and another source differ, report the conflict and each source's freshness instead of merging them.
 
 ## Scope
 

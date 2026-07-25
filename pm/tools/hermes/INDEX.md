@@ -14,6 +14,8 @@ Hermes는 원본을 소유하지 않고 **연결·비교·실행**한다. 일반
 | 파일 | 내용 |
 |---|---|
 | [skills/heymoa-pm/SKILL.md](skills/heymoa-pm/SKILL.md) | Slack에서 온 PM 요청으로 Notion 회의와 Linear 작업을 대조하는 스킬 |
+| [skills/heymoa-docs-retrieval/SKILL.md](skills/heymoa-docs-retrieval/SKILL.md) | 프로젝트·코드베이스 질문을 docs/main에서 먼저 인출하는 스킬 |
+| [skills/heymoa-docs-retrieval/scripts/docs_brain.py](skills/heymoa-docs-retrieval/scripts/docs_brain.py) | 고정 Git SHA에서 INDEX·전체 문서·원문을 읽는 read-only helper |
 | [skills/heymoa-pm/scripts/slack_alerts.py](skills/heymoa-pm/scripts/slack_alerts.py) | Alert 채널 읽기 helper |
 | [skills/heymoa-pm/scripts/delegate_alerts.py](skills/heymoa-pm/scripts/delegate_alerts.py) | named PM Profile 위임 helper |
 
