@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[5]
 
 class DryRunTests(unittest.TestCase):
     def test_dry_run_prints_the_full_sunday_codex_command_without_running_it(self) -> None:
-        """A missing --json/--sandbox/result target would make this fail."""
+        """The one-shot command must keep its reviewed sandbox, schema, and disposable input."""
         completed = subprocess.run(
             [sys.executable, str(SCRIPT), "--dry-run", "--now", "2026-07-26T03:04:05Z"],
             cwd=ROOT,
@@ -33,32 +33,16 @@ class DryRunTests(unittest.TestCase):
         result_path = root / "pm/tools/hermes/knowledge-graph/runs/2026-07-26/20260726T030405Z.result.json"
         self.assertEqual(payload["runId"], "20260726T030405Z")
         self.assertEqual(payload["mode"], "full")
-        self.assertEqual(
-            payload["argv"],
-            [
-                "codex",
-                "exec",
-                "--json",
-                "--sandbox",
-                "workspace-write",
-                "--output-last-message",
-                str(result_path),
-                "Read pm/tools/hermes/knowledge-graph/prompt.md and follow it. "
-                "Runtime context: {\"eventLogPath\": \"%s\", \"mode\": \"full\", "
-                "\"repositories\": [{\"branch\": \"dev\", \"name\": \"heymoa-server\", "
-                "\"path\": \"/home/soma/Project/heymoa-server\"}, {\"branch\": \"dev\", "
-                "\"name\": \"heymoa-web\", \"path\": \"/home/soma/Project/heymoa-web\"}, "
-                "{\"branch\": \"dev\", \"name\": \"heymoa-ai\", "
-                "\"path\": \"/home/soma/Project/heymoa-ai\"}], \"resultPath\": \"%s\", "
-                "\"resultSchemaPath\": \"pm/tools/hermes/knowledge-graph/result.schema.json\", "
-                "\"runId\": \"20260726T030405Z\", \"stagingRoot\": "
-                "\"pm/tools/hermes/knowledge-graph/graphs/.staging/20260726T030405Z\"}."
-                % (
-                    root / "pm/tools/hermes/knowledge-graph/logs/2026-07-26/20260726T030405Z.events.jsonl",
-                    result_path,
-                ),
-            ],
-        )
+        argv = payload["argv"]
+        self.assertEqual(argv[:2], ["codex", "exec"])
+        self.assertIn("--json", argv)
+        self.assertIn("--ephemeral", argv)
+        self.assertEqual(argv[argv.index("--sandbox") + 1], "workspace-write")
+        self.assertEqual(argv[argv.index("--output-schema") + 1], str(root / "pm/tools/hermes/knowledge-graph/result.schema.json"))
+        self.assertEqual(argv[argv.index("--output-last-message") + 1], str(result_path))
+        self.assertEqual(argv[argv.index("-C") + 1], str(root))
+        self.assertEqual(argv[argv.index("--add-dir") + 1], "/tmp/knowledge-graph-20260726T030405Z")
+        self.assertEqual(payload["timeoutSeconds"], 14400)
 
     def test_dry_run_rejects_a_repository_path_or_branch_other_than_the_three_dev_inputs(self) -> None:
         """Accepting a non-dev source would let the graph describe the wrong code."""

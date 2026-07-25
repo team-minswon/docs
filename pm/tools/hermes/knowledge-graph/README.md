@@ -42,21 +42,27 @@ cd "$HERMES_KG_RUNTIME_WORKTREE"
 python3 pm/tools/hermes/knowledge-graph/run.py --dry-run
 ```
 
+출력 argv에는 clean runtime worktree를 지정하는 `-C`, disposable checkout만 허용하는 `--add-dir`, `--ephemeral`, `--json`, `--output-schema`, `workspace-write` sandbox가 모두 있어야 한다. launcher는 Codex를 최대 4시간 실행하고 timeout을 exit `124`로 기록한다.
+
 pilot은 운영자가 한 번씩 수동으로 Hermes native script를 시작한다. 매 회 다음을 기록·검토한다: 실행 시각(Asia/Seoul), `runId`, 세 `origin/dev` SHA, schema 결과, complete staging `.ua` set 검증, `manifestPromoted: false`, runtime worktree clean 여부와 실패 원인(있다면). 실제 pilot 중에도 remote Git/Slack side effect는 허용하지 않는다. 3회 모두 통과해도 자동 활성화가 아니라, 이 증빙을 붙인 Proposal 승인 후에만 publisher와 notifier gate를 바꾼다.
 
 ## 결정론적 publisher와 Slack notifier
 
 [`publisher.py`](publisher.py)는 Codex 마지막 메시지의 JSON을 [`result.schema.json`](result.schema.json)과 추가 equality 검증으로 확인한다. 세 repository의 같은 `runId`, `dev`, source SHA, complete **staging** `.ua`, `status: success`, validation passed와 `manifestPromoted: false`가 전부 맞을 때만 `--promote`로 durable graph와 manifest를 승격할 수 있다. 기본 동작은 validation-only이며, GitHub·Git·Slack 호출은 구현하지 않았고 항상 disabled다.
 
-외부 발행을 별도 승인 뒤에 추가한다면 순서는 `clean main 재확인 → validation 재실행 → docs-only commit → push → main 대상 PR → required check → squash auto-merge → main SHA 재확인 → #공지 notifier`여야 한다. 현재 `publisher.py`에는 이 external side effect가 없으며, `no_changes`와 `failed`도 durable promotion·Git·Slack 공지를 만들지 않는다. main 반영 확인보다 notifier가 앞서는 것은 실패다.
+외부 발행을 별도 승인 뒤에 추가한다면 순서는 `clean main 재확인 → validation 재실행 → docs-only commit → push → main 대상 PR → required check → squash auto-merge → main SHA 재확인 → #공지 notifier`여야 한다. 현재 `publisher.py`에는 이 external side effect가 없으며, `no_changes`와 `failed`는 durable promotion·Git 발행을 만들지 않는다. notifier가 승인된 뒤에는 `no_changes`도 세 dev branch가 최신이라는 한 줄을 보내고, 실패는 마지막 정상 run과 실패 단계를 알린다. main 반영 확인보다 변경 성공 notifier가 앞서는 것은 실패다.
 
 ## Cron 예시 (설치하지 않음)
 
-다음은 홈서버에서 승인 후 넣을 **예시**다. Hermes native `--no-agent --script`가 wrapper를 실행하고, wrapper는 clean runtime worktree에서 launcher만 호출한다. `CRON_TZ=Asia/Seoul`과 `0 3`은 매일 03:00 Asia/Seoul을 뜻한다. 일요일 full/그 외 incremental 판정은 launcher가 한다.
+다음은 홈서버에서 승인 후 등록할 **예시**다. Hermes native cron의 `--no-agent --script` job이 clean runtime worktree에서 launcher wrapper만 호출한다. Gateway timezone `Asia/Seoul`에서 `0 3 * * *`은 매일 03:00을 뜻한다. 일요일 full/그 외 incremental 판정은 launcher가 한다.
 
-```cron
-CRON_TZ=Asia/Seoul
-0 3 * * * /usr/local/bin/hermes --no-agent --script /opt/hermes/scripts/run-knowledge-graph.sh
+```bash
+hermes cron create "0 3 * * *" \
+  --name "heymoa-knowledge-graph" \
+  --script "hermes_job.py" \
+  --no-agent \
+  --workdir "$HERMES_KG_RUNTIME_WORKTREE" \
+  --deliver local
 ```
 
 wrapper의 허용 동작은 `HERMES_KG_RUNTIME_WORKTREE`로 이동해 `python3 pm/tools/hermes/knowledge-graph/run.py`를 실행하고 결과를 publisher에 넘기는 것뿐이다. Hermes destructive mode, Codex sandbox/approval 우회 옵션, code repository 쓰기 명령은 사용하지 않는다. 실제 설치 전에는 해당 Hermes 버전의 `--no-agent --script` 문법과 service account의 환경변수 전달을 dry-run으로 다시 확인한다.

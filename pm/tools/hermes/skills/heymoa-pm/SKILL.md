@@ -20,6 +20,8 @@ Always include source URLs. Never copy status into Notion or decisions into Line
 
 For product goals, users, features, architecture, contracts, decisions, or codebase questions, use `heymoa-docs-retrieval` first. Use Linear first only for owner, status, priority, due date, or cycle. Use Notion first only for what was said in a meeting. When docs and another source differ, report the conflict and each source's freshness instead of merging them.
 
+When a developer explicitly asks to preserve a shared YouTube, web, blog, PDF, or DOCX reference, route to `heymoa-knowledge-capture`. A shared link without storage intent remains a normal question and does not authorize a docs change.
+
 ## Scope
 
 - Slack channel: `#heymoa-pm` (`C0BJWFVE06M`)

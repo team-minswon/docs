@@ -12,6 +12,7 @@
 | [competitive/meeting-agents.md](competitive/meeting-agents.md) | Fellow · Spinach · Circleback · Read · Acta | 2026-07-25 |
 | [competitive/platform-bundles.md](competitive/platform-bundles.md) | Zoom AI Companion · Gemini in Meet · Copilot Teams · Notion · Slack | 2026-07-25 |
 | [competitive/summary.md](competitive/summary.md) | **기능 매트릭스 · 공백 검증 · 최대 위협 3 · 전략 시사점 · 모니터링 계획** | 2026-07-25 |
+| [insights/](insights/INDEX.md) | 개발자가 공유한 외부 자료의 source metadata·요약·HeyMoa 인사이트 | 자료별 확인일 |
 
 ## 핵심 결론 (2026-07-25)
 
@@ -25,3 +26,4 @@
 - 리서치 갱신은 웹 서치 서브에이전트로 수행하고, 결과는 조사일과 출처 URL을 반드시 병기.
 - 새 발견이 [1-vision/differentiation.md](../1-vision/differentiation.md)의 차별화 논리를 흔들면 insight-loop 절차로 비전 계층에 전파.
 - 사용자 인터뷰·설문 등 1차 리서치가 시작되면 `user-research/` 하위 폴더를 신설한다.
+- 외부 자료는 [insights/](insights/README.md)에 자료당 Markdown 한 장으로 저장한다. 원문 binary와 자동 검색 cache는 기본적으로 Git에 넣지 않는다.

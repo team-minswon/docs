@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import fcntl
 import json
+import shutil
 import subprocess
 import sys
 from contextlib import contextmanager
@@ -25,6 +26,7 @@ EXPECTED_REPOSITORIES = [
     {"name": "heymoa-ai", "path": "/home/soma/Project/heymoa-ai", "branch": "dev"},
 ]
 OPERATING_TIMEZONE = ZoneInfo("Asia/Seoul")
+CODEX_TIMEOUT_SECONDS = 4 * 60 * 60
 
 
 class LauncherError(ValueError):
@@ -101,6 +103,8 @@ def build_plan(config: dict[str, Any], now: datetime) -> dict[str, Any]:
     result_path = _path_inside_docs_root(config["output_root"], "output_root") / day / f"{run_id}.result.json"
     event_log_path = _path_inside_docs_root(config["event_log_root"], "event_log_root") / day / f"{run_id}.events.jsonl"
     staging_root = DOCS_ROOT / "pm/tools/hermes/knowledge-graph/graphs/.staging" / run_id
+    disposable_root = Path("/tmp") / f"knowledge-graph-{run_id}"
+    schema_path = DOCS_ROOT / APPROVED_RESULT_SCHEMA_PATH
     runtime_context = {
         "eventLogPath": str(event_log_path),
         "mode": mode,
@@ -119,17 +123,27 @@ def build_plan(config: dict[str, Any], now: datetime) -> dict[str, Any]:
             "codex",
             "exec",
             "--json",
+            "--ephemeral",
             "--sandbox",
             "workspace-write",
+            "-C",
+            str(DOCS_ROOT),
+            "--add-dir",
+            str(disposable_root),
+            "--output-schema",
+            str(schema_path),
             "--output-last-message",
             str(result_path),
             instruction,
         ],
         "eventLogPath": str(event_log_path),
-        "codexCwd": str(staging_root),
+        "codexCwd": str(DOCS_ROOT),
+        "disposableRoot": str(disposable_root),
         "mode": mode,
         "resultPath": str(result_path),
         "runId": run_id,
+        "stagingRoot": str(staging_root),
+        "timeoutSeconds": CODEX_TIMEOUT_SECONDS,
     }
 
 
@@ -149,10 +163,8 @@ def exclusive_lock(lock_path: Path) -> Iterator[None]:
 
 def write_event(event_log_path: Path, run_id: str, returncode: int) -> None:
     event_log_path.parent.mkdir(parents=True, exist_ok=True)
-    event_log_path.write_text(
-        json.dumps({"event": "codex.completed", "returncode": returncode, "runId": run_id}) + "\n",
-        encoding="utf-8",
-    )
+    with event_log_path.open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps({"event": "codex.completed", "returncode": returncode, "runId": run_id}) + "\n")
 
 
 def reserve_result_path(result_path: Path) -> None:
@@ -168,20 +180,31 @@ def execute(plan: dict[str, Any]) -> int:
     result_path = Path(plan["resultPath"])
     with exclusive_lock(result_path.parent.parent / "run.lock"):
         reserve_result_path(result_path)
-        Path(plan["codexCwd"]).mkdir(parents=True, exist_ok=True)
+        Path(plan["stagingRoot"]).mkdir(parents=True, exist_ok=True)
+        Path(plan["disposableRoot"]).mkdir(parents=True, exist_ok=False)
+        event_log_path = Path(plan["eventLogPath"])
+        event_log_path.parent.mkdir(parents=True, exist_ok=True)
         try:
-            completed = subprocess.run(
-                plan["argv"],
-                cwd=Path(plan["codexCwd"]),
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                check=False,
-            )
-        except OSError:
-            write_event(Path(plan["eventLogPath"]), plan["runId"], 127)
-            return 127
-        write_event(Path(plan["eventLogPath"]), plan["runId"], completed.returncode)
+            try:
+                with event_log_path.open("w", encoding="utf-8") as events:
+                    completed = subprocess.run(
+                        plan["argv"],
+                        cwd=Path(plan["codexCwd"]),
+                        stdin=subprocess.DEVNULL,
+                        stdout=events,
+                        stderr=subprocess.DEVNULL,
+                        check=False,
+                        timeout=plan["timeoutSeconds"],
+                    )
+            except subprocess.TimeoutExpired:
+                write_event(event_log_path, plan["runId"], 124)
+                return 124
+            except OSError:
+                write_event(event_log_path, plan["runId"], 127)
+                return 127
+        finally:
+            shutil.rmtree(plan["disposableRoot"], ignore_errors=True)
+        write_event(event_log_path, plan["runId"], completed.returncode)
         return completed.returncode
 
 

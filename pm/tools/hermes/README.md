@@ -24,6 +24,7 @@ Hermes는 여러 원본을 읽고 일반 작성·수정을 수행할 수 있다.
 - [운영 모델](operating-model.md): PM Agent, 회의 준비, 승인과 실패 처리
 - [지식 그래프 운영](knowledge-graph/README.md): Codex one-shot, 03:00 cron 예시, 3회 pilot gate와 deterministic publication
 - [전체 docs 인출 계약](knowledge-graph/retrieval-contract.md): docs-first source routing, main SHA 고정, official/provisional 구분
+- [외부 자료 인사이트](../../5-research/insights/README.md): YouTube·웹·PDF·DOCX를 자료당 Markdown 한 장으로 저장
 - [Hermes PM 연동·동기화 설계](../designs/2026-07-22-hermes-pm-sync-workflow-design.md)
 - [Slack 운영](../slack/README.md): 채널, 스레드, 승인 형식과 Gateway 설정
 - [Linear 운영](../linear/README.md): 이슈 형식, 상태 판단과 MCP 도구 범위
@@ -65,6 +66,7 @@ Hermes는 여러 원본을 읽고 일반 작성·수정을 수행할 수 있다.
 8. [ ] 팀원 3명 SSH one-shot PM 호출과 코딩 Agent 조회 검증
 9. [ ] 지식 그래프 launcher dry-run과 수동 pilot 3회 증빙 후, 별도 승인으로 docs Git 발행·`#공지` notifier·cron 활성화 검토
 10. [ ] `heymoa-docs-retrieval`을 Hermes에 설치하고 Slack 프로젝트 질문으로 docs-first 응답 검증
+11. [ ] `heymoa-knowledge-capture`를 설치하고 공개 자료 한 건으로 docs PR 흐름 검증
 
 Calendar 연결, 코드 변경, PR 생성·리뷰는 초기 범위에서 제외한다.
 

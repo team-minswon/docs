@@ -33,6 +33,10 @@ class HermesBundlePathTests(unittest.TestCase):
         self.assertEqual(payload["resultPath"], str(result_path))
         self.assertEqual(
             payload.get("codexCwd"),
+            str(ROOT),
+        )
+        self.assertEqual(
+            payload.get("stagingRoot"),
             str(BUNDLE / "graphs/.staging/20260726T030405Z"),
         )
         self.assertIn("Read pm/tools/hermes/knowledge-graph/prompt.md", payload["argv"][-1])

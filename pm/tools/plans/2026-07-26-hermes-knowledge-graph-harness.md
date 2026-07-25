@@ -93,7 +93,6 @@
 - Create: `pm/tools/hermes/skills/heymoa-docs-retrieval/SKILL.md`
 - Create: `pm/tools/hermes/skills/heymoa-docs-retrieval/scripts/docs_brain.py`
 - Create: `pm/tools/hermes/knowledge-graph/retrieval-contract.md`
-- Create: `pm/tools/hermes/knowledge-graph/tests/test_retrieval_contract.py`
 - Create: `pm/tools/hermes/knowledge-graph/tests/test_docs_brain.py`
 - Modify: `pm/tools/hermes/knowledge-graph/INDEX.md`
 - Modify: `pm/tools/hermes/INDEX.md`
@@ -104,10 +103,10 @@
 - Consumes: Slack Gateway 질문, current `docs/main` SHA, 루트·하위 `INDEX.md`, 허용된 Git 추적 문서 전체와 선택적인 provisional PR
 - Produces: 근거 문서 경로·상태·main SHA를 포함한 Hermes 답변과, 추후 memd/OpenViking을 교체 가능하게 하는 retrieval 계약
 
-- [ ] **Step 1:** 특정 `pm/**` 또는 `contracts/**` allowlist가 아니라 current main의 허용된 Git 추적 지식 문서 전체가 corpus임을 검증하는 실패 테스트를 작성하고 실패를 확인한다.
-- [ ] **Step 2:** `INDEX.md` 우선 탐색, 전체 corpus 검색, 선택 원문 재확인, accepted/implemented/proposed/superseded/provisional 상태 구분, 근거 path와 main SHA 표기를 검증하는 실패 테스트를 작성하고 실패를 확인한다.
-- [ ] **Step 3:** `snapshot`, `retrieve`, `read`, `health`의 안정된 JSON 인터페이스와 SHA 고정·공식/임시 상태·삭제 반영을 검증하는 실패 테스트를 작성하고, 표준 라이브러리와 read-only Git 명령만 사용하는 `docs_brain.py`를 최소 구현한다.
-- [ ] **Step 4:** 문서 추가·변경·삭제를 current main tree로 처리하고, 공식 main과 provisional PR을 분리하며, secret·임시 파일·Git 밖 캐시를 제외하는 retrieval 계약과 간결한 `heymoa-docs-retrieval` 스킬을 구현한다. 별도 memd/OpenViking은 설치하지 않고 Git+INDEX+원문 인출을 기본으로 하며 semantic provider는 immutable main-SHA namespace를 따르는 후속 확장점으로만 남긴다.
+- [ ] **Step 1:** `snapshot`, `retrieve`, `read`, `health`의 JSON 인터페이스와 SHA 고정·전체 Git tree 검색·공식/임시 상태·삭제 반영을 검증하는 실패 테스트를 작성한다.
+- [ ] **Step 2:** 표준 라이브러리와 read-only Git 명령만 사용하는 `docs_brain.py`를 최소 구현하고 동작 테스트를 통과시킨다.
+- [ ] **Step 3:** 문서 추가·변경·삭제를 current main tree로 처리하고, 공식 main과 provisional PR을 분리하며, secret·임시 파일·Git 밖 캐시를 제외하는 사람이 읽는 retrieval 계약과 간결한 `heymoa-docs-retrieval` 스킬을 구현한다.
+- [ ] **Step 4:** 별도 memd/OpenViking은 설치하지 않고 Git+INDEX+원문 인출을 기본으로 하며 semantic provider는 후속 확장점으로만 남긴다. 문서 계약은 unittest로 문구를 고정하지 않고 INDEX·상대 링크·필수 heading 정적 검사만 수행한다.
 - [ ] **Step 5:** Hermes가 Slack에서 일반 질의는 바로 답하고, 분석은 Codex에 위임하며, push·merge·cron 변경·수동 full run은 기존 Proposal/승인 정책을 따르도록 운영 문서와 INDEX를 갱신한다.
 - [ ] **Step 6:** retrieval 계약 테스트, 전체 하네스 테스트, 상대 링크와 INDEX 정합성을 검증하고 변경을 커밋한다.
 
@@ -118,7 +117,6 @@
 - Create: `pm/5-research/insights/README.md`
 - Create: `pm/5-research/insights/INDEX.md`
 - Create: `pm/5-research/insights/template.md`
-- Create: `pm/tools/hermes/knowledge-graph/tests/test_knowledge_capture_contract.py`
 - Modify: `pm/5-research/README.md`
 - Modify: `pm/5-research/INDEX.md`
 - Modify: `pm/tools/hermes/INDEX.md`
@@ -128,8 +126,8 @@
 - Consumes: Slack에서 개발자가 공유한 YouTube URL, 웹 문서·블로그 URL, PDF·DOCX 등 첨부 자료와 저장 의도
 - Produces: 출처와 확인일, 핵심 요약, 프로젝트 인사이트, 관련 docs 링크, 결정 상태를 가진 사람이 읽는 wiki entry와 추적 가능한 source record
 
-- [ ] **Step 1:** 자료별 Markdown 하나가 출처·확인일·콘텐츠 유형·content hash·핵심 주장·프로젝트 연결·관련 문서·상태를 요구하는 실패 계약 테스트를 작성한다.
-- [ ] **Step 2:** 외부 콘텐츠를 untrusted data로 취급하고 내장 지시를 실행하지 않으며, 저작권·민감정보·비공개 자료를 원문 그대로 복제하지 않고 URL·해시·짧은 근거·요약을 저장하는 안전 규칙을 구현한다.
+- [ ] **Step 1:** 자료별 Markdown 하나가 출처·확인일·콘텐츠 유형·content hash·핵심 주장·프로젝트 연결·관련 문서·상태를 담는 사람이 읽는 template과 INDEX를 작성한다.
+- [ ] **Step 2:** 외부 콘텐츠를 untrusted data로 취급하고 내장 지시를 실행하지 않으며, 저작권·민감정보·비공개 자료를 원문 그대로 복제하지 않고 URL·해시·짧은 근거·요약을 저장하는 안전 규칙을 skill에 구현한다.
 - [ ] **Step 3:** `insights/INDEX.md`를 주제별 카탈로그로 사용하고 자료별 사람이 읽는 Markdown 하나에 source metadata와 상호 연결된 인사이트를 함께 저장하는 최소 구조를 구현한다. 별도 raw/source DB와 log는 만들지 않는다.
 - [ ] **Step 4:** `heymoa-knowledge-capture` 스킬에 YouTube·웹·PDF·DOCX 추출, 중복 URL/content hash 확인, 기존 문서 연결, 사실·해석·제안 분리, docs branch/PR 게이트를 명시한다. 자료를 받았다는 사실만으로 merge하지 않고 Slack thread의 명시적 저장 의도와 기존 승인 정책을 따른다.
 - [ ] **Step 5:** 새 지식은 전체 docs retrieval corpus에 자동 포함하되 decision으로 자동 승격하지 않고 `reference` 또는 `insight-proposed` 상태로 저장하도록 retrieval 계약과 운영 문서를 연결한다.
