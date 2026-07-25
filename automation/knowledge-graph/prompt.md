@@ -31,7 +31,7 @@
 
 ## docs staging, 전수 검증, manifest 승격
 
-Understand가 성공한 repository마다 detached worktree의 정확한 `.ua` 파일 다섯 개(`knowledge-graph.json`, `meta.json`, `fingerprints.json`, `.understandignore`, `intermediate/scan-result.json`)만 staging root `knowledge-graphs/.staging/<runId>/` 아래의 `<repository>/.ua`로 복사한다. source SHA는 캡처 값, `.ua` metadata, 결과 entry에서 서로 일치해야 한다.
+Understand가 성공한 repository마다 detached worktree의 정확한 `.ua` 파일 다섯 개(`knowledge-graph.json`, `meta.json`, `fingerprints.json`, `.understandignore`, `intermediate/scan-result.json`)만 staging root `knowledge-graphs/.staging/<runId>/` 아래의 `<repository>/.ua`로 복사한다. source SHA는 캡처 값, `.ua` metadata, 결과 entry에서 서로 일치해야 한다. 각 결과 artifact에는 timestamp 형식 `artifact.runId`를 반드시 넣고, 이것이 top-level `runId`와 같으며 graphPath·baselinePath가 그 **정확한 runId**를 `/runs/<runId>/`에 포함하는지 검증한다. portable Draft 2020-12 Schema은 sibling 값 비교를 할 수 없으므로 이 equality 검증은 실행 contract와 stdlib validator가 맡는다.
 
 세 repository 모두 staging complete set, `dev`, source SHA, JSON 파싱을 통과한 뒤에만 발행을 시작한다. 먼저 staging 안에 새 manifest를 `knowledge-graphs/.staging/<runId>/manifest.json.tmp`로 작성·검증한다. 이후 각 complete `.ua` directory를 `knowledge-graphs/<repository>/runs/<runId>/.ua`로 승격하고, 마지막에 같은 filesystem의 **원자적 rename**(atomic rename)으로 `manifest.json.tmp`를 `knowledge-graphs/manifest.json`으로 교체한다. 새 manifest의 세 entry는 동일한 `runId`와 검증된 source SHA를 반드시 기록한다.
 
@@ -39,6 +39,6 @@ Understand가 성공한 repository마다 detached worktree의 정확한 `.ua` �
 
 ## 실행 결과와 외부 발행 안전선
 
-실행의 마지막 메시지는 성공·변경 없음·실패 어느 경우에도 `resultSchemaPath`에 맞는 JSON 하나여야 한다. **실패해도** 세 repository entry와 `manifestPromoted: false`를 포함한다. source SHA를 캡처하지 못한 entry는 `sourceSha: null`, artifact를 만들지 못한 entry는 path `null`로 명시하고, `failure`에 원인을 기록한다. 비밀정보, credential, Slack 원시 payload, 원시 agent transcript는 결과·graph·baseline·manifest에 기록하지 않는다.
+실행의 마지막 메시지는 성공·변경 없음·실패 어느 경우에도 `resultSchemaPath`에 맞는 JSON 하나여야 한다. repository `status`는 분석·검증 성공 여부만 뜻하는 `success` 또는 `failed`이고, 변경 여부는 필수 boolean `changed`로 분리한다. top-level `success`는 세 repository가 모두 `success`, validation passed, non-null artifact이고 하나 이상 `changed: true`일 때만 `manifestPromoted: true`다. top-level `no_changes`는 세 repository가 모두 `success`, validation passed, existing artifact reference이고 모두 `changed: false`일 때만 `manifestPromoted: false`다. **실패해도** 세 repository entry와 `manifestPromoted: false`를 포함한다. source SHA를 캡처하지 못한 entry는 `sourceSha: null`, artifact를 만들지 못한 entry는 path `null`로 명시하고, `failure`에 원인을 기록한다. 비밀정보, credential, Slack 원시 payload, 원시 agent transcript는 결과·graph·baseline·manifest에 기록하지 않는다.
 
 발행 대상 branch 이름은 `automation/knowledge-graph-<runId>`이고 대상은 `main`이다. 이 branch는 docs 저장소에서만 다룬다. 위험한 sandbox 우회 옵션과 자동 승인 우회 옵션은 사용하지 않는다. 외부 `push`, PR 생성·병합, Slack 전송은 운영자 승인으로 3회 파일럿이 성공하기 전까지 **금지**다.

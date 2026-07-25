@@ -37,7 +37,8 @@
               {"not": {"contains": {"properties": {"validation": {"properties": {"status": {"const": "failed"}}, "required": ["status"]}}, "required": ["validation"]}}},
               {"not": {"contains": {"properties": {"sourceSha": {"type": "null"}}, "required": ["sourceSha"]}}},
               {"not": {"contains": {"properties": {"artifacts": {"properties": {"graphPath": {"type": "null"}}, "required": ["graphPath"]}}, "required": ["artifacts"]}}},
-              {"not": {"contains": {"properties": {"artifacts": {"properties": {"baselinePath": {"type": "null"}}, "required": ["baselinePath"]}}, "required": ["artifacts"]}}}
+              {"not": {"contains": {"properties": {"artifacts": {"properties": {"baselinePath": {"type": "null"}}, "required": ["baselinePath"]}}, "required": ["artifacts"]}}},
+              {"contains": {"properties": {"changed": {"const": true}}, "required": ["changed"]}}
             ]
           }
         }
@@ -45,7 +46,21 @@
     },
     {
       "if": {"properties": {"status": {"const": "no_changes"}}, "required": ["status"]},
-      "then": {"properties": {"manifestPromoted": {"const": false}}}
+      "then": {
+        "properties": {
+          "manifestPromoted": {"const": false},
+          "repositories": {
+            "allOf": [
+              {"not": {"contains": {"properties": {"status": {"const": "failed"}}, "required": ["status"]}}},
+              {"not": {"contains": {"properties": {"validation": {"properties": {"status": {"const": "failed"}}, "required": ["status"]}}, "required": ["validation"]}}},
+              {"not": {"contains": {"properties": {"sourceSha": {"type": "null"}}, "required": ["sourceSha"]}}},
+              {"not": {"contains": {"properties": {"changed": {"const": true}}, "required": ["changed"]}}},
+              {"not": {"contains": {"properties": {"artifacts": {"properties": {"graphPath": {"type": "null"}}, "required": ["graphPath"]}}, "required": ["artifacts"]}}},
+              {"not": {"contains": {"properties": {"artifacts": {"properties": {"baselinePath": {"type": "null"}}, "required": ["baselinePath"]}}, "required": ["artifacts"]}}}
+            ]
+          }
+        }
+      }
     },
     {
       "if": {"properties": {"status": {"const": "failed"}}, "required": ["status"]},
@@ -65,8 +80,9 @@
     "unavailableArtifacts": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["graphPath", "baselinePath"],
+      "required": ["runId", "graphPath", "baselinePath"],
       "properties": {
+        "runId": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z$"},
         "graphPath": {"const": null},
         "baselinePath": {"const": null}
       }
@@ -74,8 +90,9 @@
     "heymoaServerArtifacts": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["graphPath", "baselinePath"],
+      "required": ["runId", "graphPath", "baselinePath"],
       "properties": {
+        "runId": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z$"},
         "graphPath": {"type": "string", "pattern": "^knowledge-graphs/heymoa-server/runs/[0-9]{8}T[0-9]{6}Z/\\.ua/knowledge-graph\\.json$"},
         "baselinePath": {"type": "string", "pattern": "^knowledge-graphs/heymoa-server/runs/[0-9]{8}T[0-9]{6}Z/\\.ua$"}
       }
@@ -83,8 +100,9 @@
     "heymoaWebArtifacts": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["graphPath", "baselinePath"],
+      "required": ["runId", "graphPath", "baselinePath"],
       "properties": {
+        "runId": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z$"},
         "graphPath": {"type": "string", "pattern": "^knowledge-graphs/heymoa-web/runs/[0-9]{8}T[0-9]{6}Z/\\.ua/knowledge-graph\\.json$"},
         "baselinePath": {"type": "string", "pattern": "^knowledge-graphs/heymoa-web/runs/[0-9]{8}T[0-9]{6}Z/\\.ua$"}
       }
@@ -92,8 +110,9 @@
     "heymoaAiArtifacts": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["graphPath", "baselinePath"],
+      "required": ["runId", "graphPath", "baselinePath"],
       "properties": {
+        "runId": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z$"},
         "graphPath": {"type": "string", "pattern": "^knowledge-graphs/heymoa-ai/runs/[0-9]{8}T[0-9]{6}Z/\\.ua/knowledge-graph\\.json$"},
         "baselinePath": {"type": "string", "pattern": "^knowledge-graphs/heymoa-ai/runs/[0-9]{8}T[0-9]{6}Z/\\.ua$"}
       }
@@ -101,12 +120,13 @@
     "repositoryResult": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "branch", "sourceSha", "status", "validation", "artifacts"],
+      "required": ["name", "branch", "sourceSha", "status", "changed", "validation", "artifacts"],
       "properties": {
         "name": {"$ref": "#/$defs/repositoryName"},
         "branch": {"const": "dev"},
         "sourceSha": {"type": ["string", "null"], "pattern": "^[0-9a-f]{40}$"},
-        "status": {"enum": ["success", "no_changes", "failed"]},
+        "status": {"enum": ["success", "failed"]},
+        "changed": {"type": "boolean"},
         "validation": {
           "type": "object",
           "additionalProperties": false,

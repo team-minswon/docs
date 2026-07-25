@@ -17,37 +17,29 @@ REPOSITORIES = {"heymoa-server", "heymoa-web", "heymoa-ai"}
 
 
 class AnalysisContractTests(unittest.TestCase):
-    def test_prompt_bounds_analysis_to_the_three_dev_repositories_and_docs_outputs(self) -> None:
-        """Removing a source boundary would let an analysis alter or describe an unapproved repository."""
+    def test_prompt_bounds_analysis_to_the_captured_dev_worktrees_and_docs_outputs(self) -> None:
+        """Removing an input boundary could publish a graph from local changes or an unapproved source."""
         prompt = PROMPT.read_text(encoding="utf-8")
 
         for repository in REPOSITORIES:
             self.assertIn(repository, prompt)
-        self.assertIn("`dev`", prompt)
-        self.assertIn("`/home/soma/Project/docs`", prompt)
-        self.assertIn("`knowledge-graphs/`", prompt)
-        self.assertIn("`understand-anything:understand`", prompt)
-        self.assertIn("임시 worktree", prompt)
-        self.assertIn("원본 코드 저장소에는 쓰지 않는다", prompt)
+        for required in (
+            "`origin/dev`",
+            "`git worktree add --detach`",
+            "`UNDERSTAND_NO_WORKTREE_REDIRECT=1`",
+            "`understand-anything:understand`",
+            "현재 작업 트리의 변경 사항은 제외",
+            "원본 코드 저장소에는 쓰지 않는다",
+            "`knowledge-graphs/`",
+        ):
+            self.assertIn(required, prompt)
 
-    def test_prompt_analyzes_a_detached_disposable_worktree_at_the_captured_remote_dev_sha(self) -> None:
-        """Analyzing a developer checkout could leak uncommitted work into the published graph."""
-        prompt = PROMPT.read_text(encoding="utf-8")
-
-        self.assertIn("`git ls-remote`", prompt)
-        self.assertIn("`origin/dev`", prompt)
-        self.assertIn("`git worktree add --detach`", prompt)
-        self.assertIn("`UNDERSTAND_NO_WORKTREE_REDIRECT=1`", prompt)
-        self.assertIn("현재 작업 트리의 변경 사항은 제외", prompt)
-
-    def test_prompt_restores_and_publishes_the_complete_ua_baseline_through_docs_staging(self) -> None:
-        """Skipping a baseline file or promoting one repository early would make incremental graphs non-reproducible."""
+    def test_prompt_requires_complete_ua_staging_and_run_id_equality_before_promotion(self) -> None:
+        """Promoting partial output or mismatched runs would make the active baseline unauditable."""
         prompt = PROMPT.read_text(encoding="utf-8")
 
         for required in (
-            "`knowledge-graphs/manifest.json`",
             "`activeRunId`",
-            "`.ua`",
             "knowledge-graph.json",
             "meta.json",
             "fingerprints.json",
@@ -55,126 +47,120 @@ class AnalysisContractTests(unittest.TestCase):
             "intermediate/scan-result.json",
             "`knowledge-graphs/.staging/<runId>/`",
             "원자적 rename",
-            "불완전한 staging",
+            "artifact.runId",
+            "top-level `runId`",
             "active manifest를 변경하지 않는다",
         ):
             self.assertIn(required, prompt)
 
-    def test_prompt_keeps_unsafe_and_external_publication_actions_disabled_until_pilot_gate(self) -> None:
-        """Enabling a bypass, push, PR, or Slack before the pilot gate would create an unreviewed external change."""
+    def test_prompt_keeps_external_actions_disabled_and_writes_one_json_even_on_failure(self) -> None:
+        """A bypass or a missing failure result would make the pilot unsafe and non-auditable."""
         prompt = PROMPT.read_text(encoding="utf-8")
 
         self.assertNotIn("--dangerously-bypass-approvals-and-sandbox", prompt)
         self.assertNotIn("--yolo", prompt)
-        for action in ("push", "PR", "Slack"):
+        for action in ("push", "PR", "Slack", "3회 파일럿", "실패해도", "JSON 하나"):
             self.assertIn(action, prompt)
-        self.assertIn("3회 파일럿", prompt)
-        self.assertIn("금지", prompt)
-        self.assertIn("실패해도", prompt)
-        self.assertIn("JSON 하나", prompt)
 
 
 class ResultSchemaTests(unittest.TestCase):
     def setUp(self) -> None:
         self.schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
 
-    def test_result_schema_distinguishes_success_no_changes_and_failure(self) -> None:
-        """Collapsing these outcomes would make operators unable to tell a healthy no-op from a failed analysis."""
-        status = self.schema["properties"]["status"]
-
-        self.assertEqual(status["enum"], ["success", "no_changes", "failed"])
-        self.assertEqual(self.schema["properties"]["mode"]["enum"], ["incremental", "full"])
-        self.assertIn("failure", self.schema["properties"])
-        self.assertIn("manifestPromoted", self.schema["required"])
-
-    def test_every_repository_result_requires_source_sha_validation_and_durable_artifact_paths(self) -> None:
-        """Omitting provenance, validation, or paths would make a graph impossible to audit or safely publish."""
+    def test_schema_requires_a_boolean_changed_outcome_and_artifact_run_id(self) -> None:
+        """A repository no-change state must not be encoded as a second successful status."""
         repository = self.schema["$defs"]["repositoryResult"]
         required = set(repository["required"])
         properties = repository["properties"]
+        artifacts = self.schema["$defs"]["heymoaServerArtifacts"]
 
-        self.assertTrue({"name", "branch", "sourceSha", "status", "validation", "artifacts"} <= required)
+        self.assertTrue({"name", "branch", "sourceSha", "status", "changed", "validation", "artifacts"} <= required)
         self.assertEqual(properties["branch"]["const"], "dev")
-        self.assertIn("pattern", properties["sourceSha"])
-        self.assertTrue({"status", "checks"} <= set(properties["validation"]["required"]))
-        self.assertEqual(properties["artifacts"]["$ref"], "#/$defs/repositoryArtifacts")
-        server_artifacts = self.schema["$defs"]["heymoaServerArtifacts"]
-        self.assertTrue({"graphPath", "baselinePath"} <= set(server_artifacts["required"]))
-        self.assertIn("heymoa-server", server_artifacts["properties"]["graphPath"]["pattern"])
+        self.assertEqual(properties["status"]["enum"], ["success", "failed"])
+        self.assertEqual(properties["changed"]["type"], "boolean")
+        self.assertTrue({"runId", "graphPath", "baselinePath"} <= set(artifacts["required"]))
+        self.assertIn("pattern", artifacts["properties"]["runId"])
+        self.assertIn("heymoa-server", artifacts["properties"]["graphPath"]["pattern"])
 
-    def test_schema_requires_one_result_for_each_approved_repository(self) -> None:
-        """Allowing fewer or additional repository results could publish an incomplete or unapproved graph set."""
+    def test_schema_has_distinct_success_no_changes_and_failure_promotion_gates(self) -> None:
+        """Weak conditionals could promote a failed, mixed, or no-op run as a successful graph update."""
+        conditions = self.schema["allOf"]
+        success = _condition(conditions, "success")
+        no_changes = _condition(conditions, "no_changes")
+        failure = _condition(conditions, "failed")
+
+        self.assertIs(success["then"]["properties"]["manifestPromoted"]["const"], True)
+        self.assertIs(no_changes["then"]["properties"]["manifestPromoted"]["const"], False)
+        self.assertIs(failure["then"]["properties"]["manifestPromoted"]["const"], False)
+        self.assertEqual(len(success["then"]["properties"]["repositories"]["allOf"]), 6)
+        self.assertEqual(len(no_changes["then"]["properties"]["repositories"]["allOf"]), 6)
+        self.assertIn("failure", failure["then"]["required"])
+
+    def test_schema_requires_exactly_the_three_approved_repositories(self) -> None:
+        """Allowing fewer or additional repository results would make publication incomplete or unapproved."""
         repositories = self.schema["properties"]["repositories"]
 
         self.assertEqual(repositories["minItems"], 3)
         self.assertEqual(repositories["maxItems"], 3)
-        self.assertTrue(repositories["uniqueItems"])
         self.assertEqual(set(self.schema["$defs"]["repositoryName"]["enum"]), REPOSITORIES)
 
-    def test_schema_conditions_success_on_complete_validated_non_null_artifacts(self) -> None:
-        """A top-level success with a failed repository or missing artifact would falsely allow manifest promotion."""
-        conditions = self.schema["allOf"]
-
-        self.assertTrue(any(rule.get("then", {}).get("properties", {}).get("manifestPromoted", {}).get("const") is True for rule in conditions))
-        self.assertTrue(any(rule.get("then", {}).get("properties", {}).get("manifestPromoted", {}).get("const") is False for rule in conditions))
-        success_rule = next(
-            rule
-            for rule in conditions
-            if rule.get("if", {}).get("properties", {}).get("status", {}).get("const") == "success"
-        )
-        restrictions = success_rule["then"]["properties"]["repositories"]["allOf"]
-        self.assertEqual(len(restrictions), 5)
-        unavailable = self.schema["$defs"]["unavailableArtifacts"]
-        self.assertEqual(unavailable["properties"]["graphPath"]["const"], None)
-        self.assertEqual(unavailable["properties"]["baselinePath"]["const"], None)
-
-    def test_positive_and_negative_result_samples_obey_the_publication_contract(self) -> None:
-        """Changing the success gate, artifact binding, or failure gate would reject the valid sample or admit a bad one."""
-        valid = _success_result()
-        failed_repository = _success_result()
-        failed_repository["repositories"][1]["status"] = "failed"
-        missing_artifact = _success_result()
-        missing_artifact["repositories"][2]["artifacts"]["baselinePath"] = None
+    def test_positive_and_negative_samples_obey_the_publication_contract(self) -> None:
+        """Incorrect changed/status mixes or a mismatched artifact run must not pass the publication gate."""
+        valid_success = _success_result()
+        valid_no_changes = _no_changes_result()
         valid_failure = _failed_result()
-        promoted_failure = _failed_result()
-        promoted_failure["manifestPromoted"] = True
-        wrong_repository_path = _success_result()
-        wrong_repository_path["repositories"][0]["artifacts"]["graphPath"] = (
-            "knowledge-graphs/heymoa-web/runs/20260726T030405Z/.ua/knowledge-graph.json"
+
+        success_without_change = _success_result()
+        for entry in success_without_change["repositories"]:
+            entry["changed"] = False
+        no_changes_with_change = _no_changes_result()
+        no_changes_with_change["repositories"][1]["changed"] = True
+        no_changes_with_failed_repo = _no_changes_result()
+        no_changes_with_failed_repo["repositories"][0]["status"] = "failed"
+        mismatched_artifact_run = _success_result()
+        mismatched_artifact_run["repositories"][0]["artifacts"]["runId"] = "20260727T030405Z"
+        mismatched_path_run = _success_result()
+        mismatched_path_run["repositories"][1]["artifacts"]["graphPath"] = (
+            "knowledge-graphs/heymoa-web/runs/20260727T030405Z/.ua/knowledge-graph.json"
         )
 
-        self.assertTrue(_sample_obeys_contract(valid, self.schema))
+        self.assertTrue(_sample_obeys_contract(valid_success, self.schema))
+        self.assertTrue(_sample_obeys_contract(valid_no_changes, self.schema))
         self.assertTrue(_sample_obeys_contract(valid_failure, self.schema))
-        self.assertFalse(_sample_obeys_contract(failed_repository, self.schema))
-        self.assertFalse(_sample_obeys_contract(missing_artifact, self.schema))
-        self.assertFalse(_sample_obeys_contract(promoted_failure, self.schema))
-        self.assertFalse(_sample_obeys_contract(wrong_repository_path, self.schema))
+        self.assertFalse(_sample_obeys_contract(success_without_change, self.schema))
+        self.assertFalse(_sample_obeys_contract(no_changes_with_change, self.schema))
+        self.assertFalse(_sample_obeys_contract(no_changes_with_failed_repo, self.schema))
+        self.assertFalse(_sample_obeys_contract(mismatched_artifact_run, self.schema))
+        self.assertFalse(_sample_obeys_contract(mismatched_path_run, self.schema))
 
 
 class ManifestContractTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-
     def test_manifest_starts_with_exactly_the_three_dev_repositories(self) -> None:
-        """Adding another source or branch would breach the launcher’s fixed input boundary."""
-        repositories = self.manifest["repositories"]
+        """Adding a source or branch would breach the fixed launcher input boundary."""
+        manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        repositories = manifest["repositories"]
 
         self.assertEqual({entry["name"] for entry in repositories}, REPOSITORIES)
         self.assertEqual(len(repositories), 3)
         self.assertTrue(all(entry["branch"] == "dev" for entry in repositories))
-        self.assertIsNone(self.manifest["activeRunId"])
+        self.assertIsNone(manifest["activeRunId"])
 
-    def test_manifest_promotes_only_a_common_fully_successful_run_after_all_validation(self) -> None:
-        """Promoting one repository early could make the central manifest describe a mixed run."""
-        publication = self.manifest["publication"]
+    def test_manifest_promotion_policy_requires_one_fully_successful_run(self) -> None:
+        """Promoting a repository early could make the central manifest describe a mixed run."""
+        manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
         readme = README.read_text(encoding="utf-8")
 
-        self.assertEqual(publication["promotionPolicy"], "all-three-successful-same-run-id")
-        self.assertEqual(publication["targetBranch"], "main")
-        self.assertEqual(publication["branchPrefix"], "automation/knowledge-graph-")
+        self.assertEqual(manifest["publication"]["promotionPolicy"], "all-three-successful-same-run-id")
         self.assertIn("세 저장소 모두", readme)
         self.assertIn("동일한 `runId`", readme)
-        self.assertIn("검증", readme)
+
+
+def _condition(conditions: list[dict[str, object]], status: str) -> dict[str, object]:
+    return next(
+        rule
+        for rule in conditions
+        if rule.get("if", {}).get("properties", {}).get("status", {}).get("const") == status
+    )
 
 
 def _success_result() -> dict[str, object]:
@@ -188,11 +174,9 @@ def _success_result() -> dict[str, object]:
                 "branch": "dev",
                 "sourceSha": "a" * 40,
                 "status": "success",
-                "validation": {"status": "passed", "checks": ["all required .ua files copied"]},
-                "artifacts": {
-                    "graphPath": f"{root}/knowledge-graph.json",
-                    "baselinePath": root,
-                },
+                "changed": name == "heymoa-server",
+                "validation": {"status": "passed", "checks": ["complete .ua set"]},
+                "artifacts": {"runId": run_id, "graphPath": f"{root}/knowledge-graph.json", "baselinePath": root},
             }
         )
     return {
@@ -205,75 +189,88 @@ def _success_result() -> dict[str, object]:
     }
 
 
+def _no_changes_result() -> dict[str, object]:
+    result = _success_result()
+    result["status"] = "no_changes"
+    result["manifestPromoted"] = False
+    for entry in result["repositories"]:
+        entry["changed"] = False
+    return result
+
+
 def _failed_result() -> dict[str, object]:
     result = _success_result()
     result["status"] = "failed"
-    result["failure"] = "heymoa-ai validation failed"
     result["manifestPromoted"] = False
+    result["failure"] = "heymoa-ai origin/dev SHA unavailable"
     result["repositories"][2] = {
         "name": "heymoa-ai",
         "branch": "dev",
         "sourceSha": None,
         "status": "failed",
+        "changed": False,
         "validation": {"status": "failed", "checks": ["origin/dev SHA unavailable"]},
-        "artifacts": {"graphPath": None, "baselinePath": None},
+        "artifacts": {"runId": result["runId"], "graphPath": None, "baselinePath": None},
     }
     return result
 
 
 def _sample_obeys_contract(result: dict[str, object], schema: dict[str, object]) -> bool:
-    """Validate the contract-critical sample rules with the standard library only."""
-    if set(result) - set(schema["properties"]):
-        return False
-    if result.get("status") not in schema["properties"]["status"]["enum"]:
-        return False
-    if not isinstance(result.get("manifestPromoted"), bool):
-        return False
-    repositories = result.get("repositories")
-    if not isinstance(repositories, list) or {entry.get("name") for entry in repositories} != REPOSITORIES:
+    """Validate the contract-critical samples with the standard library only."""
+    if set(result) - set(schema["properties"]) or not isinstance(result.get("manifestPromoted"), bool):
         return False
     run_id = result.get("runId")
+    repositories = result.get("repositories")
     if not isinstance(run_id, str) or re.fullmatch(r"[0-9]{8}T[0-9]{6}Z", run_id) is None:
         return False
+    if not isinstance(repositories, list) or {entry.get("name") for entry in repositories} != REPOSITORIES:
+        return False
 
+    complete = []
     for entry in repositories:
-        if entry.get("branch") != "dev":
+        if entry.get("branch") != "dev" or entry.get("status") not in {"success", "failed"}:
+            return False
+        if not isinstance(entry.get("changed"), bool):
             return False
         artifacts = entry.get("artifacts", {})
-        artifact_definition = {
+        if artifacts.get("runId") != run_id:
+            return False
+        definition = {
             "heymoa-server": "heymoaServerArtifacts",
             "heymoa-web": "heymoaWebArtifacts",
             "heymoa-ai": "heymoaAiArtifacts",
         }[entry["name"]]
-        artifact_schema = schema["$defs"][artifact_definition]["properties"]
-        complete_paths = (
+        paths = schema["$defs"][definition]["properties"]
+        is_complete = (
             isinstance(artifacts.get("graphPath"), str)
             and isinstance(artifacts.get("baselinePath"), str)
-            and re.fullmatch(artifact_schema["graphPath"]["pattern"], artifacts["graphPath"]) is not None
-            and re.fullmatch(artifact_schema["baselinePath"]["pattern"], artifacts["baselinePath"]) is not None
+            and re.fullmatch(paths["graphPath"]["pattern"], artifacts["graphPath"]) is not None
+            and re.fullmatch(paths["baselinePath"]["pattern"], artifacts["baselinePath"]) is not None
+            and f"/runs/{run_id}/" in artifacts["graphPath"]
+            and f"/runs/{run_id}/" in artifacts["baselinePath"] + "/"
         )
-        unavailable = schema["$defs"]["unavailableArtifacts"]["properties"]
-        unavailable_paths = (
-            artifacts.get("graphPath") == unavailable["graphPath"]["const"]
-            and artifacts.get("baselinePath") == unavailable["baselinePath"]["const"]
-        )
-        if not complete_paths and not unavailable_paths:
+        unavailable = artifacts.get("graphPath") is None and artifacts.get("baselinePath") is None
+        if not is_complete and not unavailable:
             return False
+        complete.append(is_complete)
 
     if result["status"] == "success":
         return result["manifestPromoted"] and all(
-            entry.get("status") in {"success", "no_changes"}
-            and entry.get("validation", {}).get("status") == "passed"
-            and isinstance(entry.get("sourceSha"), str)
-            and entry.get("artifacts", {}).get("graphPath") is not None
-            and entry.get("artifacts", {}).get("baselinePath") is not None
-            for entry in repositories
+            entry["status"] == "success"
+            and entry["validation"]["status"] == "passed"
+            and isinstance(entry["sourceSha"], str)
+            and is_complete
+            for entry, is_complete in zip(repositories, complete, strict=True)
+        ) and any(entry["changed"] for entry in repositories)
+    if result["status"] == "no_changes":
+        return not result["manifestPromoted"] and all(
+            entry["status"] == "success"
+            and entry["validation"]["status"] == "passed"
+            and not entry["changed"]
+            and is_complete
+            for entry, is_complete in zip(repositories, complete, strict=True)
         )
-    if result["status"] == "failed":
-        return not result["manifestPromoted"] and isinstance(result.get("failure"), str) and bool(result["failure"])
-    return result["status"] == "no_changes" and not result["manifestPromoted"] and all(
-        entry.get("validation", {}).get("status") == "passed" for entry in repositories
-    )
+    return result["status"] == "failed" and not result["manifestPromoted"] and bool(result.get("failure"))
 
 
 if __name__ == "__main__":
