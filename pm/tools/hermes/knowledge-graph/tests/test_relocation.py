@@ -9,8 +9,8 @@ import unittest
 from pathlib import Path
 
 
-ROOT = Path.cwd()
-BUNDLE = ROOT / "pm/tools/hermes/knowledge-graph"
+BUNDLE = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[5]
 SCRIPT = BUNDLE / "run.py"
 PROMPT = BUNDLE / "prompt.md"
 SCHEMA = BUNDLE / "result.schema.json"
@@ -31,7 +31,12 @@ class HermesBundlePathTests(unittest.TestCase):
         payload = json.loads(completed.stdout)
         result_path = BUNDLE / "runs/2026-07-26/20260726T030405Z.result.json"
         self.assertEqual(payload["resultPath"], str(result_path))
+        self.assertEqual(
+            payload.get("codexCwd"),
+            str(BUNDLE / "graphs/.staging/20260726T030405Z"),
+        )
         self.assertIn("Read pm/tools/hermes/knowledge-graph/prompt.md", payload["argv"][-1])
+        self.assertIn('"stagingRoot": "pm/tools/hermes/knowledge-graph/graphs/.staging/20260726T030405Z"', payload["argv"][-1])
         self.assertIn(
             '"resultSchemaPath": "pm/tools/hermes/knowledge-graph/result.schema.json"',
             payload["argv"][-1],

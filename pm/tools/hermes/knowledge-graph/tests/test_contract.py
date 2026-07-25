@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 
-ROOT = Path.cwd()
+ROOT = Path(__file__).resolve().parents[5]
 PROMPT = ROOT / "pm/tools/hermes/knowledge-graph/prompt.md"
 SCHEMA = ROOT / "pm/tools/hermes/knowledge-graph/result.schema.json"
 MANIFEST = ROOT / "pm/tools/hermes/knowledge-graph/graphs/manifest.json"
@@ -30,12 +30,12 @@ class AnalysisContractTests(unittest.TestCase):
             "`understand-anything:understand`",
             "현재 작업 트리의 변경 사항은 제외",
             "원본 코드 저장소에는 쓰지 않는다",
-            "`pm/tools/hermes/knowledge-graph/graphs/`",
+            "`pm/tools/hermes/knowledge-graph/graphs/.staging/<runId>/`",
         ):
             self.assertIn(required, prompt)
 
-    def test_prompt_requires_complete_ua_staging_and_run_id_equality_before_promotion(self) -> None:
-        """Promoting partial output or mismatched runs would make the active baseline unauditable."""
+    def test_prompt_limits_codex_to_complete_staging_and_leaves_promotion_to_the_publisher(self) -> None:
+        """Letting Codex rename a manifest would bypass deterministic promotion validation."""
         prompt = PROMPT.read_text(encoding="utf-8")
 
         for required in (
@@ -46,12 +46,14 @@ class AnalysisContractTests(unittest.TestCase):
             ".understandignore",
             "intermediate/scan-result.json",
             "`pm/tools/hermes/knowledge-graph/graphs/.staging/<runId>/`",
-            "원자적 rename",
             "artifact.runId",
             "top-level `runId`",
-            "active manifest를 변경하지 않는다",
+            "Codex는 durable graph·baseline·manifest를 만들거나 바꾸지 않는다",
+            "publisher만",
         ):
             self.assertIn(required, prompt)
+        for forbidden in ("원자적 rename", "manifest.json.tmp", "manifest.json`으로 교체"):
+            self.assertNotIn(forbidden, prompt)
 
     def test_prompt_keeps_external_actions_disabled_and_writes_one_json_even_on_failure(self) -> None:
         """A bypass or a missing failure result would make the pilot unsafe and non-auditable."""
@@ -89,7 +91,7 @@ class ResultSchemaTests(unittest.TestCase):
         no_changes = _condition(conditions, "no_changes")
         failure = _condition(conditions, "failed")
 
-        self.assertIs(success["then"]["properties"]["manifestPromoted"]["const"], True)
+        self.assertIs(success["then"]["properties"]["manifestPromoted"]["const"], False)
         self.assertIs(no_changes["then"]["properties"]["manifestPromoted"]["const"], False)
         self.assertIs(failure["then"]["properties"]["manifestPromoted"]["const"], False)
         self.assertEqual(len(success["then"]["properties"]["repositories"]["allOf"]), 6)
@@ -167,7 +169,7 @@ def _success_result() -> dict[str, object]:
     run_id = "20260726T030405Z"
     repositories = []
     for name in ("heymoa-server", "heymoa-web", "heymoa-ai"):
-        root = f"pm/tools/hermes/knowledge-graph/graphs/{name}/runs/{run_id}/.ua"
+        root = f"pm/tools/hermes/knowledge-graph/graphs/.staging/{run_id}/{name}/.ua"
         repositories.append(
             {
                 "name": name,
@@ -184,7 +186,7 @@ def _success_result() -> dict[str, object]:
         "runId": run_id,
         "mode": "full",
         "status": "success",
-        "manifestPromoted": True,
+        "manifestPromoted": False,
         "repositories": repositories,
     }
 
@@ -246,8 +248,8 @@ def _sample_obeys_contract(result: dict[str, object], schema: dict[str, object])
             and isinstance(artifacts.get("baselinePath"), str)
             and re.fullmatch(paths["graphPath"]["pattern"], artifacts["graphPath"]) is not None
             and re.fullmatch(paths["baselinePath"]["pattern"], artifacts["baselinePath"]) is not None
-            and f"/runs/{run_id}/" in artifacts["graphPath"]
-            and f"/runs/{run_id}/" in artifacts["baselinePath"] + "/"
+            and f"/.staging/{run_id}/{entry['name']}/" in artifacts["graphPath"]
+            and f"/.staging/{run_id}/{entry['name']}/" in artifacts["baselinePath"] + "/"
         )
         unavailable = artifacts.get("graphPath") is None and artifacts.get("baselinePath") is None
         if not is_complete and not unavailable:
@@ -255,7 +257,7 @@ def _sample_obeys_contract(result: dict[str, object], schema: dict[str, object])
         complete.append(is_complete)
 
     if result["status"] == "success":
-        return result["manifestPromoted"] and all(
+        return not result["manifestPromoted"] and all(
             entry["status"] == "success"
             and entry["validation"]["status"] == "passed"
             and isinstance(entry["sourceSha"], str)

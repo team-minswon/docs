@@ -100,6 +100,7 @@ def build_plan(config: dict[str, Any], now: datetime) -> dict[str, Any]:
     mode = "full" if local_now.weekday() == 6 else "incremental"
     result_path = _path_inside_docs_root(config["output_root"], "output_root") / day / f"{run_id}.result.json"
     event_log_path = _path_inside_docs_root(config["event_log_root"], "event_log_root") / day / f"{run_id}.events.jsonl"
+    staging_root = DOCS_ROOT / "pm/tools/hermes/knowledge-graph/graphs/.staging" / run_id
     runtime_context = {
         "eventLogPath": str(event_log_path),
         "mode": mode,
@@ -107,6 +108,7 @@ def build_plan(config: dict[str, Any], now: datetime) -> dict[str, Any]:
         "resultPath": str(result_path),
         "resultSchemaPath": APPROVED_RESULT_SCHEMA_PATH,
         "runId": run_id,
+        "stagingRoot": "pm/tools/hermes/knowledge-graph/graphs/.staging/" + run_id,
     }
     instruction = (
         f"Read {APPROVED_PROMPT_PATH} and follow it. Runtime context: "
@@ -124,6 +126,7 @@ def build_plan(config: dict[str, Any], now: datetime) -> dict[str, Any]:
             instruction,
         ],
         "eventLogPath": str(event_log_path),
+        "codexCwd": str(staging_root),
         "mode": mode,
         "resultPath": str(result_path),
         "runId": run_id,
@@ -165,10 +168,11 @@ def execute(plan: dict[str, Any]) -> int:
     result_path = Path(plan["resultPath"])
     with exclusive_lock(result_path.parent.parent / "run.lock"):
         reserve_result_path(result_path)
+        Path(plan["codexCwd"]).mkdir(parents=True, exist_ok=True)
         try:
             completed = subprocess.run(
                 plan["argv"],
-                cwd=DOCS_ROOT,
+                cwd=Path(plan["codexCwd"]),
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,

@@ -80,6 +80,8 @@ contracts/     서비스가 어떻게 연결되나 (계약 registry)
 | `pm/hermes/` | `pm/tools/hermes/` | 2026-07-26 | [ ] 홈서버 `heymoa-pm` 스킬 경로 |
 | `pm/designs/` | `pm/tools/designs/` | 2026-07-26 | 없음 (저장소 내부 참조만) |
 | `pm/plans/` | `pm/tools/plans/` | 2026-07-26 | 없음 (저장소 내부 참조만) |
+| `automation/knowledge-graph/` | `pm/tools/hermes/knowledge-graph/` | 2026-07-26 | [ ] Hermes cron/wrapper 경로 |
+| `knowledge-graphs/` | `pm/tools/hermes/knowledge-graph/graphs/` | 2026-07-26 | [ ] Hermes graph 조회 경로 |
 | `contracts/heymoa-server.openapi.yml` | `contracts/openapi3-server.yml` | 2026-07-25 | [ ] server 빌드의 미러 출력 경로 |
 | `contracts/heymoa-ai.openapi.yml` | `contracts/openapi3-ai.yml` | 2026-07-25 | [ ] ai repo 미러 경로 |
 | `contracts/agent-chat.*.asyncapi.yml`<br>`contracts/transcription.asyncapi.yml` | `contracts/asyncapi-web-server.yml`<br>`contracts/asyncapi-server-ai.yml` | 2026-07-25 | [ ] server AsyncAPI 생성 경로 |

@@ -29,29 +29,29 @@
 ### Task 1: Deterministic Hermes-to-Codex launcher
 
 **Files:**
-- Create: `automation/knowledge-graph/run.py`
-- Create: `automation/knowledge-graph/config.json`
-- Create: `automation/knowledge-graph/tests/test_run.py`
+- Create: `pm/tools/hermes/knowledge-graph/run.py`
+- Create: `pm/tools/hermes/knowledge-graph/config.json`
+- Create: `pm/tools/hermes/knowledge-graph/tests/test_run.py`
 
 **Interfaces:**
-- Consumes: Hermes가 docs root에서 실행한 `python3 automation/knowledge-graph/run.py`
+- Consumes: Hermes가 docs root에서 실행한 `python3 pm/tools/hermes/knowledge-graph/run.py`
 - Produces: 검증된 `codex exec` argv, `runId`, 실행 모드(`incremental` 또는 `full`), 결과·이벤트 로그 경로
 
 - [ ] **Step 1:** subprocess를 실행하지 않는 `--dry-run`이 정확한 Codex argv와 실행 모드를 출력하는 실패 테스트를 작성하고 실패를 확인한다.
 - [ ] **Step 2:** config의 세 repo path·branch가 정확하지 않거나 docs root 밖 출력 경로를 지정하면 실패하는 테스트를 작성하고 실패를 확인한다.
 - [ ] **Step 3:** `fcntl.flock` 기반 중복 실행 차단과 비밀정보를 포함하지 않는 날짜별 로그 경로 테스트를 작성하고 실패를 확인한다.
 - [ ] **Step 4:** Python standard library만 사용해 최소 launcher를 구현하고 전체 단위 테스트를 통과시킨다.
-- [ ] **Step 5:** `python3 automation/knowledge-graph/run.py --dry-run`으로 실제 홈서버 경로와 Codex 옵션을 검증한다.
+- [ ] **Step 5:** `python3 pm/tools/hermes/knowledge-graph/run.py --dry-run`으로 실제 홈서버 경로와 Codex 옵션을 검증한다.
 - [ ] **Step 6:** 변경을 커밋한다.
 
 ### Task 2: Codex analysis and publication contract
 
 **Files:**
-- Create: `automation/knowledge-graph/prompt.md`
-- Create: `automation/knowledge-graph/result.schema.json`
-- Create: `automation/knowledge-graph/tests/test_contract.py`
-- Create: `knowledge-graphs/README.md`
-- Create: `knowledge-graphs/manifest.json`
+- Create: `pm/tools/hermes/knowledge-graph/prompt.md`
+- Create: `pm/tools/hermes/knowledge-graph/result.schema.json`
+- Create: `pm/tools/hermes/knowledge-graph/tests/test_contract.py`
+- Create: `pm/tools/hermes/knowledge-graph/graphs/README.md`
+- Create: `pm/tools/hermes/knowledge-graph/graphs/manifest.json`
 
 **Interfaces:**
 - Consumes: Task 1 launcher가 prompt에 주입하는 `runId`, mode, repo config
@@ -67,8 +67,8 @@
 ### Task 3: Hermes cron, deterministic publication, Slack operations
 
 **Files:**
-- Move: `automation/knowledge-graph/**` → `pm/tools/hermes/knowledge-graph/**`
-- Move: `knowledge-graphs/**` → `pm/tools/hermes/knowledge-graph/graphs/**`
+- Keep: `pm/tools/hermes/knowledge-graph/**`
+- Keep: `pm/tools/hermes/knowledge-graph/graphs/**`
 - Create: `pm/tools/hermes/knowledge-graph/README.md`
 - Create: `pm/tools/hermes/knowledge-graph/INDEX.md`
 - Modify: `pm/tools/hermes/README.md`

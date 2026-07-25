@@ -20,7 +20,7 @@ Hermes가 매일 Codex one-shot 분석을 시작하고, launcher/publisher가 �
 
 ## 운영자 bootstrap (아직 실행하지 않음)
 
-Hermes host에는 사람이 작업하는 `/home/soma/Project/docs`가 아니라 `docs/main`에서 만든 **clean runtime worktree** 한 개를 둔다. 실행 전 publisher는 이 worktree가 clean이고 `main`과 일치하는지 확인하며, untracked 파일·local commit·다른 branch가 있으면 실행을 중단한다. 이전 run의 `runs/`, `logs/`, `.staging/`은 Git ignore 대상이지만, clean 검사를 우회하는 이유가 되지 않는다.
+Hermes host에는 사람이 작업하는 `/home/soma/Project/docs`가 아니라 `docs/main`에서 만든 **clean runtime worktree** 한 개를 둔다. 외부 Git 발행을 추가하는 후속 wrapper는 이 worktree가 clean이고 `main`과 일치하는지 확인하며, untracked 파일·local commit·다른 branch가 있으면 실행을 중단해야 한다. 이전 run의 `runs/`, `logs/`, `.staging/`은 Git ignore 대상이지만, clean 검사를 우회하는 이유가 되지 않는다.
 
 host secret store 또는 service manager에만 다음 환경변수를 설정한다. 값, token, channel ID, raw Slack payload는 이 저장소·로그·결과 JSON에 쓰지 않는다.
 
@@ -42,13 +42,13 @@ cd "$HERMES_KG_RUNTIME_WORKTREE"
 python3 pm/tools/hermes/knowledge-graph/run.py --dry-run
 ```
 
-pilot은 운영자가 한 번씩 수동으로 Hermes native script를 시작한다. 매 회 다음을 기록·검토한다: 실행 시각(Asia/Seoul), `runId`, 세 `origin/dev` SHA, schema 결과, complete `.ua` set 검증, `manifestPromoted`, runtime worktree clean 여부와 실패 원인(있다면). 실제 pilot 중에도 remote Git/Slack side effect는 허용하지 않는다. 3회 모두 통과해도 자동 활성화가 아니라, 이 증빙을 붙인 Proposal 승인 후에만 publisher와 notifier gate를 바꾼다.
+pilot은 운영자가 한 번씩 수동으로 Hermes native script를 시작한다. 매 회 다음을 기록·검토한다: 실행 시각(Asia/Seoul), `runId`, 세 `origin/dev` SHA, schema 결과, complete staging `.ua` set 검증, `manifestPromoted: false`, runtime worktree clean 여부와 실패 원인(있다면). 실제 pilot 중에도 remote Git/Slack side effect는 허용하지 않는다. 3회 모두 통과해도 자동 활성화가 아니라, 이 증빙을 붙인 Proposal 승인 후에만 publisher와 notifier gate를 바꾼다.
 
 ## 결정론적 publisher와 Slack notifier
 
-publisher는 Codex 마지막 메시지의 JSON을 [`result.schema.json`](result.schema.json)과 추가 equality 검증으로 확인한다. 세 repository의 같은 `runId`, `dev`, source SHA, complete `.ua`, `status: success`, validation passed와 `manifestPromoted: true`가 전부 맞을 때만 docs runtime worktree에 `automation/knowledge-graph-<runId>` branch를 만들 수 있다. 그 branch의 대상은 `main`뿐이다.
+[`publisher.py`](publisher.py)는 Codex 마지막 메시지의 JSON을 [`result.schema.json`](result.schema.json)과 추가 equality 검증으로 확인한다. 세 repository의 같은 `runId`, `dev`, source SHA, complete **staging** `.ua`, `status: success`, validation passed와 `manifestPromoted: false`가 전부 맞을 때만 `--promote`로 durable graph와 manifest를 승격할 수 있다. 기본 동작은 validation-only이며, GitHub·Git·Slack 호출은 구현하지 않았고 항상 disabled다.
 
-승인된 외부 발행 순서는 `clean main 재확인 → validation 재실행 → docs-only commit → push → main 대상 PR → required check → squash auto-merge → main SHA 재확인 → #공지 notifier`다. `no_changes`와 `failed`는 commit·push·PR·merge·Slack 공지를 만들지 않고 결과와 host 로그만 남긴다. main 반영 확인보다 notifier가 앞서는 것은 실패다.
+외부 발행을 별도 승인 뒤에 추가한다면 순서는 `clean main 재확인 → validation 재실행 → docs-only commit → push → main 대상 PR → required check → squash auto-merge → main SHA 재확인 → #공지 notifier`여야 한다. 현재 `publisher.py`에는 이 external side effect가 없으며, `no_changes`와 `failed`도 durable promotion·Git·Slack 공지를 만들지 않는다. main 반영 확인보다 notifier가 앞서는 것은 실패다.
 
 ## Cron 예시 (설치하지 않음)
 

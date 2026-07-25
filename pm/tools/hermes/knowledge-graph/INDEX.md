@@ -6,9 +6,10 @@ Hermes가 Codex one-shot으로 세 구현 repository의 `dev` 지식 그래프�
 |---|---|---|
 | [README.md](README.md) | bootstrap, pilot gate, deterministic publisher, cron, 실패 복구 | 운영자가 실행·활성화·복구 절차를 확인할 때 |
 | [run.py](run.py) | fixed input과 `codex exec` argv를 만드는 standard-library launcher | 수동 dry-run 또는 launcher 동작을 확인할 때 |
+| [publisher.py](publisher.py) | staging result를 검증하고 명시적으로만 durable graph를 승격하는 deterministic boundary | pilot 뒤 staging을 검증·승격할 때 |
 | [config.json](config.json) | 승인된 세 `dev` source와 docs 내부 출력 경로 | input/output 경계를 점검할 때 |
 | [prompt.md](prompt.md) | Codex 분석·staging·발행 계약 | Codex one-shot의 분석 경계를 검토할 때 |
-| [result.schema.json](result.schema.json) | run 결과와 manifest 승격 JSON Schema | publisher 입력을 검증할 때 |
+| [result.schema.json](result.schema.json) | Codex staging 결과 JSON Schema | publisher 입력을 검증할 때 |
 | [graphs/](graphs/INDEX.md) | durable graph·baseline·manifest 저장 구조 | graph 결과와 active baseline을 확인할 때 |
 | [tests/](tests/) | launcher·경로·분석 계약 회귀 테스트 | 변경 뒤 계약을 검증할 때 |
 

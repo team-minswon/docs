@@ -14,7 +14,7 @@ from pathlib import Path
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "run.py"
-ROOT = Path.cwd()
+ROOT = Path(__file__).resolve().parents[5]
 
 
 class DryRunTests(unittest.TestCase):
@@ -51,7 +51,8 @@ class DryRunTests(unittest.TestCase):
                 "{\"branch\": \"dev\", \"name\": \"heymoa-ai\", "
                 "\"path\": \"/home/soma/Project/heymoa-ai\"}], \"resultPath\": \"%s\", "
                 "\"resultSchemaPath\": \"pm/tools/hermes/knowledge-graph/result.schema.json\", "
-                "\"runId\": \"20260726T030405Z\"}."
+                "\"runId\": \"20260726T030405Z\", \"stagingRoot\": "
+                "\"pm/tools/hermes/knowledge-graph/graphs/.staging/20260726T030405Z\"}."
                 % (
                     root / "pm/tools/hermes/knowledge-graph/logs/2026-07-26/20260726T030405Z.events.jsonl",
                     result_path,

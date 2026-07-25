@@ -30,7 +30,7 @@
       "if": {"properties": {"status": {"const": "success"}}, "required": ["status"]},
       "then": {
         "properties": {
-          "manifestPromoted": {"const": true},
+          "manifestPromoted": {"const": false},
           "repositories": {
             "allOf": [
               {"not": {"contains": {"properties": {"status": {"const": "failed"}}, "required": ["status"]}}},
@@ -93,8 +93,8 @@
       "required": ["runId", "graphPath", "baselinePath"],
       "properties": {
         "runId": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z$"},
-        "graphPath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/heymoa-server/runs/[0-9]{8}T[0-9]{6}Z/\\.ua/knowledge-graph\\.json$"},
-        "baselinePath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/heymoa-server/runs/[0-9]{8}T[0-9]{6}Z/\\.ua$"}
+        "graphPath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/\\.staging/[0-9]{8}T[0-9]{6}Z/heymoa-server/\\.ua/knowledge-graph\\.json$"},
+        "baselinePath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/\\.staging/[0-9]{8}T[0-9]{6}Z/heymoa-server/\\.ua$"}
       }
     },
     "heymoaWebArtifacts": {
@@ -103,8 +103,8 @@
       "required": ["runId", "graphPath", "baselinePath"],
       "properties": {
         "runId": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z$"},
-        "graphPath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/heymoa-web/runs/[0-9]{8}T[0-9]{6}Z/\\.ua/knowledge-graph\\.json$"},
-        "baselinePath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/heymoa-web/runs/[0-9]{8}T[0-9]{6}Z/\\.ua$"}
+        "graphPath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/\\.staging/[0-9]{8}T[0-9]{6}Z/heymoa-web/\\.ua/knowledge-graph\\.json$"},
+        "baselinePath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/\\.staging/[0-9]{8}T[0-9]{6}Z/heymoa-web/\\.ua$"}
       }
     },
     "heymoaAiArtifacts": {
@@ -113,8 +113,8 @@
       "required": ["runId", "graphPath", "baselinePath"],
       "properties": {
         "runId": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z$"},
-        "graphPath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/heymoa-ai/runs/[0-9]{8}T[0-9]{6}Z/\\.ua/knowledge-graph\\.json$"},
-        "baselinePath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/heymoa-ai/runs/[0-9]{8}T[0-9]{6}Z/\\.ua$"}
+        "graphPath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/\\.staging/[0-9]{8}T[0-9]{6}Z/heymoa-ai/\\.ua/knowledge-graph\\.json$"},
+        "baselinePath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/\\.staging/[0-9]{8}T[0-9]{6}Z/heymoa-ai/\\.ua$"}
       }
     },
     "repositoryResult": {
