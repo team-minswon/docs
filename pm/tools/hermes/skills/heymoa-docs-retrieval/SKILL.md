@@ -20,23 +20,25 @@ description: Use for HeyMoa project or codebase questions from Slack. Start from
 
 ## Retrieval
 
-1. `origin/main`을 fetch하고 40자리 main SHA로 고정한다. 실패하면 마지막 snapshot을 현재 공식 상태처럼 말하지 않는다.
+1. 읽기 전용 docs main checkout에서 `git pull --ff-only origin main`을 실행한다. 실패하면 오래된 checkout을 현재 상태처럼 답하지 않고 운영자에게 알린다.
 2. 루트 `INDEX.md`에서 시작해 “이럴 때 읽는다”를 따라 관련 하위 `INDEX.md`를 읽는다.
-3. 부족하면 같은 SHA의 전체 corpus 검색을 수행한다. 특정 폴더 allowlist를 두지 않는다.
-4. 선택 원문만 같은 SHA에서 다시 읽고 사실·제안·문서 상태를 구분한다.
-5. 답변에 `OFFICIAL`, main SHA와 근거 Git path를 표시한다.
+3. 부족하면 `rg`로 전체 Git 추적 문서를 검색한다. 특정 폴더 allowlist를 두지 않는다.
+4. 선택 원문을 읽고 사실·제안·문서 상태를 구분한다.
+5. 답변에 `OFFICIAL`, 현재 main commit SHA와 근거 Git path를 표시한다.
 
 열린 docs PR은 별도 SHA에서 조회하고 `PROVISIONAL`로 표시한다. 공식 main과 섞거나 반영된 사실처럼 말하지 않는다.
 
 ```bash
-python3 scripts/docs_brain.py --repo /home/soma/Project/docs snapshot
-python3 scripts/docs_brain.py --repo /home/soma/Project/docs retrieve --revision "$SHA" --query "$QUERY" --limit 8
-python3 scripts/docs_brain.py --repo /home/soma/Project/docs read --revision "$SHA" --path "$PATH"
+git -C /home/soma/Project/docs pull --ff-only origin main
+git -C /home/soma/Project/docs rev-parse HEAD
+rg -n -i "검색어" /home/soma/Project/docs
 ```
 
 ## Delegation and actions
 
 문서와 Knowledge Graph만으로 코드 구현 사실을 확정할 수 없을 때 Codex에 read-only 확인을 위임한다. push, merge, cron 변경, 수동 full 분석과 외부 쓰기는 `heymoa-pm`의 Proposal·승인 정책을 따른다.
+
+문서·cron·하네스 수정은 main checkout에서 하지 않는다. `git fetch origin main` 후 최신 `origin/main`에서 별도 worktree와 branch를 만들고, 검증된 docs PR로 반영한다.
 
 답변 형식:
 

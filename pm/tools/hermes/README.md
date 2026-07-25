@@ -49,7 +49,7 @@ Hermes는 여러 원본을 읽고 일반 작성·수정을 수행할 수 있다.
 | Notion 회의록 | `❇️ 회의록` DB와 기본 템플릿 연결 확인 |
 | Google Calendar | 현재 범위에서 제외 |
 | PM Skill | `heymoa` 프로필에 `heymoa-pm`과 Alert reader·named PM 위임 helper 설치됨 |
-| Docs retrieval | canonical skill·read-only Git helper 작성, Hermes 설치·Slack 실사용 검증 전 |
+| Docs retrieval | canonical skill 작성, Hermes 설치·Slack 실사용 검증 전 |
 | 홈서버 저장소 | `heymoa-web`, `heymoa-server`, `heymoa-ai` 존재 |
 | 공통 `docs` | `/home/soma/Project/docs`의 `main`은 clean이지만 APP-93 문서 commit 전 상태 |
 | Hermes 보정 | named Profile Kanban 알림 fix 로컬 commit `8c9e8b52d`, push하지 않음 |

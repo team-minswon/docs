@@ -91,9 +91,7 @@
 
 **Files:**
 - Create: `pm/tools/hermes/skills/heymoa-docs-retrieval/SKILL.md`
-- Create: `pm/tools/hermes/skills/heymoa-docs-retrieval/scripts/docs_brain.py`
 - Create: `pm/tools/hermes/knowledge-graph/retrieval-contract.md`
-- Create: `pm/tools/hermes/knowledge-graph/tests/test_docs_brain.py`
 - Modify: `pm/tools/hermes/knowledge-graph/INDEX.md`
 - Modify: `pm/tools/hermes/INDEX.md`
 - Modify: `pm/tools/hermes/README.md`
@@ -103,10 +101,10 @@
 - Consumes: Slack Gateway 질문, current `docs/main` SHA, 루트·하위 `INDEX.md`, 허용된 Git 추적 문서 전체와 선택적인 provisional PR
 - Produces: 근거 문서 경로·상태·main SHA를 포함한 Hermes 답변과, 추후 memd/OpenViking을 교체 가능하게 하는 retrieval 계약
 
-- [ ] **Step 1:** `snapshot`, `retrieve`, `read`, `health`의 JSON 인터페이스와 SHA 고정·전체 Git tree 검색·공식/임시 상태·삭제 반영을 검증하는 실패 테스트를 작성한다.
-- [ ] **Step 2:** 표준 라이브러리와 read-only Git 명령만 사용하는 `docs_brain.py`를 최소 구현하고 동작 테스트를 통과시킨다.
-- [ ] **Step 3:** 문서 추가·변경·삭제를 current main tree로 처리하고, 공식 main과 provisional PR을 분리하며, secret·임시 파일·Git 밖 캐시를 제외하는 사람이 읽는 retrieval 계약과 간결한 `heymoa-docs-retrieval` 스킬을 구현한다.
-- [ ] **Step 4:** 별도 memd/OpenViking은 설치하지 않고 Git+INDEX+원문 인출을 기본으로 하며 semantic provider는 후속 확장점으로만 남긴다. 문서 계약은 unittest로 문구를 고정하지 않고 INDEX·상대 링크·필수 heading 정적 검사만 수행한다.
+- [ ] **Step 1:** 질문 전에 읽기용 docs main checkout에서 `git pull --ff-only origin main`을 실행하고 실패 시 stale 상태를 표시하는 최소 계약을 작성한다.
+- [ ] **Step 2:** 루트 INDEX → 하위 INDEX → 선택 원문 → 부족할 때 `rg` 전체 검색 순서와 source 역할을 `heymoa-docs-retrieval` 스킬에 구현한다.
+- [ ] **Step 3:** 공식 main과 provisional PR을 분리하고 답변에 상태·main SHA·근거 Git path를 표시한다.
+- [ ] **Step 4:** 별도 helper, memd, OpenViking, embedding과 index daemon을 만들지 않는다. 문서·cron·하네스 수정은 최신 `origin/main` 기반 별도 worktree branch에서 수행한다.
 - [ ] **Step 5:** Hermes가 Slack에서 일반 질의는 바로 답하고, 분석은 Codex에 위임하며, push·merge·cron 변경·수동 full run은 기존 Proposal/승인 정책을 따르도록 운영 문서와 INDEX를 갱신한다.
 - [ ] **Step 6:** retrieval 계약 테스트, 전체 하네스 테스트, 상대 링크와 INDEX 정합성을 검증하고 변경을 커밋한다.
 

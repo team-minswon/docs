@@ -6,26 +6,19 @@
 
 Hermes는 `docs/main`의 허용된 **전체 Git 추적 지식 문서**를 공식 brain corpus로 사용한다. `pm/**`, `contracts/**`, `superpowers/**`를 모두 포함하지만 이 경로들로 한정하지 않으며, 미래에 추가될 decision·review·incident·runbook 같은 문서도 자동으로 포함한다. 폴더 allowlist를 사용하지 않는다.
 
-`INDEX.md`와 사람이 읽는 원문이 단일 원본이다. embedding, vector DB, chunk, query log와 session memory는 Git 밖의 파생 캐시다.
+`INDEX.md`와 사람이 읽는 원문이 단일 원본이다. 별도 brain database, embedding, vector DB와 index daemon을 만들지 않는다.
 
-## 고정 snapshot
+## 단순 인출
 
-한 답변은 최초에 고정한 40자리 revision 하나로 끝까지 완성한다. main이 중간에 움직여도 섞지 않는다.
+질문을 처리하기 전에 읽기용 docs main checkout에서 `git pull --ff-only origin main`을 실행한다. pull이 실패하면 현재 checkout을 최신 공식 상태로 표현하지 않는다.
 
-- `OFFICIAL`: fresh `origin/main` SHA
-- `OFFICIAL_SNAPSHOT_NOT_FRESH`: fetch 실패 시 마지막 확인 SHA. 현재 상태라고 단정하지 않는다.
+- `OFFICIAL`: pull에 성공한 current main SHA
+- `OFFICIAL_NOT_FRESH`: pull 실패. 현재 상태라고 단정하지 않는다.
 - `PROVISIONAL`: 허용된 열린 docs PR의 head SHA
 
-공식 문서와 provisional 문서는 별도 절로 답한다. 삭제 문서는 새 main tree에서 즉시 사라지고, 이동·추가·변경 문서는 같은 commit의 INDEX 갱신으로 라우팅된다.
+공식 문서와 provisional 문서는 별도 절로 답한다. 루트 INDEX → 하위 INDEX → 선택 원문 순서로 읽고, 부족할 때만 `rg`로 전체 checkout을 검색한다. 삭제·이동·추가는 pull 결과와 같은 commit의 INDEX에서 자연스럽게 반영된다.
 
-## 안정 인터페이스
-
-- `snapshot(ref)`: repository, revision, status
-- `retrieve(query, revision, limit)`: routes와 path·blob SHA·excerpt를 가진 documents
-- `read(path, revision)`: 고정 revision의 원문
-- `health()`: backend, revision, freshness
-
-초기 backend는 read-only Git이다. 추후 memd/OpenViking도 path, source revision, blob SHA와 status를 보존해야 하며 indexed revision이 current main과 다르면 공식 답변에 사용하지 않는다. 실패하면 Git backend로 돌아간다.
+문서·cron·하네스를 수정할 때는 main checkout에 쓰지 않는다. 최신 `origin/main`에서 task별 worktree branch를 만들고 docs PR로 반영한다.
 
 ## 소스 역할
 
