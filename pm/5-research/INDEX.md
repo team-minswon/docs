@@ -17,6 +17,13 @@
 | [competitive/meeting-agents.md](competitive/meeting-agents.md) | Fellow 등 미팅 에이전트·워크플로 | 우리가 지향하는 층위의 선례 |
 | [competitive/platform-bundles.md](competitive/platform-bundles.md) | Zoom AI Companion · Gemini 등 번들 위협 | 인접 위협·시간 창 판단 |
 
+## 외부 자료 인사이트 (`insights/`)
+
+| 파일 | 내용 | 이럴 때 읽는다 |
+|---|---|---|
+| [insights/README.md](insights/README.md) | YouTube·웹·PDF·DOCX 자료를 사람용 인사이트로 저장하는 규칙 | 공유 자료를 docs 지식으로 남길 때 |
+| [insights/INDEX.md](insights/INDEX.md) | 자료별 인사이트 카탈로그 | 기존 자료나 중복 URL·hash를 찾을 때 |
+
 ---
 
 > **인덱스 갱신 의무** — 이 폴더의 문서를 추가·이동·삭제·개명하면 **같은 커밋에서** 위 표를 고친다. 상위 폴더 INDEX의 항목 수·설명도 함께 본다. 규칙: [AGENTS.md](../../AGENTS.md)

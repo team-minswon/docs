@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heymoa.local/contracts/knowledge-graph-result-1.0.json",
+  "title": "Hermes knowledge graph run result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "runId", "mode", "status", "manifestPromoted", "repositories"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "runId": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z$"},
+    "mode": {"enum": ["incremental", "full"]},
+    "status": {"enum": ["success", "no_changes", "failed"]},
+    "manifestPromoted": {"type": "boolean"},
+    "failure": {"type": "string", "minLength": 1},
+    "repositories": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/repositoryResult"},
+      "allOf": [
+        {"contains": {"properties": {"name": {"const": "heymoa-server"}}, "required": ["name"]}},
+        {"contains": {"properties": {"name": {"const": "heymoa-web"}}, "required": ["name"]}},
+        {"contains": {"properties": {"name": {"const": "heymoa-ai"}}, "required": ["name"]}}
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "success"}}, "required": ["status"]},
+      "then": {
+        "properties": {
+          "manifestPromoted": {"const": false},
+          "repositories": {
+            "allOf": [
+              {"not": {"contains": {"properties": {"status": {"const": "failed"}}, "required": ["status"]}}},
+              {"not": {"contains": {"properties": {"validation": {"properties": {"status": {"const": "failed"}}, "required": ["status"]}}, "required": ["validation"]}}},
+              {"not": {"contains": {"properties": {"sourceSha": {"type": "null"}}, "required": ["sourceSha"]}}},
+              {"not": {"contains": {"properties": {"artifacts": {"properties": {"graphPath": {"type": "null"}}, "required": ["graphPath"]}}, "required": ["artifacts"]}}},
+              {"not": {"contains": {"properties": {"artifacts": {"properties": {"baselinePath": {"type": "null"}}, "required": ["baselinePath"]}}, "required": ["artifacts"]}}},
+              {"contains": {"properties": {"changed": {"const": true}}, "required": ["changed"]}}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {"properties": {"status": {"const": "no_changes"}}, "required": ["status"]},
+      "then": {
+        "properties": {
+          "manifestPromoted": {"const": false},
+          "repositories": {
+            "allOf": [
+              {"not": {"contains": {"properties": {"status": {"const": "failed"}}, "required": ["status"]}}},
+              {"not": {"contains": {"properties": {"validation": {"properties": {"status": {"const": "failed"}}, "required": ["status"]}}, "required": ["validation"]}}},
+              {"not": {"contains": {"properties": {"sourceSha": {"type": "null"}}, "required": ["sourceSha"]}}},
+              {"not": {"contains": {"properties": {"changed": {"const": true}}, "required": ["changed"]}}},
+              {"not": {"contains": {"properties": {"artifacts": {"properties": {"graphPath": {"type": "null"}}, "required": ["graphPath"]}}, "required": ["artifacts"]}}},
+              {"not": {"contains": {"properties": {"artifacts": {"properties": {"baselinePath": {"type": "null"}}, "required": ["baselinePath"]}}, "required": ["artifacts"]}}}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {"properties": {"status": {"const": "failed"}}, "required": ["status"]},
+      "then": {"required": ["failure"], "properties": {"manifestPromoted": {"const": false}}}
+    }
+  ],
+  "$defs": {
+    "repositoryName": {"enum": ["heymoa-server", "heymoa-web", "heymoa-ai"]},
+    "repositoryArtifacts": {
+      "oneOf": [
+        {"$ref": "#/$defs/unavailableArtifacts"},
+        {"$ref": "#/$defs/heymoaServerArtifacts"},
+        {"$ref": "#/$defs/heymoaWebArtifacts"},
+        {"$ref": "#/$defs/heymoaAiArtifacts"}
+      ]
+    },
+    "unavailableArtifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runId", "graphPath", "baselinePath"],
+      "properties": {
+        "runId": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z$"},
+        "graphPath": {"const": null},
+        "baselinePath": {"const": null}
+      }
+    },
+    "heymoaServerArtifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runId", "graphPath", "baselinePath"],
+      "properties": {
+        "runId": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z$"},
+        "graphPath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/\\.staging/[0-9]{8}T[0-9]{6}Z/heymoa-server/\\.ua/knowledge-graph\\.json$"},
+        "baselinePath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/\\.staging/[0-9]{8}T[0-9]{6}Z/heymoa-server/\\.ua$"}
+      }
+    },
+    "heymoaWebArtifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runId", "graphPath", "baselinePath"],
+      "properties": {
+        "runId": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z$"},
+        "graphPath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/\\.staging/[0-9]{8}T[0-9]{6}Z/heymoa-web/\\.ua/knowledge-graph\\.json$"},
+        "baselinePath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/\\.staging/[0-9]{8}T[0-9]{6}Z/heymoa-web/\\.ua$"}
+      }
+    },
+    "heymoaAiArtifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runId", "graphPath", "baselinePath"],
+      "properties": {
+        "runId": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z$"},
+        "graphPath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/\\.staging/[0-9]{8}T[0-9]{6}Z/heymoa-ai/\\.ua/knowledge-graph\\.json$"},
+        "baselinePath": {"type": "string", "pattern": "^pm/tools/hermes/knowledge-graph/graphs/\\.staging/[0-9]{8}T[0-9]{6}Z/heymoa-ai/\\.ua$"}
+      }
+    },
+    "repositoryResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "branch", "sourceSha", "status", "changed", "validation", "artifacts"],
+      "properties": {
+        "name": {"$ref": "#/$defs/repositoryName"},
+        "branch": {"const": "dev"},
+        "sourceSha": {"type": ["string", "null"], "pattern": "^[0-9a-f]{40}$"},
+        "status": {"enum": ["success", "failed"]},
+        "changed": {"type": "boolean"},
+        "validation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "checks"],
+          "properties": {
+            "status": {"enum": ["passed", "failed"]},
+            "checks": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+          }
+        },
+        "artifacts": {"$ref": "#/$defs/repositoryArtifacts"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"name": {"const": "heymoa-server"}}, "required": ["name"]},
+          "then": {"properties": {"artifacts": {"oneOf": [{"$ref": "#/$defs/unavailableArtifacts"}, {"$ref": "#/$defs/heymoaServerArtifacts"}]}}}
+        },
+        {
+          "if": {"properties": {"name": {"const": "heymoa-web"}}, "required": ["name"]},
+          "then": {"properties": {"artifacts": {"oneOf": [{"$ref": "#/$defs/unavailableArtifacts"}, {"$ref": "#/$defs/heymoaWebArtifacts"}]}}}
+        },
+        {
+          "if": {"properties": {"name": {"const": "heymoa-ai"}}, "required": ["name"]},
+          "then": {"properties": {"artifacts": {"oneOf": [{"$ref": "#/$defs/unavailableArtifacts"}, {"$ref": "#/$defs/heymoaAiArtifacts"}]}}}
+        }
+      ]
+    }
+  }
+}

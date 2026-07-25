@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0",
+  "activeRunId": null,
+  "publication": {
+    "branchPrefix": "automation/knowledge-graph-",
+    "targetBranch": "main",
+    "promotionPolicy": "all-three-successful-same-run-id",
+    "externalPublication": "disabled-until-pilot-gate"
+  },
+  "repositories": [
+    {
+      "name": "heymoa-server",
+      "branch": "dev",
+      "runId": null,
+      "sourceSha": null,
+      "graphPath": null,
+      "baselinePath": null,
+      "validationStatus": "unpublished"
+    },
+    {
+      "name": "heymoa-web",
+      "branch": "dev",
+      "runId": null,
+      "sourceSha": null,
+      "graphPath": null,
+      "baselinePath": null,
+      "validationStatus": "unpublished"
+    },
+    {
+      "name": "heymoa-ai",
+      "branch": "dev",
+      "runId": null,
+      "sourceSha": null,
+      "graphPath": null,
+      "baselinePath": null,
+      "validationStatus": "unpublished"
+    }
+  ]
+}

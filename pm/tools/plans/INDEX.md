@@ -9,6 +9,7 @@
 | [2026-07-21-coding-agent-standard-implementation.md](2026-07-21-coding-agent-standard-implementation.md) | Slack Hermes → Codex → 격리 worktree 최소 개발 흐름 검증 | APP-91 |
 | [2026-07-21-slack-hermes-operations-implementation.md](2026-07-21-slack-hermes-operations-implementation.md) | Hermes Profile(pm·repo·reviewer)과 Slack 운영 · Alert 정규화 | APP-91/93 |
 | [2026-07-22-hermes-pm-team-access-rollout.md](2026-07-22-hermes-pm-team-access-rollout.md) | 3인 팀 Slack·SSH one-shot PM 호출 개방 | APP-95 |
+| [2026-07-26-hermes-knowledge-graph-harness.md](2026-07-26-hermes-knowledge-graph-harness.md) | Hermes native cron·Codex staging·deterministic docs publication으로 세 구현 repo의 지식 그래프를 중앙 갱신하는 하네스 | — |
 
 ---
 
