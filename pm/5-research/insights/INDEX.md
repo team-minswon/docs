@@ -5,6 +5,7 @@
 | 문서 | 주제 | 자료 유형 | 상태 | 확인일 |
 |---|---|---|---|---|
 | [template.md](template.md) | 새 인사이트 작성 양식 | template | — | 2026-07-26 |
+| [2026-07-26-understand-anything.md](2026-07-26-understand-anything.md) | 코드베이스 지식 그래프 생성·탐색 스킬과 HeyMoa 운영 경계 | web | `reference` | 2026-07-26 |
 
 ---
 
