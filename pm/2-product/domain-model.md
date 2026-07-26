@@ -1,6 +1,6 @@
 # 도메인 모델
 
-갱신: 2026-07-25 · 계약 세부는 [contracts/](../../develop/MVP1/contracts/README.md)
+갱신: 2026-07-27 · 계약 세부는 [contracts/](../../develop/MVP1/contracts/README.md)
 
 ## 계층과 권한
 
@@ -22,11 +22,12 @@ workspace ─┬─ member (ADMIN | MEMBER)        초대·연동·권한의 경
 ## 회의(노트) 상태 머신
 
 ```
-[*] → IN_PROGRESS(녹음) ⇄ PAUSED(일시정지) → ENDED(종료·요약 생성)
+[*] → IN_PROGRESS(녹음 시작·중지 반복) → ENDED(종료·요약 생성)
 ```
 
 - **ACTIVE 판정 = `meetingStatus == IN_PROGRESS && meetingStartedBy != null`** — 공유 챗봇 게이트·웹 표시 공용 규칙
-- 조작권(시작·중지·재개·종료)은 **시작자 1인 독점**. 나머지는 뷰어
+- 조작권(녹음 시작·중지, 회의 종료)은 **시작자 1인 독점**. 나머지는 뷰어
+- **"멈춤"의 창구는 녹음(전사 세션) 하나다.** 노트 상태는 "요약이 생성됐나"만 구분하고, 지금 녹음 중인지는 전사 세션이 답한다 — 회의를 끝내지 않은 채 녹음만 껐다 켜는 것이 쉬는 시간의 정상 동작이다 (APP-218에서 `PAUSED` 폐기)
 - 워크스페이스 내 서로 다른 노트의 동시 녹음 허용, 같은 노트 이중 조작만 금지
 - final 세그먼트는 확정 즉시 저장. 요약 3종(overview/actionItems/insights, markdown)은 종료 시 생성, 실패 시 재분석
 

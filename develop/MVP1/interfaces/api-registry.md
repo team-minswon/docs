@@ -1,6 +1,7 @@
 # API 계약 registry
 
-> 갱신일 **2026-07-26** · 기준: [../contracts/](../contracts/INDEX.md) 5개 파일 + `ai@60ee59a` · `server@bf192cc` · `web@87e0834`
+> 갱신일 **2026-07-27** · 기준: [../contracts/](../contracts/INDEX.md) 5개 파일 + `ai@60ee59a` · `server@2f2e55a` · `web@87e0834`
+> **APP-218** — `openapi3-server.yml`에서 `meeting-pause`·`meeting-resume` 2경로가 빠졌다(`server@2f2e55a`). web 사본 갱신은 APP-219.
 > **계약 파일을 고치기 전에 이 표부터 본다.** 미러를 손으로 고치면 다음 생성에서 덮인다.
 > 스키마 본문은 여기 없다 — 아래 링크가 정본이다.
 
@@ -12,12 +13,12 @@
 
 | 파일 | 경계 | owner | source (원본이 어디) | status | 규모 |
 |---|---|---|---|---|---|
-| [openapi3-server.yml](../contracts/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 구현 반영됨 | 37경로 · 47 operation (public 34 / internal 3) · OpenAPI 3.0.1 · `info.version 1.0.0` |
+| [openapi3-server.yml](../contracts/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 구현 반영됨 | 35경로 · 45 operation (public 32 / internal 3) · OpenAPI 3.0.1 · `info.version 1.0.0` |
 | [asyncapi-web-server.yml](../contracts/asyncapi-web-server.yml) | web ↔ server 비동기 (전사 STOMP + 채팅 SSE) | **합본 — 구간마다 다름** | 전사 STOMP = `heymoa-server/asyncapi.yml` 미러 / **채팅 SSE = 이 파일이 원본** | 🟢 구현 반영됨 | 7채널 · 7 operation · 2서버 · AsyncAPI 3.0.0 · `info.version 2.1.0` |
 | [asyncapi-server-ai.yml](../contracts/asyncapi-server-ai.yml) | server ↔ ai 채팅 SSE | heymoa-ai | **계획 문서** — 이벤트 스키마는 web-server 파일을 `$ref` | 🟡 계획 · 구현이 따라옴 | 1채널 · 1 operation · 이벤트 8종 전부 `$ref` · AsyncAPI 3.0.0 · `info.version 1.1.0` |
 | [openapi3-ai.yml](../contracts/openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | heymoa-ai | **수기 원본** — 계약이 먼저, 구현이 따라온다 | 🟡 계획 · 구현이 따라옴 | 3경로 · 3 operation + callback 1 · OpenAPI 3.1.0 · `info.version 1.1.0` |
 | [agent-chat-flow.md](../contracts/agent-chat-flow.md) | web → server → ai 채팅 루프 | 공동 | **수기 서술** — 계약이 아니라 흐름·경계 규칙 요약 | 🟢 구현 반영됨 | 시퀀스 3종 + 경계 규칙 표 |
-| `heymoa-web/openapi3.yml` (구현 레포) | web이 코드 생성에 쓰는 사본 | heymoa-web | **미러** — `openapi3-server.yml`에서 `/internal/**` 3경로 제거 | 🟢 구현 반영됨 | 34경로 · 44 operation |
+| `heymoa-web/openapi3.yml` (구현 레포) | web이 코드 생성에 쓰는 사본 | heymoa-web | **미러** — `openapi3-server.yml`에서 `/internal/**` 3경로 제거 | 🟡 APP-219 대기 | 32경로 · 42 operation (반영 후) |
 
 **`asyncapi-web-server.yml`이 합본인 것이 이 registry에서 가장 헷갈리는 지점이다.** 같은 파일 안에서 전사 구간은 **미러**(고치면 덮인다), 채팅 SSE 구간은 **원본**(여기서 고쳐야 한다)이다. 어느 구간을 만지는지 먼저 확인한다.
 

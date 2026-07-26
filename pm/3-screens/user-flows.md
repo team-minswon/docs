@@ -1,6 +1,6 @@
 # 유저 플로우
 
-갱신: 2026-07-25 · 화면 참조: [README.md 인벤토리](README.md)
+갱신: 2026-07-27 · 화면 참조: [README.md 인벤토리](README.md)
 
 ## Flow A — 온보딩·첫 회의까지
 
@@ -23,17 +23,17 @@ stateDiagram-v2
     [*] --> 준비: 노트 생성
     준비 --> ACTIVE: 녹음 시작 (마이크 권한)
     ACTIVE --> ACTIVE: 발화 → partial/final 전사
-    ACTIVE --> PAUSED: 중지 (쉬는 시간)
-    PAUSED --> ACTIVE: 재개
+    ACTIVE --> 준비: 녹음 중지 (쉬는 시간)
+    준비 --> ENDED: 종료
     ACTIVE --> ENDED: 종료
-    PAUSED --> ENDED: 종료
     ENDED --> 분석중: 요약 잡 디스패치
     분석중 --> 완료: 요약 3종 렌더
     분석중 --> 실패: 구조화 에러
     실패 --> 분석중: 재분석
 ```
 
-- ACTIVE: 공유 챗봇 쓰기 가능, final 즉시 저장 · PAUSED: 공유 챗봇 읽기 전용 · ENDED: 아카이브 + 개인 챗봇(노트 스코프)이 주인공
+- ACTIVE: 공유 챗봇 쓰기 가능, final 즉시 저장 · ENDED: 아카이브 + 개인 챗봇(노트 스코프)이 주인공
+- **쉬는 시간에는 녹음만 멈춘다.** 회의는 열려 있어 공유 챗봇으로 "방금 나온 얘기"를 계속 물을 수 있고, 다시 녹음하면 같은 노트에 전사 세션이 하나 더 붙는다 (APP-218에서 `PAUSED` 폐기)
 
 ## Flow C — 멤버(뷰어)의 회의 참여
 
