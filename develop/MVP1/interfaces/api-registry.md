@@ -1,10 +1,11 @@
 # API 계약 registry
 
-> 갱신일 **2026-07-27** · 기준: [../contracts/](../contracts/INDEX.md) 5개 파일 + `ai@60ee59a` · `server@2f2e55a` · `web@87e0834`
-> **APP-218** — `openapi3-server.yml`에서 `meeting-pause`·`meeting-resume` 2경로가 빠졌다(`server@2f2e55a`). web 사본 갱신은 APP-219.
+> 갱신일 **2026-07-27** · 기준: [../contracts/](../contracts/INDEX.md) 5개 파일 + `ai@60ee59a` · `server@a582684` · `web@2809ab3`
+> **APP-218** — `openapi3-server.yml`에서 `meeting-pause`·`meeting-resume` 2경로가 빠졌고 `meetingStatus` enum이 `IN_PROGRESS`·`ENDED` 2-상태가 됐다. web 사본 갱신은 APP-219.
+> **APP-214** — `startTranscriptionSession`의 409에 `MEETING_ALREADY_ENDED`가 추가됐다(`server@a582684`). 서버는 원래부터 종료된 회의를 거절하고 있었고 계약에만 없었다. web 사본이 받아야 목·생성 클라이언트가 이 거절을 안다.
 > **계약 파일을 고치기 전에 이 표부터 본다.** 미러를 손으로 고치면 다음 생성에서 덮인다.
+> ⚠️ **생성은 `./gradlew clean openapi3`이다.** `clean`을 빼면 `build/generated-snippets/`의 옛 스니펫이 섞여 **삭제된 경로가 계약에 되살아난다** — APP-214 작업 중 실제로 `meeting-pause`·`meeting-resume`가 부활한 산출물이 나왔다. 복사 전에 경로 수를 센다(현재 35).
 > 스키마 본문은 여기 없다 — 아래 링크가 정본이다.
-
 ---
 
 ## 확인한 사실

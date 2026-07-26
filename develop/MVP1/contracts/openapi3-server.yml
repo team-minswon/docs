@@ -1889,6 +1889,29 @@ paths:
                       code: "WORKSPACE_NOT_FOUND"
                       message: "워크스페이스를 찾을 수 없습니다."
                       details: null
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                MEETING_ALREADY_ENDED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "MEETING_ALREADY_ENDED"
+                      message: "이미 종료된 회의입니다."
+                      details: null
+                ACTIVE_TRANSCRIPTION_SESSION:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "ACTIVE_TRANSCRIPTION_SESSION"
+                      message: "이미 진행 가능한 전사 세션이 있습니다."
+                      details: null
         "201":
           description: "생성 성공"
           content:
@@ -1908,21 +1931,6 @@ paths:
                       endedAt: null
                       endReason: null
                     error: null
-        "409":
-          description: "요청 상태 충돌"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                ACTIVE_TRANSCRIPTION_SESSION:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "ACTIVE_TRANSCRIPTION_SESSION"
-                      message: "이미 진행 가능한 전사 세션이 있습니다."
-                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
