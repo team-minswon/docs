@@ -1,0 +1,24 @@
+# INDEX — APP-156 챗봇 2종 재구성 + MSW 응답 풀
+
+구현 레포 원문의 **미러**다. 아래 SHA에 고정된 **byte-identical 사본**이며 내용을 고치지 않는다.
+
+| 항목 | 값 |
+|---|---|
+| source repo | [team-minswon/heymoa-web](https://github.com/team-minswon/heymoa-web) |
+| commit SHA | `2095ee53d76d99b7702f9e26a27becfd7c30ac4e` |
+| source ref | `origin/dev` (2026-07-26 12:04 KST) |
+| synced_at | `2026-07-26` |
+| Linear | [APP-156](https://linear.app/minswon/issue/APP-156) |
+| parentId | **APP-102** — Linear `get_issue` 확인 |
+| mirrored_files | 2 |
+
+## mirrored_files
+
+| 미러 파일 | 원본 경로 (GitHub SHA 링크) | 비고 |
+|---|---|---|
+| [spec.md](spec.md) | [`docs/superpowers/specs/2026-07-24-app-156-chatbot.md`](https://github.com/team-minswon/heymoa-web/blob/2095ee53d76d99b7702f9e26a27becfd7c30ac4e/docs/superpowers/specs/2026-07-24-app-156-chatbot.md) | 날짜형 spec → spec.md |
+| [plan.md](plan.md) | [`docs/superpowers/plans/2026-07-24-app-156-chatbot.md`](https://github.com/team-minswon/heymoa-web/blob/2095ee53d76d99b7702f9e26a27becfd7c30ac4e/docs/superpowers/plans/2026-07-24-app-156-chatbot.md) | 날짜형 plan → plan.md |
+
+---
+
+> **미러 갱신 규칙** — 원문이 바뀌면 다시 복사하고 SHA·`synced_at`을 함께 고친다. 서비스 전체 표: [../../INDEX.md](../../INDEX.md)

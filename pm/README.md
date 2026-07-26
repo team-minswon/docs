@@ -44,12 +44,13 @@ pm/  ←—— 제품 방향성의 정본 (이 폴더) — 무엇을 왜 만드�
         │ 파생
         ├── superpowers/specs/   구체 제품 설계 (오프라인 회의 v2 등)
         ├── superpowers/plans/   기능 분해·이슈 계획
-        └── contracts/           서비스 간 통신 계약 (OpenAPI/AsyncAPI)
+        └── develop/MVP{n}/      단계별 구현 아키텍처
+                └── contracts/   서비스 간 통신 계약 (OpenAPI/AsyncAPI)
         │
         └── pm/tools/            도구 운영 — 요청·승인·실행 원장이 도는 곳
 ```
 
-- 충돌 시 우선순위: **pm/ > superpowers/specs > contracts** (계약은 구현을 비추는 산출물)
+- 충돌 시 우선순위: **pm/ > superpowers/specs > develop/MVP{n}/contracts** (계약은 구현을 비추는 산출물)
 - [`tools/`](tools/README.md)와의 경계: 제품 판단·요구사항·스토리는 `1-vision`~`6-sprints`, 도구 운영·승인 경로·자동화는 `tools/`. 도구는 원본을 소유하지 않는다 — 같은 사실을 양쪽에 복사하지 않는다
 - 문서와 실물의 불일치 발견 시 [2-product/open-issues.md](2-product/open-issues.md)에 즉시 등재
 - 이슈 추적: Linear 팀 `App`, 프로젝트 "HeyMoa MVP 개발". MVP 1 에픽 = APP-102

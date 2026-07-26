@@ -13,22 +13,29 @@ HeyMoa의 **제품 판단 · 도구 운영 · 서비스 계약**을 담는 공�
 | 폴더 | 무엇 | 누가 볼 때 | 진입점 |
 |---|---|---|---|
 | **[pm/](pm/INDEX.md)** | 제품 관리 정본 — 비전·요구사항·화면·스토리·리서치·스프린트 + 도구 운영 | "무엇을 왜 만들고, 어떻게 굴리나" | [pm/INDEX.md](pm/INDEX.md) |
-| **[contracts/](contracts/INDEX.md)** | 서비스 간 통신 계약 (OpenAPI/AsyncAPI) + 원본·미러 방향 | "서비스가 어떻게 연결되나" | [contracts/INDEX.md](contracts/INDEX.md) |
 | **[superpowers/](superpowers/INDEX.md)** | 교차 서비스 설계 스펙·이슈 계획 | "구조를 어떻게 잡았나" | [superpowers/INDEX.md](superpowers/INDEX.md) |
+| **[develop/](develop/INDEX.md)** | 구현 단계(MVP)별 아키텍처 + **통신 계약** (OpenAPI/AsyncAPI) | "실제로 어떻게 만들었고, 서비스가 어떻게 연결되나" | [develop/INDEX.md](develop/INDEX.md) |
 
 경계 규칙 — 같은 사실을 두 곳에 복사하지 않는다.
 
 ```
-pm/            무엇을 왜 만드나 (제품 판단의 정본)
-  └ pm/tools/  어떤 도구로 굴리나 (요청·승인·실행 원장) — 원본을 소유하지 않음
+pm/                        무엇을 왜 만드나 (제품 판단의 정본)
+  └ pm/tools/              어떤 도구로 굴리나 (요청·승인·실행 원장) — 원본을 소유하지 않음
   ↓ 파생
-superpowers/   교차 서비스 설계·이슈 분해
-contracts/     서비스가 어떻게 연결되나 (계약 registry)
+superpowers/               교차 서비스 설계·이슈 분해
   ↓ 파생
-각 구현 repo    실제로 어떻게 만들었나 (코드·repo-local 설계·검증)
+develop/MVP{n}/            그 단계를 실제로 어떻게 만들었나
+  ├ README.md              교차 서비스 정본 (흐름·데이터 소유권·공통 규약)
+  ├ {ai,server,web}/       서비스별 책임 요약 + 구현 레포 영구 링크
+  ├ contracts/             서비스가 어떻게 연결되나 (계약 registry)
+  └ decision/              Linear Issue 단위 spec/plan
+  ↓ 파생
+각 구현 repo               코드·repo-local 설계·검증
 ```
 
-충돌 시 우선순위: **pm/ > superpowers/specs > contracts** (계약은 구현을 비추는 산출물)
+충돌 시 우선순위: **pm/ > superpowers/specs > develop/MVP{n}/contracts** (계약은 구현을 비추는 산출물)
+
+**`contracts/`가 왜 `develop/MVP{n}/` 아래인가** — 계약은 그 단계의 구현을 비추는 산출물이라 단계와 함께 나이를 먹는다. 최상위에 두면 MVP2 계약이 생겼을 때 어느 단계의 것인지가 경로에서 사라진다. 2026-07-26 이관(아래 원장).
 
 ## 폴더별 파일 목록
 
@@ -47,8 +54,9 @@ contracts/     서비스가 어떻게 연결되나 (계약 registry)
 | ├ HTML 레퍼런스 | [pm/7-reference/INDEX.md](pm/7-reference/INDEX.md) |
 | ├ 외부 스킬 채택 판정 | [pm/skills/INDEX.md](pm/skills/INDEX.md) |
 | └ 도구 운영 | [pm/tools/INDEX.md](pm/tools/INDEX.md) — [slack](pm/tools/slack/INDEX.md) · [linear](pm/tools/linear/INDEX.md) · [notion](pm/tools/notion/INDEX.md) · [github](pm/tools/github/INDEX.md) · [hermes](pm/tools/hermes/INDEX.md) · [plans](pm/tools/plans/INDEX.md) |
-| 통신 계약 | [contracts/INDEX.md](contracts/INDEX.md) |
 | 교차 서비스 설계 | [superpowers/INDEX.md](superpowers/INDEX.md) |
+| 구현 단계별 아키텍처 | [develop/INDEX.md](develop/INDEX.md) |
+| └ MVP1 | [develop/MVP1/INDEX.md](develop/MVP1/INDEX.md) — [ai](develop/MVP1/ai/INDEX.md) · [server](develop/MVP1/server/INDEX.md) · [web](develop/MVP1/web/INDEX.md) · [contracts](develop/MVP1/contracts/INDEX.md) · [decision](develop/MVP1/decision/INDEX.md) |
 
 `pm/`의 숫자 접두어(0~7)는 **읽는 순서가 있는 제품 문서 층위**다. 숫자 없는 폴더(`skills/`·`tools/`)는 그 층위를 지탱하는 지원 체계다.
 `0-operations/`는 **이 문서 체계를** 유지하는 절차, `tools/`는 **제품을** 굴리는 도구 운영이다 — 둘 다 "운영"이지만 대상이 다르다.
@@ -58,8 +66,8 @@ contracts/     서비스가 어떻게 연결되나 (계약 registry)
 | repo | 역할 | 이 저장소와의 관계 |
 |---|---|---|
 | `heymoa-web` | Next.js 클라이언트 | `openapi3-server.yml` → orval 생성 |
-| `heymoa-server` | Kotlin Spring — 유일한 public edge | REST·AsyncAPI를 빌드에서 생성해 `contracts/`로 미러 |
-| `heymoa-agent` | FastAPI + LangGraph — 내부 전용 AI | `openapi3-ai.yml`을 `contracts/`에서 받아 구현 |
+| `heymoa-server` | Kotlin Spring — 유일한 public edge | REST·AsyncAPI를 빌드에서 생성해 `develop/MVP1/contracts/`로 미러 |
+| `heymoa-agent` | FastAPI + LangGraph — 내부 전용 AI | `openapi3-ai.yml`을 `develop/MVP1/contracts/`에서 받아 구현 |
 | `heymoa-infra` | terraform · monitoring | — |
 | `heymoa-stt` | (예정) STT 자체 서빙 | — |
 
@@ -85,6 +93,7 @@ contracts/     서비스가 어떻게 연결되나 (계약 registry)
 | `contracts/heymoa-server.openapi.yml` | `contracts/openapi3-server.yml` | 2026-07-25 | [ ] server 빌드의 미러 출력 경로 |
 | `contracts/heymoa-ai.openapi.yml` | `contracts/openapi3-ai.yml` | 2026-07-25 | [ ] ai repo 미러 경로 |
 | `contracts/agent-chat.*.asyncapi.yml`<br>`contracts/transcription.asyncapi.yml` | `contracts/asyncapi-web-server.yml`<br>`contracts/asyncapi-server-ai.yml` | 2026-07-25 | [ ] server AsyncAPI 생성 경로 |
+| `contracts/` (폴더 전체) | `develop/MVP1/contracts/` | 2026-07-26 | [ ] heymoa-server `AGENTS.md` 미러 복사 경로 · [ ] heymoa-web `openapi3.yml` 동기화 절차 · [ ] heymoa-ai 계약 참조 · [ ] 각 repo PR 템플릿·CI의 계약 경로 · [ ] Hermes `heymoa-docs-retrieval` 인덱싱 경로 |
 
 `pm/tools/` 아래 문서 본문의 `docs/pm/` 표기는 이제 이 저장소의 `pm/tools/`를 가리킨다 — 문서를 손댈 때 함께 정정한다.
 
@@ -100,5 +109,6 @@ contracts/     서비스가 어떻게 연결되나 (계약 registry)
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-07-26 | `develop/` 신설 — 구현 단계(MVP)별 아키텍처 문서 도입. `contracts/`를 `develop/MVP1/contracts/`로 내려 계약을 단계에 귀속시킴. 최상위 세 갈래는 `pm/` · `superpowers/` · `develop/` |
 | 2026-07-26 | 폴더별 `INDEX.md` 20개 신설 + `AGENTS.md` 신설 — INDEX 기반 탐색과 인덱스 갱신 의무를 규칙화. README는 서술, INDEX는 파일 라우팅으로 역할 분리 |
 | 2026-07-26 | `proposal/` → `pm/` 흡수, 구 `pm/` 루트의 도구 문서 → `pm/tools/`로 내림, 이관 원장 도입 |

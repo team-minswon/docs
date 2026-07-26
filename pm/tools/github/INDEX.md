@@ -11,7 +11,7 @@ GitHub와 각 repo는 **구현·검증 근거의 원본**이다. 조직 전체�
 
 - branch: `<type>/app-<번호>/<ascii-slug>` · PR 제목: `[APP-번호] 제목` · commit: conventional commit
 - 실행하지 않은 검증을 성공처럼 표시하지 않는다
-- 계약 변경이면 관련 [contracts/](../../../contracts/INDEX.md) commit SHA를 PR과 Linear에 남긴다
+- 계약 변경이면 관련 [contracts/](../../../develop/MVP1/contracts/INDEX.md) commit SHA를 PR과 Linear에 남긴다
 - 기능별 설계·계획은 **소유 repo**에 두고, 교차 서비스 계약·운영 정책만 이 저장소에 둔다
 
 ---

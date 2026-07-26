@@ -17,6 +17,7 @@
 | 파일 | 내용 |
 |---|---|
 | [plans/2026-07-22-offline-meeting-mvp-issue-plan.md](plans/2026-07-22-offline-meeting-mvp-issue-plan.md) | 기획 v2를 기능 단위로 분해한 Linear 이슈 재편성의 단일 출처 |
+| [plans/2026-07-26-mvp1-architecture-docs.md](plans/2026-07-26-mvp1-architecture-docs.md) | MVP1 교차 서비스 아키텍처·레포별 참조·decision 계층 정리 실행 계획 |
 
 ---
 

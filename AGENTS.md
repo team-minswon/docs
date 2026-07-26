@@ -1,6 +1,6 @@
 # AGENTS.md — 이 저장소에서 에이전트가 지킬 규칙
 
-`team-minswon/docs`는 **문서 전용** 저장소다. 코드·빌드·테스트가 없다. 제품 판단(`pm/`), 서비스 계약(`contracts/`), 교차 서비스 설계(`superpowers/`)만 담는다.
+`team-minswon/docs`는 **문서 전용** 저장소다. 코드·빌드·테스트가 없다. 제품 판단(`pm/`), 교차 서비스 설계(`superpowers/`), 단계별 구현 아키텍처와 서비스 계약(`develop/MVP{n}/`, 계약은 그 아래 `contracts/`)만 담는다.
 
 ## 1. 탐색은 INDEX.md에서 시작한다
 
@@ -46,20 +46,21 @@ INDEX.md                    ← 여기서 시작
 ## 3. 정본과 우선순위
 
 ```
-pm/            무엇을 왜 만드나 (제품 판단의 정본)
- └ pm/tools/   어떤 도구로 굴리나 — 원본을 소유하지 않는다
-superpowers/   교차 서비스 설계·이슈 분해
-contracts/     서비스가 어떻게 연결되나 (계약 registry)
-각 구현 repo    실제로 어떻게 만들었나
+pm/                          무엇을 왜 만드나 (제품 판단의 정본)
+ └ pm/tools/                 어떤 도구로 굴리나 — 원본을 소유하지 않는다
+superpowers/                 교차 서비스 설계·이슈 분해
+develop/MVP{n}/              그 단계를 실제로 어떻게 만들었나
+ └ develop/MVP{n}/contracts/ 서비스가 어떻게 연결되나 (계약 registry)
+각 구현 repo                  코드 — 최종 정본
 ```
 
-- 충돌 시: **`pm/` > `superpowers/specs` > `contracts`**. 계약은 구현을 비추는 산출물이다.
+- 충돌 시: **`pm/` > `superpowers/specs` > `develop/MVP{n}/contracts`**. 계약은 구현을 비추는 산출물이다.
 - 같은 사실을 두 곳에 복사하지 않는다. 어느 쪽이 원본인지만 명시한다.
 - 문서와 실물이 어긋난 것을 발견하면 [pm/2-product/open-issues.md](pm/2-product/open-issues.md)에 **등재 규격 4요소**(문서 인용 · 코드 인용 · 영향받는 주체 · 구체 수정)를 갖춰 등재한다. 4요소를 못 채우면 발견이 아니라 조사할 질문이다.
 
-## 4. contracts/ 를 만질 때
+## 4. develop/MVP{n}/contracts/ 를 만질 때
 
-**수정 전 [contracts/README.md](contracts/README.md)의 원본·미러 방향을 확인한다.**
+**수정 전 [develop/MVP1/contracts/README.md](develop/MVP1/contracts/README.md)의 원본·미러 방향을 확인한다.** (2026-07-26에 저장소 루트 `contracts/`에서 이 경로로 내려왔다 — 파일명과 원본·미러 성격은 그대로다.)
 
 - `openapi3-server.yml`은 heymoa-server 빌드 **생성물**이다. 손으로 고치면 다음 생성에서 덮인다.
 - `asyncapi-web-server.yml`은 합본 — 전사 STOMP 구간은 미러, agent 채팅 SSE 구간은 이 파일이 원본이다. 어느 구간을 고치는지 먼저 확인한다.
@@ -71,12 +72,12 @@ contracts/     서비스가 어떻게 연결되나 (계약 registry)
 - 모든 문서 상단에 갱신일 또는 조사일을 둔다. 리서치 문서는 조사일이 없으면 신뢰할 수 없다.
 - **확인한 사실과 제안을 구분해서 쓴다.** `pm/tools/`의 기존 문서가 이 방식을 따른다 ("관찰된 문제"는 사실, "집중할 지점" 이후는 제안).
 - 실행하지 않은 검증을 성공처럼 쓰지 않는다. 설치·설정은 **실제로 적용한 뒤에만** 적용된 것으로 표시한다.
-- 링크는 상대 경로. 이관 후에는 전수 검증한다:
+- 링크는 상대 경로. 이관 후에는 전수 검증한다. 단, `develop/MVP*/decision/mirrors/**`의 원문 사본은 원본 저장소 기준 상대 링크를 byte-identical로 보존하므로 **본문을 검사에서 제외하고 `INDEX.md`만 검사**한다:
 
 ```bash
 python3 - <<'PY'
 import re, pathlib, urllib.parse
-files=[p for p in pathlib.Path(".").rglob("*") if p.suffix in (".md",".html") and ".git" not in p.parts]
+files=[p for p in pathlib.Path(".").rglob("*") if p.suffix in (".md",".html") and ".git" not in p.parts and ("mirrors" not in p.parts or p.name=="INDEX.md")]
 pat=re.compile(r'\[[^\]]*\]\(([^)\s]+)\)'); bad=[]
 for f in files:
     for m in pat.finditer(f.read_text()):

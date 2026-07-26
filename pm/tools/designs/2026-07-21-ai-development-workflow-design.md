@@ -18,8 +18,8 @@
 ### 제품 런타임 문서
 
 - [`3-서비스 아키텍처 설계`](../../../superpowers/specs/2026-07-21-heymoa-service-contracts-design.md)는 `heymoa-web → heymoa-server → heymoa-ai`의 제품 런타임을 정의한다.
-- [`contracts/README.md`](../../../contracts/README.md)는 OpenAPI·AsyncAPI 계약의 입구다.
-- [`agent-chat-flow.md`](../../../contracts/agent-chat-flow.md)는 HeyMoa 제품 사용자가 사용하는 Agent 채팅과 SSE 흐름을 정의한다.
+- [`contracts/README.md`](../../../develop/MVP1/contracts/README.md)는 OpenAPI·AsyncAPI 계약의 입구다.
+- [`agent-chat-flow.md`](../../../develop/MVP1/contracts/agent-chat-flow.md)는 HeyMoa 제품 사용자가 사용하는 Agent 채팅과 SSE 흐름을 정의한다.
 
 ### 개발 운영 문서
 

@@ -42,7 +42,7 @@ Claude Code plugin marketplace 구조다. `.claude-plugin/marketplace.json`에 9
 
 | 스킬 | 무엇을 규정하는가 | 도입 지점 | 상태 |
 |---|---|---|---|
-| `intended-vs-implemented` | 문서화된 의도와 코드의 격차를 찾는 방법. 발견 1건은 **문서 인용 · 코드 인용(파일:줄) · 영향받는 주체 · 구체 수정** 4요소를 모두 갖춰야 하고, 경계(신뢰·데이터·비용·테넌트)를 넘는 드리프트만 남긴다 | [2-product/open-issues.md](../2-product/open-issues.md) 등재 기준 · [contracts/README.md](../../contracts/README.md) mirror 방향 검증 | 문서 반영 완료 |
+| `intended-vs-implemented` | 문서화된 의도와 코드의 격차를 찾는 방법. 발견 1건은 **문서 인용 · 코드 인용(파일:줄) · 영향받는 주체 · 구체 수정** 4요소를 모두 갖춰야 하고, 경계(신뢰·데이터·비용·테넌트)를 넘는 드리프트만 남긴다 | [2-product/open-issues.md](../2-product/open-issues.md) 등재 기준 · [contracts/README.md](../../develop/MVP1/contracts/README.md) mirror 방향 검증 | 문서 반영 완료 |
 | `shipping-artifacts` | 리뷰 가능한 코드 repo의 문서 최소 세트 — core 5종(`architecture` `flows` `permissions` `variables` `tests`) + 조건부 4종(`emails` `cron` `seo` `automation`) | **`docs`가 아니라** `heymoa-web`·`heymoa-server`·`heymoa-agent` 각 repo. [tools/github/README.md](../tools/github/README.md) "repo별 최소 보완"에 연결 | 미반영 — repo별 적용 필요 |
 | `retro` | 회고 포맷 3종(Start/Stop/Continue · 4Ls · Sailboat), 테마 그룹핑, 증상↔근본원인 분리, 액션 2~3개로 제한, 지난 회고 액션 이행 확인 | [templates/sprint-review.md](../0-operations/templates/sprint-review.md) §6 | 문서 반영 완료 |
 | `sprint-plan` | 캐파 추정(가용일 → velocity → 15~20% 버퍼), Definition of Ready, 의존성·크리티컬 패스, 지식 집중 리스크 | [templates/sprint-plan.md](../0-operations/templates/sprint-plan.md) (신설) | 문서 반영 완료 |

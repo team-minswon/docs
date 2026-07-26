@@ -1,6 +1,6 @@
 # INDEX — pm/2-product/
 
-**정확히 무엇을 만드는가.** 기능·비기능 요구사항과 릴리스 경계의 정본. 구현 세부 설계는 각 repo, 통신 계약은 [contracts/](../../contracts/INDEX.md)가 정본이다.
+**정확히 무엇을 만드는가.** 기능·비기능 요구사항과 릴리스 경계의 정본. 구현 세부 설계는 각 repo, 통신 계약은 [contracts/](../../develop/MVP1/contracts/INDEX.md)가 정본이다.
 
 | 파일 | 내용 | 이럴 때 읽는다 |
 |---|---|---|

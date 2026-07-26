@@ -1,6 +1,6 @@
 # 도메인 모델
 
-갱신: 2026-07-25 · 계약 세부는 [contracts/](../../contracts/README.md)
+갱신: 2026-07-25 · 계약 세부는 [contracts/](../../develop/MVP1/contracts/README.md)
 
 ## 계층과 권한
 
