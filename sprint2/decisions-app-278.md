@@ -170,3 +170,18 @@
   우측 시간 슬롯, 목록 공용 시계, 목록 쿼리 옵션, 기존 `MeetingControls`로 확인했다
 - **되돌리기**: 문서와 Linear의 막힘 기록만 제거하면 된다
 - **뒤집힐 조건**: APP-281 web 계약 미러가 전체 게이트와 Opus 2개를 통과해 `dev`에 반영될 때
+
+### D-17 · APP-283 · transport 골격만 먼저 만들지 않고 두 선행 이슈와 함께 막는다
+- **고른 것**: APP-283을 구현하지 않고 APP-281 web 계약과 APP-282 노트 토픽이 모두 `dev`에 들어올
+  때까지 막힘으로 남긴다
+- **대안**: 받을 서버 토픽 없이 별도 STOMP client·재연결·query invalidation 골격만 먼저 구현하거나,
+  두 feature 브랜치의 계약을 APP-283으로 복제
+- **근거**: server `dev@891cf88`은 simple broker의 `/queue`만 열고 녹음자 전용 user queue로만
+  발행한다. `/topic/notes/{noteId}`·구독 인가·회의/전사/공유 챗 팬아웃은 APP-282 feature에만 있다.
+  또한 server final의 `transcriptionSessionId`를 web `dev` strict parser가 허용하지 않아 APP-281 web
+  미러 없이는 정상 final도 거절한다. transport 골격만으로는 사용자 동작이 없고 payload를 추측하게 된다
+- **복구 상태**: 제품 파일·Pencil 파일·브랜치는 변경하지 않았다. 안전한 mount, 기존 query key,
+  transcript dedupe와 stalled chat 표면 등 재사용 지점만 확인했다
+- **되돌리기**: 문서와 Linear의 막힘 기록만 제거하면 된다
+- **뒤집힐 조건**: APP-281 web 계약과 APP-282 server topic/인가/fan-out/AsyncAPI가 각각 전체 게이트와
+  Opus 2개를 통과해 `dev`에 반영될 때
