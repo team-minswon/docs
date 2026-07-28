@@ -1,0 +1,21 @@
+{
+  "generated": true,
+  "last_successful_run": null,
+  "linear": {
+    "last_synced_at": "2026-07-28T07:02:44.084Z",
+    "team": "APP"
+  },
+  "manifest_sha256": "90c8d43d4617329442dbf2f7c824497285601d3dba724f82e242ce3c68dd2195",
+  "repositories": {
+    "ai": {
+      "last_synced_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
+    },
+    "server": {
+      "last_synced_sha": "590643d7790168d857c73932da0f137d340f07c7"
+    },
+    "web": {
+      "last_synced_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
+    }
+  },
+  "version": 1
+}

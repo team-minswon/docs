@@ -1,0 +1,1006 @@
+{
+  "current_root": "develop/MVP1/decision/mirrors/current",
+  "mirror_root": "develop/MVP1/decision/mirrors",
+  "repositories": [
+    {
+      "branch": "dev",
+      "checkout": "/home/soma/Project/heymoa-ai",
+      "mappings": [
+        {
+          "owner": "APP-102",
+          "source": "docs/issues/APP-102-chat-agent/goal-prompt.md",
+          "target_name": "goal-prompt.md"
+        },
+        {
+          "owner": "APP-102",
+          "source": "docs/issues/APP-102-chat-agent/report.md",
+          "target_name": "report.md"
+        },
+        {
+          "owner": "APP-102",
+          "source": "docs/issues/APP-102-chat-agent/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-135",
+          "source": "docs/issues/APP-135-harness-v2/dogfood.md",
+          "target_name": "dogfood.md"
+        },
+        {
+          "owner": "APP-135",
+          "source": "docs/issues/APP-135-harness-v2/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-135",
+          "source": "docs/issues/APP-135-harness-v2/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-140",
+          "source": "docs/issues/APP-140-local-convention-hook/artifact.html",
+          "target_name": "artifact.html"
+        },
+        {
+          "owner": "APP-140",
+          "source": "docs/issues/APP-140-local-convention-hook/decisions.md",
+          "target_name": "decisions.md"
+        },
+        {
+          "owner": "APP-140",
+          "source": "docs/issues/APP-140-local-convention-hook/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-141",
+          "source": "docs/issues/APP-141-creating-issues-skill/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-141",
+          "source": "docs/issues/APP-141-creating-issues-skill/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-149",
+          "source": "docs/issues/APP-149-real-embedding-retrieval-eval/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-150",
+          "source": "docs/issues/APP-150-ragas-generation-quality-eval/artifact.html",
+          "target_name": "artifact.html"
+        },
+        {
+          "owner": "APP-150",
+          "source": "docs/issues/APP-150-ragas-generation-quality-eval/decisions.md",
+          "target_name": "decisions.md"
+        },
+        {
+          "owner": "APP-150",
+          "source": "docs/issues/APP-150-ragas-generation-quality-eval/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-150",
+          "source": "docs/issues/APP-150-ragas-generation-quality-eval/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-151",
+          "source": "docs/issues/APP-151-self-improving-harness-loop/artifact.html",
+          "target_name": "artifact.html"
+        },
+        {
+          "owner": "APP-151",
+          "source": "docs/issues/APP-151-self-improving-harness-loop/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-151",
+          "source": "docs/issues/APP-151-self-improving-harness-loop/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-161",
+          "source": "docs/issues/APP-161-callback-path-validation/artifact.html",
+          "target_name": "artifact.html"
+        },
+        {
+          "owner": "APP-161",
+          "source": "docs/issues/APP-161-callback-path-validation/decisions.md",
+          "target_name": "decisions.md"
+        },
+        {
+          "owner": "APP-161",
+          "source": "docs/issues/APP-161-callback-path-validation/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-161",
+          "source": "docs/issues/APP-161-callback-path-validation/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-163",
+          "source": "docs/issues/APP-163-harness-work-skill/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-165",
+          "source": "docs/issues/APP-165-work-claim/artifact.html",
+          "target_name": "artifact.html"
+        },
+        {
+          "owner": "APP-165",
+          "source": "docs/issues/APP-165-work-claim/decisions.md",
+          "target_name": "decisions.md"
+        },
+        {
+          "owner": "APP-165",
+          "source": "docs/issues/APP-165-work-claim/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-165",
+          "source": "docs/issues/APP-165-work-claim/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-168",
+          "source": "docs/issues/APP-168-harness-workflow-engineer-v003/artifact.html",
+          "target_name": "artifact.html"
+        },
+        {
+          "owner": "APP-168",
+          "source": "docs/issues/APP-168-harness-workflow-engineer-v003/decisions.md",
+          "target_name": "decisions.md"
+        },
+        {
+          "owner": "APP-168",
+          "source": "docs/issues/APP-168-harness-workflow-engineer-v003/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-168",
+          "source": "docs/issues/APP-168-harness-workflow-engineer-v003/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-170",
+          "source": "docs/issues/APP-170-sse-keepalive/artifact.html",
+          "target_name": "artifact.html"
+        },
+        {
+          "owner": "APP-170",
+          "source": "docs/issues/APP-170-sse-keepalive/decisions.md",
+          "target_name": "decisions.md"
+        },
+        {
+          "owner": "APP-170",
+          "source": "docs/issues/APP-170-sse-keepalive/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-171",
+          "source": "docs/issues/APP-171-contract-file-rename/artifact.html",
+          "target_name": "artifact.html"
+        },
+        {
+          "owner": "APP-171",
+          "source": "docs/issues/APP-171-contract-file-rename/decisions.md",
+          "target_name": "decisions.md"
+        },
+        {
+          "owner": "APP-171",
+          "source": "docs/issues/APP-171-contract-file-rename/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-178",
+          "source": "docs/issues/APP-178-hook-integration-branch-skip/artifact.html",
+          "target_name": "artifact.html"
+        },
+        {
+          "owner": "APP-178",
+          "source": "docs/issues/APP-178-hook-integration-branch-skip/decisions.md",
+          "target_name": "decisions.md"
+        },
+        {
+          "owner": "APP-178",
+          "source": "docs/issues/APP-178-hook-integration-branch-skip/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-178",
+          "source": "docs/issues/APP-178-hook-integration-branch-skip/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-96",
+          "source": "docs/issues/APP-96-transcript-analysis/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-96",
+          "source": "docs/issues/APP-96-transcript-analysis/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-98",
+          "source": "docs/issues/APP-98-error-contract/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-98",
+          "source": "docs/issues/APP-98-error-contract/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-123",
+          "source": "docs/issues/APP-123-observability/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-123",
+          "source": "docs/issues/APP-123-observability/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-108",
+          "source": "docs/issues/APP-108-agent-tools/decisions.md",
+          "target_name": "decisions.md"
+        },
+        {
+          "owner": "APP-108",
+          "source": "docs/issues/APP-108-agent-tools/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-129",
+          "source": "docs/issues/APP-129-langfuse-prompt/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-76",
+          "source": "docs/issues/APP-76-agent-chat-loop/decisions.md",
+          "target_name": "decisions.md"
+        },
+        {
+          "owner": "APP-76",
+          "source": "docs/issues/APP-76-agent-chat-loop/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-76",
+          "source": "docs/issues/APP-76-agent-chat-loop/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-78",
+          "source": "docs/issues/APP-78-transcript-embedding/decisions.md",
+          "target_name": "decisions.md"
+        },
+        {
+          "owner": "APP-78",
+          "source": "docs/issues/APP-78-transcript-embedding/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-79",
+          "source": "docs/issues/APP-79-tool-approval/decisions.md",
+          "target_name": "decisions.md"
+        },
+        {
+          "owner": "APP-79",
+          "source": "docs/issues/APP-79-tool-approval/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-131",
+          "source": "docs/issues/APP-131-eval-langfuse-datasets/artifact.html",
+          "target_name": "artifact.html"
+        },
+        {
+          "owner": "APP-131",
+          "source": "docs/issues/APP-131-eval-langfuse-datasets/decisions.md",
+          "target_name": "decisions.md"
+        },
+        {
+          "owner": "APP-131",
+          "source": "docs/issues/APP-131-eval-langfuse-datasets/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-131",
+          "source": "docs/issues/APP-131-eval-langfuse-datasets/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-132",
+          "source": "docs/issues/APP-132-trace-prompt-version-link/artifact.html",
+          "target_name": "artifact.html"
+        },
+        {
+          "owner": "APP-132",
+          "source": "docs/issues/APP-132-trace-prompt-version-link/decisions.md",
+          "target_name": "decisions.md"
+        },
+        {
+          "owner": "APP-132",
+          "source": "docs/issues/APP-132-trace-prompt-version-link/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-192",
+          "source": "docs/issues/APP-192-prod-deployment/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-195",
+          "source": "docs/issues/APP-195-segment-validation-per-row/artifact.html",
+          "target_name": "artifact.html"
+        },
+        {
+          "owner": "APP-195",
+          "source": "docs/issues/APP-195-segment-validation-per-row/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-199",
+          "source": "docs/issues/APP-199-first-response-metrics/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-203",
+          "source": "docs/issues/APP-203-sse-streaming-quality/artifact.html",
+          "target_name": "artifact.html"
+        },
+        {
+          "owner": "APP-203",
+          "source": "docs/issues/APP-203-sse-streaming-quality/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-236",
+          "source": "docs/issues/APP-236-reasoning-effort/spec.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-247",
+          "source": "docs/issues/APP-247-tool-target-listing/plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-247",
+          "source": "docs/issues/APP-247-tool-target-listing/spec.md",
+          "target_name": "spec.md"
+        }
+      ],
+      "name": "ai",
+      "remote": "origin",
+      "repository": "team-minswon/heymoa-ai",
+      "scopes": [
+        "docs/issues",
+        "docs/superpowers/specs",
+        "docs/superpowers/plans"
+      ]
+    },
+    {
+      "branch": "dev",
+      "checkout": "/home/soma/Project/heymoa-server",
+      "mappings": [
+        {
+          "owner": "APP-146",
+          "source": "docs/superpowers/specs/2026-07-24-app-146-openapi-spec-quality-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-166",
+          "source": "docs/codex-review-app-166.md",
+          "target_name": "codex-review-app-166.md"
+        },
+        {
+          "owner": "APP-166",
+          "source": "docs/superpowers/plans/2026-07-24-app-166-server-coverage-gap.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-166",
+          "source": "docs/superpowers/specs/2026-07-24-app-166-server-coverage-gap-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-63",
+          "source": "docs/superpowers/plans/2026-07-21-app-63-workspace-invitation-notification-plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-63",
+          "source": "docs/superpowers/specs/2026-07-21-app-63-workspace-invitation-notification-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-67",
+          "source": "docs/superpowers/plans/2026-07-21-app-67-meeting-end-analysis-dispatch.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-67",
+          "source": "docs/superpowers/specs/2026-07-21-app-67-meeting-end-analysis-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-68",
+          "source": "docs/superpowers/plans/2026-07-22-app-68-tool-oauth-integration.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-68",
+          "source": "docs/superpowers/specs/2026-07-22-app-68-tool-oauth-integration-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-72",
+          "source": "docs/superpowers/plans/2026-07-21-app-72-analysis-callback-persistence.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-72",
+          "source": "docs/superpowers/specs/2026-07-21-app-72-analysis-callback-persistence-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-73",
+          "source": "docs/superpowers/plans/2026-07-22-app-73-analysis-watchdog.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-73",
+          "source": "docs/superpowers/specs/2026-07-22-app-73-analysis-watchdog-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-74",
+          "source": "docs/superpowers/plans/2026-07-22-app-74-agent-chat-sse-relay.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-74",
+          "source": "docs/superpowers/specs/2026-07-22-app-74-agent-chat-sse-relay-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-104",
+          "source": "docs/superpowers/plans/2026-07-22-app-104-workspace-integration-plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-104",
+          "source": "docs/superpowers/specs/2026-07-22-app-104-workspace-integration-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-105",
+          "source": "docs/superpowers/plans/2026-07-22-app-105-note-shared-chat-plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-105",
+          "source": "docs/superpowers/specs/2026-07-22-app-105-note-shared-chat-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-106",
+          "source": "docs/superpowers/plans/2026-07-22-app-106-personal-chat-scope-plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-106",
+          "source": "docs/superpowers/specs/2026-07-22-app-106-personal-chat-scope-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-107",
+          "source": "docs/superpowers/plans/2026-07-23-app-107-tool-approval-relay-plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-107",
+          "source": "docs/superpowers/specs/2026-07-23-app-107-tool-approval-relay-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-120",
+          "source": "docs/superpowers/plans/2026-07-22-app-120-meeting-state-machine-plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-120",
+          "source": "docs/superpowers/specs/2026-07-22-app-120-meeting-state-machine-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-121",
+          "source": "docs/superpowers/plans/2026-07-22-app-121-internal-agent-context-plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-121",
+          "source": "docs/superpowers/specs/2026-07-22-app-121-internal-agent-context-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-122",
+          "source": "docs/superpowers/plans/2026-07-23-app-122-internal-api-auth-boundary-plan.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-122",
+          "source": "docs/superpowers/specs/2026-07-23-app-122-internal-api-auth-boundary-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-21",
+          "source": "docs/superpowers/plans/2026-07-13-app-21-project-crud.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-21",
+          "source": "docs/superpowers/specs/2026-07-13-app-21-project-crud-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-33",
+          "source": "docs/superpowers/plans/2026-07-13-app-33-note-realtime-transcription-mvp.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-33",
+          "source": "docs/superpowers/specs/2026-07-13-app-33-note-realtime-transcription-mvp-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-34",
+          "source": "docs/superpowers/plans/2026-07-14-app-34-additional-workspace-creation-api.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-34",
+          "source": "docs/superpowers/specs/2026-07-14-app-34-additional-workspace-creation-api-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-35",
+          "source": "docs/superpowers/plans/2026-07-14-app-35-workspace-detail-api.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-35",
+          "source": "docs/superpowers/specs/2026-07-14-app-35-workspace-detail-api-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-206",
+          "source": "docs/superpowers/plans/2026-07-26-app-206-log-reduction.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-217",
+          "source": "docs/superpowers/plans/2026-07-27-app-217-ai-client-http11.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-217",
+          "source": "docs/superpowers/specs/2026-07-27-app-217-ai-client-http11-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-218",
+          "source": "docs/codex-review-app-218.md",
+          "target_name": "codex-review-app-218.md"
+        },
+        {
+          "owner": "APP-218",
+          "source": "docs/superpowers/plans/2026-07-27-app-218-meeting-paused-removal.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-218",
+          "source": "docs/superpowers/specs/2026-07-27-app-218-meeting-paused-removal-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-229",
+          "source": "docs/superpowers/plans/2026-07-27-app-229-sse-proxy-buffering.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-229",
+          "source": "docs/superpowers/specs/2026-07-27-app-229-sse-proxy-buffering-design.md",
+          "target_name": "spec.md"
+        }
+      ],
+      "name": "server",
+      "remote": "origin",
+      "repository": "team-minswon/heymoa-server",
+      "scopes": [
+        "docs/superpowers/specs",
+        "docs/superpowers/plans",
+        "docs"
+      ]
+    },
+    {
+      "branch": "dev",
+      "checkout": "/home/soma/Project/heymoa-web",
+      "mappings": [
+        {
+          "owner": "APP-52",
+          "source": "docs/frontend-architecture.md",
+          "target_name": "frontend-architecture.md"
+        },
+        {
+          "owner": "APP-110",
+          "source": "docs/codex-review-app-110.md",
+          "target_name": "codex-review-app-110.md"
+        },
+        {
+          "owner": "APP-110",
+          "source": "docs/generated-api-map.md",
+          "target_name": "generated-api-map.md"
+        },
+        {
+          "owner": "APP-110",
+          "source": "docs/linear-rearrangement-2026-07-23.md",
+          "target_name": "linear-rearrangement-2026-07-23.md"
+        },
+        {
+          "owner": "APP-110",
+          "source": "docs/superpowers/plans/2026-07-23-app-110-web-contract-sync-and-v4-design.md",
+          "target_name": "plan-web-contract-sync-and-v4.md"
+        },
+        {
+          "owner": "APP-110",
+          "source": "docs/superpowers/plans/2026-07-23-app-110-contract-sync.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-110",
+          "source": "docs/superpowers/specs/2026-07-23-app-110-web-contract-sync-and-v4-design.md",
+          "target_name": "spec-web-contract-sync-and-v4.md"
+        },
+        {
+          "owner": "APP-110",
+          "source": "docs/superpowers/specs/2026-07-23-app-110-contract-sync-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-111",
+          "source": "docs/codex-review-app-111.md",
+          "target_name": "codex-review-app-111.md"
+        },
+        {
+          "owner": "APP-111",
+          "source": "docs/superpowers/plans/2026-07-24-app-111-meeting-end-analysis.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-111",
+          "source": "docs/superpowers/specs/2026-07-24-app-111-meeting-end-analysis-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-112",
+          "source": "docs/codex-review-app-112.md",
+          "target_name": "codex-review-app-112.md"
+        },
+        {
+          "owner": "APP-112",
+          "source": "docs/superpowers/plans/2026-07-24-app-112-shared-chat.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-112",
+          "source": "docs/superpowers/specs/2026-07-24-app-112-shared-chat-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-113",
+          "source": "docs/codex-review-app-113.md",
+          "target_name": "codex-review-app-113.md"
+        },
+        {
+          "owner": "APP-113",
+          "source": "docs/superpowers/plans/2026-07-24-app-113-personal-chat.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-113",
+          "source": "docs/superpowers/specs/2026-07-24-app-113-personal-chat-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-114",
+          "source": "docs/codex-review-app-114.md",
+          "target_name": "codex-review-app-114.md"
+        },
+        {
+          "owner": "APP-114",
+          "source": "docs/superpowers/plans/2026-07-24-app-114-tool-approval-ux.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-114",
+          "source": "docs/superpowers/specs/2026-07-24-app-114-tool-approval-ux-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-115",
+          "source": "docs/codex-review-app-115.md",
+          "target_name": "codex-review-app-115.md"
+        },
+        {
+          "owner": "APP-115",
+          "source": "docs/superpowers/plans/2026-07-24-app-115-workspace-integrations.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-115",
+          "source": "docs/superpowers/specs/2026-07-24-app-115-workspace-integrations-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-116",
+          "source": "docs/codex-review-app-116.md",
+          "target_name": "codex-review-app-116.md"
+        },
+        {
+          "owner": "APP-116",
+          "source": "docs/superpowers/plans/2026-07-24-app-116-notification-bell.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-116",
+          "source": "docs/superpowers/specs/2026-07-24-app-116-notification-bell-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-117",
+          "source": "docs/codex-review-app-117.md",
+          "target_name": "codex-review-app-117.md"
+        },
+        {
+          "owner": "APP-117",
+          "source": "docs/superpowers/plans/2026-07-24-app-117-settings-members.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-117",
+          "source": "docs/superpowers/specs/2026-07-24-app-117-settings-members-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-144",
+          "source": "docs/api-surface.md",
+          "target_name": "api-surface.md"
+        },
+        {
+          "owner": "APP-144",
+          "source": "docs/codex-review-app-144.md",
+          "target_name": "codex-review-app-144.md"
+        },
+        {
+          "owner": "APP-144",
+          "source": "docs/superpowers/plans/2026-07-23-app-144-api-surface.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-144",
+          "source": "docs/superpowers/specs/2026-07-23-app-144-api-surface-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-145",
+          "source": "docs/codex-review-app-145.md",
+          "target_name": "codex-review-app-145.md"
+        },
+        {
+          "owner": "APP-145",
+          "source": "docs/design-decisions-v4.md",
+          "target_name": "design-decisions-v4.md"
+        },
+        {
+          "owner": "APP-145",
+          "source": "docs/design/integrations-notifications-members.md",
+          "target_name": "integrations-notifications-members.md"
+        },
+        {
+          "owner": "APP-145",
+          "source": "docs/design/meeting-end-summary.md",
+          "target_name": "meeting-end-summary.md"
+        },
+        {
+          "owner": "APP-145",
+          "source": "docs/design/note-hub-side-panel.md",
+          "target_name": "note-hub-side-panel.md"
+        },
+        {
+          "owner": "APP-145",
+          "source": "docs/design/personal-chat.md",
+          "target_name": "personal-chat.md"
+        },
+        {
+          "owner": "APP-145",
+          "source": "docs/superpowers/plans/2026-07-23-app-145-v4-audit.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-145",
+          "source": "docs/design/shared-chat.md",
+          "target_name": "shared-chat.md"
+        },
+        {
+          "owner": "APP-145",
+          "source": "docs/superpowers/specs/2026-07-23-app-145-v4-audit-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-145",
+          "source": "docs/design/tool-approval.md",
+          "target_name": "tool-approval.md"
+        },
+        {
+          "owner": "APP-152",
+          "source": "docs/design-decisions.md",
+          "target_name": "design-decisions.md"
+        },
+        {
+          "owner": "APP-152",
+          "source": "docs/superpowers/plans/2026-07-24-app-152-mvp-pen-v5-redesign.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-152",
+          "source": "docs/superpowers/specs/2026-07-24-app-152-mvp-pen-v5-redesign-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-152",
+          "source": "docs/design/v5-spec-notes.md",
+          "target_name": "v5-spec-notes.md"
+        },
+        {
+          "owner": "APP-153",
+          "source": "docs/superpowers/plans/2026-07-24-app-153-design-tokens-shell.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-153",
+          "source": "docs/superpowers/specs/2026-07-24-app-153-design-tokens-shell.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-154",
+          "source": "docs/superpowers/plans/2026-07-24-app-154-sidebar-shell.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-154",
+          "source": "docs/superpowers/specs/2026-07-24-app-154-sidebar-shell.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-155",
+          "source": "docs/superpowers/plans/2026-07-24-app-155-note-detail.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-155",
+          "source": "docs/superpowers/specs/2026-07-24-app-155-note-detail.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-156",
+          "source": "docs/superpowers/plans/2026-07-24-app-156-chatbot.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-156",
+          "source": "docs/superpowers/specs/2026-07-24-app-156-chatbot.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-157",
+          "source": "docs/superpowers/plans/2026-07-24-app-157-notification.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-157",
+          "source": "docs/superpowers/specs/2026-07-24-app-157-notification.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-162",
+          "source": "docs/superpowers/plans/2026-07-24-app-162-note-list-flat.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-162",
+          "source": "docs/superpowers/specs/2026-07-24-app-162-note-list-flat.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-191",
+          "source": "docs/superpowers/plans/2026-07-26-app-191-web-runtime-hardening.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-191",
+          "source": "docs/superpowers/specs/2026-07-26-app-191-web-runtime-hardening-conventions-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-200",
+          "source": "docs/superpowers/specs/2026-07-26-app-200-agent-harness-restructure-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-205",
+          "source": "docs/superpowers/plans/2026-07-26-app-205-auth-session-gate.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-205",
+          "source": "docs/superpowers/specs/2026-07-26-app-205-auth-loop-and-ui-defects-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-207",
+          "source": "docs/superpowers/plans/2026-07-26-app-207-chat-scroll.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-208",
+          "source": "docs/superpowers/plans/2026-07-26-app-208-sidebar-project-select.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-209",
+          "source": "docs/superpowers/specs/2026-07-26-app-209-v5-drift-audit-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-213",
+          "source": "docs/superpowers/specs/2026-07-26-app-213-v1-consolidation-design.md",
+          "target_name": "spec.md"
+        },
+        {
+          "owner": "APP-219",
+          "source": "docs/codex-review-app-219.md",
+          "target_name": "codex-review-app-219.md"
+        },
+        {
+          "owner": "APP-219",
+          "source": "docs/superpowers/plans/2026-07-27-app-219-remove-meeting-pause-ui.md",
+          "target_name": "plan.md"
+        },
+        {
+          "owner": "APP-219",
+          "source": "docs/superpowers/specs/2026-07-27-app-219-remove-meeting-pause-ui-design.md",
+          "target_name": "spec.md"
+        }
+      ],
+      "name": "web",
+      "remote": "origin",
+      "repository": "team-minswon/heymoa-web",
+      "scopes": [
+        "docs/superpowers/specs",
+        "docs/superpowers/plans",
+        "docs/design",
+        "docs"
+      ]
+    }
+  ],
+  "timezone": "Asia/Seoul",
+  "version": 2
+}

@@ -1,6 +1,6 @@
 # INDEX — develop/MVP1/decision/
 
-> 갱신일 2026-07-26
+> 갱신일 2026-07-28
 
 MVP1 의사결정 문서를 찾는 진입점이다. **공통 설계는 이 docs 저장소가 정본**이고, 서비스별 Issue/Sub-issue의 `spec.md`·`plan.md`·`decisions.md`는 각 구현 저장소가 정본이다. 구현 저장소 문서는 [`mirrors/`](mirrors/INDEX.md)에 읽기 전용으로 모아 검색한다.
 
@@ -13,34 +13,28 @@ MVP1 의사결정 문서를 찾는 진입점이다. **공통 설계는 이 docs 
 | 시스템·AWS·AA·IA·DA | [`architecture/`](../architecture/INDEX.md) | 링크 | 전체 구조와 책임 경계를 볼 때 |
 | server-web·server-ai 공통 규약 | [`interfaces/`](../interfaces/INDEX.md) | 링크 | 통신 방식과 공통 규칙을 정할 때 |
 | OpenAPI·AsyncAPI 스키마 | [`contracts/`](../contracts/INDEX.md) | 링크 | 필드·enum·event의 실제 값을 볼 때 |
-| ai Issue/Sub-issue | 구현 저장소 | [`mirrors/ai/`](mirrors/ai/INDEX.md) | AI 이슈의 spec·plan·판단을 한곳에서 찾을 때 |
-| server Issue/Sub-issue | 구현 저장소 | [`mirrors/server/`](mirrors/server/INDEX.md) | 서버 이슈의 spec·plan·판단을 한곳에서 찾을 때 |
-| web Issue/Sub-issue | 구현 저장소 | [`mirrors/web/`](mirrors/web/INDEX.md) | 웹 이슈의 spec·plan·판단을 한곳에서 찾을 때 |
+| ai Issue 문서 | 구현 저장소 | [`mirrors/`](mirrors/INDEX.md)의 ai 문서 링크 | AI 이슈의 spec·plan·판단을 찾을 때 |
+| server Issue 문서 | 구현 저장소 | [`mirrors/`](mirrors/INDEX.md)의 server 문서 링크 | 서버 이슈의 spec·plan·판단을 찾을 때 |
+| web Issue 문서 | 구현 저장소 | [`mirrors/`](mirrors/INDEX.md)의 web 문서 링크 | 웹 이슈의 spec·plan·판단을 찾을 때 |
 
 같은 공통 문서를 `decision/` 아래에 다시 복사하지 않는다. 위 링크가 공통 정본을 가리킨다.
 
 ## Issue 계층
 
-미러 경로는 Linear의 명시된 계층만 반영한다.
+미러 본문은 Linear 계층과 무관하게 항상 다음 flat 경로에 둔다.
 
 ```text
-mirrors/{service}/
-  APP-102-chat-agent/
-    INDEX.md
-    spec.md
-    APP-76-agent-chat-loop/
-      INDEX.md
-      spec.md
-      plan.md
+mirrors/current/{service}/{APP-ID}/{filename}
 ```
 
-- 폴더명은 원본에 안정적인 slug가 있으면 `APP-{번호}-{slug}`, 없으면 `APP-{번호}`다. 동기화 과정에서 slug를 추측하지 않는다.
-- 확인된 Parent Issue 아래에만 Sub-issue 폴더를 둔다.
-- 의존 관계, 문서의 단순 언급, 번호의 근접성을 부모 관계로 추측하지 않는다.
-- 계층이 확인되지 않으면 서비스 루트에 평면으로 두고 다음 동기화에서 보완한다.
-- `APP-{번호}`는 영구 불변이며 폐기된 번호를 재사용하지 않는다.
-
-각 서비스 트리는 그 저장소에서 확인된 관계만 보여주는 **서비스별 투영**이다. 같은 Parent Issue라도 서비스마다 보유한 Sub-issue가 다르고, 근거가 없는 서비스에는 Parent 폴더가 없을 수 있다. 전사 Linear 계층의 정본으로 사용하지 않는다.
+- `APP-{번호}`는 영구 식별자이며 폴더 slug나 parent 경로를 만들지 않는다.
+- 상위·하위 관계의 정본은 Linear의 명시적 `parentId`다.
+- [`mirrors/catalog.json`](mirrors/catalog.json)이 전역 APP graph와 서비스별 문서 링크를 생성물로 보관한다.
+- 같은 APP 이슈가 여러 구현 저장소에 문서를 가져도 catalog node는 하나다.
+- 부모가 바뀌어도 본문 경로와 bytes는 이동·변경하지 않고 catalog와 root INDEX만 갱신한다.
+- 경로, 제목, cycle, related/duplicate 관계로 parent를 추측하지 않는다.
+- parent 접근 실패, orphan, cycle은 자동 반영하지 않고 동기화를 중단한다.
+- 부모 이슈가 완료·취소되어도 child 문서를 자동 삭제하지 않는다.
 
 ## 정본과 미러 규약
 
@@ -49,33 +43,37 @@ mirrors/{service}/
 | 쓰기 위치 | 구현 저장소의 기존 Issue 문서 경로 |
 | 동기화 방향 | **구현 저장소 → docs** 단방향 |
 | 미러 본문 | Issue가 직접 소유하는 Markdown/HTML 산출물을 원본 그대로 byte-identical 복사하며 편집하지 않음 |
-| 출처 기록 | Issue `INDEX.md`에 저장소·원본 경로·40자 commit SHA·동기화일·파일 목록·SHA 영구 링크 |
+| 출처 기록 | `catalog.json`에 저장소·원본 경로·Linear graph를, `latest.json`에 repository·Linear checkpoint를 기록 |
 | 이름 변환 | 날짜형 원본도 미러에서는 `spec.md`·`plan.md`로 정규화할 수 있으나 본문은 변경하지 않음 |
-| 인덱스 | 동기화 시 서비스 `INDEX.md`와 Issue `INDEX.md`를 함께 생성·갱신 |
-| 충돌 | 미러에 수동 변경이 있으면 덮어쓰지 않고 동기화 실패 |
+| 인덱스 | `catalog.json`을 기반으로 root `mirrors/INDEX.md`만 생성·갱신 |
+| 충돌 | 미러에 수동 변경, orphan body/state, destination collision이 있으면 덮어쓰지 않고 동기화 실패 |
 | 삭제 | 원본에서 사라져도 즉시 삭제하지 않고 누락으로 보고; 검토 후 별도 이관 기록과 함께 삭제 |
 
-미러의 `spec.md`·`plan.md`·`decisions.md`를 직접 고치지 않는다. 수정은 정본 저장소에서 하고 다음 동기화로 가져온다. 인덱스는 출처 메타데이터이므로 docs 동기화 작업이 소유한다.
+미러의 본문을 직접 고치지 않는다. 수정은 정본 저장소에서 하고 다음 동기화로 가져온다. `catalog.json`, `latest.json`, `runs/`, root `INDEX.md`는 동기화 도구가 소유하는 생성물이다.
 
-Issue `INDEX.md`의 표현 형식은 구현 저장소마다 달라도 되지만 위 출처 항목은 빠지면 안 된다. 향후 cronjob은 자유 형식 INDEX를 파싱하지 않고 동기화 시 알고 있는 원본 정보로 INDEX를 다시 생성한다.
+동기화 도구는 자유 형식 Markdown을 runtime 입력으로 파싱하지 않는다. `manifest.json`, `state.json`, Git checkpoint와 Linear의 명시적 hierarchy만 사용하며, 전체 destination/state/catalog 불변식을 매 실행마다 확인한다.
 
-원본 안의 상대 링크는 원본 저장소 경로를 기준으로 하므로 미러 위치에서는 끊길 수 있다. byte-identical 원칙 때문에 본문 링크를 고치지 않으며, 링크 검사는 `mirrors/**`의 **본문을 제외하고 INDEX 링크만** 검사한다. 원문은 Issue INDEX의 GitHub SHA 링크로 읽는다.
+현재 v2 schema/layout과 일일 증분 runner는
+[`pm/tools/hermes/repository-mirror/`](../../../pm/tools/hermes/repository-mirror/INDEX.md)에
+있다. 기본 동작은 dry-run이며 apply·push/PR은 각각 명시해야 한다. 운영 cron은 전용 automation clone과 Linear credential 검증 후에만 등록한다.
+
+원본 안의 상대 링크는 원본 저장소 경로를 기준으로 하므로 미러 위치에서는 끊길 수 있다. byte-identical 원칙 때문에 본문 링크를 고치지 않으며, 링크 검사는 `mirrors/current/**`의 본문을 제외한 생성 INDEX와 일반 docs 링크를 대상으로 한다. 원문 위치는 `catalog.json`의 source path와 `latest.json`의 저장소 SHA를 조합해 조회한다.
 
 ## 향후 cronjob 절차
 
 ```mermaid
 flowchart LR
-    A["각 구현 repo<br/>origin/dev"] --> B["Issue 문서 탐색"]
-    B --> C["APP 번호·명시적 Parent 검증"]
-    C --> D["원본 SHA와 기존 미러 비교"]
-    D -->|변경 없음| E["종료"]
-    D -->|정상 변경| F["본문 복사 + INDEX 재생성"]
-    D -->|수동 수정·경로 충돌| G["실패 및 보고"]
-    F --> H["byte 비교·내부 링크 검사"]
-    H --> I["docs 변경 제안"]
+    A["repository별 latest SHA"] --> B["origin/dev fetch + ancestry 검사"]
+    B --> C["Git name-status diff"]
+    C --> D["changed mapping만 immutable SHA에서 읽기"]
+    D --> E["Linear updated window + parent graph"]
+    E --> F["affected body + catalog + run 검증"]
+    F -->|변경 없음| G["no_change: commit/PR 없음"]
+    F -->|정상 변경| H["date branch + commit + PR"]
+    C -->|D/R/C·candidate·drift| I["review_required: checkpoint 유지"]
 ```
 
-cronjob은 자동 커밋·push까지 전제하지 않는다. 우선 미러 갱신과 검증 결과를 만들고, 저장소 반영은 별도 승인 절차가 소유한다.
+cronjob은 자동 merge하지 않는다. 변경이 있을 때만 날짜 branch·commit·PR을 만들고, 실패하면 Git·Linear checkpoint를 전진시키지 않는다.
 
 ## 문서 파일의 경계
 
@@ -85,7 +83,7 @@ cronjob은 자동 커밋·push까지 전제하지 않는다. 우선 미러 갱�
 | `plan.md` | 구현 순서, 의존성, 검증 방법 |
 | `decisions.md` | 게이트에서 고른 선택, 이유, 되돌리는 조건 |
 | 그 밖의 `.md`·`.html` | 해당 Issue가 직접 만든 review·artifact·report·design 산출물. 원본 파일명을 유지 |
-| `INDEX.md` | 출처와 계층, 문서 목록, 영구 링크 |
+| `catalog.json`·root `INDEX.md` | Linear parent graph, 문서 목록, flat current 링크를 담는 생성물 |
 
 `decisions.md`는 판단이 있을 때만 존재한다. 진행 상황이나 커밋 로그를 대신 저장하지 않는다.
 

@@ -1,0 +1,2378 @@
+{
+  "generated": true,
+  "issues": {
+    "APP-102": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [
+        "APP-104",
+        "APP-105",
+        "APP-106",
+        "APP-107",
+        "APP-108",
+        "APP-110",
+        "APP-111",
+        "APP-112",
+        "APP-113",
+        "APP-114",
+        "APP-115",
+        "APP-116",
+        "APP-117",
+        "APP-120",
+        "APP-121",
+        "APP-122",
+        "APP-129",
+        "APP-144",
+        "APP-145",
+        "APP-152",
+        "APP-153",
+        "APP-154",
+        "APP-155",
+        "APP-156",
+        "APP-157",
+        "APP-162",
+        "APP-76",
+        "APP-78",
+        "APP-79"
+      ],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-102/goal-prompt.md",
+            "source": "docs/issues/APP-102-chat-agent/goal-prompt.md"
+          },
+          {
+            "current": "current/ai/APP-102/report.md",
+            "source": "docs/issues/APP-102-chat-agent/report.md"
+          },
+          {
+            "current": "current/ai/APP-102/spec.md",
+            "source": "docs/issues/APP-102-chat-agent/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-102",
+      "linear_updated_at": "2026-07-28T01:06:37.441Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "오프라인 회의 중심 MVP (기획 v2)",
+      "url": "https://linear.app/minswon/issue/APP-102/오프라인-회의-중심-mvp-기획-v2"
+    },
+    "APP-104": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-104/plan.md",
+            "source": "docs/superpowers/plans/2026-07-22-app-104-workspace-integration-plan.md"
+          },
+          {
+            "current": "current/server/APP-104/spec.md",
+            "source": "docs/superpowers/specs/2026-07-22-app-104-workspace-integration-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-104",
+      "linear_updated_at": "2026-07-24T18:33:53.354Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "연동 워크스페이스 스코프 재작업 (개인 OAuth → 워크스페이스 자산)",
+      "url": "https://linear.app/minswon/issue/APP-104/연동-워크스페이스-스코프-재작업-개인-oauth-워크스페이스-자산"
+    },
+    "APP-105": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-105/plan.md",
+            "source": "docs/superpowers/plans/2026-07-22-app-105-note-shared-chat-plan.md"
+          },
+          {
+            "current": "current/server/APP-105/spec.md",
+            "source": "docs/superpowers/specs/2026-07-22-app-105-note-shared-chat-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-105",
+      "linear_updated_at": "2026-07-23T07:50:01.604Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "노트 공유 챗봇 — 도메인 + 입력 잠금 + SSE 중계",
+      "url": "https://linear.app/minswon/issue/APP-105/노트-공유-챗봇-도메인-입력-잠금-sse-중계"
+    },
+    "APP-106": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-106/plan.md",
+            "source": "docs/superpowers/plans/2026-07-22-app-106-personal-chat-scope-plan.md"
+          },
+          {
+            "current": "current/server/APP-106/spec.md",
+            "source": "docs/superpowers/specs/2026-07-22-app-106-personal-chat-scope-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-106",
+      "linear_updated_at": "2026-07-22T12:46:23.653Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "개인 챗봇 — 활성 세션 + 컨텍스트 스코프",
+      "url": "https://linear.app/minswon/issue/APP-106/개인-챗봇-활성-세션-컨텍스트-스코프"
+    },
+    "APP-107": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-107/plan.md",
+            "source": "docs/superpowers/plans/2026-07-23-app-107-tool-approval-relay-plan.md"
+          },
+          {
+            "current": "current/server/APP-107/spec.md",
+            "source": "docs/superpowers/specs/2026-07-23-app-107-tool-approval-relay-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-107",
+      "linear_updated_at": "2026-07-23T09:07:07.335Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "도구 승인 중계 — SSE 승인 이벤트 + 승인 응답 API",
+      "url": "https://linear.app/minswon/issue/APP-107/도구-승인-중계-sse-승인-이벤트-승인-응답-api"
+    },
+    "APP-108": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-108/decisions.md",
+            "source": "docs/issues/APP-108-agent-tools/decisions.md"
+          },
+          {
+            "current": "current/ai/APP-108/spec.md",
+            "source": "docs/issues/APP-108-agent-tools/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-108",
+      "linear_updated_at": "2026-07-24T18:34:18.378Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "agent 도구 레지스트리 + 노트 검색 도구 3종",
+      "url": "https://linear.app/minswon/issue/APP-108/agent-도구-레지스트리-노트-검색-도구-3종"
+    },
+    "APP-110": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-110/codex-review-app-110.md",
+            "source": "docs/codex-review-app-110.md"
+          },
+          {
+            "current": "current/web/APP-110/generated-api-map.md",
+            "source": "docs/generated-api-map.md"
+          },
+          {
+            "current": "current/web/APP-110/linear-rearrangement-2026-07-23.md",
+            "source": "docs/linear-rearrangement-2026-07-23.md"
+          },
+          {
+            "current": "current/web/APP-110/plan-web-contract-sync-and-v4.md",
+            "source": "docs/superpowers/plans/2026-07-23-app-110-web-contract-sync-and-v4-design.md"
+          },
+          {
+            "current": "current/web/APP-110/plan.md",
+            "source": "docs/superpowers/plans/2026-07-23-app-110-contract-sync.md"
+          },
+          {
+            "current": "current/web/APP-110/spec-web-contract-sync-and-v4.md",
+            "source": "docs/superpowers/specs/2026-07-23-app-110-web-contract-sync-and-v4-design.md"
+          },
+          {
+            "current": "current/web/APP-110/spec.md",
+            "source": "docs/superpowers/specs/2026-07-23-app-110-contract-sync-design.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-110",
+      "linear_updated_at": "2026-07-26T14:51:02.049Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "계약 반영 — openapi3.yml 갱신 + orval + MSW 상태 목",
+      "url": "https://linear.app/minswon/issue/APP-110/계약-반영-openapi3yml-갱신-orval-msw-상태-목"
+    },
+    "APP-111": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-111/codex-review-app-111.md",
+            "source": "docs/codex-review-app-111.md"
+          },
+          {
+            "current": "current/web/APP-111/plan.md",
+            "source": "docs/superpowers/plans/2026-07-24-app-111-meeting-end-analysis.md"
+          },
+          {
+            "current": "current/web/APP-111/spec.md",
+            "source": "docs/superpowers/specs/2026-07-24-app-111-meeting-end-analysis-design.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-111",
+      "linear_updated_at": "2026-07-24T02:54:37.087Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "회의 종료 + 분석 결과 UI (전사/요약 탭)",
+      "url": "https://linear.app/minswon/issue/APP-111/회의-종료-분석-결과-ui-전사요약-탭"
+    },
+    "APP-112": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-112/codex-review-app-112.md",
+            "source": "docs/codex-review-app-112.md"
+          },
+          {
+            "current": "current/web/APP-112/plan.md",
+            "source": "docs/superpowers/plans/2026-07-24-app-112-shared-chat.md"
+          },
+          {
+            "current": "current/web/APP-112/spec.md",
+            "source": "docs/superpowers/specs/2026-07-24-app-112-shared-chat-design.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-112",
+      "linear_updated_at": "2026-07-23T22:15:27.722Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "공유 챗봇 UI — ACTIVE 게이트·입력 잠금·아카이브 타임라인",
+      "url": "https://linear.app/minswon/issue/APP-112/공유-챗봇-ui-active-게이트입력-잠금아카이브-타임라인"
+    },
+    "APP-113": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-113/codex-review-app-113.md",
+            "source": "docs/codex-review-app-113.md"
+          },
+          {
+            "current": "current/web/APP-113/plan.md",
+            "source": "docs/superpowers/plans/2026-07-24-app-113-personal-chat.md"
+          },
+          {
+            "current": "current/web/APP-113/spec.md",
+            "source": "docs/superpowers/specs/2026-07-24-app-113-personal-chat-design.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-113",
+      "linear_updated_at": "2026-07-23T17:10:30.083Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "개인 챗봇 UI — 글로벌 플로팅·스코프·SSE 스트리밍",
+      "url": "https://linear.app/minswon/issue/APP-113/개인-챗봇-ui-글로벌-플로팅스코프sse-스트리밍"
+    },
+    "APP-114": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-114/codex-review-app-114.md",
+            "source": "docs/codex-review-app-114.md"
+          },
+          {
+            "current": "current/web/APP-114/plan.md",
+            "source": "docs/superpowers/plans/2026-07-24-app-114-tool-approval-ux.md"
+          },
+          {
+            "current": "current/web/APP-114/spec.md",
+            "source": "docs/superpowers/specs/2026-07-24-app-114-tool-approval-ux-design.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-114",
+      "linear_updated_at": "2026-07-23T22:48:40.073Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "도구 승인 UX — 승인 카드·관전자 대기 표시",
+      "url": "https://linear.app/minswon/issue/APP-114/도구-승인-ux-승인-카드관전자-대기-표시"
+    },
+    "APP-115": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-115/codex-review-app-115.md",
+            "source": "docs/codex-review-app-115.md"
+          },
+          {
+            "current": "current/web/APP-115/plan.md",
+            "source": "docs/superpowers/plans/2026-07-24-app-115-workspace-integrations.md"
+          },
+          {
+            "current": "current/web/APP-115/spec.md",
+            "source": "docs/superpowers/specs/2026-07-24-app-115-workspace-integrations-design.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-115",
+      "linear_updated_at": "2026-07-24T18:33:53.354Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "워크스페이스 연동 설정 UI (ADMIN 연결/해제)",
+      "url": "https://linear.app/minswon/issue/APP-115/워크스페이스-연동-설정-ui-admin-연결해제"
+    },
+    "APP-116": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-116/codex-review-app-116.md",
+            "source": "docs/codex-review-app-116.md"
+          },
+          {
+            "current": "current/web/APP-116/plan.md",
+            "source": "docs/superpowers/plans/2026-07-24-app-116-notification-bell.md"
+          },
+          {
+            "current": "current/web/APP-116/spec.md",
+            "source": "docs/superpowers/specs/2026-07-24-app-116-notification-bell-design.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-116",
+      "linear_updated_at": "2026-07-24T14:47:04.417Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "알림 벨 (초대 수락/거절 인라인)",
+      "url": "https://linear.app/minswon/issue/APP-116/알림-벨-초대-수락거절-인라인"
+    },
+    "APP-117": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-117/codex-review-app-117.md",
+            "source": "docs/codex-review-app-117.md"
+          },
+          {
+            "current": "current/web/APP-117/plan.md",
+            "source": "docs/superpowers/plans/2026-07-24-app-117-settings-members.md"
+          },
+          {
+            "current": "current/web/APP-117/spec.md",
+            "source": "docs/superpowers/specs/2026-07-24-app-117-settings-members-design.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-117",
+      "linear_updated_at": "2026-07-24T01:47:05.124Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "설정 멤버 탭 (멤버 목록 + 초대 관리)",
+      "url": "https://linear.app/minswon/issue/APP-117/설정-멤버-탭-멤버-목록-초대-관리"
+    },
+    "APP-120": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-120/plan.md",
+            "source": "docs/superpowers/plans/2026-07-22-app-120-meeting-state-machine-plan.md"
+          },
+          {
+            "current": "current/server/APP-120/spec.md",
+            "source": "docs/superpowers/specs/2026-07-22-app-120-meeting-state-machine-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-120",
+      "linear_updated_at": "2026-07-26T14:51:02.049Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "회의 상태 머신 재작업 — PAUSED + 시작자 단독 조작권",
+      "url": "https://linear.app/minswon/issue/APP-120/회의-상태-머신-재작업-paused-시작자-단독-조작권"
+    },
+    "APP-121": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-121/plan.md",
+            "source": "docs/superpowers/plans/2026-07-22-app-121-internal-agent-context-plan.md"
+          },
+          {
+            "current": "current/server/APP-121/spec.md",
+            "source": "docs/superpowers/specs/2026-07-22-app-121-internal-agent-context-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-121",
+      "linear_updated_at": "2026-07-22T16:07:29.052Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "AI 내부 조회 API — 워크스페이스 노트 목록 + 노트 컨텍스트",
+      "url": "https://linear.app/minswon/issue/APP-121/ai-내부-조회-api-워크스페이스-노트-목록-노트-컨텍스트"
+    },
+    "APP-122": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-122/plan.md",
+            "source": "docs/superpowers/plans/2026-07-23-app-122-internal-api-auth-boundary-plan.md"
+          },
+          {
+            "current": "current/server/APP-122/spec.md",
+            "source": "docs/superpowers/specs/2026-07-23-app-122-internal-api-auth-boundary-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-122",
+      "linear_updated_at": "2026-07-23T10:35:21.503Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "internal API 인증 경계 — 공유 시크릿 검증 (전 /internal/* 경로)",
+      "url": "https://linear.app/minswon/issue/APP-122/internal-api-인증-경계-공유-시크릿-검증-전-internal-경로"
+    },
+    "APP-123": {
+      "ancestors": [
+        "APP-98"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-123/plan.md",
+            "source": "docs/issues/APP-123-observability/plan.md"
+          },
+          {
+            "current": "current/ai/APP-123/spec.md",
+            "source": "docs/issues/APP-123-observability/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-123",
+      "linear_updated_at": "2026-07-25T06:52:36.180Z",
+      "parent": "APP-98",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "배포 후 로그·트레이스 관측성",
+      "url": "https://linear.app/minswon/issue/APP-123/배포-후-로그트레이스-관측성"
+    },
+    "APP-129": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [
+        "APP-131",
+        "APP-132"
+      ],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-129/plan.md",
+            "source": "docs/issues/APP-129-langfuse-prompt/plan.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-129",
+      "linear_updated_at": "2026-07-28T07:02:44.084Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "프롬프트·평가 Langfuse 이관",
+      "url": "https://linear.app/minswon/issue/APP-129/프롬프트평가-langfuse-이관"
+    },
+    "APP-131": {
+      "ancestors": [
+        "APP-129",
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-131/artifact.html",
+            "source": "docs/issues/APP-131-eval-langfuse-datasets/artifact.html"
+          },
+          {
+            "current": "current/ai/APP-131/decisions.md",
+            "source": "docs/issues/APP-131-eval-langfuse-datasets/decisions.md"
+          },
+          {
+            "current": "current/ai/APP-131/plan.md",
+            "source": "docs/issues/APP-131-eval-langfuse-datasets/plan.md"
+          },
+          {
+            "current": "current/ai/APP-131/spec.md",
+            "source": "docs/issues/APP-131-eval-langfuse-datasets/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-131",
+      "linear_updated_at": "2026-07-24T21:01:42.662Z",
+      "parent": "APP-129",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "평가 Langfuse 데이터셋·스코어 이관",
+      "url": "https://linear.app/minswon/issue/APP-131/평가-langfuse-데이터셋스코어-이관"
+    },
+    "APP-132": {
+      "ancestors": [
+        "APP-129",
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-132/artifact.html",
+            "source": "docs/issues/APP-132-trace-prompt-version-link/artifact.html"
+          },
+          {
+            "current": "current/ai/APP-132/decisions.md",
+            "source": "docs/issues/APP-132-trace-prompt-version-link/decisions.md"
+          },
+          {
+            "current": "current/ai/APP-132/plan.md",
+            "source": "docs/issues/APP-132-trace-prompt-version-link/plan.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-132",
+      "linear_updated_at": "2026-07-24T20:08:11.762Z",
+      "parent": "APP-129",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "trace ↔ 프롬프트 버전 링크",
+      "url": "https://linear.app/minswon/issue/APP-132/trace-프롬프트-버전-링크"
+    },
+    "APP-135": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-135/dogfood.md",
+            "source": "docs/issues/APP-135-harness-v2/dogfood.md"
+          },
+          {
+            "current": "current/ai/APP-135/plan.md",
+            "source": "docs/issues/APP-135-harness-v2/plan.md"
+          },
+          {
+            "current": "current/ai/APP-135/spec.md",
+            "source": "docs/issues/APP-135-harness-v2/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-135",
+      "linear_updated_at": "2026-07-24T15:45:43.624Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "harness v2 — commit 전 리뷰 skill · merge 전 애니메이션 아티팩트 skill",
+      "url": "https://linear.app/minswon/issue/APP-135/harness-v2-commit-전-리뷰-skill-merge-전-애니메이션-아티팩트-skill"
+    },
+    "APP-140": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-140/artifact.html",
+            "source": "docs/issues/APP-140-local-convention-hook/artifact.html"
+          },
+          {
+            "current": "current/ai/APP-140/decisions.md",
+            "source": "docs/issues/APP-140-local-convention-hook/decisions.md"
+          },
+          {
+            "current": "current/ai/APP-140/plan.md",
+            "source": "docs/issues/APP-140-local-convention-hook/plan.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-140",
+      "linear_updated_at": "2026-07-25T03:39:52.926Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "규약 검사를 로컬 hook으로 앞당김",
+      "url": "https://linear.app/minswon/issue/APP-140/규약-검사를-로컬-hook으로-앞당김"
+    },
+    "APP-141": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-141/plan.md",
+            "source": "docs/issues/APP-141-creating-issues-skill/plan.md"
+          },
+          {
+            "current": "current/ai/APP-141/spec.md",
+            "source": "docs/issues/APP-141-creating-issues-skill/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-141",
+      "linear_updated_at": "2026-07-24T15:45:43.678Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "이슈 생성 워크플로우 skill 정의",
+      "url": "https://linear.app/minswon/issue/APP-141/이슈-생성-워크플로우-skill-정의"
+    },
+    "APP-144": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-144/api-surface.md",
+            "source": "docs/api-surface.md"
+          },
+          {
+            "current": "current/web/APP-144/codex-review-app-144.md",
+            "source": "docs/codex-review-app-144.md"
+          },
+          {
+            "current": "current/web/APP-144/plan.md",
+            "source": "docs/superpowers/plans/2026-07-23-app-144-api-surface.md"
+          },
+          {
+            "current": "current/web/APP-144/spec.md",
+            "source": "docs/superpowers/specs/2026-07-23-app-144-api-surface-design.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-144",
+      "linear_updated_at": "2026-07-23T14:42:26.298Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "API 맥락 맵 + shadcn 매핑표",
+      "url": "https://linear.app/minswon/issue/APP-144/api-맥락-맵-shadcn-매핑표"
+    },
+    "APP-145": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-145/codex-review-app-145.md",
+            "source": "docs/codex-review-app-145.md"
+          },
+          {
+            "current": "current/web/APP-145/design-decisions-v4.md",
+            "source": "docs/design-decisions-v4.md"
+          },
+          {
+            "current": "current/web/APP-145/integrations-notifications-members.md",
+            "source": "docs/design/integrations-notifications-members.md"
+          },
+          {
+            "current": "current/web/APP-145/meeting-end-summary.md",
+            "source": "docs/design/meeting-end-summary.md"
+          },
+          {
+            "current": "current/web/APP-145/note-hub-side-panel.md",
+            "source": "docs/design/note-hub-side-panel.md"
+          },
+          {
+            "current": "current/web/APP-145/personal-chat.md",
+            "source": "docs/design/personal-chat.md"
+          },
+          {
+            "current": "current/web/APP-145/plan.md",
+            "source": "docs/superpowers/plans/2026-07-23-app-145-v4-audit.md"
+          },
+          {
+            "current": "current/web/APP-145/shared-chat.md",
+            "source": "docs/design/shared-chat.md"
+          },
+          {
+            "current": "current/web/APP-145/spec.md",
+            "source": "docs/superpowers/specs/2026-07-23-app-145-v4-audit-design.md"
+          },
+          {
+            "current": "current/web/APP-145/tool-approval.md",
+            "source": "docs/design/tool-approval.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-145",
+      "linear_updated_at": "2026-07-26T14:33:47.363Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "mvp.pen v4 계약 정합성 감사 (에이전트 6개 병렬)",
+      "url": "https://linear.app/minswon/issue/APP-145/mvppen-v4-계약-정합성-감사-에이전트-6개-병렬"
+    },
+    "APP-146": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-146/spec.md",
+            "source": "docs/superpowers/specs/2026-07-24-app-146-openapi-spec-quality-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-146",
+      "linear_updated_at": "2026-07-23T15:47:27.857Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "문서화 테스트 결과 OpenAPI 스펙 품질 교정 (bare object 제거 + AppError 추출)",
+      "url": "https://linear.app/minswon/issue/APP-146/문서화-테스트-결과-openapi-스펙-품질-교정-bare-object-제거-apperror-추출"
+    },
+    "APP-149": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-149/plan.md",
+            "source": "docs/issues/APP-149-real-embedding-retrieval-eval/plan.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-149",
+      "linear_updated_at": "2026-07-24T04:50:46.271Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "실물 임베딩 기반 검색 품질 eval 테스트",
+      "url": "https://linear.app/minswon/issue/APP-149/실물-임베딩-기반-검색-품질-eval-테스트"
+    },
+    "APP-150": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-150/artifact.html",
+            "source": "docs/issues/APP-150-ragas-generation-quality-eval/artifact.html"
+          },
+          {
+            "current": "current/ai/APP-150/decisions.md",
+            "source": "docs/issues/APP-150-ragas-generation-quality-eval/decisions.md"
+          },
+          {
+            "current": "current/ai/APP-150/plan.md",
+            "source": "docs/issues/APP-150-ragas-generation-quality-eval/plan.md"
+          },
+          {
+            "current": "current/ai/APP-150/spec.md",
+            "source": "docs/issues/APP-150-ragas-generation-quality-eval/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-150",
+      "linear_updated_at": "2026-07-27T00:13:33.716Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "ragas 기반 생성 품질(faithfulness·answer relevancy) eval 도입",
+      "url": "https://linear.app/minswon/issue/APP-150/ragas-기반-생성-품질faithfulnessanswer-relevancy-eval-도입"
+    },
+    "APP-151": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-151/artifact.html",
+            "source": "docs/issues/APP-151-self-improving-harness-loop/artifact.html"
+          },
+          {
+            "current": "current/ai/APP-151/plan.md",
+            "source": "docs/issues/APP-151-self-improving-harness-loop/plan.md"
+          },
+          {
+            "current": "current/ai/APP-151/spec.md",
+            "source": "docs/issues/APP-151-self-improving-harness-loop/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-151",
+      "linear_updated_at": "2026-07-25T03:40:03.716Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "하네스 자기개선 루프 1단계 — 세션 재할당 워커와 codex 리뷰 findings 원장",
+      "url": "https://linear.app/minswon/issue/APP-151/하네스-자기개선-루프-1단계-세션-재할당-워커와-codex-리뷰-findings-원장"
+    },
+    "APP-152": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-152/design-decisions.md",
+            "source": "docs/design-decisions.md"
+          },
+          {
+            "current": "current/web/APP-152/plan.md",
+            "source": "docs/superpowers/plans/2026-07-24-app-152-mvp-pen-v5-redesign.md"
+          },
+          {
+            "current": "current/web/APP-152/spec.md",
+            "source": "docs/superpowers/specs/2026-07-24-app-152-mvp-pen-v5-redesign-design.md"
+          },
+          {
+            "current": "current/web/APP-152/v5-spec-notes.md",
+            "source": "docs/design/v5-spec-notes.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-152",
+      "linear_updated_at": "2026-07-26T13:04:47.544Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "mvp.pen v5 — 전체 화면 재디자인",
+      "url": "https://linear.app/minswon/issue/APP-152/mvppen-v5-전체-화면-재디자인"
+    },
+    "APP-153": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-153/plan.md",
+            "source": "docs/superpowers/plans/2026-07-24-app-153-design-tokens-shell.md"
+          },
+          {
+            "current": "current/web/APP-153/spec.md",
+            "source": "docs/superpowers/specs/2026-07-24-app-153-design-tokens-shell.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-153",
+      "linear_updated_at": "2026-07-26T13:33:32.625Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "디자인 토큰·공용 셸 정합 (DESIGN.md 제품편)",
+      "url": "https://linear.app/minswon/issue/APP-153/디자인-토큰공용-셸-정합-designmd-제품편"
+    },
+    "APP-154": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-154/plan.md",
+            "source": "docs/superpowers/plans/2026-07-24-app-154-sidebar-shell.md"
+          },
+          {
+            "current": "current/web/APP-154/spec.md",
+            "source": "docs/superpowers/specs/2026-07-24-app-154-sidebar-shell.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-154",
+      "linear_updated_at": "2026-07-24T06:38:34.504Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "워크스페이스 셸 — 좌측 사이드바 재구성",
+      "url": "https://linear.app/minswon/issue/APP-154/워크스페이스-셸-좌측-사이드바-재구성"
+    },
+    "APP-155": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-155/plan.md",
+            "source": "docs/superpowers/plans/2026-07-24-app-155-note-detail.md"
+          },
+          {
+            "current": "current/web/APP-155/spec.md",
+            "source": "docs/superpowers/specs/2026-07-24-app-155-note-detail.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-155",
+      "linear_updated_at": "2026-07-24T06:47:43.253Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "노트 상세 재디자인",
+      "url": "https://linear.app/minswon/issue/APP-155/노트-상세-재디자인"
+    },
+    "APP-156": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-156/plan.md",
+            "source": "docs/superpowers/plans/2026-07-24-app-156-chatbot.md"
+          },
+          {
+            "current": "current/web/APP-156/spec.md",
+            "source": "docs/superpowers/specs/2026-07-24-app-156-chatbot.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-156",
+      "linear_updated_at": "2026-07-24T07:03:15.066Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "챗봇 2종 재구성 + MSW 응답 풀",
+      "url": "https://linear.app/minswon/issue/APP-156/챗봇-2종-재구성-msw-응답-풀"
+    },
+    "APP-157": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-157/plan.md",
+            "source": "docs/superpowers/plans/2026-07-24-app-157-notification.md"
+          },
+          {
+            "current": "current/web/APP-157/spec.md",
+            "source": "docs/superpowers/specs/2026-07-24-app-157-notification.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-157",
+      "linear_updated_at": "2026-07-24T07:12:59.474Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "알림 표면 재배치",
+      "url": "https://linear.app/minswon/issue/APP-157/알림-표면-재배치"
+    },
+    "APP-161": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-161/artifact.html",
+            "source": "docs/issues/APP-161-callback-path-validation/artifact.html"
+          },
+          {
+            "current": "current/ai/APP-161/decisions.md",
+            "source": "docs/issues/APP-161-callback-path-validation/decisions.md"
+          },
+          {
+            "current": "current/ai/APP-161/plan.md",
+            "source": "docs/issues/APP-161-callback-path-validation/plan.md"
+          },
+          {
+            "current": "current/ai/APP-161/spec.md",
+            "source": "docs/issues/APP-161-callback-path-validation/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-161",
+      "linear_updated_at": "2026-07-24T18:47:09.118Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "분석 callbackUrl 경로·analysisId를 계약과 일치 검증",
+      "url": "https://linear.app/minswon/issue/APP-161/분석-callbackurl-경로analysisid를-계약과-일치-검증"
+    },
+    "APP-162": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-162/plan.md",
+            "source": "docs/superpowers/plans/2026-07-24-app-162-note-list-flat.md"
+          },
+          {
+            "current": "current/web/APP-162/spec.md",
+            "source": "docs/superpowers/specs/2026-07-24-app-162-note-list-flat.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-162",
+      "linear_updated_at": "2026-07-26T14:32:12.137Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "노트 허브 목록 행 flat 재구성 + 필터 칩",
+      "url": "https://linear.app/minswon/issue/APP-162/노트-허브-목록-행-flat-재구성-필터-칩"
+    },
+    "APP-163": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-163/plan.md",
+            "source": "docs/issues/APP-163-harness-work-skill/plan.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-163",
+      "linear_updated_at": "2026-07-25T03:40:02.446Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "하네스 work 전후를 세션 skill로 이관해 LINEAR_API_KEY 의존 제거",
+      "url": "https://linear.app/minswon/issue/APP-163/하네스-work-전후를-세션-skill로-이관해-linear-api-key-의존-제거"
+    },
+    "APP-165": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-165/artifact.html",
+            "source": "docs/issues/APP-165-work-claim/artifact.html"
+          },
+          {
+            "current": "current/ai/APP-165/decisions.md",
+            "source": "docs/issues/APP-165-work-claim/decisions.md"
+          },
+          {
+            "current": "current/ai/APP-165/plan.md",
+            "source": "docs/issues/APP-165-work-claim/plan.md"
+          },
+          {
+            "current": "current/ai/APP-165/spec.md",
+            "source": "docs/issues/APP-165-work-claim/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-165",
+      "linear_updated_at": "2026-07-25T03:03:00.367Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "work 루프의 이슈 선점 — 동시 실행 시 중복 처리 방지",
+      "url": "https://linear.app/minswon/issue/APP-165/work-루프의-이슈-선점-동시-실행-시-중복-처리-방지"
+    },
+    "APP-166": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-166/codex-review-app-166.md",
+            "source": "docs/codex-review-app-166.md"
+          },
+          {
+            "current": "current/server/APP-166/plan.md",
+            "source": "docs/superpowers/plans/2026-07-24-app-166-server-coverage-gap.md"
+          },
+          {
+            "current": "current/server/APP-166/spec.md",
+            "source": "docs/superpowers/specs/2026-07-24-app-166-server-coverage-gap-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-166",
+      "linear_updated_at": "2026-07-24T15:20:06.338Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "heymoa-server 커버리지 갭 테스트 보강 (kover 도입 + 핵심 분기)",
+      "url": "https://linear.app/minswon/issue/APP-166/heymoa-server-커버리지-갭-테스트-보강-kover-도입-핵심-분기"
+    },
+    "APP-168": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-168/artifact.html",
+            "source": "docs/issues/APP-168-harness-workflow-engineer-v003/artifact.html"
+          },
+          {
+            "current": "current/ai/APP-168/decisions.md",
+            "source": "docs/issues/APP-168-harness-workflow-engineer-v003/decisions.md"
+          },
+          {
+            "current": "current/ai/APP-168/plan.md",
+            "source": "docs/issues/APP-168-harness-workflow-engineer-v003/plan.md"
+          },
+          {
+            "current": "current/ai/APP-168/spec.md",
+            "source": "docs/issues/APP-168-harness-workflow-engineer-v003/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-168",
+      "linear_updated_at": "2026-07-25T03:29:33.637Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "harness-workflow-engineer 직군과 워크플로 skill 4종, 하네스 v003 승격",
+      "url": "https://linear.app/minswon/issue/APP-168/harness-workflow-engineer-직군과-워크플로-skill-4종-하네스-v003-승격"
+    },
+    "APP-170": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-170/artifact.html",
+            "source": "docs/issues/APP-170-sse-keepalive/artifact.html"
+          },
+          {
+            "current": "current/ai/APP-170/decisions.md",
+            "source": "docs/issues/APP-170-sse-keepalive/decisions.md"
+          },
+          {
+            "current": "current/ai/APP-170/plan.md",
+            "source": "docs/issues/APP-170-sse-keepalive/plan.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-170",
+      "linear_updated_at": "2026-07-25T03:39:52.230Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "채팅 SSE keepalive comment 발행 (승인 대기 중 스트림 유지)",
+      "url": "https://linear.app/minswon/issue/APP-170/채팅-sse-keepalive-comment-발행-승인-대기-중-스트림-유지"
+    },
+    "APP-171": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-171/artifact.html",
+            "source": "docs/issues/APP-171-contract-file-rename/artifact.html"
+          },
+          {
+            "current": "current/ai/APP-171/decisions.md",
+            "source": "docs/issues/APP-171-contract-file-rename/decisions.md"
+          },
+          {
+            "current": "current/ai/APP-171/plan.md",
+            "source": "docs/issues/APP-171-contract-file-rename/plan.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-171",
+      "linear_updated_at": "2026-07-25T03:39:56.230Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "계약 파일명 갱신과 정합 테스트 복구",
+      "url": "https://linear.app/minswon/issue/APP-171/계약-파일명-갱신과-정합-테스트-복구"
+    },
+    "APP-178": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-178/artifact.html",
+            "source": "docs/issues/APP-178-hook-integration-branch-skip/artifact.html"
+          },
+          {
+            "current": "current/ai/APP-178/decisions.md",
+            "source": "docs/issues/APP-178-hook-integration-branch-skip/decisions.md"
+          },
+          {
+            "current": "current/ai/APP-178/plan.md",
+            "source": "docs/issues/APP-178-hook-integration-branch-skip/plan.md"
+          },
+          {
+            "current": "current/ai/APP-178/spec.md",
+            "source": "docs/issues/APP-178-hook-integration-branch-skip/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-178",
+      "linear_updated_at": "2026-07-25T03:39:50.792Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "규약 hook이 하네스 원장 커밋과 통합 브랜치를 막는 문제",
+      "url": "https://linear.app/minswon/issue/APP-178/규약-hook이-하네스-원장-커밋과-통합-브랜치를-막는-문제"
+    },
+    "APP-191": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-191/plan.md",
+            "source": "docs/superpowers/plans/2026-07-26-app-191-web-runtime-hardening.md"
+          },
+          {
+            "current": "current/web/APP-191/spec.md",
+            "source": "docs/superpowers/specs/2026-07-26-app-191-web-runtime-hardening-conventions-design.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-191",
+      "linear_updated_at": "2026-07-26T12:55:55.821Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "heymoa-web 런타임 견고성 (DataBoundary·suspense 전환) + AGENTS.md 컨벤션 정비",
+      "url": "https://linear.app/minswon/issue/APP-191/heymoa-web-런타임-견고성-databoundarysuspense-전환-agentsmd-컨벤션-정비"
+    },
+    "APP-192": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-192/spec.md",
+            "source": "docs/issues/APP-192-prod-deployment/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-192",
+      "linear_updated_at": "2026-07-28T05:14:08.753Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "heymoa-ai prod 배포 구성과 CD 파이프라인",
+      "url": "https://linear.app/minswon/issue/APP-192/heymoa-ai-prod-배포-구성과-cd-파이프라인"
+    },
+    "APP-195": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-195/artifact.html",
+            "source": "docs/issues/APP-195-segment-validation-per-row/artifact.html"
+          },
+          {
+            "current": "current/ai/APP-195/spec.md",
+            "source": "docs/issues/APP-195-segment-validation-per-row/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-195",
+      "linear_updated_at": "2026-07-27T00:12:48.909Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "분석 요청 세그먼트 검증의 행 단위 완화",
+      "url": "https://linear.app/minswon/issue/APP-195/분석-요청-세그먼트-검증의-행-단위-완화"
+    },
+    "APP-199": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-199/spec.md",
+            "source": "docs/issues/APP-199-first-response-metrics/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-199",
+      "linear_updated_at": "2026-07-27T00:13:33.716Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "최초 응답 시간 메트릭 (분석 첫 섹션·채팅 첫 토큰)",
+      "url": "https://linear.app/minswon/issue/APP-199/최초-응답-시간-메트릭-분석-첫-섹션채팅-첫-토큰"
+    },
+    "APP-200": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-200/spec.md",
+            "source": "docs/superpowers/specs/2026-07-26-app-200-agent-harness-restructure-design.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-200",
+      "linear_updated_at": "2026-07-26T12:56:40.713Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "heymoa-web 에이전트 하네스 구축 — AGENTS.md 분할 + rule/skill/hook",
+      "url": "https://linear.app/minswon/issue/APP-200/heymoa-web-에이전트-하네스-구축-agentsmd-분할-ruleskillhook"
+    },
+    "APP-203": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-203/artifact.html",
+            "source": "docs/issues/APP-203-sse-streaming-quality/artifact.html"
+          },
+          {
+            "current": "current/ai/APP-203/spec.md",
+            "source": "docs/issues/APP-203-sse-streaming-quality/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-203",
+      "linear_updated_at": "2026-07-27T01:20:58.918Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "SSE 스트리밍 품질의 시나리오 기반 회귀 테스트",
+      "url": "https://linear.app/minswon/issue/APP-203/sse-스트리밍-품질의-시나리오-기반-회귀-테스트"
+    },
+    "APP-205": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-205/plan.md",
+            "source": "docs/superpowers/plans/2026-07-26-app-205-auth-session-gate.md"
+          },
+          {
+            "current": "current/web/APP-205/spec.md",
+            "source": "docs/superpowers/specs/2026-07-26-app-205-auth-loop-and-ui-defects-design.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-205",
+      "linear_updated_at": "2026-07-26T16:53:06.622Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "인증 만료 시 token refresh 무한 루프 — 세션 게이트 + 전역 재시도 정책",
+      "url": "https://linear.app/minswon/issue/APP-205/인증-만료-시-token-refresh-무한-루프-세션-게이트-전역-재시도-정책"
+    },
+    "APP-206": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-206/plan.md",
+            "source": "docs/superpowers/plans/2026-07-26-app-206-log-reduction.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-206",
+      "linear_updated_at": "2026-07-26T16:38:44.907Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "heymoa-server CloudWatch 도입 — 로그 감량 후 측정·수집",
+      "url": "https://linear.app/minswon/issue/APP-206/heymoa-server-cloudwatch-도입-로그-감량-후-측정수집"
+    },
+    "APP-207": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-207/plan.md",
+            "source": "docs/superpowers/plans/2026-07-26-app-207-chat-scroll.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-207",
+      "linear_updated_at": "2026-07-26T13:33:13.335Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "챗봇 패널 스크롤 안 됨 — ScrollArea에 min-h-0 누락",
+      "url": "https://linear.app/minswon/issue/APP-207/챗봇-패널-스크롤-안-됨-scrollarea에-min-h-0-누락"
+    },
+    "APP-208": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-208/plan.md",
+            "source": "docs/superpowers/plans/2026-07-26-app-208-sidebar-project-select.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-208",
+      "linear_updated_at": "2026-07-26T13:43:10.041Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "노트 full 화면에서 사이드바 프로젝트 선택이 안 먹힘",
+      "url": "https://linear.app/minswon/issue/APP-208/노트-full-화면에서-사이드바-프로젝트-선택이-안-먹힘"
+    },
+    "APP-209": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-209/spec.md",
+            "source": "docs/superpowers/specs/2026-07-26-app-209-v5-drift-audit-design.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-209",
+      "linear_updated_at": "2026-07-27T02:58:19.625Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "v5 SPEC 드리프트 — radius 스케일·상단바 64·트레이 464·폐기된 그림자 복귀",
+      "url": "https://linear.app/minswon/issue/APP-209/v5-spec-드리프트-radius-스케일상단바-64트레이-464폐기된-그림자-복귀"
+    },
+    "APP-21": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-21/plan.md",
+            "source": "docs/superpowers/plans/2026-07-13-app-21-project-crud.md"
+          },
+          {
+            "current": "current/server/APP-21/spec.md",
+            "source": "docs/superpowers/specs/2026-07-13-app-21-project-crud-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-21",
+      "linear_updated_at": "2026-07-26T12:56:29.999Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "Project 도메인 및 CRUD API 구현",
+      "url": "https://linear.app/minswon/issue/APP-21/project-도메인-및-crud-api-구현"
+    },
+    "APP-213": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-213/spec.md",
+            "source": "docs/superpowers/specs/2026-07-26-app-213-v1-consolidation-design.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-213",
+      "linear_updated_at": "2026-07-27T02:58:43.563Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "mvp.pen v1 재구성 — 전 페이지·모달·예외 상황을 현재 상태 하나로",
+      "url": "https://linear.app/minswon/issue/APP-213/mvppen-v1-재구성-전-페이지모달예외-상황을-현재-상태-하나로"
+    },
+    "APP-217": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-217/plan.md",
+            "source": "docs/superpowers/plans/2026-07-27-app-217-ai-client-http11.md"
+          },
+          {
+            "current": "current/server/APP-217/spec.md",
+            "source": "docs/superpowers/specs/2026-07-27-app-217-ai-client-http11-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-217",
+      "linear_updated_at": "2026-07-26T17:49:07.114Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "프로덕션에서 분석 디스패치가 100% 실패한다 — heymoa-ai가 400 \"body: Field required\"를 돌려준다",
+      "url": "https://linear.app/minswon/issue/APP-217/프로덕션에서-분석-디스패치가-100percent-실패한다-heymoa-ai가-400-body-field-required를"
+    },
+    "APP-218": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-218/codex-review-app-218.md",
+            "source": "docs/codex-review-app-218.md"
+          },
+          {
+            "current": "current/server/APP-218/plan.md",
+            "source": "docs/superpowers/plans/2026-07-27-app-218-meeting-paused-removal.md"
+          },
+          {
+            "current": "current/server/APP-218/spec.md",
+            "source": "docs/superpowers/specs/2026-07-27-app-218-meeting-paused-removal-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-218",
+      "linear_updated_at": "2026-07-27T02:58:19.625Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "회의 PAUSED 상태 폐기 — 계약·API·도메인에서 제거",
+      "url": "https://linear.app/minswon/issue/APP-218/회의-paused-상태-폐기-계약api도메인에서-제거"
+    },
+    "APP-219": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-219/codex-review-app-219.md",
+            "source": "docs/codex-review-app-219.md"
+          },
+          {
+            "current": "current/web/APP-219/plan.md",
+            "source": "docs/superpowers/plans/2026-07-27-app-219-remove-meeting-pause-ui.md"
+          },
+          {
+            "current": "current/web/APP-219/spec.md",
+            "source": "docs/superpowers/specs/2026-07-27-app-219-remove-meeting-pause-ui-design.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-219",
+      "linear_updated_at": "2026-07-26T16:30:57.517Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "회의 중지·재개 UI 제거 + mvp.pen 반영",
+      "url": "https://linear.app/minswon/issue/APP-219/회의-중지재개-ui-제거-mvppen-반영"
+    },
+    "APP-229": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-229/plan.md",
+            "source": "docs/superpowers/plans/2026-07-27-app-229-sse-proxy-buffering.md"
+          },
+          {
+            "current": "current/server/APP-229/spec.md",
+            "source": "docs/superpowers/specs/2026-07-27-app-229-sse-proxy-buffering-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-229",
+      "linear_updated_at": "2026-07-27T00:13:33.716Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "챗봇 응답이 토큰 단위로 안 흐르고 통째로 나온다 — nginx가 SSE를 버퍼링한다",
+      "url": "https://linear.app/minswon/issue/APP-229/챗봇-응답이-토큰-단위로-안-흐르고-통째로-나온다-nginx가-sse를-버퍼링한다"
+    },
+    "APP-236": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-236/spec.md",
+            "source": "docs/issues/APP-236-reasoning-effort/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-236",
+      "linear_updated_at": "2026-07-27T01:20:24.264Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "채팅 지연 줄이기 — reasoning_effort 노출과 전사 주입 축소",
+      "url": "https://linear.app/minswon/issue/APP-236/채팅-지연-줄이기-reasoning-effort-노출과-전사-주입-축소"
+    },
+    "APP-247": {
+      "ancestors": [
+        "APP-79",
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-247/plan.md",
+            "source": "docs/issues/APP-247-tool-target-listing/plan.md"
+          },
+          {
+            "current": "current/ai/APP-247/spec.md",
+            "source": "docs/issues/APP-247-tool-target-listing/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-247",
+      "linear_updated_at": "2026-07-27T12:50:48.376Z",
+      "parent": "APP-79",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "외부 도구가 대상(팀·프로젝트·레포)을 조회할 수 없다",
+      "url": "https://linear.app/minswon/issue/APP-247/외부-도구가-대상팀프로젝트레포을-조회할-수-없다"
+    },
+    "APP-33": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-33/plan.md",
+            "source": "docs/superpowers/plans/2026-07-13-app-33-note-realtime-transcription-mvp.md"
+          },
+          {
+            "current": "current/server/APP-33/spec.md",
+            "source": "docs/superpowers/specs/2026-07-13-app-33-note-realtime-transcription-mvp-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-33",
+      "linear_updated_at": "2026-07-13T15:07:21.112Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "Note 실시간 전사 MVP 기반 구축 (Fake STT·Audio Archive)",
+      "url": "https://linear.app/minswon/issue/APP-33/note-실시간-전사-mvp-기반-구축-fake-sttaudio-archive"
+    },
+    "APP-34": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-34/plan.md",
+            "source": "docs/superpowers/plans/2026-07-14-app-34-additional-workspace-creation-api.md"
+          },
+          {
+            "current": "current/server/APP-34/spec.md",
+            "source": "docs/superpowers/specs/2026-07-14-app-34-additional-workspace-creation-api-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-34",
+      "linear_updated_at": "2026-07-14T03:26:21.323Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "워크스페이스 추가 생성 API 구현",
+      "url": "https://linear.app/minswon/issue/APP-34/워크스페이스-추가-생성-api-구현"
+    },
+    "APP-35": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-35/plan.md",
+            "source": "docs/superpowers/plans/2026-07-14-app-35-workspace-detail-api.md"
+          },
+          {
+            "current": "current/server/APP-35/spec.md",
+            "source": "docs/superpowers/specs/2026-07-14-app-35-workspace-detail-api-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-35",
+      "linear_updated_at": "2026-07-14T06:59:23.522Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "워크스페이스 상세 조회 API 구현",
+      "url": "https://linear.app/minswon/issue/APP-35/워크스페이스-상세-조회-api-구현"
+    },
+    "APP-52": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [],
+        "web": [
+          {
+            "current": "current/web/APP-52/frontend-architecture.md",
+            "source": "docs/frontend-architecture.md"
+          }
+        ]
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-52",
+      "linear_updated_at": "2026-07-17T17:44:05.500Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "워크스페이스·실시간 전사 UI/UX 및 라우팅 안정성 개선",
+      "url": "https://linear.app/minswon/issue/APP-52/워크스페이스실시간-전사-uiux-및-라우팅-안정성-개선"
+    },
+    "APP-63": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-63/plan.md",
+            "source": "docs/superpowers/plans/2026-07-21-app-63-workspace-invitation-notification-plan.md"
+          },
+          {
+            "current": "current/server/APP-63/spec.md",
+            "source": "docs/superpowers/specs/2026-07-21-app-63-workspace-invitation-notification-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-63",
+      "linear_updated_at": "2026-07-23T11:44:27.678Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "멤버 초대 구현 계획",
+      "url": "https://linear.app/minswon/issue/APP-63/멤버-초대-구현-계획"
+    },
+    "APP-67": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-67/plan.md",
+            "source": "docs/superpowers/plans/2026-07-21-app-67-meeting-end-analysis-dispatch.md"
+          },
+          {
+            "current": "current/server/APP-67/spec.md",
+            "source": "docs/superpowers/specs/2026-07-21-app-67-meeting-end-analysis-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-67",
+      "linear_updated_at": "2026-07-26T14:51:02.049Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "회의 종료 + 분석 잡 생성 + AI 디스패치",
+      "url": "https://linear.app/minswon/issue/APP-67/회의-종료-분석-잡-생성-ai-디스패치"
+    },
+    "APP-68": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-68/plan.md",
+            "source": "docs/superpowers/plans/2026-07-22-app-68-tool-oauth-integration.md"
+          },
+          {
+            "current": "current/server/APP-68/spec.md",
+            "source": "docs/superpowers/specs/2026-07-22-app-68-tool-oauth-integration-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-68",
+      "linear_updated_at": "2026-07-24T18:33:53.354Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "Linear/GitHub OAuth 연동 + 토큰 보관",
+      "url": "https://linear.app/minswon/issue/APP-68/lineargithub-oauth-연동-토큰-보관"
+    },
+    "APP-72": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-72/plan.md",
+            "source": "docs/superpowers/plans/2026-07-21-app-72-analysis-callback-persistence.md"
+          },
+          {
+            "current": "current/server/APP-72/spec.md",
+            "source": "docs/superpowers/specs/2026-07-21-app-72-analysis-callback-persistence-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-72",
+      "linear_updated_at": "2026-07-21T18:16:54.526Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "분석 callback 수신 + 결과 영속화 + 알림",
+      "url": "https://linear.app/minswon/issue/APP-72/분석-callback-수신-결과-영속화-알림"
+    },
+    "APP-73": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-73/plan.md",
+            "source": "docs/superpowers/plans/2026-07-22-app-73-analysis-watchdog.md"
+          },
+          {
+            "current": "current/server/APP-73/spec.md",
+            "source": "docs/superpowers/specs/2026-07-22-app-73-analysis-watchdog-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-73",
+      "linear_updated_at": "2026-07-23T10:36:02.266Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "분석 잡 워치독 (타임아웃 + 재시도)",
+      "url": "https://linear.app/minswon/issue/APP-73/분석-잡-워치독-타임아웃-재시도"
+    },
+    "APP-74": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [],
+        "server": [
+          {
+            "current": "current/server/APP-74/plan.md",
+            "source": "docs/superpowers/plans/2026-07-22-app-74-agent-chat-sse-relay.md"
+          },
+          {
+            "current": "current/server/APP-74/spec.md",
+            "source": "docs/superpowers/specs/2026-07-22-app-74-agent-chat-sse-relay-design.md"
+          }
+        ],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-74",
+      "linear_updated_at": "2026-07-22T08:56:03.031Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "agent 채팅 세션 + SSE 중계",
+      "url": "https://linear.app/minswon/issue/APP-74/agent-채팅-세션-sse-중계"
+    },
+    "APP-76": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-76/decisions.md",
+            "source": "docs/issues/APP-76-agent-chat-loop/decisions.md"
+          },
+          {
+            "current": "current/ai/APP-76/plan.md",
+            "source": "docs/issues/APP-76-agent-chat-loop/plan.md"
+          },
+          {
+            "current": "current/ai/APP-76/spec.md",
+            "source": "docs/issues/APP-76-agent-chat-loop/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-76",
+      "linear_updated_at": "2026-07-23T05:15:50.505Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "agent 채팅 루프 — SSE · checkpointer · profile · 이벤트 매핑",
+      "url": "https://linear.app/minswon/issue/APP-76/agent-채팅-루프-sse-checkpointer-profile-이벤트-매핑"
+    },
+    "APP-78": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-78/decisions.md",
+            "source": "docs/issues/APP-78-transcript-embedding/decisions.md"
+          },
+          {
+            "current": "current/ai/APP-78/spec.md",
+            "source": "docs/issues/APP-78-transcript-embedding/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-78",
+      "linear_updated_at": "2026-07-23T05:15:52.647Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "전사 임베딩 적재 (pgvector)",
+      "url": "https://linear.app/minswon/issue/APP-78/전사-임베딩-적재-pgvector"
+    },
+    "APP-79": {
+      "ancestors": [
+        "APP-102"
+      ],
+      "archived_at": null,
+      "children": [
+        "APP-247"
+      ],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-79/decisions.md",
+            "source": "docs/issues/APP-79-tool-approval/decisions.md"
+          },
+          {
+            "current": "current/ai/APP-79/spec.md",
+            "source": "docs/issues/APP-79-tool-approval/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-79",
+      "linear_updated_at": "2026-07-27T03:42:24.611Z",
+      "parent": "APP-102",
+      "status": "Done",
+      "status_type": "completed",
+      "title": "쓰기 도구 승인 흐름 + 외부 도구 실행 (Linear·GitHub)",
+      "url": "https://linear.app/minswon/issue/APP-79/쓰기-도구-승인-흐름-외부-도구-실행-lineargithub"
+    },
+    "APP-96": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-96/plan.md",
+            "source": "docs/issues/APP-96-transcript-analysis/plan.md"
+          },
+          {
+            "current": "current/ai/APP-96/spec.md",
+            "source": "docs/issues/APP-96-transcript-analysis/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-96",
+      "linear_updated_at": "2026-07-24T18:54:17.353Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "LangGraph 전사 분석 파이프라인 (overview / action items / insights)",
+      "url": "https://linear.app/minswon/issue/APP-96/langgraph-전사-분석-파이프라인-overview-action-items-insights"
+    },
+    "APP-98": {
+      "ancestors": [],
+      "archived_at": null,
+      "children": [
+        "APP-123"
+      ],
+      "documents": {
+        "ai": [
+          {
+            "current": "current/ai/APP-98/plan.md",
+            "source": "docs/issues/APP-98-error-contract/plan.md"
+          },
+          {
+            "current": "current/ai/APP-98/spec.md",
+            "source": "docs/issues/APP-98-error-contract/spec.md"
+          }
+        ],
+        "server": [],
+        "web": []
+      },
+      "hierarchy_status": "verified",
+      "identifier": "APP-98",
+      "linear_updated_at": "2026-07-24T18:54:17.353Z",
+      "parent": null,
+      "status": "Done",
+      "status_type": "completed",
+      "title": "내부 API 기반 정리 (에러 계약 · 관측성 · 설정)",
+      "url": "https://linear.app/minswon/issue/APP-98/내부-api-기반-정리-에러-계약-관측성-설정"
+    }
+  },
+  "manifest_sha256": "90c8d43d4617329442dbf2f7c824497285601d3dba724f82e242ce3c68dd2195",
+  "version": 1
+}

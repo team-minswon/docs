@@ -8,6 +8,7 @@ Hermes는 원본을 소유하지 않고 **연결·비교·실행**한다. 일반
 | [operating-model.md](operating-model.md) | PM Agent 운영 모델 — Profile 위임, 회의 준비, 승인과 실패 처리 | 회의 준비 자동화·승인 흐름 설계 |
 | [team-agent-usage.md](team-agent-usage.md) | 3인 팀 사용법 — Slack 요청, 팀원별 SSH 키, 코딩 Agent 호출 | 팀원이 Hermes를 호출할 때 |
 | [knowledge-graph/](knowledge-graph/INDEX.md) | Codex one-shot 지식 그래프 launcher·계약·운영 gate | graph 갱신, pilot, cron 또는 발행 복구를 운영할 때 |
+| [repository-mirror/](repository-mirror/INDEX.md) | 구현 repo freshness 검증 + Issue 문서의 exact-SHA 단방향 mirror CLI·manifest·테스트 | source checkout을 안전하게 맞추고 구조화 plan을 검토·적용할 때 |
 
 ## 설치된 스킬 (`skills/heymoa-pm/`)
 

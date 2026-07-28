@@ -23,6 +23,7 @@ Hermes는 여러 원본을 읽고 일반 작성·수정을 수행할 수 있다.
 - [3인 팀 도입 계획](../plans/2026-07-22-hermes-pm-team-access-rollout.md): 홈서버 점검부터 APP-95 완료까지
 - [운영 모델](operating-model.md): PM Agent, 회의 준비, 승인과 실패 처리
 - [지식 그래프 운영](knowledge-graph/README.md): Codex one-shot, 03:00 cron 예시, 3회 pilot gate와 deterministic publication
+- [Repository 동기화와 Issue spec mirror](repository-mirror/README.md): 세 구현 repo freshness 검증, exact-SHA plan, 명시적 비파괴 apply
 - [전체 docs 인출 계약](knowledge-graph/retrieval-contract.md): docs-first source routing, main SHA 고정, official/provisional 구분
 - [외부 자료 인사이트](../../5-research/insights/README.md): YouTube·웹·PDF·DOCX를 자료당 Markdown 한 장으로 저장
 - [Hermes PM 연동·동기화 설계](../designs/2026-07-22-hermes-pm-sync-workflow-design.md)

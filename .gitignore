@@ -48,3 +48,7 @@ out/
 
 ### Superpowers brainstorming ###
 .superpowers/
+
+### Python ###
+__pycache__/
+*.py[cod]
