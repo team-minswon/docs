@@ -157,3 +157,16 @@
 - **되돌리기**: feature 브랜치를 삭제하면 `dev`에는 영향이 없다
 - **뒤집힐 조건**: 일반 scheduler를 STOMP heartbeat와 분리하고 outbound 용량을 실제 공용 채널
   부하에 맞춘 뒤 전체 게이트와 Opus 2개가 같은 라운드에서 모두 `NO_FINDINGS`를 낼 때
+
+### D-16 · APP-284 · 차단된 계약을 하위 이슈로 우회 반입하지 않는다
+- **고른 것**: APP-284를 구현하지 않고 APP-281 web 계약이 `dev`에 들어올 때까지 막힘으로 남긴다
+- **대안**: APP-281 feature의 계약·생성물을 APP-284 브랜치로 cherry-pick하거나, MSW 내부 필드와
+  수동 타입 확장으로 화면만 먼저 구현
+- **근거**: web `dev@433e6a2`의 목록 계약에는 `meetingStatus`·`meetingStartedAt`이 없고 상세 계약에도
+  `meetingStartedAt`이 없다. 종료된 노트에도 `meetingStartedBy`가 남으므로 시작자만으로 진행 여부를
+  추정할 수 없고, `lastRecordedAt`은 최초 회의 시작 시각이 아니다. 필요한 필드는 차단 보존 중인
+  APP-281 web feature에만 있어 반입하면 상위 차단 규칙을 우회한다
+- **복구 상태**: 제품 파일·Pencil 파일·브랜치는 변경하지 않았다. UI 통합 지점은 기존 52px 목록 행의
+  우측 시간 슬롯, 목록 공용 시계, 목록 쿼리 옵션, 기존 `MeetingControls`로 확인했다
+- **되돌리기**: 문서와 Linear의 막힘 기록만 제거하면 된다
+- **뒤집힐 조건**: APP-281 web 계약 미러가 전체 게이트와 Opus 2개를 통과해 `dev`에 반영될 때
