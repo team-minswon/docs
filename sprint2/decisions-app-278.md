@@ -76,3 +76,51 @@
 - **되돌리기**: feature 브랜치를 삭제하면 `dev`에는 영향이 없다
 - **뒤집힐 조건**: 세션 없는 `failed`를 `showDock`에 포함하는 회귀 테스트와 최소 수정을 넣고,
   전체 게이트와 Opus 2개가 같은 라운드에서 모두 `NO_FINDINGS`를 낼 때
+
+### D-08 · APP-281 · 회의 시작 시각은 최초 ACTIVE 전사 세션의 시작 시각이다
+- **고른 것**: `meetingStartedAt`을 노트의 전사 세션 중 `startedAt`이 가장 이른 값으로 계산한다
+- **대안**: 노트 생성 시각 / READY 세션 생성 시각 / 노트에 별도 시작 시각 컬럼 추가
+- **근거**: 실제 음성 전사가 활성화된 시각만 회의 진행의 객관적 근거가 되고, 기존 데이터에서
+  계산할 수 있어 마이그레이션과 이중 상태원이 없다
+- **되돌리기**: `NoteQueryDao.findMeetingStartedAtByNoteId`와 응답 필드를 revert
+- **뒤집힐 조건**: 제품이 REST 시작 요청 시각을 회의 시작으로 정의하면 노트 컬럼·마이그레이션·
+  과거 데이터 backfill을 함께 설계
+
+### D-09 · APP-281 · 현재 세션 부재는 권한 확인 뒤 200 + data null이다
+- **고른 것**: 노트 멤버십을 먼저 확인하고 열린 세션이 없으면 성공 응답의 `data`를 null로 반환한다
+- **대안**: 세션 부재를 404로 반환 / 세션 조회 뒤 권한 확인
+- **근거**: 열린 세션 부재는 폴링의 정상 상태이고, 멤버십을 먼저 확인하면 노트 존재 여부를
+  비회원에게 노출하지 않는다
+- **되돌리기**: `GetCurrentTranscriptionSessionService`와 current endpoint를 revert
+- **뒤집힐 조건**: 소비자가 부재를 오류로 처리해야 하는 명시적 API 정책이 생길 때
+
+### D-10 · APP-281 · current 응답은 열린 세션 필드만 노출한다
+- **고른 것**: 공용 세션 응답을 재사용하지 않고 READY·ACTIVE에 가능한 필드만 가진 전용 응답을 사용한다
+- **대안**: 종료 필드와 COMPLETED·INTERRUPTED enum까지 가진 기존 세션 응답 재사용
+- **근거**: 웹 계약 검증에서 current 응답의 `endedAt`·`endReason`이 구조상 항상 null이고 종료 상태는
+  도달 불가능한 표면임이 드러났다. 전용 DTO 하나가 실제 런타임 상태를 가장 작게 표현한다
+- **되돌리기**: `CurrentTranscriptionSessionResponse`를 제거하고 기존 응답으로 매핑
+- **뒤집힐 조건**: current의 의미가 “가장 최근 세션”으로 바뀌어 종료 세션도 반환할 때
+
+### D-11 · APP-281 · 만료된 READY 세션은 current에서 제외한다
+- **고른 것**: READY의 `readyExpiresAt`이 지났으면 DB 상태 정리는 다음 lifecycle에 맡기되 조회에서는 null로 반환한다
+- **대안**: READY 상태면 만료와 무관하게 반환 / 조회 트랜잭션에서 INTERRUPTED로 변경
+- **근거**: 만료 READY는 STOMP 연결이 거절되어 소비자가 복구할 수 없는 유령 current가 된다.
+  읽기 API에서 상태까지 변경하지 않아 트랜잭션의 역할은 유지한다
+- **되돌리기**: `GetCurrentTranscriptionSessionService`의 Clock 필터와 E2E를 revert
+- **뒤집힐 조건**: 만료 세션 정리가 저장 즉시 보장되어 조회 시점에 만료 READY가 존재할 수 없게 될 때
+
+### D-12 · APP-281 · 만료 READY 원인이 두 번째 리뷰에서도 실패해 웹 통합을 막는다
+- **고른 것**: server PR #121의 dev 반영은 유지하고, web `feature/app-281-contract-mirror`는 dev에
+  머지하지 않은 채 APP-281을 막힘으로 남긴다
+- **대안**: MSW의 current 만료 필터와 완료 세션 기준 `lastRecordedAt`, current 설명을 고쳐
+  또 한 번 전체 게이트와 리뷰를 실행
+- **근거**: 첫 리뷰에서 만료 READY를 current로 반환하는 서버 결함을 수정했지만, 다음 리뷰에서
+  MSW가 같은 만료 READY를 계속 current로 반환하는 동일 기능 원인이 다시 P2로 판정됐다.
+  목표 프롬프트의 “동일 원인으로 리뷰가 두 번 실패하면 막힘 처리” 조건에 해당한다
+- **복구 상태**: server `dev@891cf885`, web feature `3ca5d40`. 남은 재현은 만료 READY가
+  실서버에서는 `data: null`, MSW에서는 세션으로 반환되는 경로와, MSW `lastRecordedAt`이
+  진행 중 세션까지 포함해 실서버의 완료 세션 기준과 갈리는 경로다
+- **되돌리기**: server 반영을 취소해야 하면 `891cf885`를 revert. web dev에는 영향이 없다
+- **뒤집힐 조건**: 위 두 MSW 회귀 테스트와 최소 수정, current 만료 설명을 반영한 뒤 전체 게이트와
+  Opus 2개가 같은 라운드에서 모두 `NO_FINDINGS`를 낼 때
