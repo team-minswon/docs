@@ -124,3 +124,36 @@
 - **되돌리기**: server 반영을 취소해야 하면 `891cf885`를 revert. web dev에는 영향이 없다
 - **뒤집힐 조건**: 위 두 MSW 회귀 테스트와 최소 수정, current 만료 설명을 반영한 뒤 전체 게이트와
   Opus 2개가 같은 라운드에서 모두 `NO_FINDINGS`를 낼 때
+
+### D-13 · APP-282 · 노트 토픽은 단일 JVM simple broker 상한으로 먼저 연다
+- **고른 것**: 노트별 STOMP session 100개, 30초 멤버십 재검증, outbound core 2 / max 4 /
+  queue 1000과 CallerRuns backpressure로 현재 단일 인스턴스 범위를 닫는다
+- **대안**: 처음부터 Redis/RabbitMQ broker relay와 공유 구독 인가 registry를 도입
+- **근거**: 기준 1·2 — 현재 배포는 단일 인스턴스이고, relay는 운영 인프라·공유 상태를 늘린다.
+  유한 상한과 producer backpressure를 계약에 공개하면 지금 필요한 안전 경계는 유지된다
+- **되돌리기**: `note-topic` 설정, 전용 outbound executor, 구독 registry를 revert
+- **뒤집힐 조건**: 서버를 2개 이상 띄우거나 노트 하나가 동시 STOMP session 100개에 근접할 때
+
+### D-14 · APP-282 · 실시간 팬아웃은 AFTER_COMMIT best-effort이고 REST가 복구 기준이다
+- **고른 것**: DB 변경 이벤트는 commit 뒤, stream 이벤트는 즉시 발행하되 broker 발행 실패가
+  녹음·챗 원본 흐름을 중단시키지 않게 격리한다
+- **대안**: transactional outbox와 재전송 가능한 event log로 전달을 보장
+- **근거**: 기준 1·2 — 토픽은 영속 상태의 invalidate 신호이고 다음 소비자(APP-283)는 재연결 시
+  REST를 다시 읽는다. partial·token은 유실 가능한 실시간 표현이라 outbox 비용과 맞지 않는다
+- **되돌리기**: application event 발행과 `NoteTopicEventListener`를 revert
+- **뒤집힐 조건**: 토픽 payload 자체가 유일한 상태원이 되거나 감사 가능한 전달 보장이 필요할 때
+
+### D-15 · APP-282 · heartbeat scheduler 격리 원인이 재리뷰에서 반복돼 막는다
+- **고른 것**: APP-282를 `dev`에 머지하지 않고 `feature/app-282-note-topic`에 보존한 채 다음 이슈로 이동
+- **대안**: STOMP heartbeat bean에서 `taskScheduler` alias를 제거하고 일반 scheduler를 기본값으로
+  둔 뒤 세 번째 검증 라운드 진행
+- **근거**: 첫 리뷰의 “멤버십 재검증이 단일 heartbeat thread를 점유”를 전용 scheduler로 고쳤지만,
+  재리뷰 두 개가 모두 기존 watchdog이 같은 heartbeat thread에 남는 동일 scheduler 격리 원인을
+  다시 P1/P2로 판정했다. 목표 프롬프트의 반복 실패 조건에 해당한다
+- **복구 상태**: server feature `5a5f3ca`. 전체 server 게이트, OpenAPI 생성, AsyncAPI 검증은
+  통과했다. 남은 재현은
+  `AnalysisWatchdogScheduler` 또는 `ToolApprovalWatchdogScheduler`가 느려질 때 10초 heartbeat가
+  밀려 모든 STOMP 연결이 끊기는 경로다. outbound core 2가 공용 채널 처리량을 낮추는 P2도 남았다
+- **되돌리기**: feature 브랜치를 삭제하면 `dev`에는 영향이 없다
+- **뒤집힐 조건**: 일반 scheduler를 STOMP heartbeat와 분리하고 outbound 용량을 실제 공용 채널
+  부하에 맞춘 뒤 전체 게이트와 Opus 2개가 같은 라운드에서 모두 `NO_FINDINGS`를 낼 때
