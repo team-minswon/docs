@@ -1,12 +1,13 @@
 # E3. 요약·회의 아카이브 (FR-3)
 
-갱신: 2026-07-25
+갱신: 2026-07-29
 
 ## US-3.1 자동 요약 ✅
 
 진행자로서, 회의를 종료하면 요약이 자동 생성되면 좋겠다. 회의록을 따로 쓰지 않도록.
 
-- Given ACTIVE/PAUSED에서 / When 시작자가 종료하면 / Then ENDED 전이 + 분석 시작, 완료 시 overview/actionItems/insights 렌더.
+- Given IN_PROGRESS에서 / When 시작자가 `회의 종료`를 확인하면 / Then 마지막 전사 세션을 먼저 닫아 `PAUSED`로 만들고 이어서 `ENDED` 전이 + 분석을 시작하며, 완료 시 overview/actionItems/insights를 렌더한다.
+- Given PAUSED에서 / When 시작자가 `회의 종료`를 확인하면 / Then 누적 기록 시간을 바꾸지 않고 `ENDED` 전이 + 분석을 시작한다.
 - And 실패 시 재분석 버튼 노출, 재분석 동작.
 - And 분석 완료는 STOMP 이벤트로 자동 반영(수동 새로고침 불필요).
 
@@ -14,7 +15,7 @@
 
 멤버로서, 종료된 회의에서 전사 원문과 요약을 오가며 확인하고 싶다.
 
-- Given ENDED 노트에서 / When 탭을 전환하면 / Then 전사↔요약 전환. 진행 중 노트는 전사만.
+- Given ENDED 노트에서 / When 탭을 전환하면 / Then 전사↔요약 전환. `NOT_STARTED`·`IN_PROGRESS`·`PAUSED` 노트는 전사만.
 
 ## US-3.3 아카이브 타임라인 ✅
 

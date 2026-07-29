@@ -1,6 +1,6 @@
 # 기능 요구사항 (FR)
 
-갱신: 2026-07-25 · 상태: ✅ 구현 완료 · 🔧 진행 중 · 📋 계획 · ❌ 폐기 · FR 번호는 영구 불변
+갱신: 2026-07-29 · 상태: ✅ 구현 완료 · 🔧 진행 중 · 📋 계획 · ❌ 폐기 · FR 번호는 영구 불변
 
 ## FR-1 인증·워크스페이스 ✅
 
@@ -10,19 +10,21 @@
 ## FR-2 회의 녹음·실시간 전사 ✅
 
 - 브라우저 마이크(getUserMedia) → WebSocket 음성 → VAD·STT → STOMP partial/final 세그먼트 push
-- 시작자만 조작 UI. 전사 뷰: 하단 근접 시만 auto-follow, 과거 열람 시 "최신 기록 보기"
+- 노트 생성은 `NOT_STARTED`, 전사 세션 start는 `IN_PROGRESS`, 세션 정상 종료·중단은 `PAUSED`, 회의 종료는 `ENDED`다. start/stop이 유일한 시작·중지·재개 명령이다.
+- 시작 전에는 멤버가 시작자가 될 수 있고, 이후 start/stop/회의 종료는 시작자만 조작한다. 전사 뷰: 하단 근접 시만 auto-follow, 과거 열람 시 "최신 기록 보기"
+- `meetingStartedAt`은 최초 실제 ACTIVE의 절대 시작 시각이고, 기록 시간은 완료 ACTIVE 구간 누적(`recordedDurationMs`)에 현재 ACTIVE 구간만 더한다. READY 연결 대기(`activeSessionStartedAt = null`)와 PAUSED는 시간을 더하지 않는다.
 - 📋 MVP 2: 화자 분리(APP-124, 계약에 speaker 필드), language·participants 메타(APP-173)
 - 스토리: [E2](../4-user-stories/e2-recording-transcription.md)
 
 ## FR-3 회의 종료·요약 3종 ✅
 
-- 시작자 종료 → 분석 잡 → callback → overview/actionItems/insights 영속화 → STOMP 완료 이벤트 → 요약 탭
+- 시작자 종료 → ACTIVE면 전사 세션을 먼저 닫아 PAUSED → ENDED → 분석 잡 → callback → overview/actionItems/insights 영속화 → STOMP 완료 이벤트 → 요약 탭
 - 실패 시 구조화 에러 + 재분석. ENDED는 전사↔요약 탭, 진행 중은 전사만
 - 스토리: [E3](../4-user-stories/e3-summary-archive.md)
 
 ## FR-4 공유 챗봇 ✅→🔧
 
-- ACTIVE 게이트, 입력 잠금(전원 표시), 기록 영구 보존, 아카이브 타임라인 조인
+- IN_PROGRESS 게이트, 입력 잠금(전원 표시), PAUSED·ENDED 읽기 전용 기록, 아카이브 타임라인 조인
 - 🔧 chatKind 정합(APP-172): 공유 챗봇이 personal profile로 동작하는 결함 — MVP 1 잔여 최우선
 - 스토리: [E4](../4-user-stories/e4-shared-chatbot.md)
 

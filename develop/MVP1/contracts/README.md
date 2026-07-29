@@ -1,6 +1,7 @@
 # 통신 계약 (contracts)
 
 > 파일 목록: [INDEX.md](INDEX.md) — 문서를 추가·이동·삭제하면 INDEX.md를 같은 커밋에서 갱신한다.
+> 갱신일 **2026-07-29** · server 미러 기준 `5d7305d`
 
 heymoa-web / heymoa-server / heymoa-ai가 분리 작업하기 위한 **스키마의 단일 출처**다.
 이 폴더는 스키마 파일만 소유한다 — 그 파일들을 **어떻게 쓰고 어떻게 갱신하는가**는
@@ -22,8 +23,8 @@ heymoa-web / heymoa-server / heymoa-ai가 분리 작업하기 위한 **스키마
 
 | 파일 | 경계 | 성격 |
 |---|---|---|
-| [openapi3-server.yml](openapi3-server.yml) | **web → server public REST** (`/v1/**` 34경로) + **ai → server internal REST** (`/internal/v1/**` 3경로) | **생성물 미러** — heymoa-server 빌드(restdocs-api-spec)가 생성. 손으로 수정 금지 |
-| [asyncapi-web-server.yml](asyncapi-web-server.yml) | web ↔ server 비동기 (전사 STOMP + agent 채팅 SSE) | **합본** — 전사 구간은 `heymoa-server/asyncapi.yml` 미러, SSE 구간은 이 파일이 원본 |
+| [openapi3-server.yml](openapi3-server.yml) | **web → server public REST** (`/v1/**` 33경로) + **ai → server internal REST** (`/internal/v1/**` 3경로) | **생성물 미러** — heymoa-server 빌드(restdocs-api-spec)가 생성. 손으로 수정 금지 |
+| [asyncapi-web-server.yml](asyncapi-web-server.yml) | web ↔ server 비동기 (전사 STOMP·노트 토픽 + agent 채팅 SSE) | **합본** — 전사 STOMP·노트 토픽 구간은 `heymoa-server/asyncapi.yml` 미러, SSE 구간은 이 파일이 원본 |
 | [asyncapi-server-ai.yml](asyncapi-server-ai.yml) | server ↔ ai 채팅 SSE | **계획 문서** — 이벤트는 web-server 파일을 `$ref` |
 | [openapi3-ai.yml](openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | **수기 원본** — 계약이 먼저, 구현이 따라온다 |
 | [agent-chat-flow.md](agent-chat-flow.md) | web → server → ai 채팅 루프 | 흐름 서술 (계약 아님) — 시퀀스 + 경계 규칙 |
@@ -36,7 +37,7 @@ heymoa-web / heymoa-server / heymoa-ai가 분리 작업하기 위한 **스키마
 [interfaces/api-registry.md](../interfaces/api-registry.md)의 동기화 방향·갱신 표가 정본이다. 요약하면:
 
 - server REST가 바뀌면 → **server 코드**를 고치고 재생성한다 (이 폴더가 아니다)
-- 전사 STOMP가 바뀌면 → **`heymoa-server/asyncapi.yml`**을 고치고 여기로 복사한다
+- 전사 STOMP·노트 토픽이 바뀌면 → **`heymoa-server/asyncapi.yml`**을 고치고 여기로 복사한다
 - agent 채팅 SSE가 바뀌면 → **`asyncapi-web-server.yml`**만 고친다 (server-ai가 `$ref`하므로 자동 반영)
 - ai 내부 REST가 바뀌면 → **`openapi3-ai.yml`**을 먼저 고치고 구현이 따라간다
 

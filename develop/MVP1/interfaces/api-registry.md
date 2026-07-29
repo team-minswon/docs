@@ -1,9 +1,8 @@
 # API 계약 registry
 
-> 갱신일 **2026-07-29** · 기준: [../contracts/](../contracts/INDEX.md) 5개 파일 + `ai@60ee59a` · `server@891cf88` · `web@433e6a2`
-> **APP-281** — 노트 목록·상세의 `meetingStatus`·`meetingStartedAt`, 노트별 current 전사 세션 조회,
-> final 이벤트의 `transcriptionSessionId`를 server 계약에 반영했다. web 미러는 feature 브랜치에
-> 보존됐고 만료 READY 목 불일치의 반복 검증 실패로 dev 반영이 막혔다.
+> 갱신일 **2026-07-29** · 기준: [../contracts/](../contracts/INDEX.md) 5개 파일 + `ai@60ee59a` · `server@5d7305d` · `web contract@a45b063` · `web lifecycle sync@fad1d73`
+> **APP-288** — 노트 목록·상세의 서버 권위 네 상태와 시간 snapshot을 반영했다. 기존
+> `recording.started`·`recording.stopped`는 상태 payload가 아니라 REST 재조회 신호로 유지한다.
 > **계약 파일을 고치기 전에 이 표부터 본다.** 미러를 손으로 고치면 다음 생성에서 덮인다.
 > ⚠️ **생성은 `./gradlew clean openapi3`이다.** `clean`을 빼면 `build/generated-snippets/`의 옛 스니펫이 섞여 **삭제된 경로가 계약에 되살아난다** — APP-214 작업 중 실제로 `meeting-pause`·`meeting-resume`가 부활한 산출물이 나왔다. 복사 전에 경로 수를 센다(현재 36).
 > 스키마 본문은 여기 없다 — 아래 링크가 정본이다.
@@ -15,25 +14,33 @@
 
 | 파일 | 경계 | owner | source (원본이 어디) | status | 규모 |
 |---|---|---|---|---|---|
-| [openapi3-server.yml](../contracts/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 구현 반영됨 | 36경로 · 46 operation (public 33 / internal 3) · OpenAPI 3.0.1 · `info.version 1.0.0` |
-| [asyncapi-web-server.yml](../contracts/asyncapi-web-server.yml) | web ↔ server 비동기 (전사 STOMP + 채팅 SSE) | **합본 — 구간마다 다름** | 전사 STOMP = `heymoa-server/asyncapi.yml` 미러 / **채팅 SSE = 이 파일이 원본** | 🟢 구현 반영됨 | 7채널 · 7 operation · 2서버 · AsyncAPI 3.0.0 · `info.version 2.1.0` |
+| [openapi3-server.yml](../contracts/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 구현 반영됨 | 36경로 (public 33 / internal 3) · 46 operation · 46 schema · OpenAPI 3.0.1 · `info.version 1.0.0` |
+| [asyncapi-web-server.yml](../contracts/asyncapi-web-server.yml) | web ↔ server 비동기 (전사·노트 토픽 STOMP + 채팅 SSE) | **합본 — 구간마다 다름** | 전사·노트 토픽 STOMP = `heymoa-server/asyncapi.yml` 미러 / **채팅 SSE = 이 파일이 원본** | 🟢 구현 반영됨 | 8채널 · 8 operation (STOMP 6 / SSE 2) · 2서버 · AsyncAPI 3.0.0 · `info.version 2.1.0` |
 | [asyncapi-server-ai.yml](../contracts/asyncapi-server-ai.yml) | server ↔ ai 채팅 SSE | heymoa-ai | **계획 문서** — 이벤트 스키마는 web-server 파일을 `$ref` | 🟡 계획 · 구현이 따라옴 | 1채널 · 1 operation · 이벤트 8종 전부 `$ref` · AsyncAPI 3.0.0 · `info.version 1.1.0` |
 | [openapi3-ai.yml](../contracts/openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | heymoa-ai | **수기 원본** — 계약이 먼저, 구현이 따라온다 | 🟡 계획 · 구현이 따라옴 | 3경로 · 3 operation + callback 1 · OpenAPI 3.1.0 · `info.version 1.1.0` |
 | [agent-chat-flow.md](../contracts/agent-chat-flow.md) | web → server → ai 채팅 루프 | 공동 | **수기 서술** — 계약이 아니라 흐름·경계 규칙 요약 | 🟢 구현 반영됨 | 시퀀스 3종 + 경계 규칙 표 |
-| `heymoa-web/openapi3.yml` (구현 레포) | web이 코드 생성에 쓰는 사본 | heymoa-web | **미러** — `openapi3-server.yml`에서 `/internal/**` 3경로 제거 | 🟡 APP-281 feature 보존 · dev 미반영 | 32경로 · 42 operation |
+| `heymoa-web/openapi3.yml` (구현 레포) | web이 코드 생성에 쓰는 사본 | heymoa-web | **미러** — `openapi3-server.yml`에서 `/internal/**` 3경로·3 operation과 전용 schema·의존성 제거 | 🟢 APP-288 반영됨 | 33경로 · 43 operation · 41 schema |
 
-**`asyncapi-web-server.yml`이 합본인 것이 이 registry에서 가장 헷갈리는 지점이다.** 같은 파일 안에서 전사 구간은 **미러**(고치면 덮인다), 채팅 SSE 구간은 **원본**(여기서 고쳐야 한다)이다. 어느 구간을 만지는지 먼저 확인한다.
+**`asyncapi-web-server.yml`이 합본인 것이 이 registry에서 가장 헷갈리는 지점이다.** 같은 파일 안에서 전사·노트 토픽 STOMP 구간은 **미러**(고치면 덮인다), 채팅 SSE 구간은 **원본**(여기서 고쳐야 한다)이다. 어느 구간을 만지는지 먼저 확인한다.
+
+회의 상태의 owner는 server다. 목록과 상세의 `meetingStatus`·`meetingStartedAt`·
+`recordedDurationMs`·`activeSessionStartedAt`이 같은 조회 시점 snapshot이며,
+`meetingStatus`는 `NOT_STARTED`·`IN_PROGRESS`·`PAUSED`·`ENDED` 네 값이다.
+web은 기존 `recording.started`·`recording.stopped`를 받으면 이벤트 payload로 상태나 시간을
+만들지 않고, 현재 **노트 상세 query와 캐시된 프로젝트 노트 목록 query를 invalidate**한다
+(`web@fad1d73`, `recording.stopped`는 전사 query도 invalidate). 활성 query만 즉시 refetch하고
+비활성 목록은 다음 사용 시 refetch한다.
 
 ### 2. 동기화 방향
 
 ```mermaid
 flowchart TB
-    SRC1["heymoa-server 코드<br/>ControllerDocsTest"] -->|"./gradlew openapi3"| GEN1["build/api-spec/openapi3.yml"]
+    SRC1["heymoa-server 코드<br/>ControllerDocsTest"] -->|"./gradlew clean openapi3"| GEN1["build/api-spec/openapi3.yml"]
     GEN1 -->|"복사"| C1["contracts/openapi3-server.yml"]
-    C1 -->|"복사 + /internal 3경로 제거"| W1["heymoa-web/openapi3.yml"]
+    C1 -->|"복사 + /internal 3경로·3 operation 제거"| W1["heymoa-web/openapi3.yml<br/>33경로 · 43 operation · 41 schema"]
     W1 -->|"pnpm orval"| W2["web 생성 클라이언트 · MSW"]
 
-    SRC2["heymoa-server/asyncapi.yml<br/>WebSocketDocsTest가 검증"] -->|"전사 구간만 복사"| C2["contracts/asyncapi-web-server.yml"]
+    SRC2["heymoa-server/asyncapi.yml<br/>WebSocketDocsTest가 검증"] -->|"STOMP 6채널만 복사"| C2["contracts/asyncapi-web-server.yml"]
     C2 -.->|"채팅 SSE 구간은 여기가 원본"| C2
     C2 -->|"$ref"| C3["contracts/asyncapi-server-ai.yml"]
 
@@ -51,8 +58,8 @@ flowchart TB
 
 | 바뀐 것 | 고칠 곳 | 그다음 | 잊으면 |
 |---|---|---|---|
-| server의 REST 시그니처·DTO | **server 코드** (계약 아님) | `./gradlew openapi3` → `openapi3-server.yml` 복사 → web 사본 갱신 → `pnpm orval` | web 생성 훅이 낡은 채로 남는다 |
-| 전사 STOMP 메시지·목적지 | **`heymoa-server/asyncapi.yml`** (원본) | `*WebSocketDocsTest` 통과 → `asyncapi-web-server.yml`의 전사 구간에 복사 | 미러가 갈라진다 |
+| server의 REST 시그니처·DTO | **server 코드** (계약 아님) | `./gradlew clean openapi3` → `openapi3-server.yml` 복사 → web 사본 갱신 → `pnpm orval` | web 생성 훅이 낡은 채로 남는다 |
+| 전사·노트 토픽 STOMP 메시지·목적지 | **`heymoa-server/asyncapi.yml`** (원본) | `*WebSocketDocsTest` 통과 → `asyncapi-web-server.yml`의 STOMP 구간에 복사 | 미러가 갈라진다 |
 | agent 채팅 SSE 이벤트 | **`asyncapi-web-server.yml`** (원본) | 끝. `asyncapi-server-ai.yml`이 `$ref`하므로 자동 반영 | 두 구간 포맷이 갈라져 passthrough가 깨진다 |
 | ai 내부 REST 요청·응답 | **`openapi3-ai.yml`** (수기 원본) | ai 구현이 따라간다 | 계약과 구현이 갈라진다 |
 | 채팅 흐름의 경계 규칙 | **`agent-chat-flow.md`** | 필요하면 [interfaces/](INDEX.md)의 해당 문서도 | 규칙이 구두 전승으로 남는다 |
@@ -65,7 +72,7 @@ flowchart TB
 | 파일 | 검증 방법 | 자동인가 |
 |---|---|---|
 | `openapi3-server.yml` | 생성 자체가 검증 — 코드에서 나오므로 코드와 어긋날 수 없다. `ExposedEnumContractTest`가 외부 노출 enum 값 집합을 고정 | ✅ server CI (`build`) |
-| `asyncapi-web-server.yml` 전사 구간 | `heymoa-server`의 `*WebSocketDocsTest`가 **실제 DTO 직렬화**로 원본을 검증 | ✅ server CI |
+| `asyncapi-web-server.yml` 전사·노트 토픽 구간 | `heymoa-server`의 `*WebSocketDocsTest`가 **실제 DTO 직렬화**로 원본을 검증 | ✅ server CI |
 | `asyncapi-web-server.yml` 채팅 SSE 구간 | **스펙 문법 검증만** — `npx --yes @asyncapi/cli validate`. server가 passthrough라 자기 DTO가 없어 DocsTest로 검증할 수 없다 | ⚠️ 수동 |
 | `asyncapi-server-ai.yml` | 문법 검증 + `$ref` 해석 | ⚠️ 수동 |
 | `openapi3-ai.yml` | 문법 검증만. 수기 원본이라 구현과의 일치는 사람이 지킨다 | ⚠️ 수동 |
