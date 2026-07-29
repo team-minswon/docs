@@ -246,9 +246,13 @@ components:
       properties:
         analysisId:
           type: "string"
+          minLength: 1
+          maxLength: 32
           description: "heymoa-server가 발급한 잡 id (13자 TSID). 멱등성 키."
         noteId:
           type: "string"
+          minLength: 1
+          maxLength: 32
         callbackUrl:
           type: "string"
           format: "uri"
@@ -371,7 +375,8 @@ components:
       properties:
         message:
           type: "string"
-          description: "유저 메시지"
+          minLength: 1
+          description: "유저 메시지. 빈 문자열은 물어본 것이 없으므로 거절한다."
         scope:
           type: "string"
           enum: ["workspace", "note"]
