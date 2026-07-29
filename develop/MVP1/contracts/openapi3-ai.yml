@@ -263,7 +263,12 @@ components:
           description: "참석자 표시 이름 목록"
         segments:
           type: "array"
-          description: "전사 세그먼트 전체 (시간순)"
+          minItems: 1
+          description: |
+            전사 세그먼트 전체 (시간순). **비어 있으면 보내지 않는다** — 분석할 것이
+            없는 요청이고, heymoa-ai가 400으로 거절한다.
+            server가 이미 빈 전사를 사전 차단한다(APP-196). 이 제약은 그 사실을
+            계약에 적은 것이지 새 규칙이 아니다(APP-234).
           items:
             $ref: "#/components/schemas/TranscriptSegment"
     TranscriptSegment:
