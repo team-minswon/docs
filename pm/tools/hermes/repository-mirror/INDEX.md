@@ -19,7 +19,7 @@
 | [tests/](tests/) | 임시 bare remote/Git 저장소 기반 schema/layout/daily/publication transaction 회귀 테스트 | 변경 전후 write·checkpoint·게시 경계를 검증할 때 |
 
 `manifest.json`은 사람이 검토하는 설정이고 `state.json`과 mirror root의
-[`latest.json`](../../../../develop/MVP1/decision/mirrors/latest.json)은 생성물이다.
+[`latest.json`](../../../../sprint2/decision/mirrors/latest.json)은 생성물이다.
 모두 자유 형식 INDEX를 runtime 입력으로 사용하지 않는다.
 
 ---

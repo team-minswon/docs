@@ -3,7 +3,7 @@
 > 갱신일 2026-07-28
 
 구현 저장소가 소유한 Issue/Sub-issue 문서를 정확한 40자 commit에서 읽어
-[`develop/MVP1/decision/mirrors/`](../../../../develop/MVP1/decision/mirrors/INDEX.md)로
+[`sprint2/decision/mirrors/`](../../../../sprint2/decision/mirrors/INDEX.md)로
 단방향 복사하는 실행 도구다. legacy `repository_mirror.py`와 migration CLI는 외부 시스템에 쓰지 않는다. `daily_sync.py`는 기본 dry-run이며, 전용 automation checkout에서 명시적 `--apply --push-pr`를 함께 준 경우에만 branch·commit·push·PR을 만들고 merge는 하지 않는다.
 
 ## 한 번에 실행하는 안전 명령
@@ -28,7 +28,7 @@ dirty, wrong branch, ahead, diverged, fetch 실패면 checkout을 수정하지 �
 ## Phase A: v2 schema와 compact destination
 
 v2 manifest는 전체 destination을 저장하지 않는다. `owner`, `source`, `target_name`에서
-`develop/MVP1/decision/mirrors/current/<service>/<APP-ID>/<target_name>`을 결정적으로
+`sprint2/decision/mirrors/current/<service>/<APP-ID>/<target_name>`을 결정적으로
 파생한다. `target_name`은 단일 상대 파일명만 허용하며 absolute path, `..`, 하위 경로,
 동일 service/owner filename 충돌을 거부한다.
 
@@ -66,7 +66,7 @@ legacy `INDEX.md`, 기존 destination을 실행 전 bytes로 rollback한다.
 
 ## Phase A: changed-only incremental dry-run
 
-[`latest.json`](../../../../develop/MVP1/decision/mirrors/latest.json)의 service별
+[`latest.json`](../../../../sprint2/decision/mirrors/latest.json)의 service별
 `last_synced_sha`와 immutable remote head 사이를 NUL-delimited
 `git diff --name-status -z --find-renames`로 읽는다.
 
@@ -74,7 +74,7 @@ legacy `INDEX.md`, 기존 destination을 실행 전 bytes로 rollback한다.
 python3 pm/tools/hermes/repository-mirror/git_diff.py \
   --manifest pm/tools/hermes/repository-mirror/manifest.json \
   --state pm/tools/hermes/repository-mirror/state.json \
-  --latest develop/MVP1/decision/mirrors/latest.json \
+  --latest sprint2/decision/mirrors/latest.json \
   --output /tmp/mirror-incremental-plan.json
 ```
 
@@ -125,11 +125,11 @@ source bytes는 임시 파일을 거쳐 원자적으로 교체하며 본문을 d
   `owner/source/target_name` mapping 191개를 명시한다.
 - `state.json`: `generated: true`인 생성 baseline이다. compact destination별 마지막 승인
   bytes와 source SHA를 기록한다. layout 이관이 끝나 `legacy_mirror`는 더 이상 존재하지 않는다.
-- `develop/MVP1/decision/mirrors/latest.json`: repository별 마지막 성공 SHA, Linear checkpoint와 manifest
+- `sprint2/decision/mirrors/latest.json`: repository별 마지막 성공 SHA, Linear checkpoint와 manifest
   hash다. affected apply/verify가 실패하면 전진하지 않는다.
-- `develop/MVP1/decision/mirrors/catalog.json`: manifest owner와 명시적 parent closure, 서비스별
+- `sprint2/decision/mirrors/catalog.json`: manifest owner와 명시적 parent closure, 서비스별
   current 문서 링크를 보관하는 전역 생성 graph다.
-- root `develop/MVP1/decision/mirrors/INDEX.md`: catalog/latest에서 결정적으로 렌더링하는 사람용 routing이다.
+- root `sprint2/decision/mirrors/INDEX.md`: catalog/latest에서 결정적으로 렌더링하는 사람용 routing이다.
   issue/service별 legacy INDEX는 v2 입력이나 출력이 아니다.
 
 ## apply 후 routing/metadata gate

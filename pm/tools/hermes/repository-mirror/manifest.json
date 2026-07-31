@@ -1,6 +1,6 @@
 {
-  "current_root": "develop/MVP1/decision/mirrors/current",
-  "mirror_root": "develop/MVP1/decision/mirrors",
+  "current_root": "sprint2/decision/mirrors/current",
+  "mirror_root": "sprint2/decision/mirrors",
   "repositories": [
     {
       "branch": "dev",

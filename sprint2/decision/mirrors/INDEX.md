@@ -1,6 +1,6 @@
 # Repository mirror
 
-> 갱신일 2026-07-28
+> 갱신일 2026-07-31
 
 이 디렉터리는 생성물이다. `current/` 본문을 직접 수정하지 않는다.
 
@@ -97,4 +97,4 @@
 - `APP-98` 내부 API 기반 정리 (에러 계약 · 관측성 · 설정): [ai/plan.md](current/ai/APP-98/plan.md), [ai/spec.md](current/ai/APP-98/spec.md)
   - `APP-123` 배포 후 로그·트레이스 관측성: [ai/plan.md](current/ai/APP-123/plan.md), [ai/spec.md](current/ai/APP-123/spec.md)
 
-조회 예: `python3 pm/tools/hermes/repository-mirror/metadata.py query --catalog develop/MVP1/decision/mirrors/catalog.json --owner APP-110`
+조회 예: `python3 pm/tools/hermes/repository-mirror/metadata.py query --catalog sprint2/decision/mirrors/catalog.json --owner APP-110`

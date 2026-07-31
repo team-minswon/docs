@@ -1,1147 +1,1147 @@
 {
   "generated": true,
   "mappings": {
-    "develop/MVP1/decision/mirrors/current/ai/APP-102/goal-prompt.md": {
+    "sprint2/decision/mirrors/current/ai/APP-102/goal-prompt.md": {
       "mirror_sha256": "1c3a4693416f32d15082543b5ef79e01703703a1ef35713748c12851dfa7a81d",
       "repository": "ai",
       "source": "docs/issues/APP-102-chat-agent/goal-prompt.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-102/report.md": {
+    "sprint2/decision/mirrors/current/ai/APP-102/report.md": {
       "mirror_sha256": "68420e4888cc18d94e07ce1f1d3381ea49dae460887f3abc27bab38eac3a4f51",
       "repository": "ai",
       "source": "docs/issues/APP-102-chat-agent/report.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-102/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-102/spec.md": {
       "mirror_sha256": "7d57b0580ff14aaab43868e86193c78507634a85eeb861ee358c46ae636bbe4b",
       "repository": "ai",
       "source": "docs/issues/APP-102-chat-agent/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-108/decisions.md": {
+    "sprint2/decision/mirrors/current/ai/APP-108/decisions.md": {
       "mirror_sha256": "7fa1f1bde0018b49f3426bb30a7176ff5a69dbc77c652648a33d556fb5918d0d",
       "repository": "ai",
       "source": "docs/issues/APP-108-agent-tools/decisions.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-108/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-108/spec.md": {
       "mirror_sha256": "20d7b7b717fa269ffd428f993408946a0c9bf7d3ddc9263490c49ccfbada79d5",
       "repository": "ai",
       "source": "docs/issues/APP-108-agent-tools/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-123/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-123/plan.md": {
       "mirror_sha256": "775bdb13794022461e1b8b194f0233ccad01f8bb613615916e0262eed78c225b",
       "repository": "ai",
       "source": "docs/issues/APP-123-observability/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-123/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-123/spec.md": {
       "mirror_sha256": "43676064300428f65eeb7a301cc3decb14b0a7b5b7eca2708c23ae0d5b935557",
       "repository": "ai",
       "source": "docs/issues/APP-123-observability/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-129/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-129/plan.md": {
       "mirror_sha256": "a6b4d435f0a1c12c57be8bd7dde0aa926691589440b8724de3642ae0a27c5ee5",
       "repository": "ai",
       "source": "docs/issues/APP-129-langfuse-prompt/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-131/artifact.html": {
+    "sprint2/decision/mirrors/current/ai/APP-131/artifact.html": {
       "mirror_sha256": "4f3f5d9f3f2a06c24632acb64b9b619ecb19e3c2239912a823d019920d28ea7d",
       "repository": "ai",
       "source": "docs/issues/APP-131-eval-langfuse-datasets/artifact.html",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-131/decisions.md": {
+    "sprint2/decision/mirrors/current/ai/APP-131/decisions.md": {
       "mirror_sha256": "3d2d5beb604d5be59d48fe613a3e95b1c757216475e87c8c9b174ca14a653bc0",
       "repository": "ai",
       "source": "docs/issues/APP-131-eval-langfuse-datasets/decisions.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-131/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-131/plan.md": {
       "mirror_sha256": "1bf629143c83d3f2633a066be8e2fa726df6154dea10eaeec55d30ebca2b77cb",
       "repository": "ai",
       "source": "docs/issues/APP-131-eval-langfuse-datasets/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-131/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-131/spec.md": {
       "mirror_sha256": "bbd38dfec5b777ca544e1d18e18140907683e7f44dbaa165e750d27d75113bd4",
       "repository": "ai",
       "source": "docs/issues/APP-131-eval-langfuse-datasets/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-132/artifact.html": {
+    "sprint2/decision/mirrors/current/ai/APP-132/artifact.html": {
       "mirror_sha256": "9030ebafeedad4067a24f8fda35b35eba050d3aea1fb6a73ada7891e84a5864f",
       "repository": "ai",
       "source": "docs/issues/APP-132-trace-prompt-version-link/artifact.html",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-132/decisions.md": {
+    "sprint2/decision/mirrors/current/ai/APP-132/decisions.md": {
       "mirror_sha256": "b8df017573771f2ab248f5e18b194cd255ba63b6ffa9f47660ec4477c6de3c49",
       "repository": "ai",
       "source": "docs/issues/APP-132-trace-prompt-version-link/decisions.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-132/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-132/plan.md": {
       "mirror_sha256": "a7f2eccee0cdb42a909329a58fd2d63deccb75b70e70b574427d0d22662f34e5",
       "repository": "ai",
       "source": "docs/issues/APP-132-trace-prompt-version-link/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-135/dogfood.md": {
+    "sprint2/decision/mirrors/current/ai/APP-135/dogfood.md": {
       "mirror_sha256": "8aac7a4acdf1c6663f671c75eed380c612af4063425adbf9d6c3fb00d3c6094b",
       "repository": "ai",
       "source": "docs/issues/APP-135-harness-v2/dogfood.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-135/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-135/plan.md": {
       "mirror_sha256": "7be77e30e96f19002803ae4e0e5f8abf825100123647e1a5acf9952deadd8bf6",
       "repository": "ai",
       "source": "docs/issues/APP-135-harness-v2/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-135/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-135/spec.md": {
       "mirror_sha256": "4699573013adb249451b771e4d30d479fe8f83e279c75f2b87e2aa06a78900b9",
       "repository": "ai",
       "source": "docs/issues/APP-135-harness-v2/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-140/artifact.html": {
+    "sprint2/decision/mirrors/current/ai/APP-140/artifact.html": {
       "mirror_sha256": "f8f8a43550ed56540b63bb23cd4fabe0bfb7c5fa1979f6eae40d0ee5d30a8861",
       "repository": "ai",
       "source": "docs/issues/APP-140-local-convention-hook/artifact.html",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-140/decisions.md": {
+    "sprint2/decision/mirrors/current/ai/APP-140/decisions.md": {
       "mirror_sha256": "b8722c1d0ecda59b2ed252b85c9ec752f9990474e81c0ac089a08da2c2b6dbbd",
       "repository": "ai",
       "source": "docs/issues/APP-140-local-convention-hook/decisions.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-140/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-140/plan.md": {
       "mirror_sha256": "a134984b2690346836f6b09ceb62d12c324d8c8bc45c5263a8d209966c4d4e5c",
       "repository": "ai",
       "source": "docs/issues/APP-140-local-convention-hook/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-141/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-141/plan.md": {
       "mirror_sha256": "20fb864ad79d8591a340c1acdbaa9b30f427e4ae61dc0069d923d56df5065b9f",
       "repository": "ai",
       "source": "docs/issues/APP-141-creating-issues-skill/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-141/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-141/spec.md": {
       "mirror_sha256": "aeb3a81e748d96f4b56d7dc92cb5d31ad8ad2e6af57732233b00c4ae927e2cc8",
       "repository": "ai",
       "source": "docs/issues/APP-141-creating-issues-skill/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-149/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-149/plan.md": {
       "mirror_sha256": "e0925da5ee5bc7bc26856d984f17263ae805bfc0b562bdc852738edd5cc5949a",
       "repository": "ai",
       "source": "docs/issues/APP-149-real-embedding-retrieval-eval/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-150/artifact.html": {
+    "sprint2/decision/mirrors/current/ai/APP-150/artifact.html": {
       "mirror_sha256": "af1dd60555398a12a946baedb18c3276ec9b009015a205c935f0455d7014d6d0",
       "repository": "ai",
       "source": "docs/issues/APP-150-ragas-generation-quality-eval/artifact.html",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-150/decisions.md": {
+    "sprint2/decision/mirrors/current/ai/APP-150/decisions.md": {
       "mirror_sha256": "ce6414d020b63a3c8e8ff35104fd2ace6e7fc55ff7c7064959464c076daa4c8b",
       "repository": "ai",
       "source": "docs/issues/APP-150-ragas-generation-quality-eval/decisions.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-150/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-150/plan.md": {
       "mirror_sha256": "c5e50e2c0e07cf47d87be401c121bde00757c754e514279d9a28994e42e0b844",
       "repository": "ai",
       "source": "docs/issues/APP-150-ragas-generation-quality-eval/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-150/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-150/spec.md": {
       "mirror_sha256": "07eed67f2fe218ea79b357fa9ecaa955334ab9bd0ce0bf85529550b41d29b101",
       "repository": "ai",
       "source": "docs/issues/APP-150-ragas-generation-quality-eval/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-151/artifact.html": {
+    "sprint2/decision/mirrors/current/ai/APP-151/artifact.html": {
       "mirror_sha256": "86bbc59e95ec2aac5bae0ca8cba4637fe9de6b23460857e987a9794c89b38c40",
       "repository": "ai",
       "source": "docs/issues/APP-151-self-improving-harness-loop/artifact.html",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-151/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-151/plan.md": {
       "mirror_sha256": "921bfcbdf9d3009d50dda787d1e2775d314ae1a44383ff94fb3c9293b36bf805",
       "repository": "ai",
       "source": "docs/issues/APP-151-self-improving-harness-loop/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-151/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-151/spec.md": {
       "mirror_sha256": "b413c65192138a0817c6e7945c55edda42887302fb552eea111e6e661ff9e21b",
       "repository": "ai",
       "source": "docs/issues/APP-151-self-improving-harness-loop/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-161/artifact.html": {
+    "sprint2/decision/mirrors/current/ai/APP-161/artifact.html": {
       "mirror_sha256": "514d5f7bfbf10caff6b72702c18293daac64c47e497665a3342e3e23a1ad6b0b",
       "repository": "ai",
       "source": "docs/issues/APP-161-callback-path-validation/artifact.html",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-161/decisions.md": {
+    "sprint2/decision/mirrors/current/ai/APP-161/decisions.md": {
       "mirror_sha256": "f879ac5c289c15398a7429290e48c24eefca303d17c77cd7f281f002d1a146d5",
       "repository": "ai",
       "source": "docs/issues/APP-161-callback-path-validation/decisions.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-161/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-161/plan.md": {
       "mirror_sha256": "24084bee107b7b4d4fcf9b5f2a6ddc59bfd46ded4f986ecb4dcad8a8285fb97d",
       "repository": "ai",
       "source": "docs/issues/APP-161-callback-path-validation/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-161/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-161/spec.md": {
       "mirror_sha256": "a9268937b6224f54e35562cc5171846932e584ac8ba707346eb7d811cfefcf4f",
       "repository": "ai",
       "source": "docs/issues/APP-161-callback-path-validation/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-163/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-163/plan.md": {
       "mirror_sha256": "89115e9245b4f0c973f6ce5fa72df1e95cf2bea2ba9bc14ac78c247c7154fd5c",
       "repository": "ai",
       "source": "docs/issues/APP-163-harness-work-skill/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-165/artifact.html": {
+    "sprint2/decision/mirrors/current/ai/APP-165/artifact.html": {
       "mirror_sha256": "220739bfd5d780766f8b29dc1dd90b8fcfa6d7618eb46ca97a498ae20e3d5f6b",
       "repository": "ai",
       "source": "docs/issues/APP-165-work-claim/artifact.html",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-165/decisions.md": {
+    "sprint2/decision/mirrors/current/ai/APP-165/decisions.md": {
       "mirror_sha256": "3fd0318ed81d1393d10c7cf826e684e5e5b0e8175030910bf9e10c76b0ce900e",
       "repository": "ai",
       "source": "docs/issues/APP-165-work-claim/decisions.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-165/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-165/plan.md": {
       "mirror_sha256": "c070032a2552901b35032b96c4146d5778080a0f9b6868543e6424a7c346aebe",
       "repository": "ai",
       "source": "docs/issues/APP-165-work-claim/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-165/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-165/spec.md": {
       "mirror_sha256": "7646ef46a16cd748244f92eb2e40d43af6daafbbfde8bf63f2d6c8256c855472",
       "repository": "ai",
       "source": "docs/issues/APP-165-work-claim/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-168/artifact.html": {
+    "sprint2/decision/mirrors/current/ai/APP-168/artifact.html": {
       "mirror_sha256": "a91c6bcefcc2a54c0ee31b7adfab5db40d61a74c3addd8256cb36e5fd7c7faa6",
       "repository": "ai",
       "source": "docs/issues/APP-168-harness-workflow-engineer-v003/artifact.html",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-168/decisions.md": {
+    "sprint2/decision/mirrors/current/ai/APP-168/decisions.md": {
       "mirror_sha256": "8a6f054c507bb2ccaf8afba849b734b3e2885350f59b9b2f66e099215fb4eff6",
       "repository": "ai",
       "source": "docs/issues/APP-168-harness-workflow-engineer-v003/decisions.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-168/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-168/plan.md": {
       "mirror_sha256": "24929b5dd65de3d5077e02ace08b18317147447d393f5357cbd18cbc3d61b186",
       "repository": "ai",
       "source": "docs/issues/APP-168-harness-workflow-engineer-v003/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-168/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-168/spec.md": {
       "mirror_sha256": "f9d65681bde41a984fc1be93536320a244961363312744522bf75aa86829a34f",
       "repository": "ai",
       "source": "docs/issues/APP-168-harness-workflow-engineer-v003/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-170/artifact.html": {
+    "sprint2/decision/mirrors/current/ai/APP-170/artifact.html": {
       "mirror_sha256": "8bacbaa41eef98f82b432e681d74191379fda6262301f8df5dbb232f513300c3",
       "repository": "ai",
       "source": "docs/issues/APP-170-sse-keepalive/artifact.html",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-170/decisions.md": {
+    "sprint2/decision/mirrors/current/ai/APP-170/decisions.md": {
       "mirror_sha256": "da81b9f29dd996f6ada0a7aa5a79e09edad9a9e1dd368125c781c735124abd74",
       "repository": "ai",
       "source": "docs/issues/APP-170-sse-keepalive/decisions.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-170/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-170/plan.md": {
       "mirror_sha256": "4b0a4300e59a3ee1a30f8397078ddd3981dd8a0fd2cbadcabfec51bc8d65bc81",
       "repository": "ai",
       "source": "docs/issues/APP-170-sse-keepalive/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-171/artifact.html": {
+    "sprint2/decision/mirrors/current/ai/APP-171/artifact.html": {
       "mirror_sha256": "22931f3e1dfc607fdff74cebe8d71bb7b84702204eb1abaaeb48eda988bba4a5",
       "repository": "ai",
       "source": "docs/issues/APP-171-contract-file-rename/artifact.html",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-171/decisions.md": {
+    "sprint2/decision/mirrors/current/ai/APP-171/decisions.md": {
       "mirror_sha256": "a9ab151616f373cff882bec358d16f54ba208a94f4c813d365f745e8f75aa55d",
       "repository": "ai",
       "source": "docs/issues/APP-171-contract-file-rename/decisions.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-171/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-171/plan.md": {
       "mirror_sha256": "d084eac5f057e9d696607dddf19afcab483375bdf2735309327a5bc3a3307064",
       "repository": "ai",
       "source": "docs/issues/APP-171-contract-file-rename/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-178/artifact.html": {
+    "sprint2/decision/mirrors/current/ai/APP-178/artifact.html": {
       "mirror_sha256": "54552133b6910619f56734e675b38fdde619157ffe1366f48d0ad51c64f7e61d",
       "repository": "ai",
       "source": "docs/issues/APP-178-hook-integration-branch-skip/artifact.html",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-178/decisions.md": {
+    "sprint2/decision/mirrors/current/ai/APP-178/decisions.md": {
       "mirror_sha256": "6d12a5a2828ca0a02c3444924526eddf8db710f64baf678057d0461709cc34d8",
       "repository": "ai",
       "source": "docs/issues/APP-178-hook-integration-branch-skip/decisions.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-178/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-178/plan.md": {
       "mirror_sha256": "4c525755eb1c2278b893788782519de77fb51937d06f391b32d5a8e46684e6fe",
       "repository": "ai",
       "source": "docs/issues/APP-178-hook-integration-branch-skip/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-178/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-178/spec.md": {
       "mirror_sha256": "d31905cc8b361c0ecf6b8bcd60ae7c907991224468d766cae6e69f7deb8dca32",
       "repository": "ai",
       "source": "docs/issues/APP-178-hook-integration-branch-skip/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-192/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-192/spec.md": {
       "mirror_sha256": "c8d3ce3e451da843e6a1f910477ae6db0fc4c869548b086cc72b8cd780256b8a",
       "repository": "ai",
       "source": "docs/issues/APP-192-prod-deployment/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-195/artifact.html": {
+    "sprint2/decision/mirrors/current/ai/APP-195/artifact.html": {
       "mirror_sha256": "f2e15f8217f2d4964fdfaa6727e28238028db40eb081488b44fee8e7017236d4",
       "repository": "ai",
       "source": "docs/issues/APP-195-segment-validation-per-row/artifact.html",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-195/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-195/spec.md": {
       "mirror_sha256": "27d30a73f37de34b565fd7999fd7f3469b25c8ec472fb51b1fc83643d44cebd6",
       "repository": "ai",
       "source": "docs/issues/APP-195-segment-validation-per-row/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-199/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-199/spec.md": {
       "mirror_sha256": "f20a400e3eaba2469ba6bd044dde612d0229d2b8a7814c31470b336b60fe5074",
       "repository": "ai",
       "source": "docs/issues/APP-199-first-response-metrics/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-203/artifact.html": {
+    "sprint2/decision/mirrors/current/ai/APP-203/artifact.html": {
       "mirror_sha256": "fc963127989eb9a7824905b3e754dee214998bb67c1cff4400311e63ea967ba0",
       "repository": "ai",
       "source": "docs/issues/APP-203-sse-streaming-quality/artifact.html",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-203/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-203/spec.md": {
       "mirror_sha256": "d97d9f518f384fa071323fb2d347ee4951fa1b1cb8e25a1d94e50f653882c791",
       "repository": "ai",
       "source": "docs/issues/APP-203-sse-streaming-quality/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-236/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-236/spec.md": {
       "mirror_sha256": "f2a083d839713b7429bef4f8d1aecce41ae6ce15172b3704aeebab54a60e7a2c",
       "repository": "ai",
       "source": "docs/issues/APP-236-reasoning-effort/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-247/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-247/plan.md": {
       "mirror_sha256": "9a1ea16e6057f76de34b3bba5871aa1f45bcf8accec7126448a73ce98b2266ab",
       "repository": "ai",
       "source": "docs/issues/APP-247-tool-target-listing/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-247/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-247/spec.md": {
       "mirror_sha256": "fce402b87c3c1bbe4847f87df3138baba2caf05fd164ee1629b9bc6a3d3a1cb9",
       "repository": "ai",
       "source": "docs/issues/APP-247-tool-target-listing/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-76/decisions.md": {
+    "sprint2/decision/mirrors/current/ai/APP-76/decisions.md": {
       "mirror_sha256": "d0d68166636f8380236f0bf47776c7c0663c6da75dae42e6bdc897dd3f10f85c",
       "repository": "ai",
       "source": "docs/issues/APP-76-agent-chat-loop/decisions.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-76/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-76/plan.md": {
       "mirror_sha256": "0f6120749834f98e14687c9fb483ec7aac079331865262a849f9d334165bda17",
       "repository": "ai",
       "source": "docs/issues/APP-76-agent-chat-loop/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-76/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-76/spec.md": {
       "mirror_sha256": "eb73d2794d40f36955dcdae98d0bcb53adad150cd7755edb7b907a929c842d64",
       "repository": "ai",
       "source": "docs/issues/APP-76-agent-chat-loop/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-78/decisions.md": {
+    "sprint2/decision/mirrors/current/ai/APP-78/decisions.md": {
       "mirror_sha256": "4ae43fcabf20dcdcb63cb209e56c8e37eab4ca67c61df1c874d99dc798330936",
       "repository": "ai",
       "source": "docs/issues/APP-78-transcript-embedding/decisions.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-78/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-78/spec.md": {
       "mirror_sha256": "6a2906333e605c3fe6891445133d6245a658f289e27f559f35538488122342d1",
       "repository": "ai",
       "source": "docs/issues/APP-78-transcript-embedding/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-79/decisions.md": {
+    "sprint2/decision/mirrors/current/ai/APP-79/decisions.md": {
       "mirror_sha256": "43a337935ac0bc4403a8a337370213a596941ca029f8588179b20dced5dfd08a",
       "repository": "ai",
       "source": "docs/issues/APP-79-tool-approval/decisions.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-79/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-79/spec.md": {
       "mirror_sha256": "3ab462b0e4bcd97a89fa81fa1deed879b98e688a82369fb048ab09eb8b24212b",
       "repository": "ai",
       "source": "docs/issues/APP-79-tool-approval/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-96/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-96/plan.md": {
       "mirror_sha256": "96d005e6b3513d25e69210baf7829f3db8b00da6c4687b6f3619c6449c5c5d94",
       "repository": "ai",
       "source": "docs/issues/APP-96-transcript-analysis/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-96/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-96/spec.md": {
       "mirror_sha256": "53b0f9ff1db90cf8f14c49d0c04a391ea1248f860cde42bb948b10d499a8a7e8",
       "repository": "ai",
       "source": "docs/issues/APP-96-transcript-analysis/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-98/plan.md": {
+    "sprint2/decision/mirrors/current/ai/APP-98/plan.md": {
       "mirror_sha256": "a7f1679fae840d438c22bdc92e5cdbb22edec090c7a26523f84d3caf46c68fb8",
       "repository": "ai",
       "source": "docs/issues/APP-98-error-contract/plan.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/ai/APP-98/spec.md": {
+    "sprint2/decision/mirrors/current/ai/APP-98/spec.md": {
       "mirror_sha256": "dc7e40291c87ed543ffcc82ae1b38aca65486837dfe90825a0042a5acf76118b",
       "repository": "ai",
       "source": "docs/issues/APP-98-error-contract/spec.md",
       "source_sha": "dffa8de222475ae8c7ad013e6ac6b595473c10c2"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-104/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-104/plan.md": {
       "mirror_sha256": "4c6be1fe6b61151362474baa7c5a29a482cde919e97475e5d93686b5824b3d5a",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-22-app-104-workspace-integration-plan.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-104/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-104/spec.md": {
       "mirror_sha256": "e6d5189175ae2a195781f78b48f1457d64e9dae9c78dfad17a5b3d4db81c9469",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-22-app-104-workspace-integration-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-105/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-105/plan.md": {
       "mirror_sha256": "68bb122b3c56ba466df37ddaa4a2920f81b6876c461c28ca2e8a76cfd9d21338",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-22-app-105-note-shared-chat-plan.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-105/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-105/spec.md": {
       "mirror_sha256": "d6b79f052738482c1235be398391d384547f2c5102ba423a2b292942a6f0cfa2",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-22-app-105-note-shared-chat-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-106/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-106/plan.md": {
       "mirror_sha256": "391d5cc6eeeafaef49708284ba12dafe610db5b8a2d85c5a6bb33ddddb013d72",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-22-app-106-personal-chat-scope-plan.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-106/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-106/spec.md": {
       "mirror_sha256": "1cd6e4161b0bd4bb41593f39e5bad8dc894786810e06cf3699a8a93aca79a74a",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-22-app-106-personal-chat-scope-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-107/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-107/plan.md": {
       "mirror_sha256": "224eebbda03dd1ccdd30481ad6ec538267f069b1759da8af15ebe24181a384d3",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-23-app-107-tool-approval-relay-plan.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-107/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-107/spec.md": {
       "mirror_sha256": "7e6edb2a073fc6f6e1132bdb691a179849b00761aa8173b922b2b65fceca1ecb",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-23-app-107-tool-approval-relay-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-120/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-120/plan.md": {
       "mirror_sha256": "3bf2d9761a8049150765ca0afc2daf147348af7d7669f9adff45692a8576577c",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-22-app-120-meeting-state-machine-plan.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-120/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-120/spec.md": {
       "mirror_sha256": "cdcb3dff7ad9d28995e53e203f6e48a2ae5559451ec0361ac16a29f96d5be269",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-22-app-120-meeting-state-machine-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-121/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-121/plan.md": {
       "mirror_sha256": "cd500e105d06833503cd208f088e63d31984bc52a17e098a915bb36bfd171ff4",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-22-app-121-internal-agent-context-plan.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-121/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-121/spec.md": {
       "mirror_sha256": "e8a1ca2d8ad9fba63a0c9be021fb44c840af363e5541b2a2532d642274ed7504",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-22-app-121-internal-agent-context-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-122/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-122/plan.md": {
       "mirror_sha256": "bc2be99b2f6cfe1487ea95a0ec65c935a636e5736f1e46c3150fafd3e252aed3",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-23-app-122-internal-api-auth-boundary-plan.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-122/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-122/spec.md": {
       "mirror_sha256": "e5e1f565360476ebab690e796eb8217212d10806e04f903dfb4f374288202495",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-23-app-122-internal-api-auth-boundary-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-146/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-146/spec.md": {
       "mirror_sha256": "e44dc2ef1aba0cb9f1b950285ffe2a660c1f386f7c8eecb8dda6c6fafc54937e",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-24-app-146-openapi-spec-quality-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-166/codex-review-app-166.md": {
+    "sprint2/decision/mirrors/current/server/APP-166/codex-review-app-166.md": {
       "mirror_sha256": "cde365869b6405511a3fe17e3837cd02ce93fb7634af7fd7af89747e84ec1ea8",
       "repository": "server",
       "source": "docs/codex-review-app-166.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-166/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-166/plan.md": {
       "mirror_sha256": "c645a7743090138c38d69f0b41ddea0fe7f36ee3e565d71f27ae392bac71bab3",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-24-app-166-server-coverage-gap.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-166/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-166/spec.md": {
       "mirror_sha256": "2239fa12315930b3b9cd644f0ad6b4ce44bb470ac59ee166ac741a255a588313",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-24-app-166-server-coverage-gap-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-206/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-206/plan.md": {
       "mirror_sha256": "f963312e9bfd7db07ae7297fa77870b473c0f296d0db5b81fcc60a465fade467",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-26-app-206-log-reduction.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-21/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-21/plan.md": {
       "mirror_sha256": "590b95cb9593423d74959a7c7142646b948df9bfbcffab19e9c271fcd385e8d8",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-13-app-21-project-crud.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-21/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-21/spec.md": {
       "mirror_sha256": "4cb9a371aafebc9cb604e8e4aeec43cc6fe0f00712ee33936c4a9be875050714",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-13-app-21-project-crud-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-217/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-217/plan.md": {
       "mirror_sha256": "fc467e9b19e1f3b06add2432cce6c9f96bc750e0193846670a72d79a2fcb799f",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-27-app-217-ai-client-http11.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-217/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-217/spec.md": {
       "mirror_sha256": "2331d4c446879626b1f69c67674c2ed9e2b0241f58d9d21a0f83f1a2211486b3",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-27-app-217-ai-client-http11-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-218/codex-review-app-218.md": {
+    "sprint2/decision/mirrors/current/server/APP-218/codex-review-app-218.md": {
       "mirror_sha256": "dfaa20eddc4eccf22ad97e9b93a5cb372c6e069eaa27cc6be62b410dc1c5cbdb",
       "repository": "server",
       "source": "docs/codex-review-app-218.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-218/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-218/plan.md": {
       "mirror_sha256": "f95d74c8f18ab3566c6711577e8cb0d75e6e84451f54f67e867ec02eed2c384f",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-27-app-218-meeting-paused-removal.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-218/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-218/spec.md": {
       "mirror_sha256": "2a13b1b5817b1a4b8cb5eed8584df5cd49bb854581f3e68622fa00e5ac671bc7",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-27-app-218-meeting-paused-removal-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-229/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-229/plan.md": {
       "mirror_sha256": "1158f4f673611c0fab02d2098dc0863dd3fff51100ba642740b95b492b8abf8d",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-27-app-229-sse-proxy-buffering.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-229/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-229/spec.md": {
       "mirror_sha256": "2405b9925495a2c4cfcad98acc5cb4e472c470acfd6e75f93f2e1626e3f26c6c",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-27-app-229-sse-proxy-buffering-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-33/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-33/plan.md": {
       "mirror_sha256": "08ab3f1aca0b6c2f5a7852bfd37e3df5750460360be0bdc500b72e30a9eb2284",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-13-app-33-note-realtime-transcription-mvp.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-33/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-33/spec.md": {
       "mirror_sha256": "76d62de724154bdd77ce73f32630fb34feed86dc7d508f368dbbe8eb9e116ee8",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-13-app-33-note-realtime-transcription-mvp-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-34/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-34/plan.md": {
       "mirror_sha256": "b579980a12ff4f5b5c2fbe9798bdd74d6acbc46bd11cba14743f219853e24406",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-14-app-34-additional-workspace-creation-api.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-34/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-34/spec.md": {
       "mirror_sha256": "589966992dda2dc011f1c74051d212edf368820baf4c953bf210933c3fd5ff67",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-14-app-34-additional-workspace-creation-api-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-35/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-35/plan.md": {
       "mirror_sha256": "dbf8eed37e9f06323952fcbd471f556e1cecaac118b38082e958dfd5f1e45efc",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-14-app-35-workspace-detail-api.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-35/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-35/spec.md": {
       "mirror_sha256": "6cc34a38d81460fd062b248606da85bea926bdc32abde20cb511ee813bc79888",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-14-app-35-workspace-detail-api-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-63/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-63/plan.md": {
       "mirror_sha256": "73710c94769678ea66f1ccdb1d9300d6b481ba9bdb1ed650d89a1b4e64b6a2fa",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-21-app-63-workspace-invitation-notification-plan.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-63/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-63/spec.md": {
       "mirror_sha256": "97f5c80cdeee1b3018922e09bb63e928405a169b30897a027ccc7e924ac82ec9",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-21-app-63-workspace-invitation-notification-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-67/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-67/plan.md": {
       "mirror_sha256": "b38eb3349396946a2de41001292183415445a513ac5f14529837ec8c9d76b94b",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-21-app-67-meeting-end-analysis-dispatch.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-67/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-67/spec.md": {
       "mirror_sha256": "ed13ef2bda753d1da1a4d1e175f9be3c93e58186eade378707156ad0b5d57e3e",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-21-app-67-meeting-end-analysis-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-68/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-68/plan.md": {
       "mirror_sha256": "367d3c9e9799443fe6f4aa6613afcc94d1ddabd137770f311615fd38a9bb4311",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-22-app-68-tool-oauth-integration.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-68/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-68/spec.md": {
       "mirror_sha256": "f36d196af81741701407b2ff7bd5b898848d7a845fdacb3565b624f9fb17241d",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-22-app-68-tool-oauth-integration-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-72/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-72/plan.md": {
       "mirror_sha256": "aa8dd627e935021892f7f9bd247760ead35e0ed1caf0501e0827f7c15a5f1f07",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-21-app-72-analysis-callback-persistence.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-72/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-72/spec.md": {
       "mirror_sha256": "3582f657f926a93a4f90da0f1fdc2aadbdb7204dee7f0db0ab2d05532195cd64",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-21-app-72-analysis-callback-persistence-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-73/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-73/plan.md": {
       "mirror_sha256": "a5fe2257514180740c4dd7cbf6446e474ded31939f24c00dd46c146aedb0fb76",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-22-app-73-analysis-watchdog.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-73/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-73/spec.md": {
       "mirror_sha256": "8c9953b6ce5b4c4789b910d338063e6a822148847b4d9b7add661ba3a07df431",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-22-app-73-analysis-watchdog-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-74/plan.md": {
+    "sprint2/decision/mirrors/current/server/APP-74/plan.md": {
       "mirror_sha256": "391f9bba9777bba7d56542eac20d42af6bbf06a478427f392c2b4561490ba289",
       "repository": "server",
       "source": "docs/superpowers/plans/2026-07-22-app-74-agent-chat-sse-relay.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/server/APP-74/spec.md": {
+    "sprint2/decision/mirrors/current/server/APP-74/spec.md": {
       "mirror_sha256": "cacb90369bc46ae660b81f013d8c40c386f7ad7628349e1e4e3846be41c675ae",
       "repository": "server",
       "source": "docs/superpowers/specs/2026-07-22-app-74-agent-chat-sse-relay-design.md",
       "source_sha": "590643d7790168d857c73932da0f137d340f07c7"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-110/codex-review-app-110.md": {
+    "sprint2/decision/mirrors/current/web/APP-110/codex-review-app-110.md": {
       "mirror_sha256": "5f6dcb64a85f0517444620bf83bb8c29ba2fe9810e11844851c4b4d020abff0c",
       "repository": "web",
       "source": "docs/codex-review-app-110.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-110/generated-api-map.md": {
+    "sprint2/decision/mirrors/current/web/APP-110/generated-api-map.md": {
       "mirror_sha256": "bd43bf2ab1c640226d6c8fcea674f2e10fc8584a9b51599926474e6bc0b214f4",
       "repository": "web",
       "source": "docs/generated-api-map.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-110/linear-rearrangement-2026-07-23.md": {
+    "sprint2/decision/mirrors/current/web/APP-110/linear-rearrangement-2026-07-23.md": {
       "mirror_sha256": "e1332daeb265e4f2f1fba989b419e72b33cb7734491f132086022d5ae0c51131",
       "repository": "web",
       "source": "docs/linear-rearrangement-2026-07-23.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-110/plan-web-contract-sync-and-v4.md": {
+    "sprint2/decision/mirrors/current/web/APP-110/plan-web-contract-sync-and-v4.md": {
       "mirror_sha256": "797a20d79ba8a05e46bf8043083a5c1cb5ef86146fb40ce046d4dce2d3723916",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-23-app-110-web-contract-sync-and-v4-design.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-110/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-110/plan.md": {
       "mirror_sha256": "4c8b1d081c16eebf5c461806049b7afe86658c21ec26c0dd13c0610e0cc202e2",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-23-app-110-contract-sync.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-110/spec-web-contract-sync-and-v4.md": {
+    "sprint2/decision/mirrors/current/web/APP-110/spec-web-contract-sync-and-v4.md": {
       "mirror_sha256": "ea952a6f4f456fd7956416c063e105e265783dceb9d36a58a1446c58e3ff8566",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-23-app-110-web-contract-sync-and-v4-design.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-110/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-110/spec.md": {
       "mirror_sha256": "1cbecdb5c64f0d71e524833240f50079a1e85c8259fc6547d47c9f05ae223f86",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-23-app-110-contract-sync-design.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-111/codex-review-app-111.md": {
+    "sprint2/decision/mirrors/current/web/APP-111/codex-review-app-111.md": {
       "mirror_sha256": "610300dd0564a5ed2a3516ec157aa052bb18c9a75bcf3676547ab8c017ae9295",
       "repository": "web",
       "source": "docs/codex-review-app-111.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-111/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-111/plan.md": {
       "mirror_sha256": "4f332b2b67855f4621f77105f98a825dff857fbebfb1f6d3603e6699019a715a",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-24-app-111-meeting-end-analysis.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-111/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-111/spec.md": {
       "mirror_sha256": "5677fc5dc09bdff5d59a9667264e5fd3c7b36e265c310c42b8934022e55f20c7",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-24-app-111-meeting-end-analysis-design.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-112/codex-review-app-112.md": {
+    "sprint2/decision/mirrors/current/web/APP-112/codex-review-app-112.md": {
       "mirror_sha256": "5b580bb401c1d56768c611878f60578ce0f25ab22df948b9216cfb1d6ea07bcc",
       "repository": "web",
       "source": "docs/codex-review-app-112.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-112/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-112/plan.md": {
       "mirror_sha256": "3a09929eaf49b57d4bcd70c655987284b551b46478dace181441990853e4427d",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-24-app-112-shared-chat.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-112/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-112/spec.md": {
       "mirror_sha256": "ba82e1ca80f111615868d60359224eee692b14001e9085471a93cef03b34b11a",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-24-app-112-shared-chat-design.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-113/codex-review-app-113.md": {
+    "sprint2/decision/mirrors/current/web/APP-113/codex-review-app-113.md": {
       "mirror_sha256": "02777e5e29c8d68017eb0fa0f402b6f97874450af5c86a716d030d69eeaadd7e",
       "repository": "web",
       "source": "docs/codex-review-app-113.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-113/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-113/plan.md": {
       "mirror_sha256": "add0b8ad1d62542bb555b75312adf0c46911a0ec87425fc5e4f83f0a5f2550bc",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-24-app-113-personal-chat.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-113/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-113/spec.md": {
       "mirror_sha256": "73c1a3fb5d132561ff0be53fb899e361063e5b50e8fb2db3f0d9eec441aef337",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-24-app-113-personal-chat-design.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-114/codex-review-app-114.md": {
+    "sprint2/decision/mirrors/current/web/APP-114/codex-review-app-114.md": {
       "mirror_sha256": "4cb44a84bf86917ed8e5417f9693f62c6b980e08338ef8b019408460bfeaf37c",
       "repository": "web",
       "source": "docs/codex-review-app-114.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-114/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-114/plan.md": {
       "mirror_sha256": "134b96c8bc687a4651353080530aa74c0f81c594f76617961c104c10a845371f",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-24-app-114-tool-approval-ux.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-114/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-114/spec.md": {
       "mirror_sha256": "4af4d69519653fc572a83e55194642960f1326011ac97697be65d524b67df035",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-24-app-114-tool-approval-ux-design.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-115/codex-review-app-115.md": {
+    "sprint2/decision/mirrors/current/web/APP-115/codex-review-app-115.md": {
       "mirror_sha256": "18633d15a2f145166069e1e22c6a0436e64ac26e492adf0071ef04bffc112a0f",
       "repository": "web",
       "source": "docs/codex-review-app-115.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-115/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-115/plan.md": {
       "mirror_sha256": "e18b3712c981c762f5e1a2461ed6d06d205acfeeb2bdb1274c732fd418ae0931",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-24-app-115-workspace-integrations.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-115/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-115/spec.md": {
       "mirror_sha256": "b0a96d504f6540439aa09e16b0ef52261e1b641e74f726c3a0662f29e481cc45",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-24-app-115-workspace-integrations-design.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-116/codex-review-app-116.md": {
+    "sprint2/decision/mirrors/current/web/APP-116/codex-review-app-116.md": {
       "mirror_sha256": "4a15decd7b15d3b3ffe3028840115c6a53abafae3066e939d583d3a35356fb67",
       "repository": "web",
       "source": "docs/codex-review-app-116.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-116/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-116/plan.md": {
       "mirror_sha256": "0a22c3096f5c35b56f1bf6cae8263047e46b3c6228838958e5f9b771bd99b0a2",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-24-app-116-notification-bell.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-116/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-116/spec.md": {
       "mirror_sha256": "7be12e2b9f1b47d00e7adae115fb3006f38ec0b977a3f66b9aefec74da2922af",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-24-app-116-notification-bell-design.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-117/codex-review-app-117.md": {
+    "sprint2/decision/mirrors/current/web/APP-117/codex-review-app-117.md": {
       "mirror_sha256": "306bc54bc80424ea7b138866f5ea4e784d04f2ab09c669a393f2a56c439fd57c",
       "repository": "web",
       "source": "docs/codex-review-app-117.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-117/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-117/plan.md": {
       "mirror_sha256": "38254745271ef9ce5b0708f622aea2a5b17a60bde3c4db82f2883f5b55a16c5f",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-24-app-117-settings-members.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-117/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-117/spec.md": {
       "mirror_sha256": "65fb20ee2054ffe6f847ab8f7fc67c825eed9e23dd5f8d77e779c264e65c1a6e",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-24-app-117-settings-members-design.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-144/api-surface.md": {
+    "sprint2/decision/mirrors/current/web/APP-144/api-surface.md": {
       "mirror_sha256": "7e6bbd9c8228b4153e0dc350888286c55cecd65afcedd464f3049aa7f1df38f1",
       "repository": "web",
       "source": "docs/api-surface.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-144/codex-review-app-144.md": {
+    "sprint2/decision/mirrors/current/web/APP-144/codex-review-app-144.md": {
       "mirror_sha256": "c020e32b4ac0bdea9ff3ad64f1e1ec220f386714e6c2194534052b54c97f4df2",
       "repository": "web",
       "source": "docs/codex-review-app-144.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-144/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-144/plan.md": {
       "mirror_sha256": "b55f6dbafb96a7a6b10068ae346502a442e39c99309ad0c70f5f779789947ad5",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-23-app-144-api-surface.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-144/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-144/spec.md": {
       "mirror_sha256": "6cea7ec30954cd296a90257ba73dd20f3a673ff46ab17b6c2baf80b58d6d85ec",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-23-app-144-api-surface-design.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-145/codex-review-app-145.md": {
+    "sprint2/decision/mirrors/current/web/APP-145/codex-review-app-145.md": {
       "mirror_sha256": "a1c64c8c3fa3a6d36ee740b9f4905c2028faf21a96f6528c6ea28da81a789965",
       "repository": "web",
       "source": "docs/codex-review-app-145.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-145/design-decisions-v4.md": {
+    "sprint2/decision/mirrors/current/web/APP-145/design-decisions-v4.md": {
       "mirror_sha256": "1039e0f15417e21c8e0d97d27485d1515066fe67d0519c1c1f8078ac68b9fb5a",
       "repository": "web",
       "source": "docs/design-decisions-v4.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-145/integrations-notifications-members.md": {
+    "sprint2/decision/mirrors/current/web/APP-145/integrations-notifications-members.md": {
       "mirror_sha256": "d5a8e17d8a58e446918933ac93e02887ed042e27c59c23fe3afe1699d980f153",
       "repository": "web",
       "source": "docs/design/integrations-notifications-members.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-145/meeting-end-summary.md": {
+    "sprint2/decision/mirrors/current/web/APP-145/meeting-end-summary.md": {
       "mirror_sha256": "d8724b8b5e22f2ce029150cb9eaa585a57c8d6697e56fbc7c7c540aede1f0259",
       "repository": "web",
       "source": "docs/design/meeting-end-summary.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-145/note-hub-side-panel.md": {
+    "sprint2/decision/mirrors/current/web/APP-145/note-hub-side-panel.md": {
       "mirror_sha256": "26bf6b3ee0eb965d73cac1c10de81d5868b1e3a67e1540382d27a72e30052df9",
       "repository": "web",
       "source": "docs/design/note-hub-side-panel.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-145/personal-chat.md": {
+    "sprint2/decision/mirrors/current/web/APP-145/personal-chat.md": {
       "mirror_sha256": "eab3f220be6e366650ebec4e99fed7beaa27c7de3bc989092f495aa5cf54e41a",
       "repository": "web",
       "source": "docs/design/personal-chat.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-145/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-145/plan.md": {
       "mirror_sha256": "c7387193184ac86e62d13a098749f36a74cad684d5be0413f4f90be6c2376f9a",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-23-app-145-v4-audit.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-145/shared-chat.md": {
+    "sprint2/decision/mirrors/current/web/APP-145/shared-chat.md": {
       "mirror_sha256": "5ba8d6361fe8574d0a55e798a2981bedd5354957775cab466efe83461a024418",
       "repository": "web",
       "source": "docs/design/shared-chat.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-145/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-145/spec.md": {
       "mirror_sha256": "e60315fbce371adddb0b5f4aa3576e716ea360903e2af5e8bdc18a08615c59e5",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-23-app-145-v4-audit-design.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-145/tool-approval.md": {
+    "sprint2/decision/mirrors/current/web/APP-145/tool-approval.md": {
       "mirror_sha256": "3fd604927cd2e8ac65e092c5e5018c6c15ad9ee8113eccff6ffc49696a8a7f2b",
       "repository": "web",
       "source": "docs/design/tool-approval.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-152/design-decisions.md": {
+    "sprint2/decision/mirrors/current/web/APP-152/design-decisions.md": {
       "mirror_sha256": "7b75804d144691ae7df6770534418c12e3c4fb8d1b31036c531635be1f2a1ea5",
       "repository": "web",
       "source": "docs/design-decisions.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-152/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-152/plan.md": {
       "mirror_sha256": "a90db75f9adc0e8f4a06ff7b51a5cfac638f4df3b035301fb76978849e3e550f",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-24-app-152-mvp-pen-v5-redesign.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-152/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-152/spec.md": {
       "mirror_sha256": "3eb00c5f129ed7f147334bb3198f41a2bc55d4cd9e3ab36438792ed677523148",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-24-app-152-mvp-pen-v5-redesign-design.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-152/v5-spec-notes.md": {
+    "sprint2/decision/mirrors/current/web/APP-152/v5-spec-notes.md": {
       "mirror_sha256": "22ff224d5ef8fbd45c74b7f5d1416ad22cc84c7283fe7a26db38ac05160d0a70",
       "repository": "web",
       "source": "docs/design/v5-spec-notes.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-153/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-153/plan.md": {
       "mirror_sha256": "e40cf201881a72e806bba158c19933fa7ea238b33b86a7c865f5a6a823d81360",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-24-app-153-design-tokens-shell.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-153/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-153/spec.md": {
       "mirror_sha256": "7f8075916cdcbcb947cfe551cff30efd8bd36b278d7336d66e3a24e054508321",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-24-app-153-design-tokens-shell.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-154/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-154/plan.md": {
       "mirror_sha256": "f2909d296fbed5ca84b8194365b73670daf6d6cf494a60e7efc2b7d6e167dfc0",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-24-app-154-sidebar-shell.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-154/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-154/spec.md": {
       "mirror_sha256": "5d65ab6ef05a88ba3fb91ad0c4d2ed0a35affe4ebd5d5ecc614fbde6d58b902e",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-24-app-154-sidebar-shell.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-155/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-155/plan.md": {
       "mirror_sha256": "402f77e3f19a0b7cba0379c7cec4ab32c7a3b333ce8d1cf2968f4b9a1cf78bb4",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-24-app-155-note-detail.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-155/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-155/spec.md": {
       "mirror_sha256": "89f9ce895e419ba59b4bfe4c234e7a844304675fe8eedf5fa31c8837953527e8",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-24-app-155-note-detail.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-156/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-156/plan.md": {
       "mirror_sha256": "8b44fa64e8ed565b744ef90b4140644f69b5b1075a44f1b2165f482ed43269d8",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-24-app-156-chatbot.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-156/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-156/spec.md": {
       "mirror_sha256": "d9ab7eab025382b153229a4728b0918cc5126c1164cd95586522049883616b21",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-24-app-156-chatbot.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-157/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-157/plan.md": {
       "mirror_sha256": "71bb492f5a58e295f4e66a46110a6c0ea52cd36634b614e3d3639c349433f8cf",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-24-app-157-notification.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-157/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-157/spec.md": {
       "mirror_sha256": "1cf19424348094f1d9254008dba741a0d34d597783e5bbae62b3c256838d9b5b",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-24-app-157-notification.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-162/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-162/plan.md": {
       "mirror_sha256": "37ba2471b5ca9597e1b77e2f2fe00b9d1e95732938497c99f4f193f3c2bbce83",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-24-app-162-note-list-flat.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-162/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-162/spec.md": {
       "mirror_sha256": "1ae47371c1e04815fc084fad05a3420366dafdbac9cecb343275a40c25e7eee7",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-24-app-162-note-list-flat.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-191/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-191/plan.md": {
       "mirror_sha256": "c0b6a0aa0fc46dc5d43ee71994367ea57141764e90b7201d24c1f563bccad6b0",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-26-app-191-web-runtime-hardening.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-191/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-191/spec.md": {
       "mirror_sha256": "597974d7644e0c08d6cdfbb3aa4aee6e4788d169c3c7b3c0e5d2e8383e29033b",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-26-app-191-web-runtime-hardening-conventions-design.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-200/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-200/spec.md": {
       "mirror_sha256": "04ff6b94eed1783f834068dd3f8616a8004612f4bc76aebb72bba174eb77f15b",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-26-app-200-agent-harness-restructure-design.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-205/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-205/plan.md": {
       "mirror_sha256": "f4343b033ac30437f483c381083770ec098fda2935597384ae1824d8635298aa",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-26-app-205-auth-session-gate.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-205/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-205/spec.md": {
       "mirror_sha256": "fa2b458dd62611736fd20bd7c54bad9ac96263e33150adf84d36f44f3b169a1f",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-26-app-205-auth-loop-and-ui-defects-design.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-207/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-207/plan.md": {
       "mirror_sha256": "7a7c6c79d4365f12197b7abd74ec7b1fbd13434aff31958493694bff96366fdd",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-26-app-207-chat-scroll.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-208/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-208/plan.md": {
       "mirror_sha256": "e87cbc054d17a57a59dd263e5e4a03d931f814eb5139b73e1b37fdf5435f8494",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-26-app-208-sidebar-project-select.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-209/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-209/spec.md": {
       "mirror_sha256": "7375ad31ead28aa60cbc2dd32f3799bd4285b2dd1760664bddaee4b41be417aa",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-26-app-209-v5-drift-audit-design.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-213/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-213/spec.md": {
       "mirror_sha256": "9344a29a7440c08d2f9d50246a0ddf49f48b596aae822b16fd5a59f8edf30b69",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-26-app-213-v1-consolidation-design.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-219/codex-review-app-219.md": {
+    "sprint2/decision/mirrors/current/web/APP-219/codex-review-app-219.md": {
       "mirror_sha256": "bbca66781bc7a0e6944b699c366c930a6c23d3d9ac7ca509e7ade63a244f779c",
       "repository": "web",
       "source": "docs/codex-review-app-219.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-219/plan.md": {
+    "sprint2/decision/mirrors/current/web/APP-219/plan.md": {
       "mirror_sha256": "1a3b37c4ac7312f75818eea8b3b0dd71855fed1b41acf65c4051bbef9364f473",
       "repository": "web",
       "source": "docs/superpowers/plans/2026-07-27-app-219-remove-meeting-pause-ui.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-219/spec.md": {
+    "sprint2/decision/mirrors/current/web/APP-219/spec.md": {
       "mirror_sha256": "2b85ad587d441a987c1d142efced252bdc2bbb4c0f7ea8324376f1a123c0a0ad",
       "repository": "web",
       "source": "docs/superpowers/specs/2026-07-27-app-219-remove-meeting-pause-ui-design.md",
       "source_sha": "bfd2efa3bc379d1541786c6b8588df80607c72de"
     },
-    "develop/MVP1/decision/mirrors/current/web/APP-52/frontend-architecture.md": {
+    "sprint2/decision/mirrors/current/web/APP-52/frontend-architecture.md": {
       "mirror_sha256": "ba57ae9fd7582c0da45bdfc5f8750f0dfd3efa382756d541dc418fd96d9d64d6",
       "repository": "web",
       "source": "docs/frontend-architecture.md",

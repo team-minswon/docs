@@ -50,7 +50,7 @@ def publication_commands(run_date: str, remote="origin", base="main"):
     return [
         ["git", "switch", "-c", branch],
         ["git", "add", "--",
-         "develop/MVP1/decision/mirrors",
+         "sprint2/decision/mirrors",
          "pm/tools/hermes/repository-mirror/state.json"],
         ["git", "commit", "-m", title],
         ["git", "push", "-u", remote, branch],
@@ -127,7 +127,7 @@ def _local_commit(runner, docs_root, run_date):
         _git(runner, docs_root, "switch", branch if exists else "-c",
              *([] if exists else [branch]))
     _git(runner, docs_root, "add", "--",
-         "develop/MVP1/decision/mirrors",
+         "sprint2/decision/mirrors",
          "pm/tools/hermes/repository-mirror/state.json")
     _git(runner, docs_root, "commit", "-m", title)
     return branch
@@ -428,7 +428,7 @@ def main():
     parser.add_argument("--manifest", type=Path, default=Path(__file__).with_name("manifest.json"))
     parser.add_argument("--state", type=Path, default=Path(__file__).with_name("state.json"))
     parser.add_argument("--latest", type=Path,
-                        default=Path("develop/MVP1/decision/mirrors/latest.json"))
+                        default=Path("sprint2/decision/mirrors/latest.json"))
     parser.add_argument("--docs-root", type=Path, default=Path.cwd())
     parser.add_argument("--snapshot", type=Path)
     parser.add_argument("--apply", action="store_true")

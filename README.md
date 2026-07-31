@@ -1,6 +1,6 @@
 # HeyMoa docs
 
-갱신: 2026-07-26
+갱신: 2026-07-31
 
 HeyMoa의 **제품 판단 · 도구 운영 · 서비스 계약**을 담는 공통 저장소. 코드는 각 구현 repo에, 구현 세부 설계는 그 repo의 `docs/`에 둔다.
 
@@ -15,6 +15,7 @@ HeyMoa의 **제품 판단 · 도구 운영 · 서비스 계약**을 담는 공�
 | **[pm/](pm/INDEX.md)** | 제품 관리 정본 — 비전·요구사항·화면·스토리·리서치·스프린트 + 도구 운영 | "무엇을 왜 만들고, 어떻게 굴리나" | [pm/INDEX.md](pm/INDEX.md) |
 | **[superpowers/](superpowers/INDEX.md)** | 교차 서비스 설계 스펙·이슈 계획 | "구조를 어떻게 잡았나" | [superpowers/INDEX.md](superpowers/INDEX.md) |
 | **[develop/](develop/INDEX.md)** | 구현 단계(MVP)별 아키텍처 + **통신 계약** (OpenAPI/AsyncAPI) | "실제로 어떻게 만들었고, 서비스가 어떻게 연결되나" | [develop/INDEX.md](develop/INDEX.md) |
+| **[sprint2/](sprint2/INDEX.md)** | 진행 중 Sprint 2 설계·판단 + 구현 저장소 spec/plan mirror | "지금 무엇을 만들고, 최신 repo 문서는 어디 있나" | [sprint2/INDEX.md](sprint2/INDEX.md) |
 
 경계 규칙 — 같은 사실을 두 곳에 복사하지 않는다.
 
@@ -57,6 +58,7 @@ develop/MVP{n}/            그 단계를 실제로 어떻게 만들었나
 | 교차 서비스 설계 | [superpowers/INDEX.md](superpowers/INDEX.md) |
 | 구현 단계별 아키텍처 | [develop/INDEX.md](develop/INDEX.md) |
 | └ MVP1 | [develop/MVP1/INDEX.md](develop/MVP1/INDEX.md) — [ai](develop/MVP1/ai/INDEX.md) · [server](develop/MVP1/server/INDEX.md) · [web](develop/MVP1/web/INDEX.md) · [contracts](develop/MVP1/contracts/INDEX.md) · [decision](develop/MVP1/decision/INDEX.md) |
+| 진행 중 Sprint 2 | [sprint2/INDEX.md](sprint2/INDEX.md) — [decision mirror](sprint2/decision/mirrors/INDEX.md) |
 
 `pm/`의 숫자 접두어(0~7)는 **읽는 순서가 있는 제품 문서 층위**다. 숫자 없는 폴더(`skills/`·`tools/`)는 그 층위를 지탱하는 지원 체계다.
 `0-operations/`는 **이 문서 체계를** 유지하는 절차, `tools/`는 **제품을** 굴리는 도구 운영이다 — 둘 다 "운영"이지만 대상이 다르다.
@@ -94,6 +96,7 @@ develop/MVP{n}/            그 단계를 실제로 어떻게 만들었나
 | `contracts/heymoa-ai.openapi.yml` | `contracts/openapi3-ai.yml` | 2026-07-25 | [ ] ai repo 미러 경로 |
 | `contracts/agent-chat.*.asyncapi.yml`<br>`contracts/transcription.asyncapi.yml` | `contracts/asyncapi-web-server.yml`<br>`contracts/asyncapi-server-ai.yml` | 2026-07-25 | [ ] server AsyncAPI 생성 경로 |
 | `contracts/` (폴더 전체) | `develop/MVP1/contracts/` | 2026-07-26 | [ ] heymoa-server `AGENTS.md` 미러 복사 경로 · [ ] heymoa-web `openapi3.yml` 동기화 절차 · [ ] heymoa-ai 계약 참조 · [ ] 각 repo PR 템플릿·CI의 계약 경로 · [ ] Hermes `heymoa-docs-retrieval` 인덱싱 경로 |
+| `develop/MVP1/decision/mirrors/` | `sprint2/decision/mirrors/` | 2026-07-31 | [ ] 전용 automation clone의 daily mirror 설정 · [ ] Hermes 문서 인덱싱 경로 |
 
 `pm/tools/` 아래 문서 본문의 `docs/pm/` 표기는 이제 이 저장소의 `pm/tools/`를 가리킨다 — 문서를 손댈 때 함께 정정한다.
 
@@ -112,3 +115,4 @@ develop/MVP{n}/            그 단계를 실제로 어떻게 만들었나
 | 2026-07-26 | `develop/` 신설 — 구현 단계(MVP)별 아키텍처 문서 도입. `contracts/`를 `develop/MVP1/contracts/`로 내려 계약을 단계에 귀속시킴. 최상위 세 갈래는 `pm/` · `superpowers/` · `develop/` |
 | 2026-07-26 | 폴더별 `INDEX.md` 20개 신설 + `AGENTS.md` 신설 — INDEX 기반 탐색과 인덱스 갱신 의무를 규칙화. README는 서술, INDEX는 파일 라우팅으로 역할 분리 |
 | 2026-07-26 | `proposal/` → `pm/` 흡수, 구 `pm/` 루트의 도구 문서 → `pm/tools/`로 내림, 이관 원장 도입 |
+| 2026-07-31 | 진행 중 repository spec/plan mirror 191개와 생성 metadata/checkpoint를 Sprint 2 영역으로 1회 이관. 이후 일일 changed-only 증분 전략은 유지 |

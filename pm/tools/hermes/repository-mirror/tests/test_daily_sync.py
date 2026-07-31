@@ -44,13 +44,13 @@ class DailyFixture:
         git(self.source, "push", "-u", "origin", "dev")
         self.head = git(self.source, "rev-parse", "HEAD")
         git(self.docs, "switch", "-c", "main")
-        self.mirror = self.docs / "develop/MVP1/decision/mirrors"
+        self.mirror = self.docs / "sprint2/decision/mirrors"
         self.current = self.mirror / "current/ai/APP-2/spec.md"
         self.current.parent.mkdir(parents=True)
         self.current.write_bytes(b"v1\n")
         self.manifest = {
-            "version": 2, "mirror_root": "develop/MVP1/decision/mirrors",
-            "current_root": "develop/MVP1/decision/mirrors/current",
+            "version": 2, "mirror_root": "sprint2/decision/mirrors",
+            "current_root": "sprint2/decision/mirrors/current",
             "repositories": [{
                 "name": "ai", "checkout": str(self.source), "remote": "origin",
                 "branch": "dev", "scopes": ["issues"],
@@ -65,7 +65,7 @@ class DailyFixture:
              "statusType": "unstarted", "updatedAt": "2026-07-27T00:00:00Z"},
         ]
         self.state = {"version": 2, "generated": True, "mappings": {
-            "develop/MVP1/decision/mirrors/current/ai/APP-2/spec.md": {
+            "sprint2/decision/mirrors/current/ai/APP-2/spec.md": {
                 "mirror_sha256": hashlib.sha256(b"v1\n").hexdigest(),
                 "repository": "ai", "source": "issues/APP-2/spec.md",
                 "source_sha": self.head,

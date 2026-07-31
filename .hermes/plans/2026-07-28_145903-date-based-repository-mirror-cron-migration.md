@@ -13,7 +13,7 @@
 ## 1. 결정 사항과 전제
 
 - `12시`는 **매일 정오 12:00 KST (`Asia/Seoul`)**로 가정한다. 자정을 의미한다면 cron 표현식을 `0 0 * * *`로 바꾼다.
-- 현재 `develop/MVP1/decision/mirrors/<service>/<Linear hierarchy>/...` 구조는 79개 Issue 디렉터리와 다수의 `INDEX.md`를 만들어 탐색·갱신 책임이 분산된다.
+- 현재 `sprint2/decision/mirrors/<service>/<Linear hierarchy>/...` 구조는 79개 Issue 디렉터리와 다수의 `INDEX.md`를 만들어 탐색·갱신 책임이 분산된다.
 - 새 구조에서 Linear 부모/자식 관계는 **경로가 아니라 catalog metadata**로 보존한다. 폴더는 source service와 owner만 나타낸다.
 - Cron은 **직접 merge하지 않는다**. 변경이 있을 때 date branch와 PR까지만 만들고 사람이 검토한다.
 - **마이그레이션 자체는 cron으로 등록하지 않는다.** v1→v2 schema/layout 이관은 한 번만 수동 실행하고 검증·PR·merge한다. Cron에는 merge된 v2의 `daily_sync.py`만 등록한다.
@@ -27,7 +27,7 @@
 ## 2. 목표 폴더 구조
 
 ```text
-develop/MVP1/decision/mirrors/
+sprint2/decision/mirrors/
 ├── INDEX.md                         # 유일한 사람용 진입점
 ├── catalog.json                     # APP/service/source/current path/parent metadata
 ├── latest.json                      # 마지막 성공 run과 세 source SHA
@@ -73,8 +73,8 @@ develop/MVP1/decision/mirrors/
 ```json
 {
   "version": 2,
-  "mirror_root": "develop/MVP1/decision/mirrors",
-  "current_root": "develop/MVP1/decision/mirrors/current",
+  "mirror_root": "sprint2/decision/mirrors",
+  "current_root": "sprint2/decision/mirrors/current",
   "timezone": "Asia/Seoul",
   "repositories": [
     {
@@ -316,12 +316,12 @@ Expected: v1 commit을 부모로 하는 새 branch.
 def test_v2_destination_is_flat_by_service_and_owner(self):
     self.assertEqual(
         mirror.destination_for(
-            "develop/MVP1/decision/mirrors/current",
+            "sprint2/decision/mirrors/current",
             "web",
             "APP-110",
             "spec.md",
         ),
-        "develop/MVP1/decision/mirrors/current/web/APP-110/spec.md",
+        "sprint2/decision/mirrors/current/web/APP-110/spec.md",
     )
 ```
 
@@ -378,7 +378,7 @@ git commit -m "refactor: derive compact mirror destinations"
 입력:
 
 ```json
-{"mirror":"develop/MVP1/decision/mirrors/web/APP-102/APP-110/spec.md","owner":"APP-110","source":"docs/spec.md"}
+{"mirror":"sprint2/decision/mirrors/web/APP-102/APP-110/spec.md","owner":"APP-110","source":"docs/spec.md"}
 ```
 
 기대 출력:
@@ -442,8 +442,8 @@ git commit -m "refactor: migrate repository mirror manifest to v2"
 **Files:**
 - Create: `pm/tools/hermes/repository-mirror/migrate_layout.py`
 - Create: `pm/tools/hermes/repository-mirror/tests/test_migrate_layout.py`
-- Move: `develop/MVP1/decision/mirrors/{ai,server,web}/**`
-- Create: `develop/MVP1/decision/mirrors/current/**`
+- Move: `sprint2/decision/mirrors/{ai,server,web}/**`
+- Create: `sprint2/decision/mirrors/current/**`
 
 **Step 1: 실패 테스트 작성**
 
@@ -493,7 +493,7 @@ Expected: `write=0`, `unchanged=191`, `errors=0`.
 **Step 6: Commit**
 
 ```bash
-git add develop/MVP1/decision/mirrors pm/tools/hermes/repository-mirror
+git add sprint2/decision/mirrors pm/tools/hermes/repository-mirror
 git commit -m "refactor: consolidate repository mirrors into current tree"
 ```
 
@@ -508,10 +508,10 @@ git commit -m "refactor: consolidate repository mirrors into current tree"
 - Create: `pm/tools/hermes/repository-mirror/linear_hierarchy.py`
 - Create: `pm/tools/hermes/repository-mirror/tests/test_metadata.py`
 - Create: `pm/tools/hermes/repository-mirror/tests/test_linear_hierarchy.py`
-- Create: `develop/MVP1/decision/mirrors/catalog.json`
-- Create: `develop/MVP1/decision/mirrors/latest.json`
-- Create: `develop/MVP1/decision/mirrors/runs/2026/07/2026-07-28.json`
-- Rewrite: `develop/MVP1/decision/mirrors/INDEX.md`
+- Create: `sprint2/decision/mirrors/catalog.json`
+- Create: `sprint2/decision/mirrors/latest.json`
+- Create: `sprint2/decision/mirrors/runs/2026/07/2026-07-28.json`
+- Rewrite: `sprint2/decision/mirrors/INDEX.md`
 - Remove: issue-level generated `INDEX.md` files under former service trees
 
 **Step 1: 전역 catalog와 hierarchy 실패 테스트**
@@ -555,7 +555,7 @@ INDEX에는 다음만 둔다.
 **Step 6: Commit**
 
 ```bash
-git add develop/MVP1/decision/mirrors pm/tools/hermes/repository-mirror
+git add sprint2/decision/mirrors pm/tools/hermes/repository-mirror
 git commit -m "feat: add dated mirror run ledger and catalog"
 ```
 
@@ -793,9 +793,9 @@ git commit -m "feat: add deterministic daily mirror runner"
 - Modify: `INDEX.md`
 - Modify: `README.md`
 - Modify: `develop/MVP1/decision/INDEX.md`
-- Modify: `develop/MVP1/decision/mirrors/INDEX.md`
+- Modify: `sprint2/decision/mirrors/INDEX.md`
 - Modify: mirror deep path를 참조하는 모든 tracked Markdown
-- Create: `develop/MVP1/decision/mirrors/legacy-paths.json`
+- Create: `sprint2/decision/mirrors/legacy-paths.json`
 
 **Step 1: old-path reference inventory**
 
@@ -842,7 +842,7 @@ Expected: broken link 0, orphan mapping 0, byte mismatch 0.
 
 **Files:**
 - Test: `pm/tools/hermes/repository-mirror/tests/**`
-- Verify: `develop/MVP1/decision/mirrors/**`
+- Verify: `sprint2/decision/mirrors/**`
 
 **Step 1: unit tests**
 
@@ -884,7 +884,7 @@ Expected: `191/191`, mismatch 0.
 **Step 6: Commit**
 
 ```bash
-git add pm/tools/hermes/repository-mirror develop/MVP1/decision/mirrors
+git add pm/tools/hermes/repository-mirror sprint2/decision/mirrors
 git commit -m "test: verify date-based repository mirror workflow"
 ```
 
@@ -989,12 +989,12 @@ git commit -m "docs: document daily repository mirror operation"
 
 ### Mirror storage and routing
 
-- `develop/MVP1/decision/mirrors/INDEX.md`
-- `develop/MVP1/decision/mirrors/catalog.json`
-- `develop/MVP1/decision/mirrors/latest.json`
-- `develop/MVP1/decision/mirrors/legacy-paths.json`
-- `develop/MVP1/decision/mirrors/current/**`
-- `develop/MVP1/decision/mirrors/runs/YYYY/MM/YYYY-MM-DD.json`
+- `sprint2/decision/mirrors/INDEX.md`
+- `sprint2/decision/mirrors/catalog.json`
+- `sprint2/decision/mirrors/latest.json`
+- `sprint2/decision/mirrors/legacy-paths.json`
+- `sprint2/decision/mirrors/current/**`
+- `sprint2/decision/mirrors/runs/YYYY/MM/YYYY-MM-DD.json`
 - `develop/MVP1/decision/INDEX.md`
 - `INDEX.md`
 - `README.md`

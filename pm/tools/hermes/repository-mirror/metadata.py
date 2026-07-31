@@ -251,7 +251,7 @@ def render_index(catalog, latest, as_of_date: str) -> str:
         if node["parent"] is None:
             emit(identifier)
     lines += ["", "조회 예: `python3 pm/tools/hermes/repository-mirror/metadata.py "
-              "query --catalog develop/MVP1/decision/mirrors/catalog.json --owner APP-110`", ""]
+              "query --catalog sprint2/decision/mirrors/catalog.json --owner APP-110`", ""]
     return "\n".join(lines)
 
 
