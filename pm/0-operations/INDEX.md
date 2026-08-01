@@ -8,6 +8,12 @@
 |---|---|---|
 | [README.md](README.md) | 폴더 요약 · 한눈 요약 · 절차의 출처 | 진입점 |
 | [insight-loop.md](insight-loop.md) | **핵심 절차** — 스프린트 배움을 층위별 문서로 환류하는 루프 (수시 기록 → 스프린트 경계에서 일괄 반영) | 스프린트 종료 시, 문서를 언제 고칠지 판단할 때 |
+| [records-and-indexing.md](records-and-indexing.md) | **기록·인덱싱 규약** — 머리말 필수 필드 · 정본/스냅숏 구분 · **레거시 기준선(2026-08-01)** · 주기적 분석 주기 · 낡음 판정 · 확장 규칙 · 검수 체크리스트 | 새 산출물을 만들 때, 언제 다시 볼지 정할 때 |
+| [pending-discussions.md](pending-discussions.md) | **논의 대기 안건** — 팀 합의가 필요한 것. 유형별(브레인스토밍/선택/확인) 분류 + 회의 운영 제안 | **팀 회의 전에**, 무엇이 아직 안 정해졌는지 확인할 때 |
+| [deliverables-masterplan.md](deliverables-masterplan.md) | 기획 구간 산출물 계획 — 무엇을 만들고 왜, 누가 언제, 검수 절차 | 기획 산출물의 범위를 판단할 때 |
+| [planning-methodology.md](planning-methodology.md) | 기획 방법론 | 절차 프레임이 필요할 때 |
+
+> **레거시 기준선** — 2026-08-01 이전 문서는 레거시다. **이력을 소급 복원하지 않는다.** 이후 산출물부터 [records-and-indexing.md](records-and-indexing.md)를 전부 적용한다.
 
 ## 템플릿 (`templates/`)
 

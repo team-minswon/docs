@@ -58,6 +58,23 @@ develop/MVP{n}/              그 단계를 실제로 어떻게 만들었나
 - 같은 사실을 두 곳에 복사하지 않는다. 어느 쪽이 원본인지만 명시한다.
 - 문서와 실물이 어긋난 것을 발견하면 [pm/2-product/open-issues.md](pm/2-product/open-issues.md)에 **등재 규격 4요소**(문서 인용 · 코드 인용 · 영향받는 주체 · 구체 수정)를 갖춰 등재한다. 4요소를 못 채우면 발견이 아니라 조사할 질문이다.
 
+### 3.1. `pm/`은 최종 기획이다
+
+- `pm/`의 명세·요구사항에 **MVP 단계를 쓰지 않는다.** 단계 배정의 정본은 [pm/DECISIONS.md](pm/DECISIONS.md)의 **S층**, 이번 스프린트 범위는 `pm/6-sprints/mvp-N-plan.md`다.
+- 명세에 단계를 박으면 "3주에 안 되니까 최종안도 줄이자"가 되어 최종 제품이 영원히 설계되지 않는다. 최종안이 MVP를 과대하게 만들거나 MVP 제약이 최종안을 축소하는 **양방향 오염**을 막는다.
+- "언제 만드나"는 `pm/` 명세에서 제거한다. "지금 어떤 상태인가"·"왜 그렇게 판단했나"·"무엇에 의존하나"는 유지한다.
+
+### 3.2. 기획 문서와 개발 문서는 독자로 나눈다
+
+| 독자·목적 | 위치 | 담는 것 |
+|---|---|---|
+| 기획·심사·팀 전체가 제품을 판단 | `pm/` | 제품 판단·동작 규칙·권한·원칙 대응·지표 정의·개인정보 원칙 |
+| 개발자가 해당 단계를 구현 | `develop/MVP{n}/` | DDL·SQL·테이블 스키마·API 시그니처·라이브러리 선택·코드 |
+
+- `pm/`에는 DDL·SQL·테이블 스키마·API 시그니처·라이브러리 선택·코드를 쓰지 않는다.
+- 같은 주제가 양쪽에 필요하면 **판단은 `pm/`, 구현은 `develop/`**에 두고 서로 링크한다. 어긋나면 `pm/`이 정본이다.
+- 예: 제품 계측 판단은 [pm/2-product/analytics-spec.md](pm/2-product/analytics-spec.md), 구현 스키마는 [develop/MVP2/analytics/measurement-schema.md](develop/MVP2/analytics/measurement-schema.md)에 둔다.
+
 ## 4. develop/MVP{n}/contracts/ 를 만질 때
 
 **수정 전 [develop/MVP1/contracts/README.md](develop/MVP1/contracts/README.md)의 원본·미러 방향을 확인한다.** (2026-07-26에 저장소 루트 `contracts/`에서 이 경로로 내려왔다 — 파일명과 원본·미러 성격은 그대로다.)

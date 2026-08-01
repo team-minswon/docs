@@ -25,21 +25,49 @@
 
 ## 열림
 
+### 2026-08-01 코드 대조에서 발견 (신규 6건)
+
+기능 명세 작성 중 구현 코드를 대조하며 나온 문서·실물 불일치다. **①이 가장 심각하다 — 제품 원칙 하나가 구현되지 않았다.**
+
+| # | 이슈 | 등재 규격 4요소 | 처리 |
+|---|---|---|---|
+| ① | **요약에 원문 근거가 없다 — 원칙 2 미이행** | **의도**: [원칙 2](../1-vision/vision-and-principles.md) "모든 AI 산출물은 원문 근거와 연결된다. 요약·추출·답변은 근거 발화(타임스탬프)로 추적 가능해야 한다" · **현실**: 서버가 세그먼트 ID·타임스탬프를 보유하나 **AI 전달 시 버린다.** 웹 markdown 렌더러는 링크 문법 자체를 미지원 · **영향**: 사용자가 "왜 이렇게 정했지"를 원문에서 확인할 수 없다. [차별화 D1](../1-vision/differentiation.md)("발언자·원문이 연결된 결정 이력")이 **제품에서 체험 불가** · **수정**: 세그먼트 ID를 AI 입력·출력 스키마에 포함하고 렌더러에 근거 링크 지원 | **MVP 2 필수** — [F8-1](feature-specs/06-project-memory.md)의 `evidence` 규칙이 이것을 전제한다. **기존 확장이 아니라 신규 구현이므로 일정 재추정 근거** |
+| ② | **임베딩 RAG가 "보류"인데 이미 가동 중** | **의도**: [roadmap](../1-vision/roadmap.md) 명시적 보류 표 "임베딩/RAG 전면 도입 — 워크스페이스당 노트 수백 개 규모" · **현실**: `transcript_embeddings`(pgvector + hnsw)가 note_id 단위로 적재되고 개인 챗봇 워크스페이스 스코프의 `transcripts.search`가 사용 중 · **영향**: 노트 삭제 시 **고아 임베딩이 남아 지운 회의 내용이 챗봇 답변에 나온다** · **수정**: roadmap 보류 표에서 임베딩 항목 정정 + [F1-3](feature-specs/01-workspace-and-notes.md) 연쇄 삭제에 포함 | **MVP 2** — F1-3 명세 정정 완료 |
+| ③ | **분석 완료 STOMP 이벤트가 존재하지 않는다** | **의도**: [FR-3](functional-requirements.md)·S5·US-3.1이 "STOMP 완료 이벤트 → 요약 탭" 기술 · **현실**: 서버 STOMP 채널은 전사 전용 하나뿐. 웹이 3초 폴링 · **영향**: 화면을 닫은 사용자는 요약 완료를 영영 알 수 없다 · **수정**: 알림(F7) 확장으로 흡수하거나 FR-3 문구를 폴링으로 정정 | 문서 정정 우선, 기능은 알림 확장 시 |
+| ④ | **`PAUSED` 폐기(APP-218)가 코드에 미반영** | **의도**: [domain-model](domain-model.md) "APP-218에서 `PAUSED` 폐기" · **현실**: 서버에 `MeetingStatus.PAUSED` + `meeting-pause`/`meeting-resume` API 존속, 웹 상단바에 중지·재개 버튼·"중지됨" 배지 잔존. 계약(openapi3-server.yml)에는 없음 · **영향**: 시작자에게 **멈춤 버튼이 두 개** 보인다 — 폐기가 없애려던 혼란 그대로 · **수정**: 서버·웹의 잔존 경로 제거 | MVP 2 (작은 정리) |
+| ⑤ | **연동 해제 후에도 대기 중이던 승인이 실행된다** | **의도**: ADMIN의 연동 해제는 팀의 외부 쓰기 권한 회수를 뜻한다 · **현실**: 크리덴셜이 대화 시작 시점에 스냅숏되고, 승인 재개 경로가 회의·멤버십은 재검증하나 **연동만 재검증하지 않는다** · **영향**: 해제했는데 외부 도구에 쓰기가 발생 — 신뢰 경계를 넘는다 · **수정**: 승인 실행 직전 연동 유효성 재확인 | **경계 위반 — 우선순위 높음** |
+| ⑥ | **시작자 이탈 시 조작권 이양 경로가 없다** | **의도**: [원칙 5](../1-vision/vision-and-principles.md) "회의 조작권은 시작한 1인에게만" · **현실**: 시작자가 회의 도중 이탈하면 녹음 중지도 회의 종료도 아무도 못 하고 세션이 연결 끊길 때까지 열려 있다 · **영향**: 회의가 끝나지 않아 요약이 생성되지 않고 공유 챗봇이 계속 열려 있다 · **수정**: ADMIN 대리 종료 또는 무활동 자동 종료 | **베타 전 필요** — 외부 팀에서 실제로 발생할 시나리오 |
+
+기타 문서·코드 차이 15건(재분석 권한·요약 탭 노출 조건·"agentic 도구 3종"이 실제 2종 등)은 해당 [기능 명세](feature-specs/INDEX.md)의 각 항목에 기록했다.
+
+### 기존 열림 항목
+
 | 이슈 | 내용 | 출처 | 처리 계획 |
 |---|---|---|---|
-| APP-172 🔧 | 공유 챗봇 chatKind 미전달 → personal profile로 동작 | Linear | MVP 1 잔여, 최우선 |
+| APP-172 🔧 | 공유 챗봇 chatKind 미전달 → personal profile로 동작. **2026-08-01 확인**: `meeting` 프로필이 도달 불가능한 dead code. 드러나는 지점은 회의를 가로지르는 질문에 "제공된 노트에는 없습니다"로 답하고, 같은 질문을 개인 챗봇에 하면 답하는 비대칭 | Linear | MVP 1 잔여, 최우선 |
 | APP-124 | 화자 분리 — 계약에 speaker 필드 없음 | v4 디자인 검수 | MVP 2, 계약 갱신 선행 |
 | APP-125 | 조회/쓰기 메타를 web에 내려줄 카탈로그 API 없음 | Linear | MVP 2 |
 | APP-173 | 분석 요청에 language·participants·speaker 미실림 | Linear | MVP 2 |
 | APP-189 | 서버 기동 시 전역 전사 세션 중단 — 이중화 시 타 인스턴스 라이브 세션 끊음 | Linear | 스케일아웃 전 |
 | APP-176 | 서비스 간 correlation 헤더 부재 | Linear | 관측성 후속 |
 | 결정 도메인 스키마 | FR-8 구조화 스키마(Decision/Change/ActionItem) 미설계 | 본 기획 | MVP 3 착수 시 설계 문서 선행 ([domain-model](domain-model.md)에 방향 고정) |
-| STT 자체 서빙 | heymoa-stt 비어 있음 — 외부 API 비용·품질 비교 미완 | repo | 실측 데이터 확보 후 판단 |
+| ~~STT 자체 서빙~~ | **2026-08-01 해소** → 아래 해소 표 참조 | | |
 | 확인 부담 UX | 결정 구조화의 사용자 확인 부담 — 리서치가 성패 요인으로 지목 | [리서치](../5-research/competitive/summary.md) | MVP 3 UX 설계의 핵심 제약 |
 | 온라인 회의 재진입 시점 | Gemini 번들 위협 vs 오프라인 검증 우선 | [리서치](../5-research/competitive/platform-bundles.md) | MVP 5 시점에 재평가 |
+| **노트 삭제 미구현** | [FR-1](functional-requirements.md)이 "note CRUD" ✅로 표시하나 **삭제 경로가 없다**. `heymoa-server/src/main/kotlin/com/heymoa/note/presentation/api/NoteController.kt`의 매핑은 POST(34)·GET(48)·GET(61)·PATCH(73) 4개뿐이고 `@DeleteMapping` 없음 — 저장소 전체 `@DeleteMapping` 3곳(IntegrationController:92·WorkspaceInvitationController:63·ProjectController:97)에 note 대상 없음. **영향**: 사용자가 자기 회의 녹음·전사를 삭제할 수 없어 베타 외부 노출 시 데이터 처리 요구를 충족 못 함. **수정**: NoteController에 `@DeleteMapping("/v1/notes/{noteId}")` 추가 + 연쇄 삭제 범위(전사 세그먼트·요약 3종·공유 챗봇 아카이브·Graph RAG) 정의 — 원칙 4가 공유 챗봇 기록을 "회의 기록의 일부"로 규정하므로 해석 필요 | [인사이트](../6-sprints/insights/2026-07-31-beta-blocking-gaps.md) | **베타 진입 전 필수** |
+| ~~제품 정체성~~ | **2026-08-01 해소** → 아래 해소 표 참조 | | |
+| Event Agent 개입 조건 (설계 미결) | FR-8 자동 개입 3종을 Event 목록으로 재구성 — 방향성 이탈·용어 설명·반복 감지·질문 사전 답변. 방향성 판정에 **회의 주제·안건 개념**이 선행하나 도메인 모델 존재 여부 미확인 | [인사이트](../6-sprints/insights/2026-07-31-agent-redefinition.md) | MVP 2 계획 시 |
+| 베타 팀 규모·선정 기준 (설계 미결) | "많은 사람 vs 소통되는 팀" — 목적(규모 검증 vs 맥락 파악)에 따라 갈림. 설문/인터뷰 순서 결정과 같은 뿌리 | [인사이트](../6-sprints/insights/2026-07-31-market-research-scope.md) | 베타 모집 전 |
+| 기획 산출물 정본 위치 (설계 미결) | A·D "Docs"가 이 저장소인지 외부인지, B·C FigJam이 정본인지 작업 표면인지 미결. FigJam은 [tools/](../tools/INDEX.md) 원장에 미등재 | [인사이트](../6-sprints/insights/2026-07-31-planning-deliverables-abcd.md) | 산출물 착수 전 |
+| ~~Slack 연동 근거~~ | **2026-08-01 해소** → 아래 해소 표 참조 | | |
 
 ## 해소
 
 | 이슈 | 해소 내용 | 날짜 |
 |---|---|---|
-| (예시 — 해소 시 위 표에서 이동) | | |
+| **제품 정체성** | **"회의를 입구로 한 프로젝트 기억"으로 확정.** 프로젝트 관리 서비스 전환은 기각(Notion·Linear와 정면 경쟁 + 3인 캐파 초과). 단 시장 수요 측면에서는 **검증 대기 가설**이며 [H3](../1-vision/problem.md)가 기각되면 재판정 → [vision-and-principles §정체성 결정](../1-vision/vision-and-principles.md) | 2026-08-01 |
+| **Slack 연동 근거** | **범위 제외로 결론.** 근거를 확보하지 못했고, 정체성이 "읽기(맥락 수집) 우선"으로 확정되어 세 번째 **쓰기** provider 추가는 방향과 불일치. 폐기가 아니라 [expansion-backlog](../6-sprints/expansion-backlog.md) 이동 — 재진입 트리거는 [F6-7](feature-specs/05-integrations-approval.md) | 2026-08-01 |
+| **Event Agent 개입 조건** | **주제 이탈 감지를 폐기**하고 유형 무관 3조건(C1 결론 없이 종료 · C2 담당자·기한 미지정 · C3 이전 결정 충돌)으로 재정의. 근거: [회의 유형 조사](../5-research/meeting-typology.md) — 스탠드업 시간의 35%가 주제 밖 논의인데 그것이 참여자 만족의 원천 | 2026-08-01 |
+| **베타 팀 규모·선정 기준** | **4팀 · 3주 · "소통되는 팀".** "많은 사람 vs 소통되는 팀"은 양자택일이 아니라 도구 배정 문제였다 — 규모는 설문(공개 커뮤니티), 맥락은 베타(1·2차 연결). 4팀은 지원 캐퍼시티 상한 → [beta-recruitment-plan](../5-research/user-research/beta-recruitment-plan.md). ⚠️ 접촉은 10~12팀 필요([2차 검토](../6-sprints/insights/2026-08-01-independent-review-2.md) 지적) | 2026-08-01 |
+| **STT 자체 서빙** | **만들지 않는다 ([S-014](../DECISIONS.md)).** 외부 API(현재 ElevenLabs 실시간 STT)를 계속 쓴다. 근거 — [P-008](../DECISIONS.md)이 이미 "전사 정확도로 경쟁하지 않는다"를 확정했고, 한국어 STT는 상향 평준화되어 독립 벤치마크조차 없다. `heymoa-stt` 빈 저장소는 계획에서 제외. **비용이 감당 불가 수준일 때만 재검토** | 2026-08-01 |
+| **기획 산출물 정본 위치** | **저장소가 정본, FigJam은 작업 표면.** A·D는 기존 층위(`1-vision/`·`6-sprints/`)에 흡수하고 B는 [as-is-to-be.md](../1-vision/as-is-to-be.md), C는 [feature-value-map.md](feature-value-map.md)로 신설 → [마스터플랜](../0-operations/deliverables-masterplan.md) | 2026-08-01 |

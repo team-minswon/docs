@@ -17,6 +17,7 @@ HeyMoa 공통 문서 저장소의 **라우팅 표**. 문서를 찾을 때 전체
 
 | 파일 | 내용 |
 |---|---|
+| [CLAUDE.md](CLAUDE.md) | ⭐ **프로젝트 전제 (메모리)** — MVP 1 = PoC라는 단계 인식, PM 문서=최종 기획 / MVP=파생물, 작업 규칙, 하지 말 것 |
 | [README.md](README.md) | 저장소 성격·경계 규칙·구현 repo 관계·**이관 원장** (사람용 서술) |
 | [AGENTS.md](AGENTS.md) | 에이전트 작업 규칙 — INDEX 기반 탐색, 인덱스 갱신 의무, 금지 사항 |
 | INDEX.md | 이 파일 |
@@ -25,6 +26,12 @@ HeyMoa 공통 문서 저장소의 **라우팅 표**. 문서를 찾을 때 전체
 
 | 찾는 것 | 문서 |
 |---|---|
+| ⭐ **결정 정본** ("이거 왜 이렇게 정했지") | [pm/DECISIONS.md](pm/DECISIONS.md) |
+| ⭐ **가설·확인된 사실** (근거를 대야 할 때) | [pm/HYPOTHESES.md](pm/HYPOTHESES.md) |
+| ⭐ **경쟁 분석 현행 회차** | [pm/5-research/competitive/2026-08-01/](pm/5-research/competitive/2026-08-01/INDEX.md) |
+| 경쟁 분석 좌표계 (축 A1~A9·X1~X5) | [pm/5-research/competitive/2026-08-01/06-capability-axes.md](pm/5-research/competitive/2026-08-01/06-capability-axes.md) |
+| 시장 규모 TAM/SAM/SOM | [pm/5-research/market-sizing.md](pm/5-research/market-sizing.md) |
+| 기록·인덱싱 규약 (새 산출물을 만들 때) | [pm/0-operations/records-and-indexing.md](pm/0-operations/records-and-indexing.md) |
 | 제품 한 줄 정의·원칙 7 | [pm/1-vision/vision-and-principles.md](pm/1-vision/vision-and-principles.md) |
 | 기능 요구사항 FR-1~9와 구현 상태 | [pm/2-product/functional-requirements.md](pm/2-product/functional-requirements.md) |
 | 도메인 규칙 (회의 상태·권한·ACTIVE 정의) | [pm/2-product/domain-model.md](pm/2-product/domain-model.md) |

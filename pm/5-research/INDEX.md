@@ -5,17 +5,38 @@
 | 파일 | 내용 | 조사일 |
 |---|---|---|
 | [README.md](README.md) | 폴더 요약 + 갱신 규칙 | — |
+| [market-segments.md](market-segments.md) | **누구에게 팔 수 있는가** — 세그먼트 S1~S5 판정(접근성 × 지불능력 × 적합도) · 가격 벤치마크 · **접근 가능 user pool** | 2026-08-01 |
+| [market-sizing.md](market-sizing.md) | TAM/SAM/SOM + user pool 원본 조사 — ⚠️ **채택값은 계획용 범위. 투자·사업성 근거로 인용 금지** ([2차 검토](../6-sprints/insights/2026-08-01-independent-review-2.md) 판정) | 2026-08-01 |
+| [meeting-typology.md](meeting-typology.md) | 회의 유형 조사 — 유형별 진행 방식·안건 사용 실태 (Agent 개입 조건의 선행 근거) | 2026-08-01 |
 | [market-and-trends.md](market-and-trends.md) | 시장 규모(글로벌·세그먼트·국내) · 4대 트렌드 · 가격 벤치마크 · 한국 특수성 · 리스크 | 2026-07-25 |
 
 ## 경쟁 분석 (`competitive/`)
 
+### ⭐ 현행 회차 — 2026-08-01
+
 | 파일 | 대상 | 이럴 때 읽는다 |
 |---|---|---|
-| [competitive/summary.md](competitive/summary.md) | **종합** — 기능 매트릭스 · 공백 검증 · 전략 시사점 | 전략 논의는 여기부터 |
-| [competitive/korean.md](competitive/korean.md) | Tiro · 클로바노트 · Callabo 등 한국어 회의 AI | 정면 경쟁자 파악 |
-| [competitive/global-notetakers.md](competitive/global-notetakers.md) | Otter · Fireflies · Granola 등 | 노트테이커 기본기 기준선 |
-| [competitive/meeting-agents.md](competitive/meeting-agents.md) | Fellow 등 미팅 에이전트·워크플로 | 우리가 지향하는 층위의 선례 |
-| [competitive/platform-bundles.md](competitive/platform-bundles.md) | Zoom AI Companion · Gemini 등 번들 위협 | 인접 위협·시간 창 판단 |
+| [competitive/2026-08-01/](competitive/2026-08-01/INDEX.md) | **현행 경쟁 분석 세트** — 방법론 · **좌표계(축 A1~A9·X1~X5)** · 기업별 심층 5종 · 종합 판정 | **전략 논의는 여기부터.** 좌표계를 먼저 읽는다 |
+| [competitive/2026-08-01-competitive-refresh.md](competitive/2026-08-01-competitive-refresh.md) | 위 세트의 **선행 조사** — 기존 4종 재평가 + 누락 업체 발굴(에이닷 노트·Knoi 등) | 판정이 왜 뒤집혔는지 확인할 때 |
+
+### 이전 회차 — 2026-07-25 (구 정체성 전제, 일부 판정 무효)
+
+> ⚠️ 아래는 **스냅숏**이며 현행 정본이 아니다. 무효화된 판정은 위 리프레시 §1 참조.
+
+| 파일 | 대상 | 주의 |
+|---|---|---|
+| [competitive/summary.md](competitive/summary.md) | 종합 — 기능 매트릭스 · 공백 검증 | ⚠️ Microsoft 위협도·tiro 판정 미갱신 |
+| [competitive/korean.md](competitive/korean.md) | Tiro · 클로바노트 · Callabo 등 | ⚠️ 클로바노트 유료 플랜 기술은 **오류**(개인 유료 없음) |
+| [competitive/global-notetakers.md](competitive/global-notetakers.md) | Otter · Fireflies · Granola 등 | ⚠️ "봇 없는 캡처가 우위" 전제 무효 |
+| [competitive/meeting-agents.md](competitive/meeting-agents.md) | Fellow · Spinach · Circleback 등 | ⚠️ Spinach 승인 게이트 과소평가 |
+| [competitive/platform-bundles.md](competitive/platform-bundles.md) | Zoom · Gemini 등 번들 위협 | ⚠️ MS Cowork GA 미반영 |
+
+## 사용자 조사 (`user-research/`)
+
+| 파일 | 내용 | 이럴 때 읽는다 |
+|---|---|---|
+| [user-research/survey-and-interview-design.md](user-research/survey-and-interview-design.md) | 설문·인터뷰 문항 설계 (가설 H-000~H-008 대응) | 검증 도구를 만들 때 |
+| [user-research/beta-recruitment-plan.md](user-research/beta-recruitment-plan.md) | 베타 모집 계획·규모·채널 | 베타를 열 수 있는지 판정할 때 |
 
 ## 외부 자료 인사이트 (`insights/`)
 
