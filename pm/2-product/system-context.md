@@ -2,19 +2,26 @@
 
 갱신: 2026-07-25 · 구현 설계의 정본은 각 repo와 [contracts/](../../develop/MVP1/contracts/README.md) — 이 문서는 제품 관점 요약
 
+![사용자와 HeyMoa, 외부 도구 사이의 제품 경계](attachment/system-context-overview.png)
+
+1. 사용자는 웹에서 회의와 프로젝트를 다룬다.
+2. 회의 음성과 사용자 요청이 제품으로 들어온다.
+3. server가 인증과 공개 경계를 맡는다.
+4. 내부 서비스가 분석과 프로젝트 맥락을 처리한다.
+5. 외부 도구는 권한 확인과 승인 뒤에만 읽거나 쓴다.
+
 ## 서비스 구성
 
-```
-heymoa-web (Next.js)          유일한 사용자 접점. contract-first: openapi3.yml → orval → TanStack Query + MSW
-    │  REST /v1 · STOMP(실시간 전사) · SSE(챗봇)
-    ▼
-heymoa-server (Kotlin Spring) 유일한 public edge. auth·workspace·project·note·전사·분석 잡·연동 토큰·챗봇 세션·SSE 중계(tee)
-    │  내부 REST /internal/v1 · SSE  (X-Internal-Token 공유 시크릿)
-    ▼
-heymoa-agent (FastAPI + LangGraph) 내부 전용 AI. 분석(202+callback)·채팅 루프·도구 실행·agentic 검색
-    └─ Langfuse (프롬프트·트레이스·평가)
-
-heymoa-infra (terraform·monitoring) · heymoa-stt (예정 — 자체 서빙 검증 시)
+```mermaid
+flowchart TD
+    U[사용자] --> W[heymoa-web<br/>유일한 사용자 접점]
+    W -->|REST · STOMP · SSE| S[heymoa-server<br/>유일한 public edge]
+    S -->|내부 REST · SSE<br/>X-Internal-Token| A[heymoa-agent<br/>내부 전용 AI]
+    A --> L[Langfuse<br/>프롬프트 · 트레이스 · 평가]
+    I[heymoa-infra<br/>terraform · monitoring] -. 운영 .-> W
+    I -. 운영 .-> S
+    I -. 운영 .-> A
+    T[heymoa-stt<br/>자체 서빙 검증 시] -. 예정 .-> S
 ```
 
 ## 핵심 아키텍처 결정 (제품에 영향을 주는 것)

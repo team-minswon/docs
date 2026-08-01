@@ -38,7 +38,7 @@
 2. 비전은 제품 정체성이 확정됐다고 적지만 ([vision-and-principles.md:28-40](../../1-vision/vision-and-principles.md#L28-L40)), `open-issues`에는 여전히 제품 정체성이 “설계 미결”로 남아 있다 ([open-issues.md:40-45](../../2-product/open-issues.md#L40-L45)).
 3. 차별화의 기반은 D1 결정 변경 이력이라고 명시돼 있으나 ([differentiation.md:19-28](../../1-vision/differentiation.md#L19-L28)), 현재 화면은 종료 후 markdown 요약만 보여준다 ([note-detail.md:11-16](../../3-screens/note-detail.md#L11-L16)). 차별화 주장은 제품에서 체험할 수 없다.
 
-### 기각된 대안에 대한 판단
+### 기각된 대안 판단
 
 프로젝트 관리 서비스 전환 기각은 맞다. 현재 자산의 대부분이 회의 세션 단위이고, 팀 문서도 전환 시 Notion·Linear와 정면 경쟁하며 3인 캐파를 넘는다고 판단했다 ([vision-and-principles.md:34-40](../../1-vision/vision-and-principles.md#L34-L40)). 더 중요한 이유는 **고객 문제 검증도 없이 저장소·할 일·문서 편집기를 새로 만드는 것은 범위 확장이 아니라 제품 교체**이기 때문이다. 지금 필요한 것은 범용 PM 도구가 아니라, 기존 PM 도구가 못 하는 “회의 근거가 붙은 결정 이력” 하나를 증명하는 일이다.
 

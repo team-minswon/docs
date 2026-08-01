@@ -42,7 +42,7 @@ GitHub와 각 repo는 구현·검증 근거의 원본이다. 다만 현재 조�
 | ai 구조·설계 | `heymoa-ai/CLAUDE.md`, `docs/superpowers/specs/`, `contracts/`, `.harness/` | 구현 규칙, 기반 설계, 계약 미러와 에이전트 감사 기록이다. 기본 `dev`에는 `AGENTS.md`가 없다. |
 | 제품·조직 문서 | `docs/pm/tools/` 및 Notion | 코드 세부보다 운영 정책·결정·요약을 두는 영역이다. |
 
-APP-67 설계·계획은 처음 docs repo에 작성됐다가 server repo의 `docs/superpowers/`로 이동했다. 구현 가까이에 설계 문서를 두려는 방향은 확인되지만, 이동 전후 링크를 누가 갱신하는지에 대한 공통 규칙은 확인하지 못했다.
+APP-67 설계·계획은 처음 docs repo에 작성됐다가 server repo의 `docs/superpowers/`로 이동했다. 구현 가까이에 설계 문서를 두려는 방향은 확인되지만, 이동 전후 링크의 갱신 책임을 정한 공통 규칙은 확인하지 못했다.
 
 ### PR·CI·review 현황 snapshot
 

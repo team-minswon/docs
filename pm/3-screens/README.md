@@ -2,7 +2,7 @@
 
 > 파일 목록: [INDEX.md](INDEX.md) — 문서를 추가·이동·삭제하면 INDEX.md를 같은 커밋에서 갱신한다.
 
-heymoa-web 화면의 제품 관점 정본. 디자인 토큰·비주얼은 `heymoa-web/DESIGN.md`(ElevenLabs 에디토리얼), 렌더링·상태 경계는 `heymoa-web/docs/frontend-architecture.md`가 정본이고, **이 폴더는 "각 화면이 무엇을 해야 하는가"(요구·수용 기준)를 다룬다.**
+heymoa-web 화면을 제품 관점에서 정의하는 정본이다. 디자인 토큰·비주얼은 `heymoa-web/DESIGN.md`(ElevenLabs 에디토리얼), 렌더링·상태 경계는 `heymoa-web/docs/frontend-architecture.md`가 정본이다. **이 폴더에서는 각 화면이 해야 할 일과 수용 기준을 다룬다.**
 
 ## 화면 인벤토리
 

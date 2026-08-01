@@ -1,6 +1,6 @@
 # INDEX — pm/3-screens/
 
-heymoa-web 화면의 **제품 관점 정본** — "각 화면이 무엇을 해야 하는가"(요구·수용 기준). 디자인 토큰·비주얼은 `heymoa-web/DESIGN.md`, 렌더링·상태 경계는 `heymoa-web/docs/frontend-architecture.md`가 정본이다.
+heymoa-web 화면을 제품 관점에서 정의하는 **정본**이다. 이 폴더는 각 화면이 해야 할 일과 수용 기준을 다룬다. 디자인 토큰·비주얼은 `heymoa-web/DESIGN.md`, 렌더링·상태 경계는 `heymoa-web/docs/frontend-architecture.md`가 정본이다.
 
 | 파일 | 표면 | 내용 | 상태 |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 # INDEX — pm/4-user-stories/
 
-에픽 → 스토리 → 인수 조건(Given/When/Then). FR과 1:1 대응. **구현 완료 스토리도 회귀 기준으로 유지**한다.
+에픽 아래에 스토리와 인수 조건(Given/When/Then)을 둔다. 각 에픽은 FR과 1:1로 대응한다. **구현을 마친 스토리도 회귀 기준으로 유지**한다.
 
 형식: `US-{에픽}.{번호}` — 번호 영구 불변. 페르소나 정의는 [1-vision/target-users.md](../1-vision/target-users.md).
 

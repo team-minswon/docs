@@ -1,10 +1,10 @@
 # INDEX — pm/2-product/feature-specs/
 
-**FR과 코드 사이의 층.** FR이 "무엇을 만드는가"의 좌표계라면, 여기는 그 기능이 *누구의 어떤 문제를 푸는지*와 *어떻게 동작하는지*를 담는다. 작성 규격·입도 기준: [README.md](README.md)
+**FR과 코드 사이의 층.** FR이 "무엇을 만드는가"의 좌표계라면, 여기는 그 기능이 *누구의 어떤 문제를 푸는지*와 *어떻게 동작하는지*를 담는다. 작성 규격·상세화 기준: [README.md](README.md)
 
 | 파일 | FR | 담는 것 | 이럴 때 읽는다 |
 |---|---|---|---|
-| [README.md](README.md) | — | **작성 규격** · 입도 기준 · 우선순위 4단계 정의 | 명세를 쓰기 전에 **반드시** |
+| [README.md](README.md) | — | **작성 규격** · 상세화 기준 · 우선순위 4단계 정의 | 명세를 쓰기 전에 **반드시** |
 | [01-workspace-and-notes.md](01-workspace-and-notes.md) | FR-1 · FR-7 | 계정·워크스페이스·계층 · **노트 삭제 + 연쇄 범위** · 이메일 초대 | 데이터 소유 경계를 판단할 때 |
 | [02-recording-transcription.md](02-recording-transcription.md) | FR-2 | 조작권 · 전사 스트림 · auto-follow · 쉬는 시간 · 화자 분리(❌) | 녹음·전사 동작 규칙 |
 | [03-analysis-summary.md](03-analysis-summary.md) | FR-3 | 종료 · 분석 잡 · 요약 3종 · **Action Item 편집(❌ 베타 차단)** · 아카이브 | 회의 종료 후 흐름 |

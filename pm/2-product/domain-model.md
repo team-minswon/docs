@@ -3,12 +3,26 @@
 갱신: **2026-08-01** (Action Item 1급 객체화 · Event Assistant 계열 분리 · 삭제 연쇄 범위) · 이전: 2026-07-27
 계약 세부는 [contracts/](../../develop/MVP1/contracts/README.md)
 
+![워크스페이스 안에서 프로젝트와 회의 기록, 결정, 할 일이 연결되는 도메인](attachment/domain-model-overview.png)
+
+1. 워크스페이스가 멤버와 권한의 경계가 된다.
+2. 프로젝트가 여러 회의 기록을 묶는다.
+3. 노트에는 전사·요약·결정이 남는다.
+4. Action Item은 프로젝트 단위로 다시 모인다.
+5. Agent 세션은 가시성과 사용 범위를 따로 지킨다.
+
 ## 계층과 권한
 
-```
-workspace ─┬─ member (ADMIN | MEMBER)        초대·연동·권한의 경계
-           ├─ integration (GitHub·Linear·…)   ADMIN 연결, 토큰은 워크스페이스 자산
-           └─ project ─── note (= 회의 1건)
+```mermaid
+flowchart TD
+    W[workspace] --> M[member<br/>ADMIN · MEMBER]
+    W --> I[integration<br/>GitHub · Linear · …]
+    W --> P[project]
+    P --> N[note<br/>회의 1건]
+    N --> D[Decision]
+    N --> A[Action Item]
+    W -. 권한 경계 .-> M
+    I -. 토큰 소유 .-> W
 ```
 
 | 행위 | ADMIN | MEMBER |

@@ -3,6 +3,14 @@
 갱신: 2026-07-25 · **현재 위치: MVP 1 마무리** (에픽 APP-102 하위 30건 중 28건 완료)
 운영: 각 단계 시작 시 범위 확정 → 종료 시 [스프린트 리뷰](../0-operations/templates/sprint-review.md) → 인사이트를 [insight-loop](../0-operations/insight-loop.md)로 문서 환류.
 
+![회의 포착에서 프로젝트 학습까지 이어지는 제품 로드맵](attachment/roadmap-overview.png)
+
+1. 회의를 안정적으로 기록한다.
+2. 결정과 할 일을 구조화한다.
+3. 여러 회의의 맥락을 프로젝트 기억으로 쌓는다.
+4. 승인된 작업을 외부 도구에서 실행한다.
+5. 사용 결과를 다음 제품 판단에 반영한다.
+
 ## Now / Next / Later
 
 ### Now — MVP 1 ✅ 오프라인 회의 코어 (~7월 말)

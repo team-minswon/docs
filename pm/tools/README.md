@@ -12,12 +12,14 @@
 
 HeyMoa의 정보를 하나의 도구로 옮길 필요는 없다. **Slack을 사람의 단일 요청·승인 창구**, **`APP-{번호}`를 공통 연결 키**, **Hermes를 조회·비교·실행하는 제어 계층**으로 두고 각 원본은 현재 도구에 남기는 방식이 가장 적합하다.
 
-```text
-사람 ── Slack 요청·승인 ── Hermes
-                            ├─ Notion: 왜·무엇·결정
-                            ├─ Linear: 누가·언제·상태
-                            ├─ GitHub: 구현·review·검증
-                            └─ docs/contracts: 서비스 연결 계약
+```mermaid
+flowchart LR
+    U[사람] -->|요청·승인| S[Slack]
+    S --> H[Hermes]
+    H --> N[Notion<br/>왜·무엇·결정]
+    H --> L[Linear<br/>누가·언제·상태]
+    H --> G[GitHub<br/>구현·review·검증]
+    H --> C[docs/contracts<br/>서비스 연결 계약]
 ```
 
 여기서 일원화는 데이터를 복제하는 것이 아니라 다음 세 가지를 통일하는 뜻이다.

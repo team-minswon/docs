@@ -10,7 +10,15 @@
 | **[해석]** | 우리 체계에 대입한 판단. 출처가 뒷받침하지 않는다 |
 | **[미확보]** | 찾으려 했으나 근거를 확보하지 못한 것 |
 
-**이 문서의 정본 범위** — 방법론 조사 결과와 처방까지다. 처방을 실제 문서에 반영하는 것은 각 층위 문서의 몫이며, 여기서는 하지 않는다. 우리 체계에 이미 [7-reference/doc-strategies-catalog.html](../7-reference/doc-strategies-catalog.html)(2026-07-26, 문서화 전략 30종 + 3인 팀 추천 조합)이 있다. **이 문서는 그 카탈로그와 역할이 다르다** — 카탈로그는 전략 목록이고, 이 문서는 *지금 우리가 하려는 것에 대한 찬반 근거*다.
+**이 문서가 맡는 범위** — 방법론을 조사하고 처방을 제시하는 데까지다. 실제 반영은 각 층위 문서가 맡는다. [7-reference/doc-strategies-catalog.html](../7-reference/doc-strategies-catalog.html)(2026-07-26)은 문서화 전략 30종과 3인 팀 추천 조합을 모은 목록이다. 반면 이 문서는 *지금 하려는 일이 타당한지 판단할 찬반 근거*를 다룬다.
+
+![근거와 사용자 조사에서 최소 명세, 구현, 검토로 이어지는 기획 방법론](attachment/planning-methodology-overview.png)
+
+1. 팀이 풀 문제와 시간 예산을 정한다.
+2. 외부 근거와 현재 자료를 확인한다.
+3. 사용자 조사로 가설을 검증한다.
+4. 필요한 만큼만 명세하고 구현한다.
+5. 결과를 검토해 다음 판단에 반영한다.
 
 ---
 
@@ -45,7 +53,7 @@
 
 **[사실] 문서 깊이를 정하는 기준은 팀 규모가 아니라 리스크다.** LogRocket은 PRD 대안 6종(product brief / decision log / RFC / ticket / prototype / AI spec)을 나열하고 선택 기준을 이렇게 제시한다 — 저위험(UI·카피 변경)은 티켓과 메모, 중위험(의존성 있는 신기능)은 product brief + 프로토타입, 고위험(컴플라이언스·보안·고객 피해)만 전통적 PRD. 판단 질문은 **"What's the blast radius if something goes wrong?"**이고, "Scope and complexity / Novelty / Team context"가 보조 기준이다. ([LogRocket](https://blog.logrocket.com/product-management/prd-alternatives-modern-product-teams/))
 
-**[사실] 2~3인 팀에 대한 가장 직접적인 처방은 Shape Up 부록이다.** "Adjust to Your Size"는 아주 작은 팀에 대해 **"a tiny team can throw out most of the structure"**라고 명시하고, 6주 주기·cooldown·정식 pitch·betting table을 모두 버리라고 한다. 남기는 것은 원리 하나 — "Set an appetite, shape what to do next, build it, then shape the next thing." ([Shape Up appendix 2](https://basecamp.com/shapeup/4.1-appendix-02))
+**[사실] 2~3인 팀에 가장 직접적인 처방을 내놓은 자료는 Shape Up 부록이다.** "Adjust to Your Size"는 아주 작은 팀이라면 **"a tiny team can throw out most of the structure"**라고 명시한다. 6주 주기·cooldown·정식 pitch·betting table은 버리고, "Set an appetite, shape what to do next, build it, then shape the next thing."이라는 원리만 남기라고 한다. ([Shape Up appendix 2](https://basecamp.com/shapeup/4.1-appendix-02))
 
 **[사실] Marty Cagan은 고충실도 프로토타입이 요구사항을 전달하는 유일한 spec이라고 본다.** "the high-fidelity prototype is the only form of spec that can deliver on requirements" — 프로토타입의 1차 목적은 리스크(가치·사용성·실현성·사업성) 해소이고, 2차 효과가 *prototype as spec*이다. ([SVPG](https://www.svpg.com/high-fidelity-prototypes/))
 
@@ -64,14 +72,14 @@
 | 분석 마비·미독 | 문서가 무거우면 analysis paralysis, 이해관계자가 긴 절을 건너뜀, 창의성 저하. "bloated PRD with unvalidated features that isn't read by anyone except strained developers" | [LogRocket](https://blog.logrocket.com/product-management/prd-alternatives-modern-product-teams/) · [UserVoice](https://uservoice.com/blog/is-the-product-requirements-document-dead) |
 | 큰 문서는 갱신되지 않는다 | "Large documents are never kept up to date… Nobody ever reads large documents, either." Nygard가 ADR을 **1~2페이지**로 못 박은 이유 | [Nygard 2011](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions) |
 | 사전 명세의 낭비 | Standish Group: 기능의 **45%가 한 번도 사용되지 않고**, 19%가 드물게 사용(합 64%). CHAOS는 구현 전 명세된 기능 요구사항의 2/3가 거의 사용되지 않는다고 보고 | [Derek Huether](https://www.derekhuether.com/blog-details/2011/07/07/waste-in-software-projects) |
-| ↑ 그 수치에 대한 반증 | **표본 프레임 미공개·원자료 비공개.** Eveleens & Verhoef(IEEE Software 2010)는 CHAOS의 정의가 실패율을 부풀린다고 비판. "CHAOS should be treated as an industry survey, not an audited dataset" | [BudgetOverrun 정리](https://budgetoverrun.com/studies/standish-chaos-report) · [fairness.coop 검증](https://fairness.coop/blog/45-pourcent-fonctionnalites-jamais-utilisees) |
+| ↑ 그 수치를 반박하는 근거 | **표본 구성 미공개·원자료 비공개.** Eveleens & Verhoef(IEEE Software 2010)는 CHAOS의 정의가 실패율을 부풀린다고 비판. "CHAOS should be treated as an industry survey, not an audited dataset" | [BudgetOverrun 정리](https://budgetoverrun.com/studies/standish-chaos-report) · [fairness.coop 검증](https://fairness.coop/blog/45-pourcent-fonctionnalites-jamais-utilisees) |
 | 프로토타입과의 시간 대비 | 실무 기록: "I spent 6 hours writing the spec. I built the prototype in 1." | [Mind the Product](https://www.mindtheproduct.com/be-a-product-builder-period/) |
 
 **[해석]** 45% 수치는 **방향의 근거로만 쓰고 숫자로 인용하지 않는다.** 우리 [AGENTS.md](../../AGENTS.md) §5("확인한 사실과 제안을 구분")와 [user-research/README.md](../5-research/user-research/README.md)("인용 없는 주장은 배움이 아니라 의견")의 기준을 우리 자신에게도 적용하면, 감사받지 않은 업계 설문의 절대 수치를 우리 문서에 옮겨 적으면 안 된다.
 
 ---
 
-## 3. 조사 축 2 — 세부 기능 명세의 입도
+## 3. 조사 축 2 — 세부 기능 명세를 어디까지 쓸 것인가
 
 ### 3.1 형식별 비교
 
@@ -186,7 +194,7 @@
 | 3 | **번호 영구 불변** (FR/US/E/S) | 추적성. 폐기를 번호 삭제가 아니라 상태(❌)로 처리 | 결정 이력 보존 = ADR의 Status 축과 같은 원리 |
 | 4 | **open-issues 등재 규격 4요소** | "4요소를 못 채우면 발견이 아니라 조사할 질문"이라는 문턱이 노이즈를 막는다 | 반증 가능성 요건과 동형 |
 | 5 | **user-research 사전 고정 분석 계획** | 기각 조건·집계 규칙·코드북을 **데이터 수집 전에** 커밋. 유도 질문 제거 체크리스트. 원본/해석 분리 보관. 개인정보 보유 6개월·철회 절차 | 학술의 pre-registration에 준한다. **The Mom Test·가정 매핑 요구사항을 이미 넘어선다** |
-| 6 | **feature-specs 입도 기준** | "제품 판단이 필요한가"로 쓸지 말지를 판정. 구현 세부는 repo 정본 | Google design doc의 "implementation manual 금지"와 동일 |
+| 6 | **feature-specs 상세화 기준** | "제품 판단이 필요한가"로 쓸지 말지를 판정. 구현 세부는 repo 정본 | Google design doc의 "implementation manual 금지"와 동일 |
 | 7 | **insight-loop의 배치 환류** | "인사이트는 수시 기록, 환류는 스프린트 경계에서 일괄 — 문서를 매일 고치지 않는다" | 문서 부패 방지의 실용적 절충 |
 
 ### 7.2 방법론적으로 취약한 지점
@@ -242,7 +250,7 @@
 
 ---
 
-## 9. 반대 근거 — 우리가 지금 하려는 것에 대한
+## 9. 지금 하려는 일에 반대하는 근거
 
 > 이 절은 "두꺼운 PRD + 세부 기능 명세 8종 + 산출물 A~D 동시 작성"에 **반대하는** 논거만 모은다. 찬성 근거는 §2~§4에 이미 있다.
 
@@ -271,7 +279,7 @@
 
 ### 9.3 반대 근거 3 — 규모 처방이 정반대다 [사실]
 
-| 출처 | 2~3인 팀에 대한 처방 |
+| 출처 | 2~3인 팀에 내린 처방 |
 |---|---|
 | [Shape Up "Adjust to Your Size"](https://basecamp.com/shapeup/4.1-appendix-02) | **"a tiny team can throw out most of the structure."** 정식 pitch·betting table·cooldown·6주 주기 전부 버리고 남기는 건 appetite 설정 하나 |
 | [Shape Up "How to Begin"](https://basecamp.com/shapeup/4.2-appendix-03) | 한 번에 다 도입하지 말고 **"pick one thing… and just start doing it"** |

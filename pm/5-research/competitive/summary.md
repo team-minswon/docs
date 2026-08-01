@@ -2,6 +2,14 @@
 
 조사일: 2026-07-25 · 세부: [korean.md](korean.md) · [global-notetakers.md](global-notetakers.md) · [meeting-agents.md](meeting-agents.md) · [platform-bundles.md](platform-bundles.md)
 
+![플랫폼 번들·노트테이커·한국어 도구·실행형 Agent 사이의 경쟁 구도](attachment/summary-overview.png)
+
+1. 플랫폼 번들은 회의 기능의 바닥 가격을 낮춘다.
+2. 글로벌 노트테이커는 전사와 요약을 빠르게 평준화한다.
+3. 한국어 도구는 국내 회의 기록과 사용자 접근성을 선점한다.
+4. 실행형 Agent는 외부 업무 자동화까지 넓어진다.
+5. HeyMoa는 근거가 연결된 결정과 사람의 승인이라는 교차점에 선다.
+
 ## 기능 비교 매트릭스
 
 평가: Strong(시장 선도) / Adequate(기능함) / Weak(제한적) / Absent(없음). HeyMoa는 MVP 1 기준 + (괄호)는 로드맵 목표.

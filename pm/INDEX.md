@@ -16,7 +16,7 @@ HeyMoa 제품 관리 정본. **숫자 접두어(0~7)는 읽는 순서가 있는 
 | [5-research/](5-research/INDEX.md) | 시장·트렌드 + 경쟁 딥리서치 | 전략 판단의 외부 근거가 필요할 때 |
 | [6-sprints/](6-sprints/INDEX.md) | MVP 기준선·계획·리뷰·확장 백로그·insights/ | 무엇이 언제 만들어졌나, 다음에 뭘 하나 |
 | [7-reference/](7-reference/INDEX.md) | 인터랙티브 HTML 레퍼런스 | 탐색형 열람이 나은 자료 |
-| [skills/](skills/INDEX.md) | 외부 PM 스킬 채택 판정·도입 지점·미채택 근거 | 절차 프레임의 출처를 확인할 때 |
+| [skills/](skills/INDEX.md) | 외부 PM 스킬 채택 판정·도입 지점·미채택 근거 | 기획 절차의 출처를 확인할 때 |
 | [tools/](tools/INDEX.md) | 도구 운영 — Slack·Linear·Notion·GitHub·Hermes | 요청·승인·실행 원장을 어떻게 굴리나 |
 
 ## ⭐ 원장 — 먼저 보는 두 파일

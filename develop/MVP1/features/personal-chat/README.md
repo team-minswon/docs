@@ -5,7 +5,7 @@
 
 ## 1. 목적과 완료 조건
 
-개인 사용자가 workspace 또는 note를 범위로 질문하면 Server가 세션 소유권과 데이터를 지키고 Agent가 멀티턴 추론을 수행한다. **정상 완료는 Agent의 비어 있지 않은 `message_end.content`를 Server가 저장하고 Web이 수신한 때**다.
+개인 사용자가 workspace 또는 note를 범위로 질문하면 Server가 세션 소유권과 데이터를 지키고 Agent가 여러 턴에 걸쳐 추론한다. **Agent가 비어 있지 않은 `message_end.content`를 보내고, Server가 이를 저장한 뒤 Web이 수신해야 정상 완료다.**
 
 | 항목 | 값 |
 |---|---|
