@@ -35,7 +35,7 @@ flowchart LR
 
 ### 2. ① REST
 
-- **규모:** 계약 정본 `openapi3-server.yml`은 **36경로·46 operation·46 schema**이고, 그중 `/internal/**` 3경로·3 operation과 전용 schema·의존성을 뺀 **33경로·43 operation·41 schema**가 web이 쓰는 표면이다.
+- **규모:** 계약 정본 `openapi3-server.yml`은 **36경로·47 operation·46 schema**이고, 그중 `/internal/**` 3경로·3 operation과 전용 schema·의존성을 뺀 **33경로·44 operation·41 schema**가 web이 쓰는 표면이다.
 - **인증:** 세 프로토콜 모두 같은 HttpOnly 쿠키를 탄다. web은 401을 받으면 `/v1/auth/refresh` 후 **1회만** 재시도하고, SSR 경로는 렌더 전에 미들웨어가 갱신한다.
 - **봉투:** 성공·실패 모두 `AppResponse`. 값은 계약 파일이 정본이다.
 
@@ -102,7 +102,7 @@ snapshot을 다시 읽고, 비활성 목록은 stale로 표시되어 다음 사�
 
 ```mermaid
 flowchart TB
-    C["contracts/openapi3-server.yml<br/>36경로 · 46 operation · 46 schema"] -->|"/internal 3경로·3 operation 제거"| M["heymoa-web/openapi3.yml<br/>33경로 · 43 operation · 41 schema"]
+    C["contracts/openapi3-server.yml<br/>36경로 · 47 operation · 46 schema"] -->|"/internal 3경로·3 operation 제거"| M["heymoa-web/openapi3.yml<br/>33경로 · 44 operation · 41 schema"]
     M -->|"pnpm orval"| GEN["lib/api/generated/**<br/>훅 · 모델 · MSW · faker"]
     A["contracts/asyncapi-web-server.yml"] -.->|"코드 생성 없음<br/>수기 구현이 계약을 따른다"| HAND["lib/api/sse.ts<br/>lib/transcription/**"]
     GEN --> USE["화면"]
