@@ -36,7 +36,7 @@ flowchart LR
 | Linear | `App` 단일 팀·MVP 프로젝트·repo 라벨 사용, 활성 11건 모두 담당자는 있으나 기한 없음 | 목표일과 이슈 일정, 하위 이슈 상태, 외부 근거가 연결되지 않음 | 실행 원장으로 고정하고 기한·검증·링크 복구 | [Linear 운영](linear/README.md) |
 | Notion | 기록·회의록·멘토링 DB에서 제품 판단과 개인 할 일을 함께 관리 | MVP 결정이 분산되고 Linear와 상태가 중복됨 | 현재 MVP 한 페이지와 결정/작업 경계 확립 | [Notion 운영](notion/README.md) |
 | GitHub·repo | web/server/ai/infra/docs마다 branch·PR·CI 방식이 다름 | APP 키, 완료 근거, 계약 sync 방향이 불일치 | 공통 추적 키와 최소 PR·검증 규칙 | [GitHub·repo 운영](github/README.md) |
-| `docs` | 교차 서비스 계약과 제품·운영 문서를 보관 | 계약별 원본·mirror 방향을 모르면 잘못 수정할 수 있음 | `contracts/README.md`를 계약 registry로 유지 | [서비스 통신 계약](../../develop/MVP1/contracts/README.md) |
+| `docs` | 교차 서비스 계약과 제품·운영 문서를 보관 | 계약별 원본·mirror 방향을 모르면 잘못 수정할 수 있음 | `contracts/README.md`를 계약 registry로 유지 | [서비스 통신 계약](../../develop/MVP2/contracts/README.md) |
 | Hermes | Slack에서 요청받아 여러 원본을 연결하는 방향으로 설계 | 원본 정형화 전에 쓰기를 넓히면 오류가 확산됨 | 읽기·불일치 탐지부터 시작하고 쓰기는 승인 | [Hermes PM 운영](hermes/README.md) |
 
 ## 최우선 조치

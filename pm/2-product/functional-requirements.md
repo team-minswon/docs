@@ -47,6 +47,8 @@ FR은 **범위의 좌표계**다. 좌표를 늘리기 전에 기존 좌표로 �
 
 - 브라우저 마이크(getUserMedia) → WebSocket 음성 → VAD·STT → STOMP partial/final 세그먼트 push
 - **STT는 외부 API를 쓴다** — 현재 ElevenLabs 실시간 STT. 자체 서빙(`heymoa-stt`)은 만들지 않는다 ([S-014](../DECISIONS.md)). 벤더 교체는 구현 판단이므로 이 문서가 특정 벤더를 강제하지 않는다 → [벤더 비교](../../develop/MVP2/research/stt-vendor-comparison.md)
+- 노트 생성은 `NOT_STARTED`, 전사 세션 start는 `IN_PROGRESS`, 세션 정상 종료·중단은 `PAUSED`, 회의 종료는 `ENDED`다. start/stop이 유일한 시작·중지·재개 명령이다 (APP-288)
+- `meetingStartedAt`은 최초 실제 ACTIVE의 절대 시작 시각이고, 기록 시간은 완료 ACTIVE 구간 누적(`recordedDurationMs`)에 현재 ACTIVE 구간만 더한다. READY 연결 대기(`activeSessionStartedAt = null`)와 PAUSED는 시간을 더하지 않는다
 
 ### 전사의 필수 요구 2가지 (2026-08-01 확정)
 
@@ -64,7 +66,7 @@ FR은 **범위의 좌표계**다. 좌표를 늘리기 전에 기존 좌표로 �
 
 ## FR-3 회의 종료·요약 3종 ✅→🔧
 
-- 시작자 종료 → 분석 잡 → callback → overview/actionItems/insights 영속화 → STOMP 완료 이벤트 → 요약 탭
+- 시작자 종료 → ACTIVE면 전사 세션을 먼저 닫아 PAUSED → ENDED → 분석 잡 → callback → overview/actionItems/insights 영속화 → STOMP 완료 이벤트 → 요약 탭
 - 실패 시 구조화 에러 + 재분석. ENDED는 전사↔요약 탭, 진행 중은 전사만
 - 🔧 **Action Item이 읽기 전용** (2026-08-01 신규): 요약 3종은 markdown 덩어리로 저장되어 개별 Action Item을 수정·삭제·완료 처리할 수 없다. AI 추출물이 항상 옳지는 않으므로 **사용자 정정 경로 없이는 신뢰가 성립하지 않는다**
 - ❌ Action Item 개별 편집(수정·삭제·완료). **프로젝트 레벨 승격은 FR-8로 이관** — 승격 대상 자료구조가 FR-8에서 정의된다
@@ -72,8 +74,8 @@ FR은 **범위의 좌표계**다. 좌표를 늘리기 전에 기존 좌표로 �
 
 ## FR-4 공유 챗봇 ✅→🔧
 
-- ACTIVE 게이트, 입력 잠금(전원 표시), 기록 영구 보존, 아카이브 타임라인 조인
-- 🔧 chatKind 정합(APP-172): 공유 챗봇이 personal profile로 동작하는 결함
+- ACTIVE(`IN_PROGRESS` + 시작자 있음) 게이트, 입력 잠금(전원 표시), PAUSED·ENDED는 읽기 전용으로 영구 보존, 아카이브 타임라인 조인
+- 🔧 chatKind 정합(APP-172): 공유 챗봇이 personal profile로 동작하는 결함 — MVP 1 잔여 최우선
 - 명세: [F4 공유 챗봇](feature-specs/04-chatbots.md) · 스토리: [E4](../4-user-stories/e4-shared-chatbot.md)
 
 ## FR-5 개인 챗봇 ✅

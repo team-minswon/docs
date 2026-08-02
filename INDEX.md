@@ -11,7 +11,7 @@ HeyMoa 공통 문서 저장소의 **라우팅 표**. 문서를 찾을 때 전체
 | [superpowers/](superpowers/INDEX.md) | 교차 서비스 설계 스펙·이슈 계획 | 3-서비스 구조·SSE·계약의 설계 근거 |
 | [develop/](develop/INDEX.md) | 구현 단계(MVP)별 아키텍처 + **통신 계약** — 서비스별 책임 요약, 구현 레포 영구 링크, OpenAPI·AsyncAPI 원본·미러 | 실제로 어떻게 만들어졌나 / 어느 레포가 무엇을 소유하나 / API·이벤트 스키마 |
 
-> **`contracts/`는 최상위가 아니다.** 2026-07-26에 [develop/MVP1/contracts/](develop/MVP1/contracts/INDEX.md)로 내려갔다 — 계약은 그 단계의 구현을 비추는 산출물이라 단계 폴더 안에 둔다. 이관 이력은 [README.md](README.md)의 이관 원장.
+> **`contracts/`는 최상위가 아니다.** 2026-07-26에 `develop/MVP1/contracts/`로 내려갔고 2026-08-02에 [develop/MVP2/contracts/](develop/MVP2/contracts/INDEX.md)로 옮겼다 — 계약은 그 단계의 구현을 비추는 산출물이라 단계 폴더 안에 둔다. 이관 이력은 [README.md](README.md)의 이관 원장.
 
 ## 루트 파일
 
@@ -40,7 +40,7 @@ HeyMoa 공통 문서 저장소의 **라우팅 표**. 문서를 찾을 때 전체
 | 알려진 불일치·미결 이슈 | [pm/2-product/open-issues.md](pm/2-product/open-issues.md) |
 | 화면이 무엇을 해야 하는가 | [pm/3-screens/](pm/3-screens/INDEX.md) |
 | 인수 조건 (Given/When/Then) | [pm/4-user-stories/](pm/4-user-stories/INDEX.md) |
-| API 스키마·SSE 이벤트 | [develop/MVP1/contracts/](develop/MVP1/contracts/INDEX.md) |
+| API 스키마·SSE 이벤트 | [develop/MVP2/contracts/](develop/MVP2/contracts/INDEX.md) |
 | 3-서비스가 어떻게 엮이나 | [develop/MVP1/README.md](develop/MVP1/README.md) |
 | branch·PR·CI 규칙 | [pm/tools/github/README.md](pm/tools/github/README.md) |
 | Linear 이슈 형식·상태 판단 | [pm/tools/linear/README.md](pm/tools/linear/README.md) |

@@ -77,7 +77,11 @@ develop/MVP{n}/              그 단계를 실제로 어떻게 만들었나
 
 ## 4. develop/MVP{n}/contracts/ 를 만질 때
 
-**수정 전 [develop/MVP1/contracts/README.md](develop/MVP1/contracts/README.md)의 원본·미러 방향을 확인한다.** (2026-07-26에 저장소 루트 `contracts/`에서 이 경로로 내려왔다 — 파일명과 원본·미러 성격은 그대로다.)
+**지금 정본은 [develop/MVP2/contracts/](develop/MVP2/contracts/INDEX.md)다.** `develop/MVP1/contracts/`는 2026-08-02에 동결됐다 — 그 시점 기록이므로 소급 수정하지 않는다.
+
+**수정 전 [develop/MVP2/contracts/README.md](develop/MVP2/contracts/README.md)의 원본·미러 방향을 확인한다.** (경로는 두 번 옮겨졌다 — 저장소 루트 `contracts/` → `MVP1/contracts/`(2026-07-26) → `MVP2/contracts/`(2026-08-02). 파일명과 원본·미러 성격은 두 번 다 그대로다. 이력은 [README.md](README.md)의 이관 원장.)
+
+**이 저장소는 브랜치가 `main` 하나다.** PR 없이 `main`에 바로 push한다 — `dev`는 2026-08-02에 병합하고 지웠다.
 
 - `openapi3-server.yml`은 heymoa-server 빌드 **생성물**이다. 손으로 고치면 다음 생성에서 덮인다.
 - `asyncapi-web-server.yml`은 합본 — 전사 STOMP 구간은 미러, agent 채팅 SSE 구간은 이 파일이 원본이다. 어느 구간을 고치는지 먼저 확인한다.

@@ -46,7 +46,7 @@
 
 | 감사 축 | 확인 |
 |---|---|
-| 계약 | [contracts/](../../develop/MVP1/contracts/README.md)의 원본·mirror 방향대로 갱신됐는가. mirror를 직접 수정한 흔적이 없는가 |
+| 계약 | [contracts/](../../develop/MVP2/contracts/README.md)의 원본·mirror 방향대로 갱신됐는가. mirror를 직접 수정한 흔적이 없는가 |
 | FR 상태 | `functional-requirements.md`의 ✅/🔧/📋 표기가 실제 코드와 일치하는가 |
 | 권한 | 문서화된 조작권(시작자 독점, ACTIVE 게이트, 쓰기 승인)이 **서버에서 모든 경로에** 강제되는가 |
 | 스토리 | 완료 표기된 스토리의 인수 조건이 지금도 통과하는가 (회귀) |

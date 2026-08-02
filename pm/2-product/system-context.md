@@ -1,6 +1,6 @@
 # 시스템 컨텍스트
 
-갱신: 2026-07-25 · 구현 설계의 정본은 각 repo와 [contracts/](../../develop/MVP1/contracts/README.md) — 이 문서는 제품 관점 요약
+갱신: 2026-07-25 · 구현 설계의 정본은 각 repo와 [contracts/](../../develop/MVP2/contracts/README.md) — 이 문서는 제품 관점 요약
 
 ![사용자와 HeyMoa, 외부 도구 사이의 제품 경계](attachment/system-context-overview.png)
 

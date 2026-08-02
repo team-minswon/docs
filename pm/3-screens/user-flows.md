@@ -1,6 +1,6 @@
 # 유저 플로우
 
-갱신: 2026-07-27 · 화면 참조: [README.md 인벤토리](README.md)
+갱신: 2026-07-29 · 화면 참조: [README.md 인벤토리](README.md)
 
 ## Flow A — 온보딩·첫 회의까지
 
@@ -13,27 +13,35 @@ flowchart TD
     D --> E
     E --> F[프로젝트 생성/선택]
     F --> G[노트 생성]
-    G --> H[녹음 시작 → Flow B]
+    G --> H[전체 노트 열기: 시작 전]
+    H --> I[회의 시작 → Flow B]
 ```
 
 ## Flow B — 회의 라이프사이클 (시작자)
 
 ```mermaid
 stateDiagram-v2
-    [*] --> 준비: 노트 생성
-    준비 --> ACTIVE: 녹음 시작 (마이크 권한)
-    ACTIVE --> ACTIVE: 발화 → partial/final 전사
-    ACTIVE --> 준비: 녹음 중지 (쉬는 시간)
-    준비 --> ENDED: 종료
-    ACTIVE --> ENDED: 종료
-    ENDED --> 분석중: 요약 잡 디스패치
-    분석중 --> 완료: 요약 3종 렌더
-    분석중 --> 실패: 구조화 에러
-    실패 --> 분석중: 재분석
+    [*] --> NOT_STARTED: 노트 생성
+    NOT_STARTED --> IN_PROGRESS: 전사 세션 시작
+    IN_PROGRESS --> IN_PROGRESS: 발화 → partial/final 전사
+    IN_PROGRESS --> PAUSED: 전사 세션 종료(중지 또는 회의 종료 선행)
+    PAUSED --> IN_PROGRESS: 전사 세션 재개
+    PAUSED --> ENDED: 회의 종료
 ```
 
-- ACTIVE: 공유 챗봇 쓰기 가능, final 즉시 저장 · ENDED: 아카이브 + 개인 챗봇(노트 스코프)이 주인공
-- **쉬는 시간에는 녹음만 멈춘다.** 회의는 열려 있어 공유 챗봇으로 "방금 나온 얘기"를 계속 물을 수 있고, 다시 녹음하면 같은 노트에 전사 세션이 하나 더 붙는다 (APP-218에서 `PAUSED` 폐기)
+- IN_PROGRESS: 공유 챗봇 쓰기 가능, final 즉시 저장. PAUSED: 전사·챗 기록은 읽지만 새 질문은 못 쓴다. ENDED: 아카이브 + 개인 챗봇(노트 스코프)이 주인공.
+- 시작·중지·재개는 전사 세션 start/stop 하나다. 목록·full·side는 다른 탭·기기의 조작도 REST 재조회로 같은 서버 상태에 수렴하며, 기록 시간은 ACTIVE 구간만 누적한다.
+
+회의 상태가 ENDED가 된 뒤의 분석은 별도 작업이다. 분석 성공·실패·재시도는 회의 상태를 바꾸지 않는다.
+
+```mermaid
+flowchart LR
+    E[ENDED 회의] --> P[요약 잡 디스패치]
+    P --> R[분석 중]
+    R --> C[overview·actionItems·insights 렌더]
+    R --> F[구조화 오류]
+    F -->|재분석| P
+```
 
 ## Flow C — 멤버(뷰어)의 회의 참여
 
