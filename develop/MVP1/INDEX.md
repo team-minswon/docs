@@ -6,8 +6,8 @@ MVP1 시점의 HeyMoa 3-서비스 구조. [README.md](README.md)는 **어디를 
 |---|---|---|
 | [README.md](README.md) | 랜딩 — 기준 커밋, 서비스 책임 표, 최상위 구성도, **무엇을 어디서 읽나** 지도, 핵심 공통 원칙 6개 | 이 폴더에 처음 들어올 때 **먼저** / 어느 문서로 가야 할지 모를 때 |
 | [architecture/](architecture/INDEX.md) | 구조를 다섯 축으로 — system(C4 경계) · aws(리소스·배포) · application(모듈·의존 방향) · information(계층·URL·권한) · data(소유권·DB 분리·흐름) | 구조가 왜 이렇게 생겼나 / 코드를 어디에 넣나 / 어디에 떠 있나 |
-| [interfaces/](interfaces/INDEX.md) | 계약을 **어떻게 쓰는가** — common-conventions(식별자·인증·오류·멱등성·SSE 종료) · server-web · server-ai · api-registry(원본·미러 방향) | 새 엔드포인트·이벤트를 설계할 때 / 계약을 고치기 전에 |
-| [contracts/](contracts/INDEX.md) | 계약 **스키마 본문** — OpenAPI 2종 · AsyncAPI 2종 + 채팅 흐름 서술. 값과 필드의 정본 | 필드·enum·example 실제 값이 궁금할 때 |
+| [interfaces/](interfaces/INDEX.md) | ⛔ **동결(2026-08-02)** — 정본은 [MVP2/interfaces/](../MVP2/interfaces/INDEX.md). 여기는 이관 직전 스냅숏 | MVP1 시점의 경계 규약이 궁금할 때만 |
+| [contracts/](contracts/INDEX.md) | ⛔ **동결(2026-08-02)** — 정본은 [MVP2/contracts/](../MVP2/contracts/INDEX.md). 여기는 이관 직전 스냅숏 | MVP1 시점의 계약 값이 궁금할 때만 |
 | [ai/](ai/INDEX.md) | heymoa-ai(FastAPI + LangGraph, 내부 전용)의 책임·입출력·인프라 | 분석 파이프라인·도구 실행·프롬프트가 어디 있나 |
 | [server/](server/INDEX.md) | heymoa-server(Kotlin Spring)의 책임, 도메인 모듈, 계층 규칙 | 도메인 상태·권한·SSE 중계를 누가 소유하나 |
 | [web/](web/INDEX.md) | heymoa-web(Next.js)의 책임, 렌더링·실시간 계층, 브라우저 의존성 | 화면·전사 캡처·계약 생성 클라이언트가 어떻게 도나 |

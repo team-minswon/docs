@@ -2,7 +2,10 @@
 
 heymoa-web / heymoa-server / heymoa-ai가 분리 작업하기 위한 통신 계약의 **스키마 파일**. 파일은 **경계 하나에 하나**이고 이름은 `{프로토콜}-{경계}` 규칙을 따른다.
 
-**수정 전 반드시 [interfaces/api-registry.md](../interfaces/api-registry.md)의 owner·source·갱신 방향을 확인한다.** 미러를 직접 고치면 다음 생성에서 덮인다.
+> ⛔ **이 폴더는 2026-08-02에 동결됐다.** 지금 정본은 [MVP2/contracts/](../../MVP2/contracts/INDEX.md)다.
+> 여기 파일들은 이관 직전 상태의 스냅숏이고 **소급 수정하지 않는다** — 계약을 고치러 왔다면 MVP2로 간다.
+
+**수정 전 반드시 [MVP2/interfaces/api-registry.md](../../MVP2/interfaces/api-registry.md)의 owner·source·갱신 방향을 확인한다.** 미러를 직접 고치면 다음 생성에서 덮인다.
 
 | 파일 | 경계 | 성격 | 이럴 때 읽는다 |
 |---|---|---|---|

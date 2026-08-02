@@ -94,6 +94,8 @@ develop/MVP{n}/            그 단계를 실제로 어떻게 만들었나
 | `contracts/heymoa-ai.openapi.yml` | `contracts/openapi3-ai.yml` | 2026-07-25 | [ ] ai repo 미러 경로 |
 | `contracts/agent-chat.*.asyncapi.yml`<br>`contracts/transcription.asyncapi.yml` | `contracts/asyncapi-web-server.yml`<br>`contracts/asyncapi-server-ai.yml` | 2026-07-25 | [ ] server AsyncAPI 생성 경로 |
 | `contracts/` (폴더 전체) | `develop/MVP1/contracts/` | 2026-07-26 | [ ] heymoa-server `AGENTS.md` 미러 복사 경로 · [ ] heymoa-web `openapi3.yml` 동기화 절차 · [ ] heymoa-ai 계약 참조 · [ ] 각 repo PR 템플릿·CI의 계약 경로 · [ ] Hermes `heymoa-docs-retrieval` 인덱싱 경로 |
+| `develop/MVP1/contracts/`<br>`develop/MVP1/interfaces/` | `develop/MVP2/contracts/`<br>`develop/MVP2/interfaces/` | 2026-08-02 | [ ] heymoa-server `AGENTS.md` 미러 복사 경로 · [ ] heymoa-web 계약 동기화 절차 · [ ] Hermes 인덱싱 경로 |
+| `sprint2/` | `develop/MVP2/decision/` | 2026-08-02 | 없음 (어느 INDEX도 안 가리키던 자리) |
 
 `pm/tools/` 아래 문서 본문의 `docs/pm/` 표기는 이제 이 저장소의 `pm/tools/`를 가리킨다 — 문서를 손댈 때 함께 정정한다.
 
@@ -109,6 +111,7 @@ develop/MVP{n}/            그 단계를 실제로 어떻게 만들었나
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-08-02 | `develop/MVP2/` 착수 — 계약과 interfaces를 MVP1에서 복사해 옮기고 MVP1 사본은 동결. 루트에 떠 있던 `sprint2/` 5개 문서를 `develop/MVP2/decision/`으로 내림 |
 | 2026-07-26 | `develop/` 신설 — 구현 단계(MVP)별 아키텍처 문서 도입. `contracts/`를 `develop/MVP1/contracts/`로 내려 계약을 단계에 귀속시킴. 최상위 세 갈래는 `pm/` · `superpowers/` · `develop/` |
 | 2026-07-26 | 폴더별 `INDEX.md` 20개 신설 + `AGENTS.md` 신설 — INDEX 기반 탐색과 인덱스 갱신 의무를 규칙화. README는 서술, INDEX는 파일 라우팅으로 역할 분리 |
 | 2026-07-26 | `proposal/` → `pm/` 흡수, 구 `pm/` 루트의 도구 문서 → `pm/tools/`로 내림, 이관 원장 도입 |
