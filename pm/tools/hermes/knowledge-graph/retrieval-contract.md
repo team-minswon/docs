@@ -4,7 +4,7 @@
 
 ## 목적
 
-Hermes는 `docs/main`의 허용된 **전체 Git 추적 지식 문서**를 공식 brain corpus로 사용한다. `pm/**`, `contracts/**`, `superpowers/**`를 모두 포함하지만 이 경로들로 한정하지 않으며, 미래에 추가될 decision·review·incident·runbook 같은 문서도 자동으로 포함한다. 폴더 allowlist를 사용하지 않는다.
+Hermes는 `docs/main`의 허용된 **전체 Git 추적 지식 문서**를 공식 brain corpus로 사용한다. `pm/**`, `develop/**`를 모두 포함하지만 이 경로들로 한정하지 않으며, 미래에 추가될 decision·review·incident·runbook 같은 문서도 자동으로 포함한다. 폴더 allowlist를 사용하지 않는다.
 
 `INDEX.md`와 사람이 읽는 원문이 단일 원본이다. 별도 brain database, embedding, vector DB와 index daemon을 만들지 않는다.
 

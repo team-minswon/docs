@@ -34,7 +34,6 @@ MVP1 시점의 HeyMoa 3-서비스 구조. [README.md](README.md)는 **어디를 
 
 | 찾는 것 | 어디로 |
 |---|---|
-| 3-서비스 계약 설계의 근거 | [superpowers/specs/](../../superpowers/INDEX.md) |
 | 무엇을 왜 만드나 (요구사항·도메인 규칙·화면 정의) | [pm/](../../pm/INDEX.md) |
 | MVP1에서 무엇이 만들어졌나 (이슈 단위 기준선·회고) | [pm/6-sprints/mvp-1-baseline.md](../../pm/6-sprints/mvp-1-baseline.md) |
 | 알려진 불일치·미결 원장 | [pm/2-product/open-issues.md](../../pm/2-product/open-issues.md) — 문서별 미결은 각 문서의 "미결"·"미확인" 절 |

@@ -9,8 +9,7 @@ MVP1 의사결정 문서를 찾는 진입점이다. **공통 설계는 이 docs 
 | 범위 | 정본 | 이곳의 역할 | 이럴 때 읽는다 |
 |---|---|---|---|
 | 제품 범위·우선순위 | [`pm/`](../../../pm/INDEX.md) | 링크 | 무엇을 왜 만드는지 판단할 때 |
-| 교차 서비스 brainstorming·spec·plan | [`superpowers/`](../../../superpowers/INDEX.md) | 링크 | 둘 이상의 서비스가 함께 바뀔 때 |
-| 시스템·AWS·AA·IA·DA | [`architecture/`](../architecture/INDEX.md) | 링크 | 전체 구조와 책임 경계를 볼 때 |
+| 시스템·AWS·AA·IA·DA | [`architecture/`](../architecture/INDEX.md) | 링크 | 전체 구조와 책임 경계를 볼 때 · 둘 이상의 서비스가 함께 바뀔 때 |
 | server-web·server-ai 공통 규약 | [`interfaces/`](../interfaces/INDEX.md) | 링크 | 통신 방식과 공통 규칙을 정할 때 |
 | OpenAPI·AsyncAPI 스키마 | [`contracts/`](../contracts/INDEX.md) | 링크 | 필드·enum·event의 실제 값을 볼 때 |
 | ai Issue/Sub-issue | 구현 저장소 | [`mirrors/ai/`](mirrors/ai/INDEX.md) | AI 이슈의 spec·plan·판단을 한곳에서 찾을 때 |

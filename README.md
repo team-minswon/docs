@@ -8,12 +8,11 @@ HeyMoa의 **제품 판단 · 도구 운영 · 서비스 계약**을 담는 공�
 >
 > 에이전트로 작업한다면 [AGENTS.md](AGENTS.md)를 먼저 읽는다 — 탐색 규칙과 **인덱스 갱신 의무**가 있다.
 
-## 세 갈래
+## 두 갈래
 
 | 폴더 | 무엇 | 누가 볼 때 | 진입점 |
 |---|---|---|---|
 | **[pm/](pm/INDEX.md)** | 제품 관리 정본 — 비전·요구사항·화면·스토리·리서치·스프린트 + 도구 운영 | "무엇을 왜 만들고, 어떻게 굴리나" | [pm/INDEX.md](pm/INDEX.md) |
-| **[superpowers/](superpowers/INDEX.md)** | 교차 서비스 설계 스펙·이슈 계획 | "구조를 어떻게 잡았나" | [superpowers/INDEX.md](superpowers/INDEX.md) |
 | **[develop/](develop/INDEX.md)** | 구현 단계(MVP)별 아키텍처 + **통신 계약** (OpenAPI/AsyncAPI) | "실제로 어떻게 만들었고, 서비스가 어떻게 연결되나" | [develop/INDEX.md](develop/INDEX.md) |
 
 경계 규칙 — 같은 사실을 두 곳에 복사하지 않는다.
@@ -21,8 +20,6 @@ HeyMoa의 **제품 판단 · 도구 운영 · 서비스 계약**을 담는 공�
 ```
 pm/                        무엇을 왜 만드나 (제품 판단의 정본)
   └ pm/tools/              어떤 도구로 굴리나 (요청·승인·실행 원장) — 원본을 소유하지 않음
-  ↓ 파생
-superpowers/               교차 서비스 설계·이슈 분해
   ↓ 파생
 develop/MVP{n}/            그 단계를 실제로 어떻게 만들었나
   ├ README.md              교차 서비스 정본 (흐름·데이터 소유권·공통 규약)
@@ -33,7 +30,7 @@ develop/MVP{n}/            그 단계를 실제로 어떻게 만들었나
 각 구현 repo               코드·repo-local 설계·검증
 ```
 
-충돌 시 우선순위: **pm/ > superpowers/specs > develop/MVP{n}/contracts** (계약은 구현을 비추는 산출물)
+충돌 시 우선순위: **pm/ > develop/MVP{n}/contracts** (계약은 구현을 비추는 산출물)
 
 **`contracts/`가 왜 `develop/MVP{n}/` 아래인가** — 계약은 그 단계의 구현을 비추는 산출물이라 단계와 함께 나이를 먹는다. 최상위에 두면 MVP2 계약이 생겼을 때 어느 단계의 것인지가 경로에서 사라진다. 2026-07-26 이관(아래 원장).
 
@@ -54,7 +51,6 @@ develop/MVP{n}/            그 단계를 실제로 어떻게 만들었나
 | ├ HTML 레퍼런스 | [pm/7-reference/INDEX.md](pm/7-reference/INDEX.md) |
 | ├ 외부 스킬 채택 판정 | [pm/skills/INDEX.md](pm/skills/INDEX.md) |
 | └ 도구 운영 | [pm/tools/INDEX.md](pm/tools/INDEX.md) — [slack](pm/tools/slack/INDEX.md) · [linear](pm/tools/linear/INDEX.md) · [notion](pm/tools/notion/INDEX.md) · [github](pm/tools/github/INDEX.md) · [hermes](pm/tools/hermes/INDEX.md) · [plans](pm/tools/plans/INDEX.md) |
-| 교차 서비스 설계 | [superpowers/INDEX.md](superpowers/INDEX.md) |
 | 구현 단계별 아키텍처 | [develop/INDEX.md](develop/INDEX.md) |
 | ├ MVP1 (동결) | [develop/MVP1/INDEX.md](develop/MVP1/INDEX.md) — [ai](develop/MVP1/ai/INDEX.md) · [server](develop/MVP1/server/INDEX.md) · [web](develop/MVP1/web/INDEX.md) · [features](develop/MVP1/features/INDEX.md) · [decision](develop/MVP1/decision/INDEX.md) |
 | └ MVP2 (현재) | [develop/MVP2/INDEX.md](develop/MVP2/INDEX.md) — [contracts](develop/MVP2/contracts/INDEX.md) · [interfaces](develop/MVP2/interfaces/INDEX.md) · [analytics](develop/MVP2/analytics/measurement-schema.md) · [decision](develop/MVP2/decision/INDEX.md) |
@@ -80,6 +76,7 @@ develop/MVP{n}/            그 단계를 실제로 어떻게 만들었나
 
 | 구 경로 | 신 경로 | 이관일 | 저장소 외부 참조처 갱신 |
 |---|---|---|---|
+| `superpowers/` | (삭제) — 설계 근거는 `develop/MVP{n}/architecture/`, 제품 기획은 `pm/2-product/feature-specs/` | 2026-08-03 | [ ] Hermes brain corpus 경로 · [ ] Notion 문서 지도 |
 | `proposal/` | `pm/` | 2026-07-26 | [ ] 각 repo `AGENTS.md`·`CLAUDE.md` · [ ] Notion `현재 MVP` |
 | `pm/README.md` | `pm/tools/README.md` | 2026-07-26 | [ ] Notion 운영 페이지 |
 | `pm/slack/` | `pm/tools/slack/` | 2026-07-26 | [ ] Hermes 프로필 설정 |

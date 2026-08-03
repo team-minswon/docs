@@ -1,7 +1,7 @@
 # Agent 채팅 흐름 (heymoa-web → heymoa-server → heymoa-ai)
 
 계약: [openapi3-server.yml](openapi3-server.yml) · [asyncapi-web-server.yml](asyncapi-web-server.yml) · [asyncapi-server-ai.yml](asyncapi-server-ai.yml) · [openapi3-ai.yml](openapi3-ai.yml)
-기획: `docs/superpowers/specs/2026-07-22-offline-meeting-product-design.md`
+기획: [pm/2-product/feature-specs/04-chatbots.md](../../../pm/2-product/feature-specs/04-chatbots.md)
 
 핵심 구조: **server는 유일한 public edge이자 SSE passthrough 중계자**다.
 heymoa-ai가 만든 SSE 이벤트를 변환 없이 web으로 흘려보내고,

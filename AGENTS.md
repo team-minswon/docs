@@ -1,6 +1,6 @@
 # AGENTS.md — 이 저장소에서 에이전트가 지킬 규칙
 
-`team-minswon/docs`는 **문서 전용** 저장소다. 코드·빌드·테스트가 없다. 제품 판단(`pm/`), 교차 서비스 설계(`superpowers/`), 단계별 구현 아키텍처와 서비스 계약(`develop/MVP{n}/`, 계약은 그 아래 `contracts/`)만 담는다.
+`team-minswon/docs`는 **문서 전용** 저장소다. 코드·빌드·테스트가 없다. 제품 판단(`pm/`), 단계별 구현 아키텍처와 서비스 계약(`develop/MVP{n}/`, 교차 서비스 설계는 그 아래 `architecture/`, 계약은 `contracts/`)만 담는다.
 
 ## 1. 탐색은 INDEX.md에서 시작한다
 
@@ -48,13 +48,13 @@ INDEX.md                    ← 여기서 시작
 ```
 pm/                          무엇을 왜 만드나 (제품 판단의 정본)
  └ pm/tools/                 어떤 도구로 굴리나 — 원본을 소유하지 않는다
-superpowers/                 교차 서비스 설계·이슈 분해
 develop/MVP{n}/              그 단계를 실제로 어떻게 만들었나
+ ├ develop/MVP{n}/architecture/ 교차 서비스 구조를 어떻게 잡았나
  └ develop/MVP{n}/contracts/ 서비스가 어떻게 연결되나 (계약 registry)
 각 구현 repo                  코드 — 최종 정본
 ```
 
-- 충돌 시: **`pm/` > `superpowers/specs` > `develop/MVP{n}/contracts`**. 계약은 구현을 비추는 산출물이다.
+- 충돌 시: **`pm/` > `develop/MVP{n}/contracts`**. 계약은 구현을 비추는 산출물이다.
 - 같은 사실을 두 곳에 복사하지 않는다. 어느 쪽이 원본인지만 명시한다.
 - 문서와 실물이 어긋난 것을 발견하면 [pm/2-product/open-issues.md](pm/2-product/open-issues.md)에 **등재 규격 4요소**(문서 인용 · 코드 인용 · 영향받는 주체 · 구체 수정)를 갖춰 등재한다. 4요소를 못 채우면 발견이 아니라 조사할 질문이다.
 

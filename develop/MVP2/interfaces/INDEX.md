@@ -30,7 +30,7 @@
 | 데이터 소유권·인프라·배포 형상 | [../architecture/](../../MVP1/architecture/INDEX.md) |
 | 채팅 루프의 시퀀스와 경계 규칙 원문 | [../contracts/agent-chat-flow.md](../contracts/agent-chat-flow.md) |
 | 각 서비스 내부 구조 | [ai/](../../MVP1/ai/README.md) · [server/](../../MVP1/server/README.md) · [web/](../../MVP1/web/README.md) |
-| 계약 설계의 근거 | [superpowers/specs/2026-07-21-heymoa-service-contracts-design.md](../../../superpowers/specs/2026-07-21-heymoa-service-contracts-design.md) |
+| 계약 설계의 근거 (3-서비스 구조) | [MVP1/architecture/system-architecture.md](../../MVP1/architecture/system-architecture.md) |
 | 알려진 불일치 원장 | [pm/2-product/open-issues.md](../../../pm/2-product/open-issues.md) |
 
 ---

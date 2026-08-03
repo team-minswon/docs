@@ -143,5 +143,5 @@ MVP1 web 이슈 대응은 [pm/6-sprints/mvp-1-baseline.md](../../../pm/6-sprints
 - 파일 목록: [INDEX.md](INDEX.md)
 - 교차 서비스 정본: [../README.md](../README.md)
 - 계약 registry: [contracts/README.md](../contracts/README.md)
-- 3-서비스 설계 근거: [superpowers/specs/2026-07-21-heymoa-service-contracts-design.md](../../../superpowers/specs/2026-07-21-heymoa-service-contracts-design.md)
+- 3-서비스 설계 근거: [architecture/system-architecture.md](../architecture/system-architecture.md)
 - 채팅 요청 경로: [contracts/agent-chat-flow.md](../contracts/agent-chat-flow.md)

@@ -164,7 +164,7 @@ flowchart LR
 - [docs/superpowers/specs/](https://github.com/team-minswon/heymoa-server/tree/bf192ccebaa1f31f1a7f4f6f76c7fc98b323900f/docs/superpowers/specs) — 설계 문서 30여 건 (APP-63 초대 알림, APP-67 회의 종료 분석, APP-72 콜백 영속화, APP-73 워치독, APP-74 SSE 중계, APP-104 도구 연동, APP-105/106 채팅 스코프, APP-107 승인 중계, APP-120 회의 상태 기계, APP-122 내부 API 인증 경계 등)
 - [docs/superpowers/plans/](https://github.com/team-minswon/heymoa-server/tree/bf192ccebaa1f31f1a7f4f6f76c7fc98b323900f/docs/superpowers/plans) — 대응 실행 계획
 
-교차 서비스 설계는 이 저장소의 [superpowers/specs/2026-07-21-heymoa-service-contracts-design.md](../../../superpowers/specs/2026-07-21-heymoa-service-contracts-design.md)와 [contracts/agent-chat-flow.md](../contracts/agent-chat-flow.md)를 본다.
+교차 서비스 설계는 이 저장소의 [architecture/system-architecture.md](../architecture/system-architecture.md)와 [contracts/agent-chat-flow.md](../contracts/agent-chat-flow.md)를 본다.
 
 ---
 

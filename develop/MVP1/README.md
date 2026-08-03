@@ -74,8 +74,8 @@ OpenAPI·AsyncAPI 4개 파일과 채팅 흐름 서술. **값과 필드의 정본
 |---|---|
 | 서비스 하나의 책임·모듈·입출력 요약 | [ai/](ai/INDEX.md) · [server/](server/INDEX.md) · [web/](web/INDEX.md) |
 | 이슈 단위 판단 기록 (Linear Issue별 spec/plan) | [decision/](decision/INDEX.md) |
-| 계약 설계의 근거 | [superpowers/specs/2026-07-21-heymoa-service-contracts-design.md](../../superpowers/specs/2026-07-21-heymoa-service-contracts-design.md) |
-| 제품 기획 v2 (오프라인 회의 중심) | [superpowers/specs/2026-07-22-offline-meeting-product-design.md](../../superpowers/specs/2026-07-22-offline-meeting-product-design.md) |
+| 계약 설계의 근거 (3-서비스 구조) | [architecture/system-architecture.md](architecture/system-architecture.md) |
+| 제품 기획 (오프라인 회의 중심) | [pm/2-product/feature-specs/](../../pm/2-product/feature-specs/INDEX.md) |
 | 요구사항·도메인 규칙·권한 | [pm/2-product/](../../pm/2-product/INDEX.md) |
 | MVP1에서 무엇이 만들어졌나 | [pm/6-sprints/mvp-1-baseline.md](../../pm/6-sprints/mvp-1-baseline.md) |
 
