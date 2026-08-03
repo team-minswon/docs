@@ -1,6 +1,6 @@
 # Coding Agent Standard and Pilot Implementation Plan
 
-> **For agentic workers:** Use `superpowers:executing-plans` to implement each task in order.
+> **For agentic workers:** 각 태스크를 순서대로 구현한다. 이 저장소는 `superpowers:*` 스킬을 사용하지 않는다 — [스킬 거버넌스](../designs/2026-07-26-codex-project-skill-governance-design.md).
 
 **Goal:** 별도 runner를 만들지 않고 Slack의 Hermes가 저장소 규칙을 읽고 Codex를 호출하는 최소 개발 흐름을 검증한다.
 

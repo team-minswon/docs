@@ -1,6 +1,6 @@
 # Hermes PM Profiles and Slack Operations Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** 이 계획을 태스크 단위로 구현한다. 스텝은 체크박스(`- [ ]`)로 추적한다. 이 저장소는 `superpowers:*` 스킬을 사용하지 않는다 — [스킬 거버넌스](../designs/2026-07-26-codex-project-skill-governance-design.md).
 
 **Goal:** Slack `#heymoa-pm`의 HeyMoa가 PM·Repo·Reviewer Profile을 위임하고, 요청 시 Alert 채널을 읽어 승인 가능한 작업으로 정리한다.
 

@@ -1,6 +1,6 @@
 # Hermes PM Team Access Rollout Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
+> **For agentic workers:** 이 계획을 태스크 단위로 구현한다. 이 저장소는 `superpowers:*` 스킬을 사용하지 않는다 — [스킬 거버넌스](../designs/2026-07-26-codex-project-skill-governance-design.md).
 
 **Goal:** 세 팀원이 Slack과 repo의 코딩 Agent에서 Hermes `pm` 역할을 호출하고, APP-95 업무를 조회·정리할 수 있게 한다.
 

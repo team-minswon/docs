@@ -2,7 +2,7 @@
 
 갱신: 2026-07-26
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** 이 계획을 태스크 단위로 구현한다. 스텝은 체크박스(`- [ ]`)로 추적한다. 이 저장소는 `superpowers:*` 스킬을 사용하지 않는다 — [스킬 거버넌스](../designs/2026-07-26-codex-project-skill-governance-design.md).
 
 **Goal:** Hermes가 `docs` 저장소에서 Codex를 one-shot 실행하여 `heymoa-server`, `heymoa-web`, `heymoa-ai`의 `dev` 지식 그래프를 생성하고, 결과를 `docs` 단일 원본으로 갱신할 수 있는 하네스를 구축한다.
 
@@ -20,7 +20,7 @@
 - 위험한 sandbox 우회, Hermes `--yolo`, Codex `--dangerously-bypass-approvals-and-sandbox`를 사용하지 않는다.
 - Token, credential, Slack raw payload와 원시 agent transcript를 저장소에 기록하지 않는다.
 - 실제 cron 설치, Slack 전송, push, PR과 merge는 dry-run 검증과 운영자 승인 후에만 활성화한다.
-- Hermes brain corpus는 `pm/**`, `contracts/**`, `superpowers/**`를 포함하되 현재나 미래의 폴더명으로 제한하지 않는다.
+- Hermes brain corpus는 `pm/**`, `develop/**`를 포함하되 현재나 미래의 폴더명으로 제한하지 않는다.
 - 공식 지식은 `docs/main`, 열린 PR의 지식은 명시적으로 provisional이며 로컬 개인 branch는 기본 corpus에서 제외한다.
 - machine index, embedding과 memory database는 Git 밖의 파생 캐시다. 답변의 최종 근거는 현재 main SHA의 원문이다.
 
