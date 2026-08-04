@@ -7,7 +7,7 @@ heymoa-web / heymoa-server / heymoa-ai가 분리 작업하기 위한 통신 계�
 | 파일 | 경계 | 성격 | 이럴 때 읽는다 |
 |---|---|---|---|
 | [README.md](README.md) | — | 이 폴더의 성격·경계 요약 (registry 정본은 interfaces) | 폴더에 처음 왔을 때 |
-| [openapi3-server.yml](openapi3-server.yml) | web → server public REST (`/v1/**` 34경로) + ai → server internal REST (`/internal/v1/**` 3경로) | **생성물 미러** (heymoa-server 빌드가 생성) — 손으로 수정 금지 | web의 API 시그니처·DTO, ai가 부르는 내부 조회 경로 확인 |
+| [openapi3-server.yml](openapi3-server.yml) | web → server public REST (`/v1/**` 37경로) + ai → server internal REST (`/internal/v1/**` 3경로) | **생성물 미러** (heymoa-server 빌드가 생성) — 손으로 수정 금지 | web의 API 시그니처·DTO, ai가 부르는 내부 조회 경로 확인 |
 | [openapi3-ai.yml](openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | **수기 원본** — 계약이 먼저, 구현이 따라온다 | ai 내부 엔드포인트 설계·변경, 호출자 타임아웃 확인 |
 | [asyncapi-web-server.yml](asyncapi-web-server.yml) | web ↔ server 실시간 | 합본 — 전사 STOMP·노트 토픽은 server 미러, agent 채팅 SSE는 이 파일이 원본 | SSE 이벤트 스키마·STOMP·노트 토픽 목적지 |
 | [asyncapi-server-ai.yml](asyncapi-server-ai.yml) | server ↔ ai 실시간 | **계획 문서** — 이벤트 스키마는 web 구간을 `$ref` | ai가 내보낼 SSE 이벤트·스트림 생산 규약 확인 |

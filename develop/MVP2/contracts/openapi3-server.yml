@@ -4104,6 +4104,286 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       security:
       - accessCookie: []
+  /v1/workspaces/{workspaceId}/members/me:
+    delete:
+      tags:
+      - "Workspace Members"
+      summary: "워크스페이스 나가기"
+      description: "본인이 워크스페이스에서 나간다. 마지막 ADMIN은 나갈 수 없다."
+      operationId: "leaveWorkspace"
+      parameters:
+      - name: "workspaceId"
+        in: "path"
+        description: ""
+        required: true
+        schema:
+          type: "string"
+          description: "나갈 워크스페이스 식별자"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AD"
+      responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                LAST_WORKSPACE_ADMIN:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "LAST_WORKSPACE_ADMIN"
+                      message: "워크스페이스에는 관리자가 최소 한 명 있어야 합니다."
+                      details: null
+        "204":
+          description: "처리 성공"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/workspaces/{workspaceId}/members/{userId}:
+    delete:
+      tags:
+      - "Workspace Members"
+      summary: "워크스페이스 멤버 추방"
+      description: "멤버를 워크스페이스에서 내보낸다. ADMIN만 호출할 수 있고, 자기 자신은 대상이 될 수 없다."
+      operationId: "removeWorkspaceMember"
+      parameters:
+      - name: "workspaceId"
+        in: "path"
+        description: ""
+        required: true
+        schema:
+          type: "string"
+          description: "워크스페이스 식별자"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AD"
+      - name: "userId"
+        in: "path"
+        description: ""
+        required: true
+        schema:
+          type: "string"
+          description: "내보낼 멤버의 사용자 식별자"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AM"
+      responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+                WORKSPACE_MEMBER_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_MEMBER_NOT_FOUND"
+                      message: "워크스페이스 멤버를 찾을 수 없습니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "204":
+          description: "처리 성공"
+        "403":
+          description: "권한 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_ACCESS_DENIED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_ACCESS_DENIED"
+                      message: "워크스페이스를 변경할 권한이 없습니다."
+                      details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+    patch:
+      tags:
+      - "Workspace Members"
+      summary: "워크스페이스 멤버 역할 변경"
+      description: "멤버의 역할을 ADMIN·MEMBER로 바꾼다. ADMIN만 호출할 수 있고, 마지막 ADMIN은 강등할 수 없\
+        다."
+      operationId: "changeWorkspaceMemberRole"
+      parameters:
+      - name: "workspaceId"
+        in: "path"
+        description: ""
+        required: true
+        schema:
+          type: "string"
+          description: "워크스페이스 식별자"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AD"
+      - name: "userId"
+        in: "path"
+        description: ""
+        required: true
+        schema:
+          type: "string"
+          description: "역할을 바꿀 멤버의 사용자 식별자"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AM"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeWorkspaceMemberRoleRequest"
+            examples:
+              changeWorkspaceMemberRole_Forbidden:
+                value:
+                  role: "ADMIN"
+              changeWorkspaceMemberRole_LastWorkspaceAdminException:
+                value:
+                  role: "MEMBER"
+              changeWorkspaceMemberRole_Success:
+                value:
+                  role: "ADMIN"
+              changeWorkspaceMemberRole_WorkspaceNotFoundException:
+                value:
+                  role: "ADMIN"
+              changeWorkspaceMemberRole_BadRequest:
+                value:
+                  role: "OWNER"
+              changeWorkspaceMemberRole_WorkspaceMemberNotFoundException:
+                value:
+                  role: "ADMIN"
+      responses:
+        "403":
+          description: "권한 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_ACCESS_DENIED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_ACCESS_DENIED"
+                      message: "워크스페이스를 변경할 권한이 없습니다."
+                      details: null
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                LAST_WORKSPACE_ADMIN:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "LAST_WORKSPACE_ADMIN"
+                      message: "워크스페이스에는 관리자가 최소 한 명 있어야 합니다."
+                      details: null
+        "204":
+          description: "처리 성공"
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+                WORKSPACE_MEMBER_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_MEMBER_NOT_FOUND"
+                      message: "워크스페이스 멤버를 찾을 수 없습니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
   /v1/workspaces/{workspaceId}/projects/{projectId}:
     get:
       tags:
@@ -6976,6 +7256,20 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    ChangeWorkspaceMemberRoleRequest:
+      title: "ChangeWorkspaceMemberRoleRequest"
+      required:
+      - "role"
+      type: "object"
+      properties:
+        role:
+          type: "string"
+          description: "바꿀 역할"
+          nullable: false
+          example: "ADMIN"
+          enum:
+          - "ADMIN"
+          - "MEMBER"
     NoteParticipantsRequest:
       title: "NoteParticipantsRequest"
       required:

@@ -1,6 +1,6 @@
 # API 계약 registry
 
-> 갱신일 **2026-08-02** · 기준: [../contracts/](../contracts/INDEX.md) 5개 파일 + `ai@60ee59a` · `server@8af0edd` · `web contract@398c38e`
+> 갱신일 **2026-08-04** · 기준: [../contracts/](../contracts/INDEX.md) 5개 파일 + `ai@60ee59a` · `server@21c6811` · `web contract@398c38e`
 > **여기가 MVP2 계약 registry다.** [MVP1/interfaces/api-registry.md](../../MVP1/interfaces/api-registry.md)는
 > MVP1 종료 시점 기록으로 동결됐다 — 소급 수정하지 않는다.
 > **APP-148** — 초대가 이메일 중심으로 넓어졌다. `POST /v1/invitations/accept-by-token`이 늘어
@@ -11,8 +11,14 @@
 > 수는 그대로다. 시작자와 `participants[]`가 이제 **같은 네 필드**를 쓴다 — 예전에는 시작자만
 > `userId`·`name`이라 web이 아바타 이미지를 참여자 목록에서 빌려 썼고, 시작자가 참여자가 아닌
 > 회의에서는 빌릴 데가 없었다.
+> **APP-379** — 워크스페이스 멤버 관리가 붙었다. `PATCH /v1/workspaces/{workspaceId}/members/{userId}`
+> (역할 변경) · `DELETE .../members/{userId}`(추방) · `DELETE .../members/me`(나가기)가 늘어
+> 경로 38 → 40, operation 49 → 52, schema 49 → 50(`ChangeWorkspaceMemberRoleRequest`)이다.
+> 셋 다 **204 무본문**이고 새 오류 코드가 둘 붙었다 — `WORKSPACE_MEMBER_NOT_FOUND`(404, 워크스페이스는
+> 있고 대상만 멤버가 아님) · `LAST_WORKSPACE_ADMIN`(409, ADMIN이 최소 한 명 남아야 함). `OWNER`
+> 역할은 만들지 않았다 — 소유권 이전은 "상대를 ADMIN으로 올리고 내가 나간다" 두 호출이다.
 > **계약 파일을 고치기 전에 이 표부터 본다.** 미러를 손으로 고치면 다음 생성에서 덮인다.
-> ⚠️ **생성은 `./gradlew clean openapi3`이다.** `clean`을 빼면 `build/generated-snippets/`의 옛 스니펫이 섞여 **삭제된 경로가 계약에 되살아난다** — APP-214 작업 중 실제로 `meeting-pause`·`meeting-resume`가 부활한 산출물이 나왔다. 복사 전에 경로 수를 센다(현재 38).
+> ⚠️ **생성은 `./gradlew clean openapi3`이다.** `clean`을 빼면 `build/generated-snippets/`의 옛 스니펫이 섞여 **삭제된 경로가 계약에 되살아난다** — APP-214 작업 중 실제로 `meeting-pause`·`meeting-resume`가 부활한 산출물이 나왔다. 복사 전에 경로 수를 센다(현재 40).
 > 스키마 본문은 여기 없다 — 아래 링크가 정본이다.
 ---
 
@@ -22,7 +28,7 @@
 
 | 파일 | 경계 | owner | source (원본이 어디) | status | 규모 |
 |---|---|---|---|---|---|
-| [openapi3-server.yml](../contracts/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 구현 반영됨 | 38경로 (public 35 / internal 3) · 49 operation · 49 schema · OpenAPI 3.0.1 · `info.version 1.0.0` |
+| [openapi3-server.yml](../contracts/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 구현 반영됨 | 40경로 (public 37 / internal 3) · 52 operation · 50 schema · OpenAPI 3.0.1 · `info.version 1.0.0` |
 | [asyncapi-web-server.yml](../contracts/asyncapi-web-server.yml) | web ↔ server 비동기 (전사·노트 토픽 STOMP + 채팅 SSE) | **합본 — 구간마다 다름** | 전사·노트 토픽 STOMP = `heymoa-server/asyncapi.yml` 미러 / **채팅 SSE = 이 파일이 원본** | 🟢 구현 반영됨 | 8채널 · 8 operation (STOMP 6 / SSE 2) · 2서버 · AsyncAPI 3.0.0 · `info.version 2.1.0` |
 | [asyncapi-server-ai.yml](../contracts/asyncapi-server-ai.yml) | server ↔ ai 채팅 SSE | heymoa-ai | **계획 문서** — 이벤트 스키마는 web-server 파일을 `$ref` | 🟡 계획 · 구현이 따라옴 | 1채널 · 1 operation · 이벤트 8종 전부 `$ref` · AsyncAPI 3.0.0 · `info.version 1.1.0` |
 | [openapi3-ai.yml](../contracts/openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | heymoa-ai | **수기 원본** — 계약이 먼저, 구현이 따라온다 | 🟡 계획 · 구현이 따라옴 | 3경로 · 3 operation + callback 1 · OpenAPI 3.1.0 · `info.version 1.1.0` |
