@@ -3,12 +3,16 @@
 > 갱신일 **2026-08-02** · 기준: [../contracts/](../contracts/INDEX.md) 5개 파일 + `ai@60ee59a` · `server@8af0edd` · `web contract@398c38e`
 > **여기가 MVP2 계약 registry다.** [MVP1/interfaces/api-registry.md](../../MVP1/interfaces/api-registry.md)는
 > MVP1 종료 시점 기록으로 동결됐다 — 소급 수정하지 않는다.
+> **APP-148** — 초대가 이메일 중심으로 넓어졌다. `POST /v1/invitations/accept-by-token`이 늘어
+> 경로 37 → 38, operation·schema는 48 → 49다. 초대 상태에 `EXPIRED`가, 초대 목록·알림에
+> `expiresAt`이 붙었고 `inviteeName`이 nullable이 됐다(미가입자 초대). `INVITEE_NOT_FOUND`는
+> 폐기됐다 — 미가입자 초대가 정상 경로가 됐기 때문이다.
 > **APP-343** — 노트 응답의 `meetingStartedBy`에 `email`·`image`가 붙었다. 경로·operation·schema
 > 수는 그대로다. 시작자와 `participants[]`가 이제 **같은 네 필드**를 쓴다 — 예전에는 시작자만
 > `userId`·`name`이라 web이 아바타 이미지를 참여자 목록에서 빌려 썼고, 시작자가 참여자가 아닌
 > 회의에서는 빌릴 데가 없었다.
 > **계약 파일을 고치기 전에 이 표부터 본다.** 미러를 손으로 고치면 다음 생성에서 덮인다.
-> ⚠️ **생성은 `./gradlew clean openapi3`이다.** `clean`을 빼면 `build/generated-snippets/`의 옛 스니펫이 섞여 **삭제된 경로가 계약에 되살아난다** — APP-214 작업 중 실제로 `meeting-pause`·`meeting-resume`가 부활한 산출물이 나왔다. 복사 전에 경로 수를 센다(현재 37).
+> ⚠️ **생성은 `./gradlew clean openapi3`이다.** `clean`을 빼면 `build/generated-snippets/`의 옛 스니펫이 섞여 **삭제된 경로가 계약에 되살아난다** — APP-214 작업 중 실제로 `meeting-pause`·`meeting-resume`가 부활한 산출물이 나왔다. 복사 전에 경로 수를 센다(현재 38).
 > 스키마 본문은 여기 없다 — 아래 링크가 정본이다.
 ---
 
@@ -18,12 +22,12 @@
 
 | 파일 | 경계 | owner | source (원본이 어디) | status | 규모 |
 |---|---|---|---|---|---|
-| [openapi3-server.yml](../contracts/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 구현 반영됨 | 37경로 (public 34 / internal 3) · 48 operation · 48 schema · OpenAPI 3.0.1 · `info.version 1.0.0` |
+| [openapi3-server.yml](../contracts/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 구현 반영됨 | 38경로 (public 35 / internal 3) · 49 operation · 49 schema · OpenAPI 3.0.1 · `info.version 1.0.0` |
 | [asyncapi-web-server.yml](../contracts/asyncapi-web-server.yml) | web ↔ server 비동기 (전사·노트 토픽 STOMP + 채팅 SSE) | **합본 — 구간마다 다름** | 전사·노트 토픽 STOMP = `heymoa-server/asyncapi.yml` 미러 / **채팅 SSE = 이 파일이 원본** | 🟢 구현 반영됨 | 8채널 · 8 operation (STOMP 6 / SSE 2) · 2서버 · AsyncAPI 3.0.0 · `info.version 2.1.0` |
 | [asyncapi-server-ai.yml](../contracts/asyncapi-server-ai.yml) | server ↔ ai 채팅 SSE | heymoa-ai | **계획 문서** — 이벤트 스키마는 web-server 파일을 `$ref` | 🟡 계획 · 구현이 따라옴 | 1채널 · 1 operation · 이벤트 8종 전부 `$ref` · AsyncAPI 3.0.0 · `info.version 1.1.0` |
 | [openapi3-ai.yml](../contracts/openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | heymoa-ai | **수기 원본** — 계약이 먼저, 구현이 따라온다 | 🟡 계획 · 구현이 따라옴 | 3경로 · 3 operation + callback 1 · OpenAPI 3.1.0 · `info.version 1.1.0` |
 | [agent-chat-flow.md](../contracts/agent-chat-flow.md) | web → server → ai 채팅 루프 | 공동 | **수기 서술** — 계약이 아니라 흐름·경계 규칙 요약 | 🟢 구현 반영됨 | 시퀀스 3종 + 경계 규칙 표 |
-| `heymoa-web/openapi3.yml` (구현 레포) | web이 코드 생성에 쓰는 사본 | heymoa-web | **미러** — `openapi3-server.yml`에서 `/internal/**` 3경로·3 operation과 전용 schema·의존성 제거 | 🟢 APP-340 반영됨 | 34경로 · 45 operation · 43 schema |
+| `heymoa-web/openapi3.yml` (구현 레포) | web이 코드 생성에 쓰는 사본 | heymoa-web | **미러** — `openapi3-server.yml`에서 `/internal/**` 3경로·3 operation과 전용 schema·의존성 제거 | 🟢 APP-148 반영됨 | 35경로 · 46 operation · 44 schema |
 
 **`asyncapi-web-server.yml`이 합본인 것이 이 registry에서 가장 헷갈리는 지점이다.** 같은 파일 안에서 전사·노트 토픽 STOMP 구간은 **미러**(고치면 덮인다), 채팅 SSE 구간은 **원본**(여기서 고쳐야 한다)이다. 어느 구간을 만지는지 먼저 확인한다.
 
@@ -41,7 +45,7 @@ web은 기존 `recording.started`·`recording.stopped`를 받으면 이벤트 pa
 flowchart TB
     SRC1["heymoa-server 코드<br/>ControllerDocsTest"] -->|"./gradlew clean openapi3"| GEN1["build/api-spec/openapi3.yml"]
     GEN1 -->|"복사"| C1["contracts/openapi3-server.yml"]
-    C1 -->|"복사 + /internal 3경로·3 operation 제거"| W1["heymoa-web/openapi3.yml<br/>34경로 · 45 operation · 43 schema"]
+    C1 -->|"복사 + /internal 3경로·3 operation 제거"| W1["heymoa-web/openapi3.yml<br/>35경로 · 46 operation · 44 schema"]
     W1 -->|"pnpm orval"| W2["web 생성 클라이언트 · MSW"]
 
     SRC2["heymoa-server/asyncapi.yml<br/>WebSocketDocsTest가 검증"] -->|"STOMP 6채널만 복사"| C2["contracts/asyncapi-web-server.yml"]
