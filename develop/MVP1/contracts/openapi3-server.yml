@@ -327,6 +327,7 @@ paths:
                           workspaceId: "0HZX2K7M9Q4AD"
                           workspaceName: "제품 팀"
                           inviterName: "홍길동"
+                          expiresAt: "2026-07-15T01:02:03Z"
                       unreadCount: 0
                     error: null
         "401":
@@ -602,6 +603,138 @@ paths:
                       message: "토큰이 갱신되었습니다."
                     error: null
       security: []
+  /v1/invitations/accept-by-token:
+    post:
+      tags:
+      - "Workspace Invitations"
+      summary: "토큰으로 초대 수락"
+      description: "초대 이메일 링크의 토큰으로 초대를 수락하고 워크스페이스 멤버가 된다. 로그인 계정 이메일이 초대받은 이메일과\
+        \ 같아야 하며, 링크는 생성 1일 후 만료된다."
+      operationId: "acceptInvitationByToken"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptInvitationByTokenRequest"
+            examples:
+              acceptInvitationByToken_InvitationExpiredException:
+                value:
+                  token: "3q2wF0rQvXzYbA1cD2eF3gH4iJ5kL6mN7oP8rS9tUvw"
+              acceptInvitationByToken_AlreadyWorkspaceMemberException:
+                value:
+                  token: "3q2wF0rQvXzYbA1cD2eF3gH4iJ5kL6mN7oP8rS9tUvw"
+              acceptInvitationByToken_InvitationNotFoundException:
+                value:
+                  token: "3q2wF0rQvXzYbA1cD2eF3gH4iJ5kL6mN7oP8rS9tUvw"
+              acceptInvitationByToken_BadRequest:
+                value:
+                  token: ""
+              acceptInvitationByToken_Success:
+                value:
+                  token: "3q2wF0rQvXzYbA1cD2eF3gH4iJ5kL6mN7oP8rS9tUvw"
+              acceptInvitationByToken_InvitationNotPendingException:
+                value:
+                  token: "3q2wF0rQvXzYbA1cD2eF3gH4iJ5kL6mN7oP8rS9tUvw"
+              acceptInvitationByToken_InvitationEmailMismatchException:
+                value:
+                  token: "3q2wF0rQvXzYbA1cD2eF3gH4iJ5kL6mN7oP8rS9tUvw"
+      responses:
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                INVITATION_EXPIRED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "INVITATION_EXPIRED"
+                      message: "만료된 초대입니다."
+                      details: null
+                ALREADY_WORKSPACE_MEMBER:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "ALREADY_WORKSPACE_MEMBER"
+                      message: "이미 워크스페이스 멤버입니다."
+                      details: null
+                INVITATION_NOT_PENDING:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "INVITATION_NOT_PENDING"
+                      message: "이미 처리된 초대입니다."
+                      details: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                INVITATION_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "INVITATION_NOT_FOUND"
+                      message: "초대를 찾을 수 없습니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkspaceInvitationActionResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      invitationId: "0HZX2K7M9Q4AK"
+                      workspaceId: "0HZX2K7M9Q4AD"
+                      role: "MEMBER"
+                      status: "ACCEPTED"
+                    error: null
+        "403":
+          description: "권한 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                INVITATION_EMAIL_MISMATCH:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "INVITATION_EMAIL_MISMATCH"
+                      message: "초대 대상 이메일이 아닙니다."
+                      details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
   /v1/notes/{noteId}:
     get:
       tags:
@@ -692,6 +825,8 @@ paths:
                       meetingStartedBy:
                         userId: "0HZX2K7M9Q4AC"
                         name: "홍길동"
+                        email: "hong@example.com"
+                        image: "https://cdn.example.com/avatars/hong.png"
                       participants:
                       - userId: "0HZX2K7M9Q4AC"
                         name: "홍길동"
@@ -853,6 +988,8 @@ paths:
                       meetingStartedBy:
                         userId: "0HZX2K7M9Q4AC"
                         name: "홍길동"
+                        email: "hong@example.com"
+                        image: "https://cdn.example.com/avatars/hong.png"
                       participants:
                       - userId: "0HZX2K7M9Q4AC"
                         name: "홍길동"
@@ -2499,6 +2636,8 @@ paths:
                         meetingStartedBy:
                           userId: "0HZX2K7M9Q4AC"
                           name: "홍길동"
+                          email: "hong@example.com"
+                          image: "https://cdn.example.com/avatars/hong.png"
                         participants:
                         - userId: "0HZX2K7M9Q4AC"
                           name: "홍길동"
@@ -2843,6 +2982,7 @@ paths:
                         role: "MEMBER"
                         inviterName: "홍길동"
                         createdAt: "2026-07-14T01:02:03Z"
+                        expiresAt: "2026-07-15T01:02:03Z"
                     error: null
         "400":
           description: "잘못된 요청"
@@ -2867,8 +3007,8 @@ paths:
       tags:
       - "Workspace Invitations"
       summary: "워크스페이스 초대 생성"
-      description: "가입된 사용자를 이메일로 워크스페이스에 초대한다. ADMIN만 초대할 수 있고, 생성과 동시에 초대받은 사용자에\
-        게 알림이 저장된다."
+      description: "이메일로 워크스페이스에 초대한다. ADMIN만 초대할 수 있다. 가입자에게는 인앱 알림과 초대 이메일이, 미가입\
+        자에게는 초대 이메일이 발송되며 링크로 가입 후 합류한다."
       operationId: "createWorkspaceInvitation"
       parameters:
       - name: "workspaceId"
@@ -2890,10 +3030,6 @@ paths:
               $ref: "#/components/schemas/CreateWorkspaceInvitationRequest"
             examples:
               createWorkspaceInvitation_DuplicatePendingInvitationException:
-                value:
-                  email: "kim@example.com"
-                  role: "MEMBER"
-              createWorkspaceInvitation_InviteeNotFoundException:
                 value:
                   email: "kim@example.com"
                   role: "MEMBER"
@@ -2941,29 +3077,6 @@ paths:
                       code: "ALREADY_WORKSPACE_MEMBER"
                       message: "이미 워크스페이스 멤버입니다."
                       details: null
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                INVITEE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "INVITEE_NOT_FOUND"
-                      message: "초대할 사용자를 찾을 수 없습니다."
-                      details: null
-                WORKSPACE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "WORKSPACE_NOT_FOUND"
-                      message: "워크스페이스를 찾을 수 없습니다."
-                      details: null
         "400":
           description: "잘못된 요청"
           content:
@@ -2995,6 +3108,21 @@ paths:
                       role: "MEMBER"
                       status: "PENDING"
                     error: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
         "403":
           description: "권한 없음"
           content:
@@ -4781,6 +4909,20 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    ResolveToolApprovalRequest:
+      title: "ResolveToolApprovalRequest"
+      required:
+      - "decision"
+      type: "object"
+      properties:
+        decision:
+          type: "string"
+          description: "승인 결정 (APPROVED: 도구 실행 재개, REJECTED: 도구 미실행)"
+          nullable: false
+          example: "APPROVED"
+          enum:
+          - "APPROVED"
+          - "REJECTED"
     InternalWorkspaceNotesResponse:
       title: "InternalWorkspaceNotesResponse"
       required:
@@ -4849,145 +4991,6 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
-    ResolveToolApprovalRequest:
-      title: "ResolveToolApprovalRequest"
-      required:
-      - "decision"
-      type: "object"
-      properties:
-        decision:
-          type: "string"
-          description: "승인 결정 (APPROVED: 도구 실행 재개, REJECTED: 도구 미실행)"
-          nullable: false
-          example: "APPROVED"
-          enum:
-          - "APPROVED"
-          - "REJECTED"
-    NotificationListResponse:
-      title: "NotificationListResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "notifications"
-          - "unreadCount"
-          type: "object"
-          properties:
-            unreadCount:
-              type: "integer"
-              description: "읽지 않은 알림 개수"
-              nullable: false
-              example: 0
-              format: "int64"
-            notifications:
-              type: "array"
-              description: "알림 목록. 최신순 최대 50개"
-              items:
-                required:
-                - "createdAt"
-                - "notificationId"
-                - "readAt"
-                - "type"
-                type: "object"
-                properties:
-                  createdAt:
-                    type: "string"
-                    description: "알림 생성 시각"
-                    nullable: false
-                    example: "2026-07-14T01:02:03Z"
-                    format: "date-time"
-                  invitation:
-                    required:
-                    - "invitationId"
-                    - "inviterName"
-                    - "role"
-                    - "status"
-                    - "workspaceId"
-                    - "workspaceName"
-                    type: "object"
-                    properties:
-                      role:
-                        type: "string"
-                        description: "수락 시 부여될 워크스페이스 역할"
-                        nullable: false
-                        example: "MEMBER"
-                        enum:
-                        - "ADMIN"
-                        - "MEMBER"
-                      workspaceName:
-                        type: "string"
-                        description: "초대된 워크스페이스 이름"
-                        nullable: false
-                        example: "제품 팀"
-                      invitationId:
-                        type: "string"
-                        description: "알림이 가리키는 초대 식별자"
-                        nullable: false
-                        example: "0HZX2K7M9Q4AK"
-                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                        minLength: 13
-                        maxLength: 13
-                      inviterName:
-                        type: "string"
-                        description: "초대를 보낸 사용자 이름"
-                        nullable: false
-                        example: "홍길동"
-                      workspaceId:
-                        type: "string"
-                        description: "초대된 워크스페이스 식별자"
-                        nullable: false
-                        example: "0HZX2K7M9Q4AD"
-                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                        minLength: 13
-                        maxLength: 13
-                      status:
-                        type: "string"
-                        description: "초대의 현재 상태"
-                        nullable: false
-                        example: "PENDING"
-                        enum:
-                        - "PENDING"
-                        - "ACCEPTED"
-                        - "DECLINED"
-                        - "CANCELED"
-                  notificationId:
-                    type: "string"
-                    description: "알림 식별자"
-                    nullable: false
-                    example: "0HZX2K7M9Q4AJ"
-                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                    minLength: 13
-                    maxLength: 13
-                  readAt:
-                    type: "string"
-                    description: "알림을 읽은 시각. 읽지 않았다면 null"
-                    nullable: true
-                    example: "2026-07-14T01:02:03Z"
-                    format: "date-time"
-                  type:
-                    type: "string"
-                    description: "알림 종류"
-                    nullable: false
-                    example: "WORKSPACE_INVITATION"
-                    enum:
-                    - "WORKSPACE_INVITATION"
-              nullable: false
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          nullable: true
-          enum:
-          - null
-          description: "성공 시 null인 오류 정보"
     CreateWorkspaceRequest:
       title: "CreateWorkspaceRequest"
       required:
@@ -5007,177 +5010,6 @@ components:
           nullable: true
           example: "제품을 만드는 팀의 워크스페이스"
           maxLength: 1000
-    NoteListResponse:
-      title: "NoteListResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "notes"
-          type: "object"
-          properties:
-            notes:
-              type: "array"
-              description: "노트 목록"
-              items:
-                required:
-                - "activeSessionStartedAt"
-                - "createdAt"
-                - "lastRecordedAt"
-                - "meetingStartedAt"
-                - "meetingStartedBy"
-                - "meetingStatus"
-                - "noteId"
-                - "participants"
-                - "projectId"
-                - "recordedDurationMs"
-                - "title"
-                - "updatedAt"
-                type: "object"
-                properties:
-                  meetingStartedAt:
-                    type: "string"
-                    description: "최초 ACTIVE 전사 세션의 시작 시각 (한 번도 ACTIVE가 아니면 null)"
-                    nullable: true
-                    example: "2026-07-14T01:02:03Z"
-                    format: "date-time"
-                  createdAt:
-                    type: "string"
-                    description: "노트 생성 시각"
-                    nullable: false
-                    example: "2026-07-14T01:02:03Z"
-                    format: "date-time"
-                  lastRecordedAt:
-                    type: "string"
-                    description: "가장 최근 종료된 전사 세션의 시작 시각"
-                    nullable: true
-                    example: "2026-07-14T01:02:03Z"
-                    format: "date-time"
-                  meetingStartedBy:
-                    type: "object"
-                    properties:
-                      name:
-                        type: "string"
-                        description: "회의 시작자 이름"
-                        nullable: false
-                        example: "홍길동"
-                      userId:
-                        type: "string"
-                        description: "회의 시작자의 13자리 TSID"
-                        nullable: false
-                        example: "0HZX2K7M9Q4AC"
-                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                        minLength: 13
-                        maxLength: 13
-                    description: "회의 시작자 (녹음을 최초로 시작한 유저, 녹음 전이면 null)"
-                    nullable: true
-                    required:
-                    - "userId"
-                    - "name"
-                  recordedDurationMs:
-                    type: "integer"
-                    description: "ACTIVE였고 종료된 COMPLETED/INTERRUPTED 세션의 startedAt~endedAt\
-                      \ 구간만 합산한 누적 녹음 시간(ms), READY 중단과 진행 중 구간은 0"
-                    nullable: false
-                    example: 6500
-                    format: "int64"
-                    minimum: 0
-                  meetingStatus:
-                    type: "string"
-                    description: "회의 상태"
-                    nullable: false
-                    example: "IN_PROGRESS"
-                    enum:
-                    - "NOT_STARTED"
-                    - "IN_PROGRESS"
-                    - "PAUSED"
-                    - "ENDED"
-                  noteId:
-                    type: "string"
-                    description: "노트의 13자리 TSID"
-                    nullable: false
-                    example: "0HZX2K7M9Q4AF"
-                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                    minLength: 13
-                    maxLength: 13
-                  title:
-                    type: "string"
-                    description: "노트 제목"
-                    nullable: false
-                    example: "주간 회의"
-                    maxLength: 200
-                  projectId:
-                    type: "string"
-                    description: "프로젝트의 13자리 TSID"
-                    nullable: false
-                    example: "0HZX2K7M9Q4AE"
-                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                    minLength: 13
-                    maxLength: 13
-                  activeSessionStartedAt:
-                    type: "string"
-                    description: "현재 ACTIVE 전사 세션의 시작 시각 (READY 또는 활성 세션이 없으면 null)"
-                    nullable: true
-                    example: "2026-07-14T01:02:03Z"
-                    format: "date-time"
-                  participants:
-                    type: "array"
-                    description: "회의 참여자 목록. 워크스페이스 멤버만 등록되며 이름 오름차순이다. 없으면 빈 배열"
-                    items:
-                      required:
-                      - "email"
-                      - "image"
-                      - "name"
-                      - "userId"
-                      type: "object"
-                      properties:
-                        image:
-                          type: "string"
-                          description: "참여자 프로필 이미지 URL (없으면 null)"
-                          nullable: true
-                          example: "https://cdn.example.com/avatars/hong.png"
-                        name:
-                          type: "string"
-                          description: "참여자 이름"
-                          nullable: false
-                          example: "홍길동"
-                        userId:
-                          type: "string"
-                          description: "참여자의 13자리 TSID"
-                          nullable: false
-                          example: "0HZX2K7M9Q4AC"
-                          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                          minLength: 13
-                          maxLength: 13
-                        email:
-                          type: "string"
-                          description: "참여자 이메일"
-                          nullable: false
-                          example: "hong@example.com"
-                    nullable: false
-                  updatedAt:
-                    type: "string"
-                    description: "노트 수정 시각"
-                    nullable: false
-                    example: "2026-07-14T01:02:03Z"
-                    format: "date-time"
-              nullable: false
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          nullable: true
-          enum:
-          - null
-          description: "성공 시 null인 오류 정보"
     TranscriptionSessionResponse:
       title: "TranscriptionSessionResponse"
       required:
@@ -5254,90 +5086,6 @@ components:
               - "ACTIVE"
               - "COMPLETED"
               - "INTERRUPTED"
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          nullable: true
-          enum:
-          - null
-          description: "성공 시 null인 오류 정보"
-    WorkspaceInvitationListResponse:
-      title: "WorkspaceInvitationListResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "invitations"
-          type: "object"
-          properties:
-            invitations:
-              type: "array"
-              description: "대기 중인 초대 목록. 최신순 정렬"
-              items:
-                required:
-                - "createdAt"
-                - "invitationId"
-                - "inviteeEmail"
-                - "inviteeImage"
-                - "inviteeName"
-                - "inviterName"
-                - "role"
-                type: "object"
-                properties:
-                  createdAt:
-                    type: "string"
-                    description: "초대 생성 시각"
-                    nullable: false
-                    example: "2026-07-14T01:02:03Z"
-                    format: "date-time"
-                  role:
-                    type: "string"
-                    description: "수락 시 부여될 워크스페이스 역할"
-                    nullable: false
-                    example: "MEMBER"
-                    enum:
-                    - "ADMIN"
-                    - "MEMBER"
-                  inviteeImage:
-                    type: "string"
-                    description: "초대받은 사용자 프로필 이미지 URL. 등록되지 않은 경우 null"
-                    nullable: true
-                    example: "https://cdn.heymoa.com/profiles/member.png"
-                    format: "uri"
-                  inviteeEmail:
-                    type: "string"
-                    description: "초대받은 사용자 이메일"
-                    nullable: false
-                    example: "kim@example.com"
-                    format: "email"
-                  inviteeName:
-                    type: "string"
-                    description: "초대받은 사용자 이름"
-                    nullable: false
-                    example: "김멤버"
-                  invitationId:
-                    type: "string"
-                    description: "초대 식별자"
-                    nullable: false
-                    example: "0HZX2K7M9Q4AK"
-                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                    minLength: 13
-                    maxLength: 13
-                  inviterName:
-                    type: "string"
-                    description: "초대를 보낸 사용자 이름"
-                    nullable: false
-                    example: "홍길동"
-              nullable: false
           description: "성공 응답 데이터"
           nullable: false
         success:
@@ -5441,19 +5189,6 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
-    SendNoteSharedChatMessageRequest:
-      title: "SendNoteSharedChatMessageRequest"
-      required:
-      - "message"
-      type: "object"
-      properties:
-        message:
-          type: "string"
-          description: "유저 메시지 (공백만으로 구성 불가)"
-          nullable: false
-          example: "방금 논의한 배포 이슈 요약해줘"
-          pattern: "[\\s\\S]*\\S[\\s\\S]*"
-          minLength: 1
     AnalysisResponse:
       title: "AnalysisResponse"
       required:
@@ -5507,6 +5242,19 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    SendNoteSharedChatMessageRequest:
+      title: "SendNoteSharedChatMessageRequest"
+      required:
+      - "message"
+      type: "object"
+      properties:
+        message:
+          type: "string"
+          description: "유저 메시지 (공백만으로 구성 불가)"
+          nullable: false
+          example: "방금 논의한 배포 이슈 요약해줘"
+          pattern: "[\\s\\S]*\\S[\\s\\S]*"
+          minLength: 1
     CreateWorkspaceInvitationRequest:
       title: "CreateWorkspaceInvitationRequest"
       required:
@@ -5528,161 +5276,6 @@ components:
           nullable: false
           example: "kim@example.com"
           format: "email"
-    NoteResponse:
-      title: "NoteResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "activeSessionStartedAt"
-          - "createdAt"
-          - "meetingStartedAt"
-          - "meetingStartedBy"
-          - "meetingStatus"
-          - "noteId"
-          - "participants"
-          - "projectId"
-          - "recordedDurationMs"
-          - "title"
-          - "updatedAt"
-          type: "object"
-          properties:
-            createdAt:
-              type: "string"
-              description: "노트 생성 시각"
-              nullable: false
-              example: "2026-07-14T01:02:03Z"
-              format: "date-time"
-            meetingStartedBy:
-              type: "object"
-              properties:
-                name:
-                  type: "string"
-                  description: "회의 시작자 이름"
-                  nullable: false
-                  example: "홍길동"
-                userId:
-                  type: "string"
-                  description: "회의 시작자의 13자리 TSID"
-                  nullable: false
-                  example: "0HZX2K7M9Q4AC"
-                  pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                  minLength: 13
-                  maxLength: 13
-              description: "회의 시작자 (녹음을 최초로 시작한 유저, 녹음 전이면 null)"
-              nullable: true
-              required:
-              - "userId"
-              - "name"
-            recordedDurationMs:
-              type: "integer"
-              description: "ACTIVE였고 종료된 COMPLETED/INTERRUPTED 세션의 startedAt~endedAt\
-                \ 구간만 합산한 누적 녹음 시간(ms), READY 중단과 진행 중 구간은 0"
-              nullable: false
-              example: 0
-              format: "int64"
-              minimum: 0
-            meetingStatus:
-              type: "string"
-              description: "회의 상태"
-              nullable: false
-              example: "NOT_STARTED"
-              enum:
-              - "NOT_STARTED"
-              - "IN_PROGRESS"
-              - "PAUSED"
-              - "ENDED"
-            noteId:
-              type: "string"
-              description: "노트의 13자리 TSID"
-              nullable: false
-              example: "0HZX2K7M9Q4AF"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            title:
-              type: "string"
-              description: "노트 제목"
-              nullable: false
-              example: "주간 회의"
-              maxLength: 200
-            projectId:
-              type: "string"
-              description: "프로젝트의 13자리 TSID"
-              nullable: false
-              example: "0HZX2K7M9Q4AE"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            participants:
-              type: "array"
-              description: "회의 참여자 목록. 워크스페이스 멤버만 등록되며 이름 오름차순이다. 없으면 빈 배열"
-              items:
-                required:
-                - "email"
-                - "image"
-                - "name"
-                - "userId"
-                type: "object"
-                properties:
-                  image:
-                    type: "string"
-                    description: "참여자 프로필 이미지 URL (없으면 null)"
-                    nullable: true
-                    example: "https://cdn.example.com/avatars/hong.png"
-                  name:
-                    type: "string"
-                    description: "참여자 이름"
-                    nullable: false
-                    example: "홍길동"
-                  userId:
-                    type: "string"
-                    description: "참여자의 13자리 TSID"
-                    nullable: false
-                    example: "0HZX2K7M9Q4AC"
-                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                    minLength: 13
-                    maxLength: 13
-                  email:
-                    type: "string"
-                    description: "참여자 이메일"
-                    nullable: false
-                    example: "hong@example.com"
-              nullable: false
-            updatedAt:
-              type: "string"
-              description: "노트 수정 시각"
-              nullable: false
-              example: "2026-07-14T01:02:03Z"
-              format: "date-time"
-            meetingStartedAt:
-              type: "string"
-              description: "최초 ACTIVE 전사 세션의 시작 시각 (한 번도 ACTIVE가 아니면 null)"
-              nullable: true
-              example: "2026-07-14T01:02:03Z"
-              format: "date-time"
-            activeSessionStartedAt:
-              type: "string"
-              description: "현재 ACTIVE 전사 세션의 시작 시각 (READY 또는 활성 세션이 없으면 null)"
-              nullable: true
-              example: "2026-07-14T01:02:03Z"
-              format: "date-time"
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          nullable: true
-          enum:
-          - null
-          description: "성공 시 null인 오류 정보"
     LogoutResponse:
       title: "LogoutResponse"
       required:
@@ -5713,38 +5306,6 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
-    UpdateWorkspaceRequest:
-      title: "UpdateWorkspaceRequest"
-      required:
-      - "name"
-      type: "object"
-      properties:
-        name:
-          type: "string"
-          description: "워크스페이스 이름"
-          nullable: false
-          example: "제품 팀"
-          minLength: 1
-          maxLength: 100
-        description:
-          type: "string"
-          description: "워크스페이스 설명"
-          nullable: true
-          example: "제품을 만드는 팀의 워크스페이스"
-          maxLength: 1000
-    NoteRequest:
-      title: "NoteRequest"
-      required:
-      - "title"
-      type: "object"
-      properties:
-        title:
-          type: "string"
-          description: "노트 제목"
-          nullable: false
-          example: "주간 회의"
-          minLength: 1
-          maxLength: 200
     AgentChatV2Response:
       title: "AgentChatV2Response"
       required:
@@ -5815,6 +5376,233 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    NoteRequest:
+      title: "NoteRequest"
+      required:
+      - "title"
+      type: "object"
+      properties:
+        title:
+          type: "string"
+          description: "노트 제목"
+          nullable: false
+          example: "주간 회의"
+          minLength: 1
+          maxLength: 200
+    UpdateWorkspaceRequest:
+      title: "UpdateWorkspaceRequest"
+      required:
+      - "name"
+      type: "object"
+      properties:
+        name:
+          type: "string"
+          description: "워크스페이스 이름"
+          nullable: false
+          example: "제품 팀"
+          minLength: 1
+          maxLength: 100
+        description:
+          type: "string"
+          description: "워크스페이스 설명"
+          nullable: true
+          example: "제품을 만드는 팀의 워크스페이스"
+          maxLength: 1000
+    NoteListResponse:
+      title: "NoteListResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "notes"
+          type: "object"
+          properties:
+            notes:
+              type: "array"
+              description: "노트 목록"
+              items:
+                required:
+                - "activeSessionStartedAt"
+                - "createdAt"
+                - "lastRecordedAt"
+                - "meetingStartedAt"
+                - "meetingStartedBy"
+                - "meetingStatus"
+                - "noteId"
+                - "participants"
+                - "projectId"
+                - "recordedDurationMs"
+                - "title"
+                - "updatedAt"
+                type: "object"
+                properties:
+                  meetingStartedAt:
+                    type: "string"
+                    description: "최초 ACTIVE 전사 세션의 시작 시각 (한 번도 ACTIVE가 아니면 null)"
+                    nullable: true
+                    example: "2026-07-14T01:02:03Z"
+                    format: "date-time"
+                  createdAt:
+                    type: "string"
+                    description: "노트 생성 시각"
+                    nullable: false
+                    example: "2026-07-14T01:02:03Z"
+                    format: "date-time"
+                  lastRecordedAt:
+                    type: "string"
+                    description: "가장 최근 종료된 전사 세션의 시작 시각"
+                    nullable: true
+                    example: "2026-07-14T01:02:03Z"
+                    format: "date-time"
+                  meetingStartedBy:
+                    type: "object"
+                    properties:
+                      image:
+                        type: "string"
+                        description: "회의 시작자 프로필 이미지 URL (없으면 null)"
+                        nullable: true
+                        example: "https://cdn.example.com/avatars/hong.png"
+                      name:
+                        type: "string"
+                        description: "회의 시작자 이름"
+                        nullable: false
+                        example: "홍길동"
+                      userId:
+                        type: "string"
+                        description: "회의 시작자의 13자리 TSID"
+                        nullable: false
+                        example: "0HZX2K7M9Q4AC"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                        minLength: 13
+                        maxLength: 13
+                      email:
+                        type: "string"
+                        description: "회의 시작자 이메일"
+                        nullable: false
+                        example: "hong@example.com"
+                    description: "회의 시작자 (녹음을 최초로 시작한 유저, 녹음 전이면 null)"
+                    nullable: true
+                    required:
+                    - "userId"
+                    - "name"
+                    - "email"
+                    - "image"
+                  recordedDurationMs:
+                    type: "integer"
+                    description: "ACTIVE였고 종료된 COMPLETED/INTERRUPTED 세션의 startedAt~endedAt\
+                      \ 구간만 합산한 누적 녹음 시간(ms), READY 중단과 진행 중 구간은 0"
+                    nullable: false
+                    example: 6500
+                    format: "int64"
+                    minimum: 0
+                  meetingStatus:
+                    type: "string"
+                    description: "회의 상태"
+                    nullable: false
+                    example: "IN_PROGRESS"
+                    enum:
+                    - "NOT_STARTED"
+                    - "IN_PROGRESS"
+                    - "PAUSED"
+                    - "ENDED"
+                  noteId:
+                    type: "string"
+                    description: "노트의 13자리 TSID"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AF"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    minLength: 13
+                    maxLength: 13
+                  title:
+                    type: "string"
+                    description: "노트 제목"
+                    nullable: false
+                    example: "주간 회의"
+                    maxLength: 200
+                  projectId:
+                    type: "string"
+                    description: "프로젝트의 13자리 TSID"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AE"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    minLength: 13
+                    maxLength: 13
+                  activeSessionStartedAt:
+                    type: "string"
+                    description: "현재 ACTIVE 전사 세션의 시작 시각 (READY 또는 활성 세션이 없으면 null)"
+                    nullable: true
+                    example: "2026-07-14T01:02:03Z"
+                    format: "date-time"
+                  participants:
+                    type: "array"
+                    description: "회의 참여자 목록. 워크스페이스 멤버만 등록되며 이름 오름차순이다. 없으면 빈 배열"
+                    items:
+                      required:
+                      - "email"
+                      - "image"
+                      - "name"
+                      - "userId"
+                      type: "object"
+                      properties:
+                        image:
+                          type: "string"
+                          description: "참여자 프로필 이미지 URL (없으면 null)"
+                          nullable: true
+                          example: "https://cdn.example.com/avatars/hong.png"
+                        name:
+                          type: "string"
+                          description: "참여자 이름"
+                          nullable: false
+                          example: "홍길동"
+                        userId:
+                          type: "string"
+                          description: "참여자의 13자리 TSID"
+                          nullable: false
+                          example: "0HZX2K7M9Q4AC"
+                          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                          minLength: 13
+                          maxLength: 13
+                        email:
+                          type: "string"
+                          description: "참여자 이메일"
+                          nullable: false
+                          example: "hong@example.com"
+                    nullable: false
+                  updatedAt:
+                    type: "string"
+                    description: "노트 수정 시각"
+                    nullable: false
+                    example: "2026-07-14T01:02:03Z"
+                    format: "date-time"
+              nullable: false
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    AcceptInvitationByTokenRequest:
+      title: "AcceptInvitationByTokenRequest"
+      required:
+      - "token"
+      type: "object"
+      properties:
+        token:
+          type: "string"
+          description: "초대 이메일 링크에 실린 수락 토큰"
+          nullable: false
+          example: "3q2wF0rQvXzYbA1cD2eF3gH4iJ5kL6mN7oP8rS9tUvw"
+          maxLength: 64
     WorkspaceMemberListResponse:
       title: "WorkspaceMemberListResponse"
       required:
@@ -5881,6 +5669,173 @@ components:
                     example: "hong@example.com"
                     format: "email"
               nullable: false
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    NoteResponse:
+      title: "NoteResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "activeSessionStartedAt"
+          - "createdAt"
+          - "meetingStartedAt"
+          - "meetingStartedBy"
+          - "meetingStatus"
+          - "noteId"
+          - "participants"
+          - "projectId"
+          - "recordedDurationMs"
+          - "title"
+          - "updatedAt"
+          type: "object"
+          properties:
+            meetingStartedAt:
+              type: "string"
+              description: "최초 ACTIVE 전사 세션의 시작 시각 (한 번도 ACTIVE가 아니면 null)"
+              nullable: true
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
+            createdAt:
+              type: "string"
+              description: "노트 생성 시각"
+              nullable: false
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
+            meetingStartedBy:
+              type: "object"
+              properties:
+                image:
+                  type: "string"
+                  description: "회의 시작자 프로필 이미지 URL (없으면 null)"
+                  nullable: true
+                  example: "https://cdn.example.com/avatars/hong.png"
+                name:
+                  type: "string"
+                  description: "회의 시작자 이름"
+                  nullable: false
+                  example: "홍길동"
+                userId:
+                  type: "string"
+                  description: "회의 시작자의 13자리 TSID"
+                  nullable: false
+                  example: "0HZX2K7M9Q4AC"
+                  pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  minLength: 13
+                  maxLength: 13
+                email:
+                  type: "string"
+                  description: "회의 시작자 이메일"
+                  nullable: false
+                  example: "hong@example.com"
+              description: "회의 시작자 (녹음을 최초로 시작한 유저, 녹음 전이면 null)"
+              nullable: true
+              required:
+              - "userId"
+              - "name"
+              - "email"
+              - "image"
+            recordedDurationMs:
+              type: "integer"
+              description: "ACTIVE였고 종료된 COMPLETED/INTERRUPTED 세션의 startedAt~endedAt\
+                \ 구간만 합산한 누적 녹음 시간(ms), READY 중단과 진행 중 구간은 0"
+              nullable: false
+              example: 0
+              format: "int64"
+              minimum: 0
+            meetingStatus:
+              type: "string"
+              description: "회의 상태"
+              nullable: false
+              example: "NOT_STARTED"
+              enum:
+              - "NOT_STARTED"
+              - "IN_PROGRESS"
+              - "PAUSED"
+              - "ENDED"
+            noteId:
+              type: "string"
+              description: "노트의 13자리 TSID"
+              nullable: false
+              example: "0HZX2K7M9Q4AF"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            title:
+              type: "string"
+              description: "노트 제목"
+              nullable: false
+              example: "주간 회의"
+              maxLength: 200
+            projectId:
+              type: "string"
+              description: "프로젝트의 13자리 TSID"
+              nullable: false
+              example: "0HZX2K7M9Q4AE"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            activeSessionStartedAt:
+              type: "string"
+              description: "현재 ACTIVE 전사 세션의 시작 시각 (READY 또는 활성 세션이 없으면 null)"
+              nullable: true
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
+            participants:
+              type: "array"
+              description: "회의 참여자 목록. 워크스페이스 멤버만 등록되며 이름 오름차순이다. 없으면 빈 배열"
+              items:
+                required:
+                - "email"
+                - "image"
+                - "name"
+                - "userId"
+                type: "object"
+                properties:
+                  image:
+                    type: "string"
+                    description: "참여자 프로필 이미지 URL (없으면 null)"
+                    nullable: true
+                    example: "https://cdn.example.com/avatars/hong.png"
+                  name:
+                    type: "string"
+                    description: "참여자 이름"
+                    nullable: false
+                    example: "홍길동"
+                  userId:
+                    type: "string"
+                    description: "참여자의 13자리 TSID"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AC"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    minLength: 13
+                    maxLength: 13
+                  email:
+                    type: "string"
+                    description: "참여자 이메일"
+                    nullable: false
+                    example: "hong@example.com"
+              nullable: false
+            updatedAt:
+              type: "string"
+              description: "노트 수정 시각"
+              nullable: false
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
           description: "성공 응답 데이터"
           nullable: false
         success:
@@ -5974,6 +5929,97 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    WorkspaceInvitationListResponse:
+      title: "WorkspaceInvitationListResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "invitations"
+          type: "object"
+          properties:
+            invitations:
+              type: "array"
+              description: "대기 중인 초대 목록. 최신순 정렬"
+              items:
+                required:
+                - "createdAt"
+                - "expiresAt"
+                - "invitationId"
+                - "inviteeEmail"
+                - "inviteeImage"
+                - "inviteeName"
+                - "inviterName"
+                - "role"
+                type: "object"
+                properties:
+                  createdAt:
+                    type: "string"
+                    description: "초대 생성 시각"
+                    nullable: false
+                    example: "2026-07-14T01:02:03Z"
+                    format: "date-time"
+                  role:
+                    type: "string"
+                    description: "수락 시 부여될 워크스페이스 역할"
+                    nullable: false
+                    example: "MEMBER"
+                    enum:
+                    - "ADMIN"
+                    - "MEMBER"
+                  inviteeImage:
+                    type: "string"
+                    description: "초대받은 사용자 프로필 이미지 URL. 등록되지 않은 경우 null"
+                    nullable: true
+                    example: "https://cdn.heymoa.com/profiles/member.png"
+                    format: "uri"
+                  inviteeEmail:
+                    type: "string"
+                    description: "초대받은 사용자 이메일"
+                    nullable: false
+                    example: "kim@example.com"
+                    format: "email"
+                  inviteeName:
+                    type: "string"
+                    description: "초대받은 사용자 이름. 미가입자 초대는 null"
+                    nullable: true
+                    example: "김멤버"
+                  invitationId:
+                    type: "string"
+                    description: "초대 식별자"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AK"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    minLength: 13
+                    maxLength: 13
+                  expiresAt:
+                    type: "string"
+                    description: "초대 만료 시각. 지난 뒤에는 수락할 수 없다"
+                    nullable: false
+                    example: "2026-07-14T01:02:03Z"
+                    format: "date-time"
+                  inviterName:
+                    type: "string"
+                    description: "초대를 보낸 사용자 이름"
+                    nullable: false
+                    example: "홍길동"
+              nullable: false
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
     WorkspaceInvitationActionResponse:
       title: "WorkspaceInvitationActionResponse"
       required:
@@ -6016,6 +6062,7 @@ components:
               - "ACCEPTED"
               - "DECLINED"
               - "CANCELED"
+              - "EXPIRED"
             workspaceId:
               type: "string"
               description: "초대가 속한 워크스페이스 식별자"
@@ -6024,6 +6071,139 @@ components:
               pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
               minLength: 13
               maxLength: 13
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    NotificationListResponse:
+      title: "NotificationListResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "notifications"
+          - "unreadCount"
+          type: "object"
+          properties:
+            unreadCount:
+              type: "integer"
+              description: "읽지 않은 알림 개수"
+              nullable: false
+              example: 0
+              format: "int64"
+            notifications:
+              type: "array"
+              description: "알림 목록. 최신순 최대 50개"
+              items:
+                required:
+                - "createdAt"
+                - "notificationId"
+                - "readAt"
+                - "type"
+                type: "object"
+                properties:
+                  createdAt:
+                    type: "string"
+                    description: "알림 생성 시각"
+                    nullable: false
+                    example: "2026-07-14T01:02:03Z"
+                    format: "date-time"
+                  invitation:
+                    required:
+                    - "expiresAt"
+                    - "invitationId"
+                    - "inviterName"
+                    - "role"
+                    - "status"
+                    - "workspaceId"
+                    - "workspaceName"
+                    type: "object"
+                    properties:
+                      role:
+                        type: "string"
+                        description: "수락 시 부여될 워크스페이스 역할"
+                        nullable: false
+                        example: "MEMBER"
+                        enum:
+                        - "ADMIN"
+                        - "MEMBER"
+                      workspaceName:
+                        type: "string"
+                        description: "초대된 워크스페이스 이름"
+                        nullable: false
+                        example: "제품 팀"
+                      invitationId:
+                        type: "string"
+                        description: "알림이 가리키는 초대 식별자"
+                        nullable: false
+                        example: "0HZX2K7M9Q4AK"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                        minLength: 13
+                        maxLength: 13
+                      inviterName:
+                        type: "string"
+                        description: "초대를 보낸 사용자 이름"
+                        nullable: false
+                        example: "홍길동"
+                      expiresAt:
+                        type: "string"
+                        description: "초대 만료 시각. 지난 뒤에는 수락할 수 없다"
+                        nullable: false
+                        example: "2026-07-14T01:02:03Z"
+                        format: "date-time"
+                      workspaceId:
+                        type: "string"
+                        description: "초대된 워크스페이스 식별자"
+                        nullable: false
+                        example: "0HZX2K7M9Q4AD"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                        minLength: 13
+                        maxLength: 13
+                      status:
+                        type: "string"
+                        description: "초대의 현재 상태"
+                        nullable: false
+                        example: "PENDING"
+                        enum:
+                        - "PENDING"
+                        - "ACCEPTED"
+                        - "DECLINED"
+                        - "CANCELED"
+                        - "EXPIRED"
+                  notificationId:
+                    type: "string"
+                    description: "알림 식별자"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AJ"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    minLength: 13
+                    maxLength: 13
+                  readAt:
+                    type: "string"
+                    description: "알림을 읽은 시각. 읽지 않았다면 null"
+                    nullable: true
+                    example: "2026-07-14T01:02:03Z"
+                    format: "date-time"
+                  type:
+                    type: "string"
+                    description: "알림 종류"
+                    nullable: false
+                    example: "WORKSPACE_INVITATION"
+                    enum:
+                    - "WORKSPACE_INVITATION"
+              nullable: false
           description: "성공 응답 데이터"
           nullable: false
         success:
@@ -6537,6 +6717,39 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    MarkNotificationReadResponse:
+      title: "MarkNotificationReadResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "notificationId"
+          type: "object"
+          properties:
+            notificationId:
+              type: "string"
+              description: "읽음 처리된 알림 식별자"
+              nullable: false
+              example: "0HZX2K7M9Q4AJ"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
     ProjectResponse:
       title: "ProjectResponse"
       required:
@@ -6592,39 +6805,6 @@ components:
               description: "워크스페이스의 13자리 TSID"
               nullable: false
               example: "0HZX2K7M9Q4AD"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          nullable: true
-          enum:
-          - null
-          description: "성공 시 null인 오류 정보"
-    MarkNotificationReadResponse:
-      title: "MarkNotificationReadResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "notificationId"
-          type: "object"
-          properties:
-            notificationId:
-              type: "string"
-              description: "읽음 처리된 알림 식별자"
-              nullable: false
-              example: "0HZX2K7M9Q4AJ"
               pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
               minLength: 13
               maxLength: 13
@@ -6823,25 +7003,6 @@ components:
         mapping:
           SUCCEEDED: "#/components/schemas/AnalysisSucceededCallback"
           FAILED: "#/components/schemas/AnalysisFailedCallback"
-    ProjectRequest:
-      title: "ProjectRequest"
-      required:
-      - "name"
-      type: "object"
-      properties:
-        name:
-          type: "string"
-          description: "프로젝트 이름"
-          nullable: false
-          example: "모바일 앱"
-          minLength: 1
-          maxLength: 100
-        description:
-          type: "string"
-          description: "프로젝트 설명"
-          nullable: true
-          example: "Heymoa 모바일 앱 프로젝트"
-          maxLength: 1000
     AnalysisResultResponse:
       title: "AnalysisResultResponse"
       required:
@@ -6925,6 +7086,25 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    ProjectRequest:
+      title: "ProjectRequest"
+      required:
+      - "name"
+      type: "object"
+      properties:
+        name:
+          type: "string"
+          description: "프로젝트 이름"
+          nullable: false
+          example: "모바일 앱"
+          minLength: 1
+          maxLength: 100
+        description:
+          type: "string"
+          description: "프로젝트 설명"
+          nullable: true
+          example: "Heymoa 모바일 앱 프로젝트"
+          maxLength: 1000
     NoteParticipantListResponse:
       title: "NoteParticipantListResponse"
       required:
