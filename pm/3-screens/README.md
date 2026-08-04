@@ -21,9 +21,10 @@ heymoa-web 화면을 제품 관점에서 정의하는 정본이다. 디자인 �
 | S11 | 멤버 탭 | [members-and-invites.md](members-and-invites.md) | ✅ |
 | S12 | 알림 벨 | [members-and-invites.md](members-and-invites.md) | ✅ |
 | S13 | /invite 랜딩 | [members-and-invites.md](members-and-invites.md) | 🔧 MVP 2 |
-| S14 | 결정·Action Item 확정 UI | [future-surfaces.md](future-surfaces.md) | 📋 MVP 3 |
+| S14 | 종료 후 확인 화면 (Action Item 확정) | [note-detail.md](note-detail.md) | **🔧 MVP 2** |
 | S15 | 개입 제안 배너 | [future-surfaces.md](future-surfaces.md) | 📋 MVP 4 |
 | S16 | 이력 질의 답변 뷰 (근거 링크) | [future-surfaces.md](future-surfaces.md) | 📋 MVP 3~4 |
+| **S17** | **프로젝트 Action Item 목록** | [project-action-items.md](project-action-items.md) | **🔧 MVP 2** |
 
 ## 화면 이동 맵
 

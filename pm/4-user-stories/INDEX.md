@@ -15,6 +15,7 @@
 | [e6-integrations-approval.md](e6-integrations-approval.md) | E6 도구 연동·승인 실행 | FR-6 | ✅ (일부 📋) |
 | [e7-notifications.md](e7-notifications.md) | E7 초대·알림 | FR-7 | ✅→🔧 |
 | [e8-project-memory.md](e8-project-memory.md) | E8 프로젝트 기억 | FR-8·9 | 📋 MVP 3~5 |
+| [e9-pre-meeting-brief.md](e9-pre-meeting-brief.md) | E9 회의 전 브리핑 | FR-10 | 📋 MVP 3 |
 
 ---
 

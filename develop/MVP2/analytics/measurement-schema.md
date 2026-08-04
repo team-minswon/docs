@@ -30,6 +30,8 @@ CREATE INDEX ON analytics_event (note_id);
 
 | event_name | 발생 지점 | properties | 소유 |
 |---|---|---|---|
+| `user.signed_up` | 최초 가입 완료 | `{channel:"C1"\|"C2"\|"C3"\|"C4"\|"direct"}` | server |
+| `workspace.created` | 워크스페이스 생성 | `{}` | server |
 | `meeting.started` | 녹음 시작 | `{}` | server |
 | `meeting.ended` | 회의 종료 | `{durationSec:int}` | server |
 | `action_item.proposed` | 분석 완료 콜백 | `{count:int, withAssignee:int, withDueDate:int}` | server |
@@ -127,13 +129,41 @@ FROM span WHERE t1 IS NOT NULL;
 - [ ] 마이그레이션 — 테이블 + 인덱스 3개
 - [ ] server: 적재 헬퍼 (예외를 던지지 않음)
 - [ ] web: `session_id` 발급·헤더 전파
-- [ ] 이벤트 13종 호출 지점 배치
-- [ ] Q1~Q3을 `heymoa-server` 저장소에 커밋
+- [ ] **가입 채널 전달 경로** (유입 링크 파라미터 → `user.signed_up.channel`)
+- [ ] 이벤트 **15종** 호출 지점 배치
+- [ ] Q1~Q4를 `heymoa-server` 저장소에 커밋
 - [ ] 노트 삭제 시 이벤트 연쇄 삭제 경로
 
 **추정 3 사람·일** — 테이블·헬퍼 0.5 · 호출 지점 1.5 · SQL·검증 1
 
+⚠️ **채널 전달 경로가 설계돼 있는지 확인하지 못했다.** 유입 링크에 파라미터를 붙이는 경로가 없으면 이벤트를 추가해도 값이 `direct`로만 채워진다.
+
+### Q4. 온보딩 퍼널 (L8) · 채널별 확보 (L7)
+
+**분모가 "가입"이다.** [market-metrics §2.4](../../../pm/5-research/market-metrics-for-certification.md)의 L8·L7이 이 SQL을 쓴다.
+
+```sql
+WITH signed AS (
+  SELECT user_id, properties->>'channel' AS channel
+  FROM analytics_event WHERE event_name = 'user.signed_up'
+),
+reached AS (
+  SELECT DISTINCT user_id FROM analytics_event WHERE event_name = 'meeting.started'
+)
+SELECT s.channel,
+       count(*)                                                   AS "가입",
+       count(*) FILTER (WHERE r.user_id IS NOT NULL)              AS "첫 회의 도달",
+       round(100.0 * count(*) FILTER (WHERE r.user_id IS NOT NULL)
+                   / nullif(count(*),0), 1)                       AS "도달률%"
+FROM signed s LEFT JOIN reached r USING (user_id)
+GROUP BY s.channel ORDER BY 2 DESC;
+```
+
+채널별 CAC는 이 결과의 "첫 회의 도달" 수로 채널 지출을 나눈다 (지출은 저장소 밖 — [user-acquisition-plan](../../../pm/6-sprints/user-acquisition-plan.md) §5 배분표).
+
 ## 5. 하지 않는 것
 
-대시보드 · 실시간 집계 · 퍼널/코호트 도구 · A/B 인프라 · 이벤트 13종 초과.
+대시보드 · 실시간 집계 · 퍼널/코호트 도구 · A/B 인프라 · **이벤트 15종 초과**.
 확장 트리거: 워크스페이스 500개 초과 또는 일 10만 이벤트 초과 시 전용 도구 검토.
+
+> **2026-08-04 — 상한을 13→15로 올렸다** ([S-018](../../../pm/DECISIONS.md)). `user.signed_up`·`workspace.created`가 없으면 **L8의 분모를 만들 수 없어** 심사 질문 "실사용자 500명의 정의는?"에 답할 수단이 사라진다. 계측 구현 전이라 추가 비용은 거의 0이지만, **구현 후에는 소급 데이터를 만들 수 없다** ([open-issues ⑦](../../../pm/2-product/open-issues.md)).

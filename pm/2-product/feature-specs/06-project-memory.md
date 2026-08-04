@@ -224,7 +224,7 @@ Decision·Change는 [F8-5 이후](#f8-5-이후--아직-명세하지-않은-것)�
 
 ⚠️ "확정까지 클릭 수"와 "다른 날 2회차 재열람"은 단순 로그 한 줄이 아니라 **세션 결합 규칙**을 요구한다. 이 둘의 정의를 구현 착수 전에 확정한다.
 
-**✅ 저장소 결정 완료 (2026-08-01)** — 기존 Postgres에 `analytics_event` append-only 테이블 1개. 이벤트 13개, 조회 SQL 3개. 스키마·SQL·개인정보 처리·구현 체크리스트: **[analytics-spec.md](../analytics-spec.md)**
+**✅ 저장소 결정 완료 (2026-08-01)** — 기존 Postgres에 `analytics_event` append-only 테이블 1개. 이벤트 **15개**, 조회 SQL **4개** (2026-08-04 — L7·L8 산출용 `user.signed_up`·`workspace.created` 추가, [S-018](../../DECISIONS.md)). 스키마·SQL·개인정보 처리·구현 체크리스트: **[analytics-spec.md](../analytics-spec.md)**
 
 Langfuse는 LLM 품질 관측용이라 제품 이벤트와 맞지 않고, 외부 분석 도구는 500명 규모에서 도입 비용이 이득을 넘는다.
 
@@ -241,7 +241,7 @@ Langfuse는 LLM 품질 관측용이라 제품 이벤트와 맞지 않고, 외부
 | F9-1 | 실행 환류 — 외부 실행 결과를 이력에 재저장 | [F6-3](05-integrations-approval.md) 실행 기록의 깊이 (그 미결이 입력) |
 | F9-2 | Jira·Calendar 연동 | — |
 
-**F8-5 착수 전 필수** — Decision 도메인 스키마 설계 문서. ActionItem 세로 조각에서 얻은 확인 부담 실측이 그 설계의 입력이다. [expansion-backlog](../../6-sprints/expansion-backlog.md)에 등재되어 있고, 착수 시점은 [DECISIONS.md](../../DECISIONS.md) S층이 정한다.
+**F8-5 착수 전 필수** — Decision 도메인 스키마 설계 문서. **2026-08-04 초안 작성: [decision-ontology.md](../decision-ontology.md)** (시간축 필드 · decision key 판정 · conflict taxonomy 5종 · 검증 시나리오 V1~V5). ActionItem 세로 조각에서 얻은 확인 부담 실측이 그 설계의 입력이다. [expansion-backlog](../../6-sprints/expansion-backlog.md)에 등재되어 있고, 착수 시점은 [DECISIONS.md](../../DECISIONS.md) S층이 정한다.
 
 ---
 

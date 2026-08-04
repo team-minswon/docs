@@ -14,6 +14,7 @@
 | E6 도구 연동·승인 실행 | [e6-integrations-approval.md](e6-integrations-approval.md) | FR-6 | ✅ (일부 📋) |
 | E7 초대·알림 | [e7-notifications.md](e7-notifications.md) | FR-7 | ✅→🔧 |
 | E8 프로젝트 기억 | [e8-project-memory.md](e8-project-memory.md) | FR-8·9 | 📋 |
+| E9 회의 전 브리핑 | [e9-pre-meeting-brief.md](e9-pre-meeting-brief.md) | FR-10 | 📋 |
 
 페르소나: **진행자**(시작자) · **멤버**(뷰어) · **ADMIN** · **신규 합류자** — 정의: [target-users.md](../1-vision/target-users.md)
 

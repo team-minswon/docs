@@ -110,6 +110,8 @@ flowchart TD
 
 ### Decision · Change 📋 MVP 3 (방향만 고정)
 
+> **스키마 설계 초안: [decision-ontology.md](decision-ontology.md)** (2026-08-04) — 시간축 필드(`supersedes`·`valid_from`·`valid_to`), decision key 판정, conflict taxonomy 5종.
+
 - **Decision** — 버전·번복 체인, 제안자/승인자, 원문 근거 발화 FK. 실무 관행(초과된 결정은 `superseded` 표시 + 재검토일)과 정합하게 설계한다
 - **Change** — 이전/이후, 사유
 - **결정 번복은 예외가 아니라 정상 라이프사이클이다** ([회의 유형 조사](../5-research/meeting-typology.md)). 결정 로그의 위생 관리(아카이브·초과 표시·재검토일)가 기본 기능으로 요구된다
