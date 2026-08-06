@@ -2,6 +2,8 @@
 
 작성일 **2026-08-06** · 상태 **구현 전** · 범위 `heymoa-ai` · `heymoa-server` · `heymoa-web` · `develop/MVP2/contracts`
 
+이슈: [APP-391](https://linear.app/minswon/issue/APP-391) (부모) — [APP-392](https://linear.app/minswon/issue/APP-392) 계약 · [APP-393](https://linear.app/minswon/issue/APP-393) ai · [APP-394](https://linear.app/minswon/issue/APP-394) server · [APP-395](https://linear.app/minswon/issue/APP-395)·[APP-396](https://linear.app/minswon/issue/APP-396) web
+
 ## 왜
 
 제품 한 줄이 "결정·변경·Action Item을 **근거와 함께** 축적"([CLAUDE.md](../../CLAUDE.md) §2)인데, 지금 요약 화면에는 근거가 없다. 사용자는 "AI가 이렇게 말했다"만 보고 그것이 회의에서 실제로 나온 말인지 확인할 방법이 없다. 확인하려면 전사 탭으로 옮겨 가 눈으로 훑어야 한다.
@@ -181,6 +183,7 @@ CREATE INDEX idx_meeting_item_evidence_segment ON meeting_item_evidence (transcr
 - **근거는 접힘이 기본이다.** `[근거 n]`은 `<button aria-expanded>`이고, 누르면 아래로 인용 블록이 펼쳐진다. 근거가 없는 item에는 칩이 없다.
 - 인용 줄을 누르면 **전사 탭으로 전환 + 해당 세그먼트로 스크롤 + 잠깐 하이라이트**. `note-panel`이 탭 상태를 들고 있고 `transcript-view`가 이미 `segmentId`로 행을 그리므로, `focusSegmentId` prop 하나를 내려보내면 된다.
 - 로딩 스켈레톤 · `FAILED` · 404(분석 없음) 분기는 그대로 둔다. 스켈레톤의 섹션 이름 셋도 그대로다.
+- 디자인 원본(`heymoa/design/design.pen`)의 요약 화면도 함께 고친다. 로컬 파일이라 이 저장소에는 없다.
 
 ## 마이그레이션
 
