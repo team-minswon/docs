@@ -37,9 +37,19 @@ paths:
               analysisCallback_Succeeded:
                 value:
                   status: "SUCCEEDED"
-                  overview: "# 개요"
-                  actionItems: "- 액션"
-                  insights: "- 인사이트"
+                  analysisId: "0K9GVJT2C4Q1Z"
+                  sections:
+                  - kind: "OVERVIEW"
+                    items:
+                    - content: "결제 실패율이 3%로 올랐다"
+                      evidence:
+                      - "0HZX2K7M9Q4AH"
+                  - kind: "ACTION_ITEM"
+                    items:
+                    - content: "이번 주 안에 원인을 좁힌다"
+                      evidence: []
+                  - kind: "DECISION"
+                    items: []
               analysisCallback_Failed:
                 value:
                   status: "FAILED"
@@ -95,7 +105,7 @@ paths:
                       analysis:
                         overview: "배포 이슈 논의…"
                         actionItems: "- APP-123 수정…"
-                        insights: "- 릴리즈 주기…"
+                        decisions: "- 릴리즈 주기…"
                     error: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
@@ -3552,9 +3562,22 @@ paths:
                       analysisId: "0K9GVJT2C4Q1Z"
                       noteId: "0HZX2K7M9Q4AF"
                       status: "SUCCEEDED"
-                      overview: "# 개요"
-                      actionItems: "- 액션"
-                      insights: "- 인사이트"
+                      sections:
+                      - kind: "OVERVIEW"
+                        items:
+                        - itemId: "0HZX2K7M9Q4AN"
+                          content: "결제 실패율이 3%로 올랐다"
+                          evidence:
+                          - segmentId: "0HZX2K7M9Q4AH"
+                            text: "그럼 결제 쪽부터 보죠"
+                            startedAtMs: 252000
+                      - kind: "ACTION_ITEM"
+                        items:
+                        - itemId: "0HZX2K7M9Q4AN"
+                          content: "이번 주 안에 원인을 좁힌다"
+                          evidence: []
+                      - kind: "DECISION"
+                        items: []
                       errorCode: null
                       errorMessage: null
                     error: null
@@ -4981,6 +5004,146 @@ components:
               description: "처리 결과 메시지"
               nullable: false
               example: "토큰이 갱신되었습니다."
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    AnalysisResultResponse:
+      title: "AnalysisResultResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "analysisId"
+          - "noteId"
+          - "sections"
+          - "status"
+          - "errorCode"
+          - "errorMessage"
+          type: "object"
+          properties:
+            errorMessage:
+              type: "string"
+              description: "에러 메시지 (FAILED일 때)"
+              nullable: true
+              example: "분석이 제한 시간을 초과했습니다."
+            errorCode:
+              type: "string"
+              description: "에러 코드 (FAILED일 때)"
+              nullable: true
+              example: "ANALYSIS_TIMEOUT"
+            analysisId:
+              type: "string"
+              description: "분석 잡의 13자리 TSID"
+              nullable: false
+              example: "0K9GVJT2C4Q1Z"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            noteId:
+              type: "string"
+              description: "노트의 13자리 TSID"
+              nullable: false
+              example: "0HZX2K7M9Q4AF"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            sections:
+              type: "array"
+              description: "SUCCEEDED면 OVERVIEW → ACTION_ITEM → DECISION 세 섹션, 그 밖\
+                에는 빈 배열"
+              items:
+                required:
+                - "items"
+                - "kind"
+                type: "object"
+                properties:
+                  kind:
+                    type: "string"
+                    description: "항목 종류"
+                    nullable: false
+                    example: "OVERVIEW"
+                    enum:
+                    - "OVERVIEW"
+                    - "ACTION_ITEM"
+                    - "DECISION"
+                  items:
+                    type: "array"
+                    description: "그 섹션의 항목. 뽑을 것이 없었으면 빈 배열"
+                    items:
+                      required:
+                      - "content"
+                      - "evidence"
+                      - "itemId"
+                      type: "object"
+                      properties:
+                        itemId:
+                          type: "string"
+                          description: "항목의 13자리 TSID"
+                          nullable: false
+                          example: "0HZX2K7M9Q4AN"
+                          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                          minLength: 13
+                          maxLength: 13
+                        evidence:
+                          type: "array"
+                          description: "이 항목이 나온 전사 줄. 최대 3개, 근거를 못 찾았으면 빈 배열"
+                          items:
+                            required:
+                            - "segmentId"
+                            - "startedAtMs"
+                            - "text"
+                            type: "object"
+                            properties:
+                              segmentId:
+                                type: "string"
+                                description: "전사 세그먼트의 13자리 TSID"
+                                nullable: false
+                                example: "0HZX2K7M9Q4AH"
+                                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                                minLength: 13
+                                maxLength: 13
+                              text:
+                                type: "string"
+                                description: "그 세그먼트의 발화. `transcript_segments` join\
+                                  \ 결과이고 저장된 사본이 아니다"
+                                nullable: false
+                                example: "그럼 결제 쪽부터 보죠"
+                              startedAtMs:
+                                type: "number"
+                                description: "전사 세션 시작 기준 offset (ms)"
+                                nullable: false
+                                example: "252000"
+                          nullable: false
+                        content:
+                          type: "string"
+                          description: "항목 본문 한 줄"
+                          nullable: false
+                          example: "결제 실패율이 3%로 올랐다"
+                    nullable: false
+              nullable: false
+            status:
+              type: "string"
+              description: "분석 잡 상태"
+              nullable: false
+              example: "SUCCEEDED"
+              enum:
+              - "PENDING"
+              - "RUNNING"
+              - "SUCCEEDED"
+              - "FAILED"
           description: "성공 응답 데이터"
           nullable: false
         success:
@@ -6496,6 +6659,100 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    InternalNoteContextResponse:
+      title: "InternalNoteContextResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "meetingStatus"
+          - "noteId"
+          - "title"
+          - "analysis"
+          type: "object"
+          properties:
+            transcript:
+              type: "array"
+              items:
+                required:
+                - "startMs"
+                - "text"
+                type: "object"
+                properties:
+                  startMs:
+                    type: "integer"
+                    description: "발화 시작 시각 (ms)"
+                    nullable: false
+                    example: 0
+                    format: "int64"
+                  text:
+                    type: "string"
+                    description: "확정(final) 전사 본문, 시간순"
+                    nullable: false
+                    example: "이번 주 배포 이슈부터 볼게요"
+            meetingStatus:
+              type: "string"
+              description: "회의 상태 (NOT_STARTED·IN_PROGRESS·PAUSED·ENDED)"
+              nullable: false
+              example: "ENDED"
+              enum:
+              - "NOT_STARTED"
+              - "IN_PROGRESS"
+              - "PAUSED"
+              - "ENDED"
+            noteId:
+              type: "string"
+              description: "노트 식별자"
+              nullable: false
+              example: "0HZX2K7M9Q4AF"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            analysis:
+              type: "object"
+              properties:
+                overview:
+                  type: "string"
+                  description: "회의 개요 (markdown)"
+                  nullable: false
+                  example: "배포 이슈 논의…"
+                actionItems:
+                  type: "string"
+                  description: "action item 목록 (markdown)"
+                  nullable: false
+                  example: "- APP-123 수정…"
+                decisions:
+                  type: "string"
+                  description: "결정 목록 (markdown)"
+                  nullable: false
+                  example: "- 다음 주 배포로 정했다"
+              description: "요약 3종 — 성공한 분석이 없으면 null"
+              nullable: true
+              required:
+              - "overview"
+              - "actionItems"
+              - "decisions"
+            title:
+              type: "string"
+              description: "노트 제목"
+              nullable: false
+              example: "7월 3주차 스프린트 회의"
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
     AgentChatMessagesResponse:
       title: "AgentChatMessagesResponse"
       required:
@@ -7100,100 +7357,6 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
-    InternalNoteContextResponse:
-      title: "InternalNoteContextResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "meetingStatus"
-          - "noteId"
-          - "title"
-          - "analysis"
-          type: "object"
-          properties:
-            transcript:
-              type: "array"
-              items:
-                required:
-                - "startMs"
-                - "text"
-                type: "object"
-                properties:
-                  startMs:
-                    type: "integer"
-                    description: "발화 시작 시각 (ms)"
-                    nullable: false
-                    example: 0
-                    format: "int64"
-                  text:
-                    type: "string"
-                    description: "확정(final) 전사 본문, 시간순"
-                    nullable: false
-                    example: "이번 주 배포 이슈부터 볼게요"
-            meetingStatus:
-              type: "string"
-              description: "회의 상태 (NOT_STARTED·IN_PROGRESS·PAUSED·ENDED)"
-              nullable: false
-              example: "ENDED"
-              enum:
-              - "NOT_STARTED"
-              - "IN_PROGRESS"
-              - "PAUSED"
-              - "ENDED"
-            noteId:
-              type: "string"
-              description: "노트 식별자"
-              nullable: false
-              example: "0HZX2K7M9Q4AF"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            analysis:
-              type: "object"
-              properties:
-                overview:
-                  type: "string"
-                  description: "회의 개요 (markdown)"
-                  nullable: false
-                  example: "배포 이슈 논의…"
-                insights:
-                  type: "string"
-                  description: "insight 목록 (markdown)"
-                  nullable: false
-                  example: "- 릴리즈 주기…"
-                actionItems:
-                  type: "string"
-                  description: "action item 목록 (markdown)"
-                  nullable: false
-                  example: "- APP-123 수정…"
-              description: "요약 3종 — 성공한 분석이 없으면 null"
-              nullable: true
-              required:
-              - "overview"
-              - "actionItems"
-              - "insights"
-            title:
-              type: "string"
-              description: "노트 제목"
-              nullable: false
-              example: "7월 3주차 스프린트 회의"
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          nullable: true
-          enum:
-          - null
-          description: "성공 시 null인 오류 정보"
     CreateWorkspaceResponse:
       title: "CreateWorkspaceResponse"
       required:
@@ -7297,89 +7460,6 @@ components:
         mapping:
           SUCCEEDED: "#/components/schemas/AnalysisSucceededCallback"
           FAILED: "#/components/schemas/AnalysisFailedCallback"
-    AnalysisResultResponse:
-      title: "AnalysisResultResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "actionItems"
-          - "analysisId"
-          - "insights"
-          - "noteId"
-          - "overview"
-          - "status"
-          - "errorCode"
-          - "errorMessage"
-          type: "object"
-          properties:
-            overview:
-              type: "string"
-              description: "회의 개요 (markdown, 미완료 시 null)"
-              nullable: true
-              example: "# 개요"
-            insights:
-              type: "string"
-              description: "insight (markdown, 미완료 시 null)"
-              nullable: true
-              example: "- 인사이트"
-            actionItems:
-              type: "string"
-              description: "action item (markdown, 미완료 시 null)"
-              nullable: true
-              example: "- 액션"
-            errorMessage:
-              type: "string"
-              description: "에러 메시지 (FAILED일 때)"
-              nullable: true
-              example: "분석이 제한 시간을 초과했습니다."
-            errorCode:
-              type: "string"
-              description: "에러 코드 (FAILED일 때)"
-              nullable: true
-              example: "ANALYSIS_TIMEOUT"
-            analysisId:
-              type: "string"
-              description: "분석 잡의 13자리 TSID"
-              nullable: false
-              example: "0K9GVJT2C4Q1Z"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            noteId:
-              type: "string"
-              description: "노트의 13자리 TSID"
-              nullable: false
-              example: "0HZX2K7M9Q4AF"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            status:
-              type: "string"
-              description: "분석 잡 상태"
-              nullable: false
-              example: "SUCCEEDED"
-              enum:
-              - "PENDING"
-              - "RUNNING"
-              - "SUCCEEDED"
-              - "FAILED"
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          nullable: true
-          enum:
-          - null
-          description: "성공 시 null인 오류 정보"
     ProjectRequest:
       title: "ProjectRequest"
       required:
@@ -7464,9 +7544,7 @@ components:
       type: "object"
       required:
       - "status"
-      - "overview"
-      - "actionItems"
-      - "insights"
+      - "sections"
       properties:
         status:
           type: "string"
@@ -7474,18 +7552,51 @@ components:
           enum:
           - "SUCCEEDED"
           example: "SUCCEEDED"
-        overview:
+        sections:
+          type: "array"
+          description: "OVERVIEW · ACTION_ITEM · DECISION 세 섹션. 뽑을 것이 없어도 빠지지 않는다"
+          items:
+            $ref: "#/components/schemas/AnalysisSection"
+    AnalysisSection:
+      title: "AnalysisSection"
+      type: "object"
+      required:
+      - "kind"
+      - "items"
+      properties:
+        kind:
           type: "string"
-          description: "회의 개요 (markdown)"
-          example: "## 개요\n주간 회의에서 다음 스프린트 범위를 정했다."
-        actionItems:
+          description: "항목 종류"
+          enum:
+          - "OVERVIEW"
+          - "ACTION_ITEM"
+          - "DECISION"
+          example: "OVERVIEW"
+        items:
+          type: "array"
+          description: "그 섹션의 항목. 뽑을 것이 없었으면 빈 배열"
+          items:
+            $ref: "#/components/schemas/MeetingItem"
+    MeetingItem:
+      title: "MeetingItem"
+      type: "object"
+      required:
+      - "content"
+      - "evidence"
+      properties:
+        content:
           type: "string"
-          description: "action item 목록 (markdown)"
-          example: "- [ ] 김민수: 계약 문서 갱신"
-        insights:
-          type: "string"
-          description: "insight 목록 (markdown)"
-          example: "- 배포 주기가 병목이다."
+          minLength: 1
+          description: "항목 본문 한 줄. 빈 항목은 저장하지 않고 버린다"
+          example: "결제 실패율이 3%로 올랐다"
+        evidence:
+          type: "array"
+          description: "이 항목이 나온 전사 세그먼트 id. 못 찾았으면 빈 배열"
+          maxItems: 3
+          items:
+            type: "string"
+            pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+            example: "0HZX2K7M9Q4AH"
     AnalysisFailedCallback:
       title: "AnalysisFailedCallback"
       type: "object"
