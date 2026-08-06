@@ -53,8 +53,9 @@ paths:
         - "Analyses"
       summary: "분석 잡 접수"
       description: |
-        회의 종료 시 노트의 전사 전체를 받아 overview / actionItems / insights 분석을 시작한다.
-        id(analysisId, noteId)는 heymoa-server가 발급하는 13자 TSID 문자열이다.
+        회의 종료 시 노트의 전사 전체를 받아 OVERVIEW / ACTION_ITEM / DECISION 세 섹션의
+        항목을 뽑는다. 항목마다 그 항목이 나온 전사 세그먼트 id를 근거로 단다(APP-392).
+        id(analysisId, noteId, segmentId)는 heymoa-server가 발급하는 13자 TSID 문자열이다.
         검증 후 즉시 202를 반환하고 비동기로 처리하며, 완료·실패 시
         heymoa-server의 callback endpoint로 결과를 POST한다.
 
@@ -278,10 +279,20 @@ components:
     TranscriptSegment:
       type: "object"
       required:
+        - "segmentId"
         - "text"
         - "startMs"
         - "endMs"
       properties:
+        segmentId:
+          type: "string"
+          minLength: 1
+          maxLength: 32
+          description: |
+            전사 세그먼트 id (13자 TSID). **근거(evidence)가 가리키는 대상이다** — 이것이
+            없으면 분석 항목이 어느 발화에서 나왔는지 되짚을 수 없다(APP-392).
+            heymoa-ai는 이 id를 프롬프트에 넣지 않는다. 줄마다 정수 인덱스를 매겨 모델에
+            보이고, 돌아온 인덱스를 이 id로 되돌린 뒤 callback에 싣는다.
         text:
           type: "string"
         startMs:
@@ -319,29 +330,61 @@ components:
       required:
         - "analysisId"
         - "status"
-        - "overview"
-        - "actionItems"
-        - "insights"
+        - "sections"
       properties:
         analysisId:
           type: "string"
         status:
           type: "string"
           enum: ["SUCCEEDED"]
-        overview:
-          type: "string"
-          description: "회의 개요 (markdown)"
-        actionItems:
-          type: "string"
+        sections:
+          type: "array"
           description: |
-            action item 목록 (markdown). 없으면 빈 문자열.
-            담당자가 명확하면 본문에 함께 표기한다.
-            server는 이 값을 파싱 없이 그대로 저장하고, web이 markdown으로 렌더한다.
-        insights:
+            섹션마다 항목 목록. **섹션이 발신 단위다** — 섹션별 부분 발신(APP-198)이
+            오면 이 배열의 원소 하나씩 보내면 된다.
+            세 kind가 모두 있어야 한다. 뽑을 것이 없었던 섹션은 `items`가 빈 배열이고,
+            kind 자체가 빠진 것은 분석 실패다.
+          items:
+            $ref: "#/components/schemas/AnalysisSection"
+    AnalysisSection:
+      type: "object"
+      required:
+        - "kind"
+        - "items"
+      properties:
+        kind:
+          $ref: "#/components/schemas/MeetingItemKind"
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/MeetingItem"
+    MeetingItemKind:
+      type: "string"
+      enum: ["OVERVIEW", "ACTION_ITEM", "DECISION"]
+      description: |
+        OVERVIEW = 회의 개요 핵심 포인트 · ACTION_ITEM = 앞으로 누가 할 일 ·
+        DECISION = 회의에서 정해진 것과 그 기준.
+    MeetingItem:
+      type: "object"
+      required:
+        - "content"
+        - "evidence"
+      properties:
+        content:
           type: "string"
+          minLength: 1
+          description: "항목 본문 한 줄. 인라인 markdown만 쓴다 — 목록 기호나 제목을 붙이지 않는다."
+        evidence:
+          type: "array"
+          maxItems: 3
           description: |
-            insight 목록 (markdown). 없으면 빈 문자열.
-            server는 이 값을 파싱 없이 그대로 저장하고, web이 markdown으로 렌더한다.
+            이 항목이 나온 전사 세그먼트 id. 요청의 `segments[].segmentId` 중에서만 고른다.
+            **비어 있어도 된다** — 근거를 특정하지 못한 항목을 버리는 대신 근거 없이 둔다.
+            server가 앞 3개만 저장하고, 이 노트 소속이 아닌 id는 버린다.
+          items:
+            type: "string"
+            minLength: 1
+            maxLength: 32
     AnalysisFailedCallback:
       type: "object"
       required:

@@ -1,4 +1,4 @@
-# 요약·액션 아이템·인사이트에 참고 전사를 붙인다
+# 회의 항목에 참고 전사를 붙인다
 
 작성일 **2026-08-06** · 개정 **2026-08-06 (검토 반영)** · 상태 **구현 전** · 범위 `heymoa-ai` · `heymoa-server` · `heymoa-web` · `develop/MVP2/contracts`
 
@@ -6,9 +6,9 @@
 
 ## 왜
 
-제품 한 줄이 "결정·변경·Action Item을 **근거와 함께** 축적"([CLAUDE.md](../../CLAUDE.md) §2)인데, 지금 요약 화면에는 근거가 없다. 사용자는 "AI가 이렇게 말했다"만 보고 그것이 회의에서 실제로 나온 말인지 확인할 방법이 없다. 확인하려면 전사 탭으로 옮겨 가 눈으로 훑어야 한다.
+제품 한 줄이 "결정·변경·Action Item을 **근거와 함께** 축적"([CLAUDE.md](../../../CLAUDE.md) §2)인데, 지금 요약 화면에는 근거가 없다. 사용자는 "AI가 이렇게 말했다"만 보고 그것이 회의에서 실제로 나온 말인지 확인할 방법이 없다. 확인하려면 전사 탭으로 옮겨 가 눈으로 훑어야 한다.
 
-이 설계는 요약의 각 항목에 **그 항목이 나온 전사 줄**을 매단다. [원칙 2](../../pm/1-vision/vision-and-principles.md)("모든 AI 산출물은 원문 근거와 연결된다")의 미이행([open-issues ①](../../pm/2-product/open-issues.md))을 해소한다.
+이 설계는 요약의 각 항목에 **그 항목이 나온 전사 줄**을 매단다. [원칙 2](../../../pm/1-vision/vision-and-principles.md)("모든 AI 산출물은 원문 근거와 연결된다")의 미이행([open-issues ①](../../../pm/2-product/open-issues.md))을 해소한다.
 
 ## 지금 무엇이 있나
 
@@ -24,21 +24,25 @@
 
 ## 결정
 
-### D1. 세 섹션 모두 item으로 구조화한다
+### D1. 세 섹션 모두 item으로 구조화하고, insights를 DECISION으로 바꾼다
 
-`kind = OVERVIEW | ACTION_ITEM | INSIGHT`. 개요도 핵심 포인트 3~5개 불릿이 된다.
+`kind = OVERVIEW | ACTION_ITEM | DECISION`. 개요도 핵심 포인트 3~5개 불릿이 된다.
 
-**이것은 기존 판정을 뒤집는 것이다.** [03-analysis-summary.md](../../pm/2-product/feature-specs/03-analysis-summary.md)가 "`overview`·`insights`는 항목 단위 편집의 대상이 아니다. 산문이고, 편집 요구가 관측된 적도 없다"고 적었고, [feature-value-map.md](../../pm/2-product/feature-value-map.md)는 overview를 "유지", `actionItems`만 "변형 P0"으로 갈라 판정했다. 검토에서 세 번째 안(개요를 문단 통째 item 1개로)이 제시됐으나 **불릿을 택했다** — 개요 문장에도 근거를 달기 위해서다.
+**`insights`를 없앤다.** 그 섹션이 실제로 담던 것은 "정해진 것과 그 기준"이었고([sections.yml](../../../../heymoa-ai/src/heymoa/infrastructure/config/sections.yml)의 지시가 이미 그렇게 적혀 있다), 경계가 모호해 모델이 액션 아이템과 혼입시켰다([APP-372](https://linear.app/minswon/issue/APP-372)). 이름을 실체에 맞추면 그 혼입을 프롬프트가 아니라 어휘로 막는다. 근거를 붙이는 이번 개편이 모양을 바꿀 유일한 기회이고 운영 전이라 마이그레이션 비용이 0이다.
 
-> **DECISIONS.md 등재 필요.** 제품 판정의 번복이므로 설계 문서가 단독으로 확정할 수 없다([O-003](../../pm/DECISIONS.md)).
+`DECISION`을 넣는 것은 [prd-mvp2.md](../../../pm/2-product/prd-mvp2.md)의 비목표("결정 도메인 — Action Item이 먼저다")와 부딪혀 보이지만, 여기서 만드는 것은 **근거가 붙은 추출**뿐이고 [F8-5](../../../pm/2-product/feature-specs/06-project-memory.md)가 요구하는 번복 체인·버전·제안자/승인자는 만들지 않는다. 그 도메인은 그대로 뒤에 남는다.
+
+**이것은 기존 판정을 뒤집는 것이다.** [03-analysis-summary.md](../../../pm/2-product/feature-specs/03-analysis-summary.md)가 "`overview`·`insights`는 항목 단위 편집의 대상이 아니다. 산문이고, 편집 요구가 관측된 적도 없다"고 적었고, [feature-value-map.md](../../../pm/2-product/feature-value-map.md)는 overview를 "유지", `actionItems`만 "변형 P0"으로 갈라 판정했다. 검토에서 세 번째 안(개요를 문단 통째 item 1개로)이 제시됐으나 **불릿을 택했다** — 개요 문장에도 근거를 달기 위해서다.
+
+> 원장: [S-020](../../../pm/DECISIONS.md) — insights를 없애고 DECISION을 넣는다 (S-004 대체) · [S-021](../../../pm/DECISIONS.md) — 개요 불릿화.
 
 ### D2. evidence는 `transcript_segment_id`만 저장하고, 근거 0개 항목을 허용한다
 
-인용문 스냅샷을 함께 넣는 안을 검토했다가 뺐다. 같은 문장을 두 곳에 두면 어느 쪽이 정본인지 매번 판단해야 한다. 문장은 조회 시 join으로 채운다. 이는 "구조화 레코드가 원본이고 markdown은 필요하면 렌더링해서 만든다"([06-project-memory.md](../../pm/2-product/feature-specs/06-project-memory.md))와 같은 논리다.
+인용문 스냅샷을 함께 넣는 안을 검토했다가 뺐다. 같은 문장을 두 곳에 두면 어느 쪽이 정본인지 매번 판단해야 한다. 문장은 조회 시 join으로 채운다. 이는 "구조화 레코드가 원본이고 markdown은 필요하면 렌더링해서 만든다"([06-project-memory.md](../../../pm/2-product/feature-specs/06-project-memory.md))와 같은 논리다.
 
-**근거 0개 항목은 버리지 않고 칩 없이 남긴다. 이것은 [P-006](../../pm/DECISIONS.md)의 예외다** — P-006과 F8-1은 "AI가 근거를 못 찾으면 항목을 만들지 않는다"고 정했다. 좋은 항목이 근거 매칭 실패만으로 사라지는 것보다 낫다고 판단했다. 대신 **드롭·미매칭 수를 로그에 남긴다**(아래 §계측). [analytics-spec.md](../../pm/2-product/analytics-spec.md)가 "근거 실패 폐기 수를 반드시 센다"고 한 요구는 그 로그가 받는다 — DB 행이 아니다.
+**근거 0개 항목은 버리지 않고 칩 없이 남긴다. 이것은 [P-006](../../../pm/DECISIONS.md)의 예외다** — P-006과 F8-1은 "AI가 근거를 못 찾으면 항목을 만들지 않는다"고 정했다. 좋은 항목이 근거 매칭 실패만으로 사라지는 것보다 낫다고 판단했다. 대신 **드롭·미매칭 수를 로그에 남긴다**(아래 §계측). [analytics-spec.md](../../../pm/2-product/analytics-spec.md)가 "근거 실패 폐기 수를 반드시 센다"고 한 요구는 그 로그가 받는다 — DB 행이 아니다.
 
-> **DECISIONS.md 등재 필요.** P-006의 예외이므로 원장에 남아야 한다.
+> 원장: [S-022](../../../pm/DECISIONS.md) — P-006의 예외.
 
 세그먼트 삭제로 evidence가 CASCADE되는 경로는 **오늘 존재하지 않는다** — 세그먼트는 노트 삭제로만 사라지고 그때 item도 함께 사라진다. 세그먼트 개별 삭제가 생기면 그때 다시 본다.
 
@@ -73,7 +77,7 @@ CREATE TABLE meeting_items (
   id          VARCHAR(13) PRIMARY KEY,
   analysis_id VARCHAR(13) NOT NULL REFERENCES analysis_jobs(id) ON DELETE CASCADE,
   note_id     VARCHAR(13) NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
-  kind        VARCHAR(20) NOT NULL CHECK (kind IN ('OVERVIEW','ACTION_ITEM','INSIGHT')),
+  kind        VARCHAR(20) NOT NULL CHECK (kind IN ('OVERVIEW','ACTION_ITEM','DECISION')),
   position    INT         NOT NULL,
   content     TEXT        NOT NULL,
   status      VARCHAR(20) NOT NULL DEFAULT 'PROPOSED'
@@ -101,12 +105,12 @@ CREATE INDEX idx_meeting_item_evidence_item ON meeting_item_evidence (meeting_it
 CREATE INDEX idx_meeting_item_evidence_segment ON meeting_item_evidence (transcript_segment_id);
 ```
 
-- **`analysis_id`에 매단다(노트가 아니라).** 재분석하면 새 잡 아래 새 item이 생기고 옛 잡의 item은 남는다. `latest`가 가리키는 곳만 바뀐다. 이는 F3-4·F8-1의 미결 "재분석이 사용자 수정을 덮는가"에서 **(b) 통째 교체**를 고른 것이다 — **DECISIONS.md 등재 필요.** 정리 정책은 두지 않는다(재분석 1회당 item ~20행 + evidence ~60행이 잔존한다는 사실만 기록해 둔다).
+- **`analysis_id`에 매단다(노트가 아니라).** 재분석하면 새 잡 아래 새 item이 생기고 옛 잡의 item은 남는다. `latest`가 가리키는 곳만 바뀐다. 이는 F3-4·F8-1의 미결 "재분석이 사용자 수정을 덮는가"에서 **(b) 통째 교체**를 고른 것이다 (원장: [S-023](../../../pm/DECISIONS.md)). 정리 정책은 두지 않는다(재분석 1회당 item ~20행 + evidence ~60행이 잔존한다는 사실만 기록해 둔다).
 - **`note_id`를 함께 둔다.** 없으면 F8-3의 프로젝트 횡단 Action Item 조회가 "노트별 최신 잡" lateral join이 되고, 콜백의 세그먼트 소속 검증도 비싸진다. 지금 넣으면 칼럼 하나, 나중이면 백필이다.
-- **`status`·`origin`을 선반영한다** ([S-007](../../pm/DECISIONS.md), 구현 비용 ≈ 0). 칼럼과 기본값만 두고 로직은 만들지 않는다. F8-2(항목 확정·편집)가 바로 뒤 칸이고, PRD의 M2 확정률 지표가 `status` 없이는 측정 불가다.
+- **`status`·`origin`을 선반영한다** ([S-007](../../../pm/DECISIONS.md), 구현 비용 ≈ 0). 칼럼과 기본값만 두고 로직은 만들지 않는다. F8-2(항목 확정·편집)가 바로 뒤 칸이고, PRD의 M2 확정률 지표가 `status` 없이는 측정 불가다.
 - `UNIQUE (meeting_item_id, position)`이 evidence 상한과 정렬 결정성을 **둘 다** 준다(D3).
 - **FK만으로는 부족하다.** FK는 그 세그먼트가 존재하는지만 보고 *이 노트의* 세그먼트인지는 안 본다. 저장 시점에 `findSegmentIdsByNoteId`(신규, 얇은 조회)로 대조해 그 밖의 것은 버린다.
-- `transcript_segment_id` 인덱스는 CASCADE 삭제가 순차 스캔이 되지 않게 한다([V18](../../../heymoa-server/src/main/resources/db/migration/V18__note_delete_cascade.sql)이 `agent_chats.note_id`에서 같은 판단을 했다).
+- `transcript_segment_id` 인덱스는 CASCADE 삭제가 순차 스캔이 되지 않게 한다([V18](../../../../heymoa-server/src/main/resources/db/migration/V18__note_delete_cascade.sql)이 `agent_chats.note_id`에서 같은 판단을 했다).
 - **엔티티에 `@OneToMany`를 만들지 않는다.** 이 저장소의 엔티티 20개에 연관 매핑이 0개이고 전부 raw id + QueryDSL projection이다. 3초 폴링이 도는 화면이라 여기서 처음 도입하면 1+N+N이 된다.
 
 ## 계약
@@ -127,7 +131,7 @@ CREATE INDEX idx_meeting_item_evidence_segment ON meeting_item_evidence (transcr
     { "kind": "OVERVIEW", "items": [
         { "content": "결제 실패율이 3%로 올랐다", "evidence": ["01JSEGMENTA", "01JSEGMENTB"] } ]},
     { "kind": "ACTION_ITEM", "items": [] },
-    { "kind": "INSIGHT", "items": [] }
+    { "kind": "DECISION", "items": [] }
   ]
 }
 ```
@@ -152,9 +156,9 @@ CREATE INDEX idx_meeting_item_evidence_segment ON meeting_item_evidence (transcr
 }
 ```
 
-초판은 평평한 `items` 배열이었으나 자기모순이었다 — `kind`가 VARCHAR라 문자열 정렬이 `ACTION_ITEM < INSIGHT < OVERVIEW`로 화면 순서와 다르고, "웹은 순서를 다시 세우지 않는다"면서 "섹션 헤딩 3개를 유지"하려면 웹이 결국 `kind`로 쪼개야 했다. 섹션 배열이 둘 다 없앤다.
+초판은 평평한 `items` 배열이었으나 자기모순이었다 — `kind`가 VARCHAR라 문자열 정렬이 `ACTION_ITEM < DECISION < OVERVIEW`로 화면 순서와 다르고, "웹은 순서를 다시 세우지 않는다"면서 "섹션 헤딩 3개를 유지"하려면 웹이 결국 `kind`로 쪼개야 했다. 섹션 배열이 둘 다 없앤다.
 
-- 섹션 순서는 서버가 `OVERVIEW → ACTION_ITEM → INSIGHT`로 고정해 내려준다.
+- 섹션 순서는 서버가 `OVERVIEW → ACTION_ITEM → DECISION`로 고정해 내려준다.
 - `evidence[].text`는 join 결과다. 저장된 사본이 아니다(D2).
 - `PENDING`·`RUNNING`·`FAILED`일 때 `sections`는 빈 배열이다.
 - **`@QueryProjection` 생성자 프로젝션으로는 중첩 리스트를 못 만든다.** 지금 `fetchFirst()` 하나이던 조회가 "잡 1건 + 항목⋈근거⋈세그먼트 1건"의 2쿼리가 된다.
