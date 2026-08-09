@@ -1,6 +1,6 @@
 # API 계약 registry
 
-> 갱신일 **2026-08-04** · 기준: [../contracts/](../contracts/INDEX.md) 5개 파일 + `ai@60ee59a` · `server@21c6811` · `web contract@398c38e`
+> 갱신일 **2026-08-09** · 기준: [../contracts/](../contracts/INDEX.md) 5개 파일 + `ai@60ee59a` · `server@1fa7a6a` · `web contract@398c38e`
 > **여기가 MVP2 계약 registry다.** [MVP1/interfaces/api-registry.md](../../MVP1/interfaces/api-registry.md)는
 > MVP1 종료 시점 기록으로 동결됐다 — 소급 수정하지 않는다.
 > **APP-148** — 초대가 이메일 중심으로 넓어졌다. `POST /v1/invitations/accept-by-token`이 늘어
