@@ -1,7 +1,7 @@
 # 데이터 아키텍처 — 소유권 · DB 분리 · 흐름
 
 > 갱신일 **2026-07-26** · 기준: `server@bf192cc` · `ai@60ee59a` · `web@87e0834`
-> **누가 원본을 갖고 데이터가 어느 방향으로 흐르는가**만 소유한다. 스키마 필드는 [../contracts/](../contracts/README.md), 요청 순서는 [../interfaces/server-ai.md](../interfaces/server-ai.md)의 §1 분석(202 + callback)·§2 채팅(SSE passthrough)이 갖는다.
+> **누가 원본을 갖고 데이터가 어느 방향으로 흐르는가**만 소유한다. 테이블·칼럼·제약은 [erd.md](erd.md), 스키마 필드는 [../contracts/](../contracts/README.md), 요청 순서는 [../interfaces/server-ai.md](../interfaces/server-ai.md)의 §1 분석(202 + callback)·§2 채팅(SSE passthrough)이 갖는다.
 
 ## 확인한 사실
 
@@ -10,11 +10,11 @@
 ```mermaid
 flowchart LR
     subgraph srv["heymoa-server — 원본"]
-        D1[("heymoa DB · Flyway V1~V15<br/>user · workspace · project · note<br/>transcript_segment<br/>analysis_job + 결과<br/>agent_chat(+message) · tool_approval<br/>tool_connection(OAuth, 암호화)<br/>notification")]
+        D1[("heymoa DB · Flyway V1~V24 · 21개 테이블<br/>user · workspace · project · note<br/>transcription_session · transcript_segment<br/>analysis_job → meeting_item + evidence<br/>agent_chat · note_shared_chat · 승인<br/>tool_connection(OAuth, 암호화)<br/>notification")]
     end
 
     subgraph ai["heymoa-ai — 파생"]
-        D2[("heymoa_ai DB · Alembic 0001~0003<br/>analysis_results (멱등성 캐시)<br/>transcript_embeddings (1536 · HNSW)<br/>checkpoint* (LangGraph가 생성)")]
+        D2[("heymoa_ai DB · Alembic 0001~0006<br/>analysis_results (멱등성 캐시 · sections JSONB)<br/>transcript_embeddings (1536 · HNSW)<br/>checkpoint* (LangGraph가 생성)")]
     end
 
     W["heymoa-web<br/>영속 저장소 없음"]

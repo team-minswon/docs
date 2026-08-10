@@ -18,6 +18,7 @@ const sidebars: SidebarsConfig = {
         { type: 'doc', id: 'architecture/system-architecture', label: 'SA · 시스템' },
         { type: 'doc', id: 'architecture/cloud-architecture', label: 'CA · 클라우드' },
         { type: 'doc', id: 'architecture/data-architecture', label: 'DA · 데이터' },
+        { type: 'doc', id: 'architecture/erd', label: 'ERD · 테이블' },
       ],
     },
     { type: 'doc', id: 'diagrams', label: '다이어그램 색인' },

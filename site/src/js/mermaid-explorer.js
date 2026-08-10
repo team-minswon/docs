@@ -24,11 +24,20 @@ if (typeof window !== 'undefined') {
 }
 
 const WIRED = 'hmWired';
+/**
+ * 좁은 것부터 넓은 것 순. **첫 항목이 기본값이다.**
+ *
+ * 기본이 '하류'였는데, 이 저장소 다이어그램의 노드 43개를 전부 눌러 보니 **19개(44%)가
+ * 빈 결과**였다 — DB·외부 시스템은 전부 말단이라 하류가 없다. 첫 클릭의 절반이 빈 화면이면
+ * 기본값이 틀린 것이다. 게다가 작고 연결된 그래프에서 하류는 금세 포화한다(전체 조감도에서
+ * 평균 47% 강조 — 절반을 켜는 강조는 강조가 아니다).
+ * '이웃'은 차수(degree)에 묶여 있어 그래프가 커져도 포화하지 않고, 빈 결과가 **0개**다.
+ */
 const DIRS = [
+  ['near', '이웃'],
   ['down', '하류'],
   ['up', '상류'],
   ['both', '양쪽'],
-  ['near', '이웃'],
 ];
 
 function labelOf(g) {
@@ -551,7 +560,7 @@ function enhance(container, svg) {
 
   const { nodes, links, walk, clusters, labels } = graph;
   let picked = null;
-  let dir = 'down';
+  let dir = DIRS[0][0];
 
   // hover 로 미리보기를 해봤는데 마우스를 조금만 움직여도 화면이 계속 바뀌어
   // 읽을 수가 없었다. **클릭으로만** 선택한다.
@@ -619,7 +628,7 @@ function enhance(container, svg) {
     const warn = miss ? ` ⚠ 화살표 ${miss}개는 형식이 달라 못 읽었다` : '';
     status.textContent = cur
       ? `${labelOf(curEl)} · ${word} · 노드 ${seenN.size - 1} · 화살표 ${seenE.size}${warn}`
-      : `노드를 클릭하면 화살표를 따라 흐름이 퍼진다${warn}`;
+      : `노드를 클릭하면 이어진 것만 남는다 · 범위는 왼쪽에서 넓힌다${warn}`;
   };
 
   nodes.forEach((g) => {
