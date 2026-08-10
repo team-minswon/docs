@@ -53,7 +53,7 @@ develop/MVP{n}/            그 단계를 실제로 어떻게 만들었나
 | └ 도구 운영 | [pm/tools/INDEX.md](pm/tools/INDEX.md) — [slack](pm/tools/slack/INDEX.md) · [linear](pm/tools/linear/INDEX.md) · [notion](pm/tools/notion/INDEX.md) · [github](pm/tools/github/INDEX.md) · [hermes](pm/tools/hermes/INDEX.md) · [plans](pm/tools/plans/INDEX.md) |
 | 구현 단계별 아키텍처 | [develop/INDEX.md](develop/INDEX.md) |
 | ├ MVP1 (동결) | [develop/MVP1/INDEX.md](develop/MVP1/INDEX.md) — [ai](develop/MVP1/ai/INDEX.md) · [server](develop/MVP1/server/INDEX.md) · [web](develop/MVP1/web/INDEX.md) · [features](develop/MVP1/features/INDEX.md) · [decision](develop/MVP1/decision/INDEX.md) |
-| └ MVP2 (현재) | [develop/MVP2/INDEX.md](develop/MVP2/INDEX.md) — [contracts](develop/MVP2/contracts/INDEX.md) · [interfaces](develop/MVP2/interfaces/INDEX.md) · [analytics](develop/MVP2/analytics/measurement-schema.md) · [decision](develop/MVP2/decision/INDEX.md) |
+| └ MVP2 (현재) | [develop/MVP2/INDEX.md](develop/MVP2/INDEX.md) — [contracts](develop/MVP2/contracts/INDEX.md) · [interfaces](develop/MVP2/interfaces/INDEX.md) · [analytics](develop/MVP2/analytics/measurement-schema.md) · [decision](develop/MVP2/decision/INDEX.md) · [research](develop/MVP2/research/stt-vendor-comparison.md) |
 
 `pm/`의 숫자 접두어(0~7)는 **읽는 순서가 있는 제품 문서 층위**다. 숫자 없는 폴더(`skills/`·`tools/`)는 그 층위를 지탱하는 지원 체계다.
 `0-operations/`는 **이 문서 체계를** 유지하는 절차, `tools/`는 **제품을** 굴리는 도구 운영이다 — 둘 다 "운영"이지만 대상이 다르다.

@@ -1,4 +1,4 @@
-# INDEX — develop/MVP1/contracts/
+# INDEX — develop/MVP2/contracts/
 
 heymoa-web / heymoa-server / heymoa-ai가 분리 작업하기 위한 통신 계약의 **스키마 파일**. 파일은 **경계 하나에 하나**이고 이름은 `{프로토콜}-{경계}` 규칙을 따른다.
 

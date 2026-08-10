@@ -7,7 +7,7 @@
 | 폴더 | 담는 것 | 이럴 때 |
 |---|---|---|
 | [MVP1/](MVP1/INDEX.md) | MVP1(2026-07-13~07-25 개발분)의 교차 서비스 구조 + ai·server·web 레포별 책임 요약 + **[architecture/](MVP1/architecture/INDEX.md) 5축**(system · aws · application · information · data) + 단계별 decision 보관. **계약과 interfaces는 2026-08-02에 MVP2로 옮겼고 여기 사본은 동결됐다** | 구조가 왜 이렇게 생겼나 / 어느 레포가 무엇을 소유하나 / MVP1 시점의 계약이 궁금할 때 |
-| [MVP2/](MVP2/INDEX.md) | MVP2(2026-08-03~08-21) — **[contracts/](MVP2/contracts/INDEX.md) 통신 계약 정본** + **[interfaces/](MVP2/interfaces/INDEX.md) 경계 규약**(공통 규약 · web↔server · server↔ai · 계약 registry) + **[analytics/](MVP2/analytics/measurement-schema.md) 계측 스키마** + [decision/](MVP2/decision/INDEX.md) 이슈별 판단 | 지금 돌아가는 시스템의 계약 / 경계 규약과 API·이벤트 스키마 / 계측을 구현할 때 |
+| [MVP2/](MVP2/INDEX.md) | MVP2(2026-08-03~08-21) — **[contracts/](MVP2/contracts/INDEX.md) 통신 계약 정본** + **[interfaces/](MVP2/interfaces/INDEX.md) 경계 규약**(공통 규약 · web↔server · server↔ai · 계약 registry) + **[analytics/](MVP2/analytics/measurement-schema.md) 계측 스키마** + [decision/](MVP2/decision/INDEX.md) 이슈별 판단 + [research/](MVP2/research/stt-vendor-comparison.md) 구현 판단용 벤더 조사 | 지금 돌아가는 시스템의 계약 / 경계 규약과 API·이벤트 스키마 / 계측을 구현할 때 / 외부 서비스를 고를 때 |
 
 **계약은 단계 폴더 안에 있다** — 지금 정본은 [MVP2/contracts/](MVP2/contracts/INDEX.md)다. 2026-07-26에 저장소 루트 `contracts/`에서 `MVP1/contracts/`로 내려왔고, 2026-08-02에 MVP2로 옮겼다. 파일명과 원본·미러 성격은 두 번 다 바뀌지 않았다.
 

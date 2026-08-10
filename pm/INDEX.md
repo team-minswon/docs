@@ -11,8 +11,8 @@ HeyMoa 제품 관리 정본. **숫자 접두어(0~7)는 읽는 순서가 있는 
 | [0-operations/](0-operations/INDEX.md) | 인사이트 루프 절차 + 템플릿 4종 | 스프린트를 시작·종료할 때, 기능을 제안할 때 |
 | [1-vision/](1-vision/INDEX.md) | 문제·비전·원칙 7·타깃·차별화·성공지표·로드맵 | "왜 이걸 만드나", 방향이 흔들릴 때 |
 | [2-product/](2-product/INDEX.md) | 시스템 컨텍스트·도메인 모델·FR·NFR·릴리스 게이트·미결 이슈 | "정확히 무엇을 만드나", 규칙을 확인할 때 |
-| [3-screens/](3-screens/INDEX.md) | 화면 S1~S16 요구·수용 기준 · 유저 플로우 | 화면이 무엇을 해야 하는지 |
-| [4-user-stories/](4-user-stories/INDEX.md) | 에픽 E1~E8 · Given/When/Then · 검증 메모 | 인수 조건·회귀 기준이 필요할 때 |
+| [3-screens/](3-screens/INDEX.md) | 화면 S1~S17 요구·수용 기준 · 유저 플로우 | 화면이 무엇을 해야 하는지 |
+| [4-user-stories/](4-user-stories/INDEX.md) | 에픽 E1~E9 · Given/When/Then · 검증 메모 | 인수 조건·회귀 기준이 필요할 때 |
 | [5-research/](5-research/INDEX.md) | 시장·트렌드 + 경쟁 딥리서치 | 전략 판단의 외부 근거가 필요할 때 |
 | [6-sprints/](6-sprints/INDEX.md) | MVP 기준선·계획·리뷰·확장 백로그·insights/ | 무엇이 언제 만들어졌나, 다음에 뭘 하나 |
 | [7-reference/](7-reference/INDEX.md) | 인터랙티브 HTML 레퍼런스 | 탐색형 열람이 나은 자료 |

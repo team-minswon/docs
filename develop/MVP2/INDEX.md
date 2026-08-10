@@ -12,6 +12,7 @@ MVP 2(2026-08-03 ~ 08-21) 구현 문서. **제품 판단은 [pm/](../../pm/INDEX
 | [interfaces/](interfaces/INDEX.md) | 계약을 **어떻게 쓰는가** — common-conventions · server-web · server-ai · api-registry(원본·미러 방향) | 새 엔드포인트·이벤트를 설계할 때 / 계약을 고치기 전에 |
 | [analytics/](analytics/measurement-schema.md) | **계측 스키마·이벤트 계약·조회 SQL** ([analytics-spec](../../pm/2-product/analytics-spec.md) 대응) | 계측을 구현할 때 |
 | [decision/](decision/INDEX.md) | 이슈 단위 목표 프롬프트 · 설계 · 결정 기록 | 어떤 판단이 왜 내려졌나 |
+| [research/](research/stt-vendor-comparison.md) | **구현 판단용 벤더 조사** — STT 공급자 비교(Soniox vs ElevenLabs 외 5종). 결정이 아니라 [S-014](../../pm/DECISIONS.md) 아래의 근거 | 라이브러리·외부 서비스를 고르기 전에 |
 
 ## MVP1에서 안 바뀐 것
 
