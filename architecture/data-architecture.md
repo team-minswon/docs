@@ -82,7 +82,7 @@ ai에는 히스토리 조회 API가 없다. 그리고 **`notes.read` 도구를 �
 
 | 무엇 | 지금 아는 것 | 어디를 봐야 하나 |
 |---|---|---|
-| 운영에서 두 database가 정말 한 인스턴스인지 | 설계 전제는 "같은 인스턴스, 다른 database"이고, Terraform이 만드는 RDS의 `db_name`은 `heymoa` 하나다 | [aws-architecture.md](cloud-architecture.md)의 미확인 표 — `heymoa_ai` database와 `CREATE EXTENSION vector`를 누가 만드는지 |
+| 운영에서 두 database가 정말 한 인스턴스인지 | 설계 전제는 "같은 인스턴스, 다른 database"다. RDS 는 콘솔에서 만들어졌고 생성 시점의 `db_name` 이 무엇이었는지는 기록이 없다 | [cloud-architecture.md](cloud-architecture.md)의 미확인 표 — `heymoa_ai` database와 `CREATE EXTENSION vector`를 누가 만드는지 |
 | 임베딩 재적재 경로 | 지금은 없다. 재분석이 유일한 복구 수단이다 | 빠진 노트가 실제로 생기면 이슈로 판다 |
 | 전사 길이 상한 | 정하지 않았다. 실제 전사가 몇 토큰인지 측정한 적이 없다 | 컨텍스트 초과가 실제로 나거나 길이를 측정한 뒤 |
 | 대화 프롬프트 누적 | 도구 결과를 자르지 않아 대화가 길어질수록 커진다 | Langfuse의 턴별 토큰 계측 |

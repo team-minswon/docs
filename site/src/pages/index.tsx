@@ -99,8 +99,8 @@ const OPEN = [
   [
     '④',
     'IaC가 없다',
-    'heymoa-infra는 legacy이고 실제 형상과 다르다',
-    'CA §8',
+    '운영 형상이 콘솔에만 있어 재생성이 전부 수작업이다',
+    'CA §3·§8',
     '/architecture/cloud-architecture',
   ],
 ] as const;

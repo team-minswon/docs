@@ -71,7 +71,7 @@ flowchart LR
 | ① | **AI 산출물의 원문 근거 연결이 아직 없다** — 제품 원칙이자 차별화의 본체. 설계(APP-391)는 끝났고 구현 전 | [IA §7](architecture/information-architecture.md) |
 | ② | **server → ai 경계에 애플리케이션 인증이 없다.** 지금은 보안그룹 하나가 막고 있다 | [SA §4·§12](architecture/system-architecture.md) · [CA §4](architecture/cloud-architecture.md) |
 | ③ | **앱 인스턴스 1개가 기능 정확성의 조건이다** — `enableSimpleBroker`는 JVM 내부 브로커라 스케일아웃하면 팬아웃이 조용히 반쪽 난다 | [SA §10](architecture/system-architecture.md) |
-| ④ | **IaC가 없다.** `heymoa-infra`는 legacy이고 실제 형상과 다르다 | [CA §8](architecture/cloud-architecture.md) |
+| ④ | **IaC가 없다.** 운영 형상이 콘솔에만 있어 재생성이 전부 수작업이다 | [CA §3·§8](architecture/cloud-architecture.md) |
 
 **추정을 사실로 승격하지 않는다.** 각 문서는 확인한 사실 / 설계 전제(뒤집힐 조건과 함께) / 미확인을 구분해서 적는다.
 

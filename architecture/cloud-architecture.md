@@ -4,7 +4,7 @@
 > 이 문서가 갖는 것: **어디에 무엇이 떠 있나, 어떻게 올라가나, 무엇을 의도적으로 두지 않았나, 얼마가 드나.**
 > 여기 없는 것: 런타임 경계([system-architecture.md](system-architecture.md)) · 모듈 배치([application-architecture.md](application-architecture.md)).
 
-> ⚠️ **정본 주의** — `heymoa-infra`(Terraform)는 **legacy이며 운영에 쓰지 않는다.** 문서 일부가 아직 이 저장소를 운영 소유자로 지목하지만, 실제 형상은 아래와 다르다(§8). **이 문서는 실제 운영 형상을 정본으로 삼는다. IaC는 존재하지 않는다.**
+> **IaC 는 없다.** 아래는 콘솔·수기 설정으로 서 있는 **실제 운영 형상**이며, 이 문서가 그 정본이다.
 
 ---
 
@@ -101,7 +101,7 @@ flowchart TB
     class VPCE dead
 ```
 
-**EC2 두 대가 서로 다른 AZ 에 있는데 RDS 는 Single-AZ 다.** 가용성 이득이 없고 AZ 간 통신 비용만 생긴다 — 의도한 배치가 아니다([§9](#9-미확인--열려-있는-것)).
+**EC2 두 대가 서로 다른 AZ 에 있는데 RDS 는 Single-AZ 다.** 가용성 이득이 없고 AZ 간 통신 비용만 생긴다 — 의도한 배치가 아니다([§8](#8-미확인--열려-있는-것)).
 
 **SSH 포트를 열어두지 않는다.** 접속은 Session Manager 로만 한다.
 
@@ -176,7 +176,7 @@ flowchart LR
 |---|---|---|
 | **NAT Gateway** | EC2를 public subnet에 둔다 | 월 $47+ |
 | **ALB** | **EC2 안의 nginx가 ALB 역할**, Certbot이 HTTPS | 월 $16 + 퍼블릭 IPv4 2개 $7 |
-| **Terraform / CDK** | 콘솔 + 수기 설정 | — |
+| **IaC (코드로 된 인프라 정의)** | 콘솔 + 수기 설정 | — |
 | **S3 버킷** | 아직 필요가 없다 (VPC Endpoint만 만들어 둠) | — |
 | **CloudWatch Logs** | 도입했다가 **제거** (비용이 아니라 일원화 때문). Grafana Cloud로 단일화 | 되돌리려면 `systemctl start amazon-cloudwatch-agent` 한 줄 |
 | **Grafana Alloy (Collector)** | 앱이 OTLP 게이트웨이로 **직접 push** | — |
@@ -275,30 +275,11 @@ flowchart TB
 
 ---
 
-## 8. `heymoa-infra`(Terraform)와 실제 형상의 차이
-
-문서 일부가 `heymoa-infra@0c6f7b0`를 운영 소유자로 지목하지만 **실제로 쓰지 않는다.** 그 코드를 그대로 적용하면 아래가 달라진다.
-
-| 항목 | Terraform이 말하는 것 | 실제 운영 |
-|---|---|---|
-| EC2 | **1대** (t4g.small) | **2대** (t4g.small + t4g.micro) |
-| Public subnet | `10.30.0.0/24` 1개 | `/20` 2개 (AZ 2개) |
-| 인바운드 | 80·443만, **22 없음** | 80·443·**22** 열림 |
-| RDS | `heymoa-prod-postgres` · db.t4g.**small** · gp3 30GiB | `heymoa-postgres` · db.t4g.**micro** · gp2 20GiB · PG 18.4 |
-| DB | `heymoa` 하나 | `heymoa` + `heymoa_ai` |
-| heymoa-ai | **리소스 없음** | EC2 1대 |
-| 상태 관리 | S3 backend + lockfile | **없음** |
-| RDS 삭제 방어 | `deletion_protection=false`, `skip_final_snapshot=true` | 콘솔 설정 미확인 |
-
-**⇒ IaC를 되살릴 거라면 현재 형상을 import하는 것부터다. 지금 그 코드는 문서로도 정확하지 않다.**
-
----
-
-## 9. 미확인 · 열려 있는 것
+## 8. 미확인 · 열려 있는 것
 
 | 무엇 | 지금 아는 것 |
 |---|---|
-| **IaC 부재** | 인스턴스를 재생성하면 IAM 연결·에이전트 설치·nginx 설정이 **전부 수작업**이다 |
+| **IaC 부재** | 형상이 콘솔에만 있다. 인스턴스를 재생성하면 IAM 연결·에이전트 설치·nginx 설정이 **전부 수작업**이고, 무엇이 달라졌는지 비교할 기준이 없다 |
 | RDS 삭제 방어 | 실제 `deletion_protection` · `skip_final_snapshot` 값이 확인되지 않았다. **실사용자 데이터가 생기기 전에 봐야 한다** |
 | Grafana 대시보드·알림 | 토큰이 write 전용이라 조회로 확인하지 못했다. 사람이 봐야 한다 |
 | CI 복구 (APP-321) | Actions 과금 차단이 언제 풀리는지 미정. 그동안 server는 로컬 게이트뿐 |
