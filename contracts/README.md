@@ -6,15 +6,19 @@ heymoa-web / heymoa-server / heymoa-ai가 분리 작업하기 위한 **스키마
 이 폴더는 스키마 파일만 소유한다 — 그 파일들을 **어떻게 쓰고 어떻게 갱신하는가**는
 [interfaces/](../interfaces/README.md)가 소유한다. 같은 규칙을 양쪽에 쓰지 않는다.
 
+> **스키마 파일(`*.yml`) 자체는 저장소에만 있다.** `team-minswon/docs` 의 `contracts/` 폴더다 —
+> 문서 사이트에는 싣지 않는다. 아래 표는 어느 파일이 무엇을 담고 누가 소유하는지를 적은 것이고,
+> 파일을 열어야 하면 저장소에서 연다.
+
 | 찾는 것 | 어디 |
 |---|---|
-| 스키마·필드·enum 값 | **이 폴더의 yml** (아래 표) |
+| 스키마·필드·enum 값 | **`contracts/` 의 yml** (아래 표) |
 | owner·source·mirror·status·검증·소비자, 갱신 절차 | [interfaces/api-registry.md](../interfaces/api-registry.md) — **계약을 고치기 전에 항상** |
 | 인증·오류·식별자·멱등성·시간·SSE 종료 규약 | [interfaces/common-conventions.md](../interfaces/common-conventions.md) |
 | 경계별 사용법 | [interfaces/server-web.md](../interfaces/server-web.md) · [interfaces/server-ai.md](../interfaces/server-ai.md) |
 
-설계 근거: [3-서비스 아키텍처](../architecture/system-architecture.md)
-교차 서비스 정본: develop/MVP1/README.md
+- 설계 근거 — [3-서비스 아키텍처](../architecture/system-architecture.md)
+- 교차 서비스 정본 — `develop/MVP1/README.md` (팀 내부)
 
 ## 파일
 
@@ -54,7 +58,7 @@ server는 heymoa-ai의 채팅 SSE를 **변환 없이 통과(passthrough)**시킨
 ## 경계별 인증
 
 세 경계의 인증 방식과 **`server → ai` 방향이 비어 있는 이유**는
-[interfaces/common-conventions.md §4](../interfaces/common-conventions.md)가 정본이다.
+[interfaces/common-conventions.md §4](../interfaces/common-conventions.md#4-인증--경계마다-다르고-한-곳은-비어-있다)가 정본이다.
 계약 파일 쪽 근거는 [openapi3-ai.yml](openapi3-ai.yml)의 `info.description`에 미결로 등재되어 있다.
 
 분석 결과 callback(`POST /internal/v1/callbacks/analyses/{analysisId}`)은

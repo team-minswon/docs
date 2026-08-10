@@ -68,4 +68,4 @@ Spring의 `MockRestServiceServer`는 `RestClient`의 요청을 가로채서 검�
 
 세 건 모두 코드 리뷰로는 안 잡힌다. 한쪽 저장소만 보면 옳기 때문이다.
 
-정리된 목록은 [System Architecture §9](/architecture/system-architecture)에 있다.
+정리된 목록은 [System Architecture §9](/architecture/system-architecture#9-실측된-실패-사례--경계가-어떻게-깨졌나)에 있다.

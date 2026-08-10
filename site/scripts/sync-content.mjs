@@ -6,12 +6,10 @@
  *
  * - `README.md` → `index.md` 로 이름을 바꾸고, 문서 안의 `README.md` 링크도 같이 고친다
  *   (Docusaurus 문서 id 를 `architecture/index` 로 예측 가능하게 만들기 위함)
- * - `.yml` 계약 원본을 `static/schema/` 로 보내는 이유:
- *   문서 30여 곳이 `[openapi3-server.yml](../contracts/openapi3-server.yml)` 로 스펙 파일을
- *   직접 가리킨다. 저장소에서는 그 경로가 맞다(GitHub 에서 그대로 열린다). 사이트에서는
- *   `.yml` 이 문서 라우트가 아니라 **내려받는 파일**이라 static 으로 내보내고
- *   링크만 `/schema/<파일명>` 으로 바꾼다. 이게 없으면 그 링크가 전부 404 다.
- *   `/contracts/` 아래에 두지 않는 건 그쪽이 이미 문서 라우트라 링크 검사와 엉키기 때문.
+ * - `.yml` 계약 원본은 **사이트에 싣지 않는다.** 저장소에서 보는 파일이다.
+ *   문서 28곳이 `[openapi3-server.yml](../contracts/openapi3-server.yml)` 로 가리키는데,
+ *   저장소에서는 그 경로가 맞으므로(GitHub 에서 그대로 열린다) 원본은 그대로 두고
+ *   복사할 때 **링크를 벗겨 코드 표기로** 바꾼다. 안 그러면 사이트에서 전부 404 다.
  * - `work/` 는 복사하지 않는다 — 저장소에는 남지만 사이트에는 싣지 않는다
  */
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
@@ -23,7 +21,6 @@ import { fileURLToPath } from 'node:url';
 const SITE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const REPO = path.dirname(SITE);
 const OUT_DOCS = path.join(SITE, 'docs');
-const OUT_STATIC = path.join(SITE, 'static', 'schema');
 
 /** 사이트에 싣는 것만 명시한다. 새 섹션은 여기에 추가한다. */
 const DIRS = ['architecture', 'contracts', 'interfaces', 'domain', 'adr', 'team'];
@@ -126,29 +123,23 @@ async function walk(dir) {
  * 저장소 기준 링크를 사이트 기준으로 바꾼다.
  * 1) 저장소 루트의 `README.md` → `/`        (홈은 site/src/pages/index.tsx 가 만든다)
  * 2) 폴더의 `README.md` → `index.md`        (문서 id 를 `<폴더>/index` 로 맞추기 위해)
- * 3) `...*.yml`      → `pathname:///schema/<파일명>`  (페이지가 아니라 내려받는 파일)
- *
- * `pathname://` 접두사가 있어야 Docusaurus 가 링크를 **손대지 않는다.**
- * 없으면 webpack 이 그 yml 을 자산 파이프라인으로 끌고 가 `/assets/files/<이름>-<해시>.yml`
- * 로 한 벌 더 만들어 낸다 — 같은 260KB 를 두 번 싣게 되고, 계약이 바뀔 때마다 URL 도 바뀐다.
- * 이대로 두면 주소가 `tech.heymoa.app/schema/openapi3-server.yml` 로 고정된다.
+ * 3) `[…](….yml)` → `` `…` ``   (계약 원본은 사이트에 없다 — 링크를 벗기고 이름만 남긴다)
  */
 function rewriteLinks(text) {
   return text
     // 저장소 루트 README 는 사이트에 없다 → 홈으로 보낸다
     .replace(/\]\((?:\.\.\/)+README\.md\)/g, '](/)')
     .replace(/\]\(([^)\s]*?)README\.md((?:#[^)\s]*)?)\)/g, ']($1index.md$2)')
-    .replace(
-      /\]\(([^)\s]*?)([A-Za-z0-9._-]+\.ya?ml)\)/g,
-      (m, _prefix, file) => `](pathname:///schema/${file})`,
+    // 계약 yml 은 저장소에서만 본다. 사이트에서는 링크를 벗기고 코드 표기로 남긴다.
+    // 이미 코드 스팬인 링크 텍스트(`[\`x.yml\`](…)`)는 백틱이 겹치지 않게 그대로 쓴다.
+    .replace(/\[([^\]]+)\]\([^)\s]*?[A-Za-z0-9._-]+\.ya?ml\)/g, (m, text) =>
+      text.startsWith('`') ? text : `\`${text}\``,
     );
 }
 
 async function main() {
   await rm(OUT_DOCS, { recursive: true, force: true });
-  await rm(OUT_STATIC, { recursive: true, force: true });
   await mkdir(OUT_DOCS, { recursive: true });
-  await mkdir(OUT_STATIC, { recursive: true });
 
   let md = 0;
   let asset = 0;
@@ -160,8 +151,7 @@ async function main() {
     const isYml = src.endsWith('.yml') || src.endsWith('.yaml');
 
     if (isYml) {
-      // 계약 원본은 페이지가 아니라 내려받는 파일이다.
-      await cp(src, path.join(OUT_STATIC, path.basename(src)));
+      // 계약 원본은 사이트에 싣지 않는다 (저장소에서 본다). 세는 것만 한다.
       yml += 1;
       return;
     }
@@ -227,7 +217,7 @@ async function main() {
   await writeDiagramIndex(diagrams);
 
   console.log(
-    `동기화 완료 — 문서 ${md} · 계약 원본 ${yml} · 첨부 ${asset} · 다이어그램 ${diagrams.length}`,
+    `동기화 완료 — 문서 ${md} · 첨부 ${asset} · 다이어그램 ${diagrams.length} (계약 yml ${yml}개는 링크만 벗김)`,
   );
 }
 

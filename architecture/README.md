@@ -38,10 +38,10 @@ flowchart LR
 
 | # | 무엇 | 어디에 |
 |---|---|---|
-| ① | **AI 산출물의 원문 근거 연결이 아직 없다** — 제품 원칙 2이자 차별화의 본체. 설계(APP-391)는 끝났고 구현 전 | [IA §7](information-architecture.md) |
-| ② | **server → ai 경계에 애플리케이션 인증이 없다.** 지금은 보안그룹 하나가 막고 있다 | [SA §4·§12](system-architecture.md) · [CA §4](cloud-architecture.md) |
-| ③ | **앱 인스턴스 1개가 기능 정확성의 조건이다** (JVM 내부 STOMP 브로커) | [SA §10](system-architecture.md) |
-| ④ | **IaC가 없다.** 운영 형상이 콘솔에만 있어 재생성이 전부 수작업이다 | [CA §3·§8](cloud-architecture.md) |
+| ① | **AI 산출물의 원문 근거 연결이 아직 없다** — 제품 원칙 2이자 차별화의 본체. 설계(APP-391)는 끝났고 구현 전 | [IA §7](information-architecture.md#7-미확인--문서와-코드가-갈린-곳) |
+| ② | **server → ai 경계에 애플리케이션 인증이 없다.** 지금은 보안그룹 하나가 막고 있다 | [SA §4](system-architecture.md#4-경계-다섯--프로토콜과-인증)·[§12](system-architecture.md#12-미확인) · [CA §4](cloud-architecture.md#4-네트워크-경로와-격리) |
+| ③ | **앱 인스턴스 1개가 기능 정확성의 조건이다** (JVM 내부 STOMP 브로커) | [SA §10](system-architecture.md#10-확장-천장--지금-구조가-못-넘는-선) |
+| ④ | **IaC가 없다.** 운영 형상이 콘솔에만 있어 재생성이 전부 수작업이다 | [CA §3](cloud-architecture.md#3-의도적으로-두지-않은-것)·[§8](cloud-architecture.md#8-미확인--열려-있는-것) |
 
 ## 여기 없는 것
 

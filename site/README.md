@@ -4,7 +4,7 @@
 **문서 원본은 여기 없다.** `../architecture`, `../adr`, `../contracts`, `../interfaces`, `../domain`, `../team` 이 원본이고,
 `scripts/sync-content.mjs` 가 `start`·`build` 앞에서 `site/docs/` 로 복사한다.
 
-> `site/docs/` 와 `site/static/schema/` 는 **생성물이다.** 여기서 고치면 다음 빌드에 덮인다.
+> `site/docs/` 는 **생성물이다.** 여기서 고치면 다음 빌드에 덮인다.
 > 원본을 고쳐라.
 
 ## 실행
@@ -28,7 +28,7 @@ pnpm build
 | `/` (개요) | `src/pages/index.tsx` | 손으로 쓴 홈. 저장소 `README.md` 와는 별개다 |
 | `/architecture/*` `/adr/*` `/interfaces/*` `/domain/*` `/team/*` | 저장소 루트의 같은 이름 폴더 | `sync-content.mjs` 가 복사 · `README.md` → `index.md` |
 | `/contracts/*` | `../contracts/*.md` | 산문만. 스키마 파일은 아래 |
-| `/schema/*.yml` | `../contracts/*.yml` | `static/schema/` 로 내보내고 문서 링크를 `pathname:///schema/…` 로 고쳐 붙인다 |
+| — | `../contracts/*.yml` | **사이트에 싣지 않는다.** 복사할 때 `[x.yml](…)` 링크를 벗겨 `` `x.yml` `` 로 남긴다 |
 | `/diagrams` | — | 문서에 실린 mermaid 블록을 훑어 목록을 생성 |
 | `/blog/*` | `blog/` | 여기가 원본이다 (동기화 대상 아님) |
 

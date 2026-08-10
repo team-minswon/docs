@@ -21,23 +21,30 @@ title: 역할분담
 
 ```mermaid
 flowchart LR
-    subgraph P1["alstn113"]
-        direction TB
-        a1["heymoa-server · 527"]
-        a2["heymoa-web · 479"]
-        a3["docs · 127"]
-    end
-    subgraph P2["leeswallow"]
-        direction TB
-        b1["heymoa-ai · 357"]
-        b2["docs · 51"]
-    end
-    subgraph P3["wldnjs8022"]
-        direction TB
-        c1["heymoa-server · 109"]
-        c2["heymoa-ai · 48"]
-        c3["heymoa-web · 12"]
-    end
+    A(["alstn113<br/>1,133"])
+    B(["leeswallow<br/>408"])
+    C(["wldnjs8022<br/>169"])
+
+    A --> a1["heymoa-server · 527"]
+    A --> a2["heymoa-web · 479"]
+    A --> a3["docs · 127"]
+    B --> b1["heymoa-ai · 357"]
+    B --> b2["docs · 51"]
+    C --> c1["heymoa-server · 109"]
+    C --> c2["heymoa-ai · 48"]
+    C --> c3["heymoa-web · 12"]
+
+    classDef who fill:#ffffff,stroke:#292524,color:#1c1917
+    classDef srv fill:#e6f7f1,stroke:#2f8f74,color:#1c1917
+    classDef web fill:#e8f1fa,stroke:#4a7fb0,color:#1c1917
+    classDef ai fill:#f0ebf8,stroke:#7a5fa8,color:#1c1917
+    classDef doc fill:#f0efed,stroke:#777169,color:#1c1917
+
+    class A,B,C who
+    class a1,c1 srv
+    class a2,c3 web
+    class b1,c2 ai
+    class a3,b2 doc
 ```
 
 | 저장소 | 커밋 | 기간 |
