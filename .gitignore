@@ -1,0 +1,8 @@
+
+# Docusaurus 생성물 — 원본은 저장소 루트에 있다
+site/docs/
+site/static/schema/
+site/.docusaurus/
+site/build/
+site/node_modules/
+.DS_Store

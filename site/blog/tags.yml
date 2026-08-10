@@ -1,0 +1,14 @@
+장애기록:
+  label: 장애 기록
+  permalink: /incident
+  description: 실제로 깨진 것과 왜 깨졌는지
+
+경계설계:
+  label: 경계 설계
+  permalink: /boundary
+  description: 서비스 사이에서 벌어지는 일
+
+테스트:
+  label: 테스트
+  permalink: /testing
+  description: 무엇을 어떻게 잡는가
