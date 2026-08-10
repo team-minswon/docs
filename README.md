@@ -64,7 +64,7 @@ develop/MVP{n}/            그 단계를 실제로 어떻게 만들었나
 |---|---|---|
 | `heymoa-web` | Next.js 클라이언트 | `openapi3-server.yml` → orval 생성 |
 | `heymoa-server` | Kotlin Spring — 유일한 public edge | REST·AsyncAPI를 빌드에서 생성해 `develop/MVP2/contracts/`로 미러 |
-| `heymoa-agent` | FastAPI + LangGraph — 내부 전용 AI | `openapi3-ai.yml`을 `develop/MVP2/contracts/`에서 받아 구현 |
+| `heymoa-ai` | FastAPI + LangGraph — 내부 전용 AI | `openapi3-ai.yml`을 `develop/MVP2/contracts/`에서 받아 구현 |
 | `heymoa-infra` | terraform · monitoring | — |
 | `heymoa-stt` | (예정) STT 자체 서빙 | — |
 

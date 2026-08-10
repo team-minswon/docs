@@ -43,7 +43,7 @@ Claude Code plugin marketplace 구조다. `.claude-plugin/marketplace.json`에 9
 | 스킬 | 무엇을 규정하는가 | 도입 지점 | 상태 |
 |---|---|---|---|
 | `intended-vs-implemented` | 문서화된 의도와 코드의 격차를 찾는 방법. 발견 1건은 **문서 인용 · 코드 인용(파일:줄) · 영향받는 주체 · 구체 수정** 4요소를 모두 갖춰야 하고, 경계(신뢰·데이터·비용·테넌트)를 넘는 드리프트만 남긴다 | [2-product/open-issues.md](../2-product/open-issues.md) 등재 기준 · [contracts/README.md](../../develop/MVP2/contracts/README.md) mirror 방향 검증 | 문서 반영 완료 |
-| `shipping-artifacts` | 리뷰 가능한 코드 repo의 문서 최소 세트 — core 5종(`architecture` `flows` `permissions` `variables` `tests`) + 조건부 4종(`emails` `cron` `seo` `automation`) | **`docs`가 아니라** `heymoa-web`·`heymoa-server`·`heymoa-agent` 각 repo. [tools/github/README.md](../tools/github/README.md) "repo별 최소 보완"에 연결 | 미반영 — repo별 적용 필요 |
+| `shipping-artifacts` | 리뷰 가능한 코드 repo의 문서 최소 세트 — core 5종(`architecture` `flows` `permissions` `variables` `tests`) + 조건부 4종(`emails` `cron` `seo` `automation`) | **`docs`가 아니라** `heymoa-web`·`heymoa-server`·`heymoa-ai` 각 repo. [tools/github/README.md](../tools/github/README.md) "repo별 최소 보완"에 연결 | 미반영 — repo별 적용 필요 |
 | `retro` | 회고 포맷 3종(Start/Stop/Continue · 4Ls · Sailboat), 테마 그룹핑, 증상↔근본원인 분리, 액션 2~3개로 제한, 지난 회고 액션 이행 확인 | [templates/sprint-review.md](../0-operations/templates/sprint-review.md) §6 | 문서 반영 완료 |
 | `sprint-plan` | 캐파 추정(가용일 → velocity → 15~20% 버퍼), Definition of Ready, 의존성·크리티컬 패스, 지식 집중 리스크 | [templates/sprint-plan.md](../0-operations/templates/sprint-plan.md) (신설) | 문서 반영 완료 |
 | `strategy-red-team` | load-bearing 주장만 골라 steelman 후 공격. 각 항목에 **"…면 실패한다" · 이번 주 확보할 근거 · kill 기준 · 최소 실험**. (영향 × 틀릴 확률 × 검증 저렴함)으로 정렬 | [templates/feature-proposal.md](../0-operations/templates/feature-proposal.md) §red-team · [release-gates.md](../2-product/release-gates.md) 계획 확정 전 | 문서 반영 완료 |
@@ -69,7 +69,7 @@ Claude Code plugin marketplace 구조다. `.claude-plugin/marketplace.json`에 9
 
 | 스킬 | 우리에게 무슨 의미인가 | 대조 대상 |
 |---|---|---|
-| `summarize-meeting` | **우리 제품이 하는 일 그 자체.** 출력 스키마(date · participants · topic · key decisions · summary points · action items)를 우리 AI 요약 출력과 대조하면 누락 필드가 드러난다 | [3-screens/note-detail.md](../3-screens/note-detail.md) · `heymoa-agent` 요약 프롬프트 |
+| `summarize-meeting` | **우리 제품이 하는 일 그 자체.** 출력 스키마(date · participants · topic · key decisions · summary points · action items)를 우리 AI 요약 출력과 대조하면 누락 필드가 드러난다 | [3-screens/note-detail.md](../3-screens/note-detail.md) · `heymoa-ai` 요약 프롬프트 |
 | `customer-journey-map` | `user-flows.md`는 화면 전이만 있고 감정·페인포인트·기회 축이 없다 | [3-screens/user-flows.md](../3-screens/user-flows.md) |
 | `competitor-analysis` · `competitive-battlecard` | 우리 [5-research/competitive/](../5-research/README.md) 4종 딥리서치가 이미 더 깊다. 프레임 대조용 | — |
 

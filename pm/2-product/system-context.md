@@ -16,7 +16,7 @@
 flowchart TD
     U[사용자] --> W[heymoa-web<br/>유일한 사용자 접점]
     W -->|REST · STOMP · SSE| S[heymoa-server<br/>유일한 public edge]
-    S -->|내부 REST · SSE<br/>X-Internal-Token| A[heymoa-agent<br/>내부 전용 AI]
+    S -->|내부 REST · SSE<br/>X-Internal-Token| A[heymoa-ai<br/>내부 전용 AI]
     A --> L[Langfuse<br/>프롬프트 · 트레이스 · 평가]
     I[heymoa-infra<br/>terraform · monitoring] -. 운영 .-> W
     I -. 운영 .-> S

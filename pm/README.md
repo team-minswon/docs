@@ -61,7 +61,7 @@ pm/  ←—— 제품 방향성의 정본 (이 폴더) — 무엇을 왜 만드�
 |---|---|
 | `heymoa-web` | Next.js 클라이언트 (contract-first: openapi3.yml → orval, ElevenLabs 에디토리얼 디자인) |
 | `heymoa-server` | Kotlin Spring — 유일한 public edge. 도메인·전사·분석 잡·연동 토큰·SSE 중계 |
-| `heymoa-agent` | FastAPI + LangGraph — 내부 전용 AI. 분석·채팅 루프·도구 실행 |
+| `heymoa-ai` | FastAPI + LangGraph — 내부 전용 AI. 분석·채팅 루프·도구 실행 |
 | `heymoa-infra` | terraform · monitoring |
 | ~~`heymoa-stt`~~ | ❌ **만들지 않는다** ([S-014](DECISIONS.md), 2026-08-01). STT는 외부 API를 쓴다 — 빈 저장소는 계획에서 제외 |
 

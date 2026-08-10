@@ -16,13 +16,13 @@
 ## Task 1: 저장소 규칙 연결
 
 - [ ] 기존 `heymoa-server/AGENTS.md`와 `heymoa-web/AGENTS.md`는 유지한다.
-- [ ] `heymoa-agent/AGENTS.md`가 없다면 기존 `CLAUDE.md`를 읽도록 짧은 진입점만 추가한다.
+- [ ] `heymoa-ai/AGENTS.md`가 없다면 기존 `CLAUDE.md`를 읽도록 짧은 진입점만 추가한다.
 - [ ] 각 저장소에 실제 검증 명령이 하나 이상 있는지 확인한다.
 
 ```text
 heymoa-server: ./gradlew test
 heymoa-web: pnpm test:run && pnpm lint && pnpm build
-heymoa-agent: uv run python -m compileall main.py
+heymoa-ai: uv run python -m compileall main.py
 ```
 
 ## Task 2: Codex MCP 연결
@@ -52,7 +52,7 @@ hermes mcp test codex
 
 ## Task 4: APP-95 파일럿
 
-- [ ] Slack 운영 채널에서 `heymoa-agent`의 작은 문서 변경 하나를 요청한다.
+- [ ] Slack 운영 채널에서 `heymoa-ai`의 작은 문서 변경 하나를 요청한다.
 - [ ] Hermes가 변경 proposal과 검증 명령을 먼저 제시하는지 확인한다.
 - [ ] 승인 후 Codex MCP로 worktree 작업을 실행한다.
 - [ ] 변경 파일과 검증 결과가 Slack thread에 표시되는지 확인한다.

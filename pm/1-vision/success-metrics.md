@@ -38,7 +38,7 @@
 
 - **LLM 품질**: Langfuse 데이터셋·스코어 (프롬프트 버전↔trace 링크 완료). ragas faithfulness·answer relevancy 도입 중.
 - **제품 지표**: 서버 이벤트 기반. correlation 헤더(APP-176) 도입 후 서비스 관통 추적 가능.
-- **평가 데이터**: 합성 전사 → 실제 회의 전사로 교체 (첫 실전사 확보 시, heymoa-agent roadmap 참조).
+- **평가 데이터**: 합성 전사 → 실제 회의 전사로 교체 (첫 실전사 확보 시, heymoa-ai roadmap 참조).
 
 ## 가드레일 지표 (나빠지면 안 되는 것)
 
