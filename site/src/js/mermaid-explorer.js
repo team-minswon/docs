@@ -120,7 +120,27 @@ function buildGraph(svg) {
     return { seenN, seenE };
   };
 
-  return { nodes, edgeEls, links, walk };
+  const clusters = [...svg.querySelectorAll('.cluster')];
+  // 간선 라벨은 mermaid 가 식별자를 주지 않는다(클러스터 id 도 ELK 조합에서 깨진다).
+  // 그래서 둘 다 **화면 좌표**로 매칭한다.
+  const labels = [...svg.querySelectorAll('g.edgeLabels > g.edgeLabel')];
+
+  return { nodes, edgeEls, links, walk, clusters, labels };
+}
+
+/**
+ * 경로를 화면 좌표 점들로 펼친다. 라벨마다 다시 샘플링하면
+ * (라벨 수 × 화살표 수 × 24) 번 getPointAtLength 를 부르게 되므로 한 번만 뽑아 재사용한다.
+ */
+function samplePath(path, samples = 24) {
+  const m = path.getScreenCTM();
+  const len = path.getTotalLength?.() ?? 0;
+  if (!m || !len) return [];
+  const pts = [];
+  for (let i = 0; i <= samples; i += 1) {
+    pts.push(path.getPointAtLength((len * i) / samples).matrixTransform(m));
+  }
+  return pts;
 }
 
 /**
@@ -268,38 +288,20 @@ function makeZoom(container, bar) {
   };
 
   // ── 휠 ──
-  // Ctrl/⌘ = 커서 기준 확대.
-  // 맨휠 = 다이어그램 이동. **더 갈 데가 없으면 preventDefault 를 하지 않아**
-  // 페이지 스크롤로 자연스럽게 넘어간다(스크롤 연쇄).
+  // Ctrl/⌘ 일 때만 확대한다.
+  // **맨휠은 건드리지 않는다** — 문서를 읽어 내려가다 커서가 그림 위를 지날 때
+  // 페이지가 안 내려가면 그게 더 불편하다. 이동은 드래그로만.
   container.addEventListener(
     'wheel',
     (e) => {
       if (!inner || !nat || e.target.closest?.('.hm-mmd-bar')) return;
 
-      if (e.ctrlKey || e.metaKey) {
-        e.preventDefault();
-        const r = container.getBoundingClientRect();
-        // 한 칸(deltaY 100) ≈ 1.4배. 0.01 이면 3배 넘게 튀고, 0.0015 면 너무 굼떴다.
-        zoomTo(scale * Math.exp(-e.deltaY * 0.0035), e.clientX - r.left, e.clientY - r.top);
-        return;
-      }
+      if (!e.ctrlKey && !e.metaKey) return; // 맨휠 → 페이지 스크롤
 
-      const beforeY = ty;
-      const beforeX = tx;
-
-      // 세로 휠은 먼저 세로로 움직인다.
-      ty -= e.deltaY;
-      tx -= e.deltaX;
-      clampPan();
-
-      if (ty === beforeY && tx === beforeX) {
-        // 세로로 더 갈 데가 없으면 가로로 돌린다 (옆으로 긴 그림).
-        tx -= e.deltaY;
-        clampPan();
-        if (tx === beforeX) return; // 그것도 끝 → 페이지 스크롤로 넘긴다
-      }
       e.preventDefault();
-      apply();
+      const r = container.getBoundingClientRect();
+      // 한 칸(deltaY 100) ≈ 1.65배.
+      zoomTo(scale * Math.exp(-e.deltaY * 0.005), e.clientX - r.left, e.clientY - r.top);
     },
     { passive: false },
   );
@@ -359,18 +361,14 @@ function makeZoom(container, bar) {
     pinch = null;
   });
 
-  window.addEventListener('resize', () => {
-    if (nat) reset();
-  });
-
   return {
     attach,
     detach: () => {
       inner = null;
       nat = null;
     },
-    zoomIn: () => zoomCenter(1.5),
-    zoomOut: () => zoomCenter(1 / 1.5),
+    zoomIn: () => zoomCenter(1.8),
+    zoomOut: () => zoomCenter(1 / 1.8),
     reset,
     refit: () => {
       attach();
@@ -491,17 +489,41 @@ function makeToolbar(container, { interactive }) {
   return bar;
 }
 
-/** 전체화면 상태 반영 — 리스너 하나로 모든 다이어그램을 처리한다. */
+/**
+ * 문서 전역 리스너는 **여기 세 개가 전부다.**
+ *
+ * 다이어그램마다 document·window 에 리스너를 달면 라우트를 옮겨도 안 떨어져서
+ * 페이지를 옮길 때마다 죽은 DOM 을 붙잡은 리스너가 쌓인다. 상태는 전부 툴바(bar)와
+ * 컨테이너에 걸어두고, 리스너는 살아 있는 것만 골라 호출한다.
+ */
 if (typeof document !== 'undefined') {
+  const liveBars = () => [...document.querySelectorAll('.hm-mmd-bar')].filter((b) => b.isConnected);
+
+  // ① 창 크기 변경 — 무대 높이가 컨테이너 폭에서 나오므로 reset 이 아니라 refit 이어야 한다.
+  //    reset 만 하면 창을 좁혔을 때 예전 폭으로 잡힌 높이가 그대로 남는다.
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => liveBars().forEach((b) => b._fs?.refit()), 120);
+  });
+
+  // ② ESC — 선택 중인 다이어그램만 해제한다.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    document
+      .querySelectorAll('.docusaurus-mermaid-container.hm-picking')
+      .forEach((c) => c._hmClear?.());
+  });
+
+  // ③ 전체화면 상태 반영.
   document.addEventListener('fullscreenchange', () => {
-    document.querySelectorAll('.hm-mmd-bar').forEach((bar) => {
+    liveBars().forEach((bar) => {
       const s = bar._fs;
       if (!s) return;
       const on = document.fullscreenElement === s.container;
       s.button.textContent = on ? '닫기' : '전체화면';
-      // 확대는 **해당 다이어그램만** 되돌린다.
-      // 예전엔 모든 컨테이너가 같은 이벤트에 반응해 남의 확대까지 풀었다.
-      // 컨테이너 크기가 바뀌었으니 다시 맞춘다 (해당 다이어그램만).
+      // 크기가 바뀐 건 들어가거나 나온 **그 다이어그램 하나뿐**이다.
+      // 전부 다시 맞추면 남이 확대해 둔 것까지 풀린다.
       if (on || bar._wasFs) requestAnimationFrame(s.refit);
       if (!on) s.exitLight();
       bar._wasFs = on;
@@ -527,7 +549,7 @@ function enhance(container, svg) {
     return;
   }
 
-  const { nodes, links, walk } = graph;
+  const { nodes, links, walk, clusters, labels } = graph;
   let picked = null;
   let dir = 'down';
 
@@ -567,14 +589,36 @@ function enhance(container, svg) {
       }
     });
 
+    // 서브그래프 박스: 강조된 노드를 품고 있으면 같이 살린다.
+    const onRects = nodes
+      .filter((g) => seenN.has(nameOf(g)))
+      .map((g) => g.getBoundingClientRect());
+    clusters.forEach((cl) => {
+      const r = cl.getBoundingClientRect();
+      const holds = onRects.some(
+        (n) => n.left >= r.left - 2 && n.right <= r.right + 2 && n.top >= r.top - 2 && n.bottom <= r.bottom + 2,
+      );
+      cl.classList.toggle('hm-on', holds);
+    });
+
+    // 간선 라벨: 강조된 화살표 근처에 있으면 살린다.
+    const onPts = links.filter((l) => seenE.has(l)).map((l) => samplePath(l.el));
+    labels.forEach((lb) => {
+      const r = lb.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const reach = Math.max(28, r.width / 2 + 16);
+      const near = onPts.some((pts) => pts.some((p) => Math.hypot(p.x - cx, p.y - cy) < reach));
+      lb.classList.toggle('hm-on', near);
+    });
+
     const curEl = nodes.find((g) => nameOf(g) === cur);
     const word = Object.fromEntries(DIRS)[dir];
     // 간선 id 를 못 읽으면 그 화살표는 조용히 강조에서 빠진다 → 침묵시키지 않는다.
     const miss = graph.edgeEls.length - links.length;
     const warn = miss ? ` ⚠ 화살표 ${miss}개는 형식이 달라 못 읽었다` : '';
     status.textContent = cur
-      ? `${labelOf(curEl)} · ${word} · 노드 ${seenN.size - 1} · 화살표 ${seenE.size}` +
-        `${warn}`
+      ? `${labelOf(curEl)} · ${word} · 노드 ${seenN.size - 1} · 화살표 ${seenE.size}${warn}`
       : `노드를 클릭하면 화살표를 따라 흐름이 퍼진다${warn}`;
   };
 
@@ -584,8 +628,8 @@ function enhance(container, svg) {
 
 
   // 노드 선택은 click 이 아니라 **pointerdown/up 의 위치 비교**로 판정한다.
-  // svg-pan-zoom 이 드래그 패닝을 위해 기본 마우스 동작을 막기 때문에
-  // SVG 안에서는 click 이 오지 않는다. 4px 넘게 움직였으면 이동이지 선택이 아니다.
+  // 같은 컨테이너가 드래그 이동도 받으므로, 누른 곳에서 4px 넘게 움직였으면
+  // 그건 이동이지 선택이 아니다. click 하나로는 이 둘을 구분할 수 없다.
   let down = null;
   container.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || e.target.closest?.('.hm-mmd-bar')) return;
@@ -608,17 +652,12 @@ function enhance(container, svg) {
     repaint();
   });
 
-  // 키보드로도 해제할 수 있어야 한다.
-  container.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !picked) return;
+  // ESC 해제 — 리스너는 문서에 하나뿐이고(위 ②), 여기서는 걸쇠만 남긴다.
+  container._hmClear = () => {
+    if (!picked) return;
     picked = null;
     repaint();
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !picked) return;
-    picked = null;
-    repaint();
-  });
+  };
 
   bar.querySelectorAll('[data-dir]').forEach((b) =>
     b.addEventListener('click', (e) => {

@@ -15,7 +15,7 @@
 ### 1.1 요청이 지나가는 길
 
 ```mermaid
-flowchart LR
+flowchart TB
     U(["진행자 · 참여자 · ADMIN"])
     DNS["Cloudflare DNS<br/>heymoa.app"]
     WEBAPP["Vercel<br/>heymoa-web · Next.js"]
@@ -209,7 +209,7 @@ heymoa-server / heymoa-ai ──5432──> RDS (private subnet)
 ## 5. 배포 경로
 
 ```mermaid
-flowchart LR
+flowchart TB
     dev1["heymoa-ai · push dev"] --> gha["GitHub Actions cd.yml"]
     gha --> send["deploy/send.sh · SSM SendCommand"]
     send --> box2["EC2 heymoa-ai"]

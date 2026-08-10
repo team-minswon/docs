@@ -2,14 +2,16 @@
  * 저장소 루트의 문서를 Docusaurus가 읽는 자리로 복사한다.
  *
  * 원본은 항상 루트다 (heymoa-ai 등이 `../docs/architecture/...` 로 참조한다).
- * site/docs 와 site/static/contracts 는 생성물이므로 .gitignore 대상.
+ * site/docs 와 site/static/schema 는 생성물이므로 .gitignore 대상.
  *
  * - `README.md` → `index.md` 로 이름을 바꾸고, 문서 안의 `README.md` 링크도 같이 고친다
  *   (Docusaurus 문서 id 를 `architecture/index` 로 예측 가능하게 만들기 위함)
- * - `.yml` 계약 원본은 static 으로 보내 `/schema/*.yml` 로 그대로 받아볼 수 있게 한다.
- *   저장소에서는 `contracts/*.yml` 이 맞는 경로이므로(그래야 GitHub 에서도 열린다)
- *   문서 안의 링크만 복사하면서 `/schema/<파일명>` 으로 바꾼다.
- *   `/contracts/` 는 문서 라우트라서 그 아래 정적 파일을 두면 링크 검사와 충돌한다.
+ * - `.yml` 계약 원본을 `static/schema/` 로 보내는 이유:
+ *   문서 30여 곳이 `[openapi3-server.yml](../contracts/openapi3-server.yml)` 로 스펙 파일을
+ *   직접 가리킨다. 저장소에서는 그 경로가 맞다(GitHub 에서 그대로 열린다). 사이트에서는
+ *   `.yml` 이 문서 라우트가 아니라 **내려받는 파일**이라 static 으로 내보내고
+ *   링크만 `/schema/<파일명>` 으로 바꾼다. 이게 없으면 그 링크가 전부 404 다.
+ *   `/contracts/` 아래에 두지 않는 건 그쪽이 이미 문서 라우트라 링크 검사와 엉키기 때문.
  * - `work/` 는 복사하지 않는다 — 저장소에는 남지만 사이트에는 싣지 않는다
  */
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
@@ -124,7 +126,12 @@ async function walk(dir) {
  * 저장소 기준 링크를 사이트 기준으로 바꾼다.
  * 1) 저장소 루트의 `README.md` → `/`        (홈은 site/src/pages/index.tsx 가 만든다)
  * 2) 폴더의 `README.md` → `index.md`        (문서 id 를 `<폴더>/index` 로 맞추기 위해)
- * 3) `...*.yml`      → `/schema/<파일명>`  (계약 원본은 페이지가 아니라 정적 파일)
+ * 3) `...*.yml`      → `pathname:///schema/<파일명>`  (페이지가 아니라 내려받는 파일)
+ *
+ * `pathname://` 접두사가 있어야 Docusaurus 가 링크를 **손대지 않는다.**
+ * 없으면 webpack 이 그 yml 을 자산 파이프라인으로 끌고 가 `/assets/files/<이름>-<해시>.yml`
+ * 로 한 벌 더 만들어 낸다 — 같은 260KB 를 두 번 싣게 되고, 계약이 바뀔 때마다 URL 도 바뀐다.
+ * 이대로 두면 주소가 `tech.heymoa.app/schema/openapi3-server.yml` 로 고정된다.
  */
 function rewriteLinks(text) {
   return text
@@ -133,7 +140,7 @@ function rewriteLinks(text) {
     .replace(/\]\(([^)\s]*?)README\.md((?:#[^)\s]*)?)\)/g, ']($1index.md$2)')
     .replace(
       /\]\(([^)\s]*?)([A-Za-z0-9._-]+\.ya?ml)\)/g,
-      (m, _prefix, file) => `](/schema/${file})`,
+      (m, _prefix, file) => `](pathname:///schema/${file})`,
     );
 }
 
@@ -261,7 +268,9 @@ async function writeDiagramIndex(diagrams) {
   const byDoc = new Map();
   for (const d of sorted) byDoc.set(d.doc, (byDoc.get(d.doc) ?? 0) + 1);
 
-  // 생성 페이지도 last_update 를 갖게 한다 (없으면 Docusaurus 가 git 을 뒤지고 경고한다)
+  // 생성 페이지도 last_update 를 갖게 한다 (없으면 Docusaurus 가 git 을 뒤지고 경고한다).
+  // author 까지 넣어야 한다 — showLastUpdateAuthor 가 켜져 있어서 date 만 있으면
+  // 작성자를 찾으러 git 으로 내려갔다가 "추적되지 않는 파일" 경고를 뱉는다.
   const newest = sorted[0]?.date ?? new Date().toISOString().slice(0, 10);
 
   const body = `---
@@ -269,6 +278,7 @@ title: 다이어그램
 description: 문서에 실린 다이어그램 전체와 마지막 변경일
 last_update:
   date: ${newest}
+  author: sync-content.mjs
 ---
 
 # 다이어그램

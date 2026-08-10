@@ -57,6 +57,7 @@ flowchart LR
 | 코드를 어디에 넣나, 이 import가 허용되나 | [Application Architecture](architecture/application-architecture.md) |
 | 무엇이 무엇과 붙어 있나, 왜 여기서 끊겼나 | [System Architecture](architecture/system-architecture.md) |
 | 어디에 떠 있나, 배포는 어떻게 되나 | [Cloud Architecture](architecture/cloud-architecture.md) |
+| 데이터가 어디서 나서 어디로 흐르나 | [Data Architecture](architecture/data-architecture.md) |
 | API·이벤트 스키마 | [계약](contracts/README.md) |
 | 계약을 어떻게 쓰나 (식별자·오류·멱등성·SSE 종료) | [인터페이스 규약](interfaces/README.md) |
 | 도메인 용어와 권한 | [도메인 모델](domain/domain-model.md) |

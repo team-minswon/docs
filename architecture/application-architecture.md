@@ -61,18 +61,25 @@ flowchart LR
 
 ### 1.3 저장소는 어느 DB 에 사는가
 
-| DB | 저장소 | 성격 |
-|---|---|---|
-| **`heymoa`** (원본) | User · Session | 인증 |
-| | Workspace · Member · Invitation | 조직 |
-| | Note · Participant | 회의 |
-| | TranscriptSegment | 전사 |
-| | AnalysisJob · MeetingItem · Evidence | 분석 결과 |
-| | AgentChat · Message · ToolApproval | 대화 |
-| | Integration | 외부 연동 토큰(암호화) |
-| **`heymoa_ai`** (파생) | AnalysisResult Cache | 멱등성 캐시 |
-| | TranscriptEmbedding · pgvector | 검색 인덱스 |
-| | LangGraph Checkpoint | 그래프 상태 |
+**`heymoa`** — 원본. 지우면 복구할 수 없다.
+
+| 저장소 | 성격 |
+|---|---|
+| User · Session | 인증 |
+| Workspace · Member · Invitation | 조직 |
+| Note · Participant | 회의 |
+| TranscriptSegment | 전사 |
+| AnalysisJob · MeetingItem · Evidence | 분석 결과 |
+| AgentChat · Message · ToolApproval | 대화 |
+| Integration | 외부 연동 토큰(암호화) |
+
+**`heymoa_ai`** — 파생. 통째로 날려도 원본에서 다시 만들어진다.
+
+| 저장소 | 성격 |
+|---|---|
+| AnalysisResult Cache | 멱등성 캐시 |
+| TranscriptEmbedding · pgvector | 검색 인덱스 |
+| LangGraph Checkpoint | 그래프 상태 |
 
 **파생 데이터를 원본과 같은 database 에 두지 않는 이유**: 지워도 되는 것을 구분할 수 없어진다. `heymoa_ai` 는 통째로 날려도 재생성되지만 `heymoa` 는 아니다.
 

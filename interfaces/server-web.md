@@ -85,7 +85,7 @@ snapshot을 다시 읽고, 비활성 목록은 stale로 표시되어 다음 사�
 
 진입 URL만 다르고 **이벤트 계층은 완전히 같다.**
 
-| | 개인 챗봇 | 공유 챗봇 |
+| 항목 | 개인 챗봇 | 공유 챗봇 |
 |---|---|---|
 | 진입점 | `POST /v1/agent-chats/{chatId}/messages` | `POST /v1/notes/{noteId}/chat/messages` |
 | 게이트 | 없음 | 노트 `meetingStatus=IN_PROGRESS`에만 쓰기 + 입력 잠금(한 번에 한 명) |

@@ -1,7 +1,8 @@
 # 아키텍처 — HeyMoa
 
 > 갱신일 **2026-08-10**
-> HeyMoa를 **네 개의 축**으로 하나씩 본다. 같은 사실을 두 문서에 적지 않고, 필요하면 링크한다.
+> HeyMoa를 **네 개의 축**(IA · AA · SA · CA)으로 하나씩 본다. 같은 사실을 두 문서에 적지 않고, 필요하면 링크한다.
+> 데이터 소유권은 네 축을 가로지르므로 [DA](data-architecture.md)로 따로 뺐다.
 
 | 문서 | 정본으로 갖는 것 | 이럴 때 읽는다 |
 |---|---|---|
@@ -9,6 +10,7 @@
 | [application-architecture.md](application-architecture.md) | UI ↔ API ↔ 저장소 대응 · 세 서비스의 내부 구성 · **의존 방향과 그것을 강제하는 장치** · 계약 동기화 사슬 | 코드를 어디에 넣나 / 이 import가 허용되나 |
 | [system-architecture.md](system-architecture.md) | 액터 · 컨테이너 · 외부 시스템 · **경계별 프로토콜과 인증** · 런타임 흐름 3종 · 시간 상수 · 확장 천장 | 무엇이 무엇과 붙어 있나 / 왜 여기서 끊겼나 |
 | [cloud-architecture.md](cloud-architecture.md) | AWS 실측 형상 · 네트워크 격리 · 배포 경로와 롤백 · 관측 · 비용 | 어디에 떠 있나 / 배포를 건드리기 전에 |
+| [data-architecture.md](data-architecture.md) | 원본과 파생의 경계 · 무엇을 지워도 되나 · 재생성 경로 | 데이터가 어디서 나서 어디로 흐르나 |
 
 ```mermaid
 flowchart LR
@@ -50,4 +52,3 @@ flowchart LR
 | 도메인 규칙·권한·회의 상태 (정본) | [`domain/domain-model.md`](../domain/domain-model.md) |
 | 제품 결정 원장 (P-xxx · S-xxx) | Linear · 팀 내부 문서 |
 | 이슈 단위 판단 기록 | 각 저장소 `docs/work/` |
-| 데이터 소유권·DB 분리 상세 | [`data-architecture.md`](data-architecture.md) |

@@ -9,7 +9,7 @@ const sidebars: SidebarsConfig = {
   architecture: [
     {
       type: 'category',
-      label: '아키텍처 네 축',
+      label: '아키텍처',
       collapsed: false,
       link: { type: 'doc', id: 'architecture/index' },
       items: [

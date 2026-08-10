@@ -52,7 +52,7 @@ Spring의 `MockRestServiceServer`는 `RestClient`의 요청을 가로채서 검�
 
 회귀 테스트를 `MockWebServer`로 옮겼다. 실제 소켓을 열고 실제 HTTP를 말하므로 같은 실수가 다시 나면 잡힌다.
 
-| | 검증하는 층 | 이 버그를 잡나 |
+| 테스트 도구 | 검증하는 층 | 이 버그를 잡나 |
 |---|---|---|
 | `MockRestServiceServer` | 요청 객체 조립 | ✗ |
 | `MockWebServer` | 소켓 · 프로토콜 · 와이어 포맷 | ✓ |

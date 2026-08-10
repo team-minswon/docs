@@ -8,7 +8,7 @@ title: 역할분담
 
 ## 담당
 
-| | 주 담당 | 보조 | 하는 일 |
+| 저장소 | 주 담당 | 보조 | 하는 일 |
 |---|---|---|---|
 | **heymoa-server** | `alstn113` | `wldnjs8022` | 인증·권한·도메인 12모듈 · 실시간 전사 중계(STOMP·ElevenLabs) · 분석 디스패치와 워치독 · 채팅 SSE passthrough와 승인 게이트 |
 | **heymoa-web** | `alstn113` | — | Next.js App Router · 오디오 캡처(AudioWorklet·PCM16) · STOMP 구독과 노트 토픽 · SSE 소비 · 생성 API 클라이언트 |

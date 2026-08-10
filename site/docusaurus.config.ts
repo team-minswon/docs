@@ -8,6 +8,16 @@ const config: Config = {
   favicon: 'img/favicon.ico',
 
   headTags: [
+    // Pretendard — 동적 서브셋이라 페이지에 실제로 쓰인 글자 묶음만 내려받는다.
+    // 폰트 파일이 CSS 와 다른 경로에 있어 preconnect 를 미리 열어둔다.
+    { tagName: 'link', attributes: { rel: 'preconnect', href: 'https://cdn.jsdelivr.net', crossorigin: 'anonymous' } },
+    {
+      tagName: 'link',
+      attributes: {
+        rel: 'stylesheet',
+        href: 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css',
+      },
+    },
     { tagName: 'link', attributes: { rel: 'apple-touch-icon', sizes: '180x180', href: '/img/apple-touch-icon.png' } },
     { tagName: 'link', attributes: { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/img/favicon-32x32.png' } },
     { tagName: 'link', attributes: { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/img/favicon-16x16.png' } },
@@ -136,8 +146,15 @@ const config: Config = {
       additionalLanguages: ['kotlin', 'java', 'python', 'bash', 'yaml', 'json', 'sql'],
     },
 
-    // 큰 다이어그램이 잘리지 않게 텍스트 상한만 올린다 (그 외는 기본값)
-    mermaid: { options: { maxTextSize: 90000, layout: 'elk' } },
+    // 다이어그램도 본문과 같은 글꼴로. 기본 trebuchet 은 한글 대체 글꼴로 떨어져
+    // 노드 안 글자만 다른 서체로 보인다. 나머지는 mermaid 기본값이다.
+    mermaid: {
+      options: {
+        maxTextSize: 90000,
+        layout: 'elk',
+        fontFamily: "'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif",
+      },
+    },
   } satisfies Preset.ThemeConfig,
 };
 

@@ -9,7 +9,7 @@ heymoa-ai가 만든 SSE 이벤트를 변환 없이 web으로 흘려보내고,
 
 기획 v2로 챗봇은 2종이다 — 흐름은 동일하고 진입점과 게이트만 다르다.
 
-| | 개인 챗봇 | 공유 챗봇 |
+| 항목 | 개인 챗봇 | 공유 챗봇 |
 |---|---|---|
 | 진입점 | `POST /v1/agent-chats/{chatId}/messages` | `POST /v1/notes/{noteId}/chat/messages` |
 | 소유 | 유저 (본인만) | 노트 (멤버 전원 열람) |
