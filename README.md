@@ -1,74 +1,44 @@
 # HeyMoa docs
 
-갱신: 2026-07-26
+갱신: 2026-08-11
 
-HeyMoa의 **제품 판단 · 도구 운영 · 서비스 계약**을 담는 공통 저장소. 코드는 각 구현 repo에, 구현 세부 설계는 그 repo의 `docs/`에 둔다.
+HeyMoa의 **제품 판단 · 서비스 계약 · 아키텍처**를 담는 공통 저장소. 코드는 각 구현 repo에, 구현 세부 설계는 그 repo의 `docs/`에 둔다.
 
-> **문서를 찾을 때는 [INDEX.md](INDEX.md)부터.** 전체 검색보다 빠르다 — 각 폴더에도 같은 이름의 `INDEX.md`가 있어 하위로 좁혀 들어간다. 이 README는 "왜 이렇게 되어 있나"(경계 규칙·정본 관계·이관 이력)를 다룬다.
->
-> 에이전트로 작업한다면 [AGENTS.md](AGENTS.md)를 먼저 읽는다 — 탐색 규칙과 **인덱스 갱신 의무**가 있다.
+> 에이전트로 작업한다면 [AGENTS.md](AGENTS.md), 프로젝트 전제는 [CLAUDE.md](CLAUDE.md)를 먼저 읽는다.
 
-## 두 갈래
+## 지금 구조
 
-| 폴더 | 무엇 | 누가 볼 때 | 진입점 |
-|---|---|---|---|
-| **[pm/](pm/INDEX.md)** | 제품 관리 정본 — 비전·요구사항·화면·스토리·리서치·스프린트 + 도구 운영 | "무엇을 왜 만들고, 어떻게 굴리나" | [pm/INDEX.md](pm/INDEX.md) |
-| **[develop/](develop/INDEX.md)** | 구현 단계(MVP)별 아키텍처 + **통신 계약** (OpenAPI/AsyncAPI) | "실제로 어떻게 만들었고, 서비스가 어떻게 연결되나" | [develop/INDEX.md](develop/INDEX.md) |
+2026-08-11에 **기존 문서 전부를 `legacy/`로 내리고 `product/`를 새로 쓰기 시작했다.** 아래 두 폴더가 전부다.
 
-경계 규칙 — 같은 사실을 두 곳에 복사하지 않는다.
+| 폴더 | 무엇 | 상태 |
+|---|---|---|
+| **[product/](product/README.md)** | 제품의 의도 — 비전·로드맵·유저플로우·요구사항·결정 원장 | 재작성 중 |
+| **legacy/** | 2026-08-10까지의 `pm/`·`develop/` 전부 | **동결.** 참조는 하되 갱신하지 않는다 |
 
-```
-pm/                        무엇을 왜 만드나 (제품 판단의 정본)
-  └ pm/tools/              어떤 도구로 굴리나 (요청·승인·실행 원장) — 원본을 소유하지 않음
-  ↓ 파생
-develop/MVP{n}/            그 단계를 실제로 어떻게 만들었나
-  ├ README.md              교차 서비스 정본 (흐름·데이터 소유권·공통 규약)
-  ├ {ai,server,web}/       서비스별 책임 요약 + 구현 레포 영구 링크
-  ├ contracts/             서비스가 어떻게 연결되나 (계약 registry)
-  └ decision/              Linear Issue 단위 spec/plan
-  ↓ 파생
-각 구현 repo               코드·repo-local 설계·검증
-```
+### 왜 내렸나
 
-충돌 시 우선순위: **pm/ > develop/MVP{n}/contracts** (계약은 구현을 비추는 산출물)
+`pm/`은 여섯 가지 역할을 한 폴더에서 지고 있었다 — 의도(비전)·약속(요구사항)·근거(리서치)·실행(스프린트)·원장(결정)·운영(도구). 210개 파일이 된 이유이자, 아무도 전체를 읽지 못하게 된 이유다.
 
-**`contracts/`가 왜 `develop/MVP{n}/` 아래인가** — 계약은 그 단계의 구현을 비추는 산출물이라 단계와 함께 나이를 먹는다. 최상위에 두면 MVP2 계약이 생겼을 때 어느 단계의 것인지가 경로에서 사라진다. 2026-07-26 이관(아래 원장).
+더 큰 문제는 **`pm/`이 `develop/`을 읽지 않았다**는 것이다. `pm/2-product/system-context.md`와 `develop/MVP{n}/architecture/`가 같은 사실을 각자 적었고, 둘 다 정본을 자처했으며, 어긋나도 아무도 몰랐다. 같은 숫자가 세 문서에서 달랐다 — 기능 요구사항 개수가 `pm/README`에서는 9개, `2-product/README`에서는 8개, `2-product/INDEX`에서는 11개였다 (실제는 11개).
 
-## 폴더별 파일 목록
+그래서 **의도와 사실을 한 저장소 안에 두고, 한 PR에서 함께 고치게** 만든다. 링크가 깨지면 검증에서 잡히고, 잡히면 고쳐진다. 규칙이 아니라 구조로 강제하는 쪽을 택했다.
 
-파일 단위 목록은 각 폴더의 INDEX가 정본이다. 이 README에 같은 표를 두 번 쓰지 않는다.
+### 인덱스를 소스에 두지 않는다
 
-| 폴더 | INDEX |
-|---|---|
-| 제품 관리 전체 | [pm/INDEX.md](pm/INDEX.md) |
-| ├ 문서 운영 절차·템플릿 | [pm/0-operations/INDEX.md](pm/0-operations/INDEX.md) |
-| ├ 비전·방향성 | [pm/1-vision/INDEX.md](pm/1-vision/INDEX.md) |
-| ├ 제품 요구사항 (PRD) | [pm/2-product/INDEX.md](pm/2-product/INDEX.md) |
-| ├ 화면 요구·수용 기준 | [pm/3-screens/INDEX.md](pm/3-screens/INDEX.md) |
-| ├ 유저 스토리 | [pm/4-user-stories/INDEX.md](pm/4-user-stories/INDEX.md) |
-| ├ 시장·경쟁 리서치 | [pm/5-research/INDEX.md](pm/5-research/INDEX.md) |
-| ├ 스프린트 기록·백로그 | [pm/6-sprints/INDEX.md](pm/6-sprints/INDEX.md) |
-| ├ HTML 레퍼런스 | [pm/7-reference/INDEX.md](pm/7-reference/INDEX.md) |
-| ├ 외부 스킬 채택 판정 | [pm/skills/INDEX.md](pm/skills/INDEX.md) |
-| └ 도구 운영 | [pm/tools/INDEX.md](pm/tools/INDEX.md) — [slack](pm/tools/slack/INDEX.md) · [linear](pm/tools/linear/INDEX.md) · [notion](pm/tools/notion/INDEX.md) · [github](pm/tools/github/INDEX.md) · [hermes](pm/tools/hermes/INDEX.md) · [plans](pm/tools/plans/INDEX.md) |
-| 구현 단계별 아키텍처 | [develop/INDEX.md](develop/INDEX.md) |
-| ├ MVP1 (동결) | [develop/MVP1/INDEX.md](develop/MVP1/INDEX.md) — [ai](develop/MVP1/ai/INDEX.md) · [server](develop/MVP1/server/INDEX.md) · [web](develop/MVP1/web/INDEX.md) · [features](develop/MVP1/features/INDEX.md) · [decision](develop/MVP1/decision/INDEX.md) |
-| └ MVP2 (현재) | [develop/MVP2/INDEX.md](develop/MVP2/INDEX.md) — [contracts](develop/MVP2/contracts/INDEX.md) · [interfaces](develop/MVP2/interfaces/INDEX.md) · [analytics](develop/MVP2/analytics/measurement-schema.md) · [decision](develop/MVP2/decision/INDEX.md) · [research](develop/MVP2/research/stt-vendor-comparison.md) |
+`INDEX.md`를 폴더마다 두던 방식을 **폐기했다.** 문서를 추가할 때마다 사람이 표를 고쳐야 했고, 고치지 않으면 인덱스가 조용히 거짓말을 했다 — 실제로 이관 직전 네 곳이 낡아 있었다.
 
-`pm/`의 숫자 접두어(0~7)는 **읽는 순서가 있는 제품 문서 층위**다. 숫자 없는 폴더(`skills/`·`tools/`)는 그 층위를 지탱하는 지원 체계다.
-`0-operations/`는 **이 문서 체계를** 유지하는 절차, `tools/`는 **제품을** 굴리는 도구 운영이다 — 둘 다 "운영"이지만 대상이 다르다.
+탐색은 **소스 바깥에서 나중에 붙인다.** 폴더마다 `README.md` 하나만 두고, 목록·순서·사이드바는 발행 계층이 생성한다. 소스에는 사람이 읽는 산문만 남는다.
 
 ## 구현 repo
 
 | repo | 역할 | 이 저장소와의 관계 |
 |---|---|---|
 | `heymoa-web` | Next.js 클라이언트 | `openapi3-server.yml` → orval 생성 |
-| `heymoa-server` | Kotlin Spring — 유일한 public edge | REST·AsyncAPI를 빌드에서 생성해 `develop/MVP2/contracts/`로 미러 |
-| `heymoa-ai` | FastAPI + LangGraph — 내부 전용 AI | `openapi3-ai.yml`을 `develop/MVP2/contracts/`에서 받아 구현 |
-| `heymoa-infra` | terraform · monitoring | — |
-| `heymoa-stt` | (예정) STT 자체 서빙 | — |
+| `heymoa-server` | Kotlin Spring — 유일한 public edge | REST·AsyncAPI를 빌드에서 생성해 계약 폴더로 미러 |
+| `heymoa-ai` | FastAPI + LangGraph — 내부 전용 AI | `openapi3-ai.yml`을 계약 폴더에서 받아 구현 |
+| `heymoa-infra` | monitoring | — |
 
-기능별 설계·계획은 각 repo의 `docs/superpowers/`에 둔다. 교차 서비스 계약과 운영 정책만 이 저장소에 둔다 ([pm/tools/github/README.md](pm/tools/github/README.md) "구현 문서 위치").
+`heymoa-stt`는 **만들지 않는다** (`S-014`, 2026-08-01). STT는 외부 API를 쓴다.
 
 ## 이관 원장
 
@@ -76,6 +46,9 @@ develop/MVP{n}/            그 단계를 실제로 어떻게 만들었나
 
 | 구 경로 | 신 경로 | 이관일 | 저장소 외부 참조처 갱신 |
 |---|---|---|---|
+| `pm/` (전체) | `legacy/pm/` | 2026-08-11 | [ ] 각 repo `AGENTS.md`·`CLAUDE.md` · [ ] Hermes `heymoa-docs-retrieval` 인덱싱 경로 · [ ] Notion 문서 지도 · [ ] Linear 이슈 본문 링크 |
+| `develop/` (전체) | `legacy/develop/` | 2026-08-11 | [ ] heymoa-server 계약 미러 출력 경로 · [ ] heymoa-web 계약 동기화 절차 · [ ] heymoa-ai 계약 참조 · [ ] 각 repo PR 템플릿·CI |
+| `INDEX.md` | `legacy/INDEX.md` | 2026-08-11 | 없음 (저장소 내부 참조만) |
 | `superpowers/` | (삭제) — 설계 근거는 `develop/MVP{n}/architecture/`, 제품 기획은 `pm/2-product/feature-specs/` | 2026-08-03 | [ ] Hermes brain corpus 경로 · [ ] Notion 문서 지도 |
 | `proposal/` | `pm/` | 2026-07-26 | [ ] 각 repo `AGENTS.md`·`CLAUDE.md` · [ ] Notion `현재 MVP` |
 | `pm/README.md` | `pm/tools/README.md` | 2026-07-26 | [ ] Notion 운영 페이지 |
@@ -95,7 +68,7 @@ develop/MVP{n}/            그 단계를 실제로 어떻게 만들었나
 | `develop/MVP1/contracts/`<br>`develop/MVP1/interfaces/` | `develop/MVP2/contracts/`<br>`develop/MVP2/interfaces/` | 2026-08-02 | [ ] heymoa-server `AGENTS.md` 미러 복사 경로 · [ ] heymoa-web 계약 동기화 절차 · [ ] Hermes 인덱싱 경로 |
 | `sprint2/` | `develop/MVP2/decision/` | 2026-08-02 | 없음 (어느 INDEX도 안 가리키던 자리) |
 
-`pm/tools/` 아래 문서 본문의 `docs/pm/` 표기는 이제 이 저장소의 `pm/tools/`를 가리킨다 — 문서를 손댈 때 함께 정정한다.
+2026-08-11 이관으로 위 표의 `pm/`·`develop/`로 시작하는 신 경로는 모두 앞에 `legacy/`가 붙는다. 행을 고치지 않고 이 문장으로 대신한다 — **옛 경로를 기억하는 사람이 찾아온다.**
 
 ### 이관 규칙
 
@@ -109,6 +82,7 @@ develop/MVP{n}/            그 단계를 실제로 어떻게 만들었나
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-08-11 | **`pm/`·`develop/` 497개 파일을 `legacy/`로 내리고 `product/` 착수.** 순수 `git mv`라 내용 변경은 0. `legacy/` 안에서 루트를 가리키던 상대 링크 53개를 한 단계 보정했고, 이관 전후 링크를 전수 대조해 새로 깨진 것이 없음을 확인했다. **폴더별 `INDEX.md` 방식을 폐기** — 탐색은 소스 바깥에서 생성한다 |
 | 2026-08-02 | **브랜치를 `main` 하나로 합침.** `dev`가 계약 미러만 받고 `main`이 PM 문서만 받아 두 달 가까이 갈라져 있었다 — 어느 쪽을 봐야 하는지가 문서마다 달랐다. `dev`를 병합하고 지웠다. **이제 이 저장소는 `main`에 바로 push한다** |
 | 2026-08-02 | `develop/MVP2/` 착수 — 계약과 interfaces를 MVP1에서 복사해 옮기고 MVP1 사본은 동결. 루트에 떠 있던 `sprint2/` 5개 문서를 `develop/MVP2/decision/`으로 내림 |
 | 2026-07-26 | `develop/` 신설 — 구현 단계(MVP)별 아키텍처 문서 도입. `contracts/`를 `develop/MVP1/contracts/`로 내려 계약을 단계에 귀속시킴. 최상위 세 갈래는 `pm/` · `superpowers/` · `develop/` |

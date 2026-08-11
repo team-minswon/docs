@@ -1,7 +1,7 @@
 # HeyMoa 프로젝트 컨텍스트 (메모리)
 
 > 이 파일은 이 저장소에서 일하는 모든 에이전트가 **가장 먼저** 읽는 전제다.
-> 저장소 운영 규칙은 [AGENTS.md](AGENTS.md), 결정 정본은 [pm/DECISIONS.md](pm/DECISIONS.md).
+> 저장소 운영 규칙은 [AGENTS.md](AGENTS.md), 결정 정본은 `product/decisions.md` (이관 전 원본은 [legacy/pm/DECISIONS.md](legacy/pm/DECISIONS.md)).
 
 ## 0. 가장 중요한 전제 — 지금이 어느 단계인가
 
@@ -43,7 +43,7 @@ MVP N 계획     이번 스프린트에 무엇을 하나
 
 | 규칙 | 내용 |
 |---|---|
-| **결정은 한 곳에** | 모든 결정은 [pm/DECISIONS.md](pm/DECISIONS.md)에만 기록. 다른 문서는 ID 참조(`P-003`)만 (`O-003`) |
+| **결정은 한 곳에** | 모든 결정은 `product/decisions.md`에만 기록. 다른 문서는 ID 참조(`P-003`)만 (`O-003`) |
 | **가설과 사실을 섞지 않는다** | 근거의 종류로 판정 — 관측·코드·공개자료 = 사실, 우리 추론 = 가설 |
 | **출처 없는 수치 금지** | 확인 못 한 것은 **"미확인 (unverified)"**. 지어낸 숫자는 문서 전체를 무효화한다 |
 | **기존 구현을 근거로 쓰지 않는다** | MVP 1이 PoC였으므로 "이미 만들었다"는 유지 사유가 아니다 |
@@ -52,16 +52,20 @@ MVP N 계획     이번 스프린트에 무엇을 하나
 
 ## 4. 자주 쓰는 경로
 
-| 찾는 것 | 경로 |
-|---|---|
-| **결정 정본** | `pm/DECISIONS.md` |
-| 가설 원장 | `pm/HYPOTHESES.md` |
-| 문제·타깃·가설 | `pm/1-vision/` |
-| FR·명세 | `pm/2-product/` |
-| **경쟁 분석 (2026-08)** | `pm/5-research/competitive/2026-08-01/` |
-| **분석 좌표계 (축 A1~A9)** | `pm/5-research/competitive/2026-08-01/06-capability-axes.md` |
-| 스프린트 | `pm/6-sprints/` |
-| 저장소 운영 규칙 | `AGENTS.md` |
+**2026-08-11에 기존 문서 전부가 `legacy/`로 내려갔다.** `product/`를 새로 쓰는 중이라, 아직 없는 것은 `legacy/`에서 읽되 **지금도 참인지 확인하고** 쓴다. 배경은 [README.md](README.md).
+
+| 찾는 것 | 지금 | 원본 (동결) |
+|---|---|---|
+| **결정 정본** | `product/decisions.md` | `legacy/pm/DECISIONS.md` |
+| 가설 원장 | `product/hypotheses.md` | `legacy/pm/HYPOTHESES.md` |
+| 문제·타깃·차별화 | `product/vision/` | `legacy/pm/1-vision/` |
+| 로드맵·단계 | `product/roadmap.md` | `legacy/pm/1-vision/roadmap.md` |
+| 유저 플로우 | `product/user-flows.md` | `legacy/pm/3-screens/user-flows.md` |
+| FR·명세 | `product/requirements/` | `legacy/pm/2-product/` |
+| 경쟁 분석 (2026-08) | — (이관 안 함) | `legacy/pm/5-research/competitive/2026-08-01/` |
+| 분석 좌표계 (축 A1~A9) | — (이관 안 함) | `legacy/pm/5-research/competitive/2026-08-01/06-capability-axes.md` |
+| 계약·아키텍처 | — (별도 작업) | `legacy/develop/MVP2/` |
+| 저장소 운영 규칙 | `AGENTS.md` | — |
 
 ## 5. 하지 말 것
 
