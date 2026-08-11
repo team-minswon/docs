@@ -56,16 +56,16 @@ MVP N 계획     이번 스프린트에 무엇을 하나
 
 **2026-08-11에 기존 문서 전부가 `legacy/`로 내려갔다.** `product/`를 새로 쓰는 중이라 아직 없는 것은 `legacy/`에서 읽되 **지금도 참인지 확인하고** 쓴다. 배경은 [README.md](README.md).
 
-`product/`는 폴더 하나가 질문 하나를 진다. 읽는 순서는 `foundation/` → `market/` → `definition/` → `roadmap/`이고 의존도 그 방향이다. `ledger/`는 순서 밖에서 전방위로 참조된다.
+`product/`는 문서·폴더 하나가 질문 하나를 진다. 읽는 순서는 `foundation.md` → `market/` → `definition/` → `roadmap/`이고 의존도 그 방향이다. `ledger/`는 순서 밖에서 전방위로 참조된다.
 
 | 찾는 것 | 지금 | 원본 (동결) |
 |---|---|---|
 | **결정 정본** | `product/ledger/decisions.md` | `legacy/pm/DECISIONS.md` |
 | 가설 원장 | `product/ledger/hypotheses.md` | `legacy/pm/HYPOTHESES.md` |
-| 성공 정의 (판정 기준) | `product/foundation/goals.md` | `legacy/pm/1-vision/project-goals.md` |
-| 문제 | `product/foundation/problem.md` | `legacy/pm/1-vision/problem.md` |
-| 타깃·회의 유형 | `product/foundation/users.md` | `legacy/pm/1-vision/target-users.md` |
-| 비전·원칙 | `product/foundation/vision.md` | `legacy/pm/1-vision/vision-and-principles.md` · `as-is-to-be.md` |
+| 성공 정의 (판정 기준) | `product/foundation.md` §1 목적과 판단 기준 | `legacy/pm/1-vision/project-goals.md` |
+| 문제 | `product/foundation.md` §2 문제 | `legacy/pm/1-vision/problem.md` |
+| 타깃·회의 유형 | `product/foundation.md` §3 사용자 | `legacy/pm/1-vision/target-users.md` |
+| 비전·원칙 | `product/foundation.md` §4 지향 | `legacy/pm/1-vision/vision-and-principles.md` · `as-is-to-be.md` |
 | 좌표계(A1~A9)·경쟁 지형 | `product/market/landscape.md` | `legacy/pm/5-research/competitive/2026-08-01/06-capability-axes.md` |
 | 경쟁사별 관측 | `product/market/competitors/` | `legacy/pm/5-research/competitive/` |
 | 차별화·심사 방어 | `product/market/strategy.md` | `legacy/pm/1-vision/differentiation.md` · `positioning-defense.md` |
@@ -73,7 +73,7 @@ MVP N 계획     이번 스프린트에 무엇을 하나
 | 기능별 범위 (축 A0~A9) | `product/definition/features/` | `legacy/pm/2-product/functional-requirements.md` |
 | 지표 정의 | `product/definition/metrics.md` | `legacy/pm/1-vision/success-metrics.md` |
 | 로드맵·단계 (MVP 1~6) | `product/roadmap/` | `legacy/pm/1-vision/roadmap.md` |
-| 유저 플로우 | — (별도 브랜치) | `legacy/pm/3-screens/user-flows.md` |
+| 유저 플로우 | `product/definition/journey.md` · 기능별 `userflow.md` | `legacy/pm/3-screens/user-flows.md` |
 | 계약·아키텍처 | — (별도 작업) | `legacy/develop/MVP2/` |
 | 저장소 운영 규칙 | `AGENTS.md` | — |
 
