@@ -11,6 +11,7 @@
 | [system-architecture/](system-architecture/README.md) | 액터 · 컨테이너 · 외부 시스템 · **경계별 프로토콜과 인증** · 런타임 흐름 3종 · 시간 상수 · 확장 천장 | 무엇이 무엇과 붙어 있나 / 왜 여기서 끊겼나 |
 | [cloud-architecture/](cloud-architecture/README.md) | AWS 실측 형상 · 네트워크 격리 · 배포 경로와 롤백 · 관측 · 비용 | 어디에 떠 있나 / 배포를 건드리기 전에 |
 | [data-architecture/](data-architecture/README.md) | 원본과 파생의 경계 · 무엇을 지워도 되나 · 재생성 경로 | 데이터가 어디서 나서 어디로 흐르나 |
+| [scaling/](scaling/README.md) | 사용자가 늘 때 무엇이 어떤 순서로 먼저 부러지나 · 1만 명 / 10만 명에 무엇을 하나 | 규모를 올리기 전에 / 무엇부터 고쳐야 하나 |
 | [erd/](erd/README.md) | 테이블 23개 · 외래키 · 제약 · 삭제 사슬 · 마이그레이션 이력 | 이 칼럼이 무엇을 담나 / 이걸 지우면 뭐가 따라 지워지나 |
 
 ```mermaid
