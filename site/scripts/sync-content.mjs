@@ -11,6 +11,9 @@
  *   저장소에서는 그 경로가 맞으므로(GitHub 에서 그대로 열린다) 원본은 그대로 두고
  *   복사할 때 **링크를 벗겨 코드 표기로** 바꾼다. 안 그러면 사이트에서 전부 404 다.
  * - `work/` 는 복사하지 않는다 — 저장소에는 남지만 사이트에는 싣지 않는다
+ * - **버전 폴더**: `architecture/erd/` 처럼 `README.md` 를 가진 폴더는 버저닝된 문서다.
+ *   `README.md` 가 현재 판, `YYYY-MM-DD.md` 가 그 날짜로 얼린 지난 판이다.
+ *   현재 판 끝에 판 이력표를, 지난 판 머리에 "낡음" 띠를 **여기서 붙인다** (원본은 깨끗하게 둔다).
  */
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
@@ -109,6 +112,47 @@ function scanMermaid(text) {
   return found;
 }
 
+/** `YYYY-MM-DD.md` 만 판으로 센다. 그 외 파일명은 평범한 하위 문서다. */
+const VERSION_FILE = /^(\d{4}-\d{2}-\d{2})\.md$/;
+
+/** 버전 폴더 경로 → 지난 판 날짜(최신순). main() 이 채운다. */
+let VERSIONS = new Map();
+
+/** `README.md` 를 가진 하위 폴더 → 지난 판 날짜 목록(최신순). 지난 판이 없으면 빈 배열. */
+async function scanVersionFolders() {
+  const map = new Map();
+  for (const d of DIRS) {
+    const dir = path.join(REPO, d);
+    if (!existsSync(dir)) continue;
+    for (const e of await readdir(dir, { withFileTypes: true })) {
+      if (!e.isDirectory()) continue;
+      const names = await readdir(path.join(dir, e.name));
+      if (!names.includes('README.md')) continue;
+      const dates = names
+        .map((n) => n.match(VERSION_FILE)?.[1])
+        .filter(Boolean)
+        .sort()
+        .reverse();
+      map.set(`${d}/${e.name}`, dates);
+    }
+  }
+  return map;
+}
+
+/** 첫 H1 바로 뒤에 끼운다. 제목 위에 넣으면 Docusaurus 가 제목을 못 잡는다. */
+function insertAfterH1(text, block) {
+  const i = text.indexOf('\n', text.indexOf('# '));
+  if (i === -1) return block + text;
+  return text.slice(0, i + 1) + '\n' + block + text.slice(i + 1);
+}
+
+/** 현재 판 문서 끝에 붙는 판 이력. 지난 판이 없으면 아무것도 붙이지 않는다. */
+function versionHistory(folder, dates, currentDate) {
+  if (!dates.length) return '';
+  const rows = dates.map((d) => `- [${d}](/${folder}/${d})`).join('\n');
+  return `\n\n## 판 이력\n\n이 문서는 날짜로 버저닝한다. 지금 보는 것이 **현재 판(${currentDate})** 이고, 아래는 얼려둔 지난 판이다.\n\n${rows}\n`;
+}
+
 async function walk(dir) {
   const out = [];
   for (const e of await readdir(dir, { withFileTypes: true })) {
@@ -141,6 +185,8 @@ async function main() {
   await rm(OUT_DOCS, { recursive: true, force: true });
   await mkdir(OUT_DOCS, { recursive: true });
 
+  VERSIONS = await scanVersionFolders();
+
   let md = 0;
   let asset = 0;
   let yml = 0;
@@ -164,20 +210,36 @@ async function main() {
     await mkdir(path.dirname(dest), { recursive: true });
 
     if (isMd) {
-      const raw = await readFile(src, 'utf8');
-      const changed = await lastChangeOrMtime(src);
+      let raw = await readFile(src, 'utf8');
+      let changed = await lastChangeOrMtime(src);
+
+      // 버전 폴더면 판 이력(현재 판) 또는 낡음 띠(지난 판)를 붙인다.
+      const folder = path.dirname(relFromRepo);
+      const versions = VERSIONS.get(folder);
+      const frozen = versions && path.basename(relFromRepo).match(VERSION_FILE)?.[1];
+      if (frozen) {
+        // 얼린 판의 "마지막 업데이트"는 파일을 커밋한 날이 아니라 그 판의 날짜다.
+        changed = { ...changed, date: frozen };
+        raw = insertAfterH1(
+          raw,
+          `> ⚠︎ **지난 판 — ${frozen}.** 현재 판은 [여기](/${folder}/)다. 이 문서는 그때의 기록이고 고치지 않는다.\n`,
+        );
+      } else if (versions && path.basename(relFromRepo) === 'README.md') {
+        raw += versionHistory(folder, versions, changed.date);
+      }
 
       // 다이어그램 목록 수집 — 원본 파일의 변경일이 곧 다이어그램의 버전이다.
+      // 지난 판은 세지 않는다. 색인은 지금 서 있는 그림만 담는다.
       const route =
         '/' +
         rel
           .replace(/\.md$/, '')
           .replace(/(^|\/)index$/, '$1')
           .replace(/^\.\//, '');
-      for (const d of scanMermaid(raw)) {
+      for (const d of frozen ? [] : scanMermaid(raw)) {
         diagrams.push({ ...d, route, doc: relFromRepo, ...changed });
       }
-      if (/!\[[^\]]*\]\([^)]+\.(svg|png)\)/.test(raw)) {
+      if (!frozen && /!\[[^\]]*\]\([^)]+\.(svg|png)\)/.test(raw)) {
         for (const m of raw.matchAll(/!\[([^\]]*)\]\(([^)]+\.(?:svg|png))\)/g)) {
           diagrams.push({
             heading: m[1] || path.basename(m[2]),
@@ -217,7 +279,7 @@ async function main() {
   await writeDiagramIndex(diagrams);
 
   console.log(
-    `동기화 완료 — 문서 ${md} · 첨부 ${asset} · 다이어그램 ${diagrams.length} (계약 yml ${yml}개는 링크만 벗김)`,
+    `동기화 완료 — 문서 ${md} · 첨부 ${asset} · 다이어그램 ${diagrams.length} · 지난 판 ${[...VERSIONS.values()].flat().length} (계약 yml ${yml}개는 링크만 벗김)`,
   );
 }
 

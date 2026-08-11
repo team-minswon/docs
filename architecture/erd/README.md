@@ -2,7 +2,7 @@
 
 > 갱신일 **2026-08-11** · 기준: `heymoa-server` 마이그레이션 `V1`~`V24` 전량 + JPA 엔티티 22개, `heymoa-ai` alembic `0001`~`0006` + SQLAlchemy 모델
 > 이 문서가 갖는 것: **어떤 테이블이 있고 무엇을 참조하며 스키마가 무엇을 강제하는가.**
-> 여기 없는 것: 원본·파생의 소유권 경계([data-architecture.md](data-architecture.md)) · 도메인 규칙과 용어([domain-model.md](../domain/domain-model.md)) · API 스키마([contracts/](../contracts/README.md)).
+> 여기 없는 것: 원본·파생의 소유권 경계([data-architecture.md](../data-architecture/README.md)) · 도메인 규칙과 용어([domain-model.md](../../domain/domain-model.md)) · API 스키마([contracts/](../../contracts/README.md)).
 
 **마이그레이션이 정본이다.** 엔티티는 `ddl-auto: validate`로 검증만 하고 스키마를 만들지 않는다.
 
@@ -187,7 +187,7 @@ erDiagram
 
 - **연동 토큰의 소유자는 사람이 아니라 워크스페이스다.** 처음엔 `user_id`였는데(`V6`), 한 유저가 여러 워크스페이스에 속하면 어느 워크스페이스의 연동인지 정할 수 없어 `V9`에서 테이블을 **드랍하고 다시 만들었다** — 기존 개인 연동은 매핑할 방법이 없어 버렸다. `connected_by_user_id`는 소유가 아니라 **누가 연결했는지의 기록**이다. ADMIN의 연동이 곧 팀 사용 동의라는 것이 여기서 나온다.
 - 토큰은 암호화해서 넣는다. 열 이름이 `encrypted_*`인 것이 그 표시다.
-- `projects`는 **URL에 없다.** 노트는 워크스페이스 안에서 유일하게 식별되고 project는 목록의 묶음 축이다 → [IA §3](information-architecture.md#3-url-표).
+- `projects`는 **URL에 없다.** 노트는 워크스페이스 안에서 유일하게 식별되고 project는 목록의 묶음 축이다 → [IA §3](../information-architecture/README.md#3-url-표).
 
 ---
 
@@ -252,7 +252,7 @@ erDiagram
   CREATE UNIQUE INDEX uk_transcription_sessions_note_open
     ON transcription_sessions (note_id) WHERE status IN ('READY', 'ACTIVE');
   ```
-- **`started_at_ms`는 세션별 오프셋이다.** 노트에 세션이 둘 이상이면 전사 화면의 이어붙인 타임라인과 어긋난다 — 같은 `04:12`가 다른 줄을 가리킨다(APP-398). [IA §7](information-architecture.md#7-미확인--문서와-코드가-갈린-곳)의 ④가 이것이다.
+- **`started_at_ms`는 세션별 오프셋이다.** 노트에 세션이 둘 이상이면 전사 화면의 이어붙인 타임라인과 어긋난다 — 같은 `04:12`가 다른 줄을 가리킨다(APP-398). [IA §7](../information-architecture/README.md#7-미확인--문서와-코드가-갈린-곳)의 ④가 이것이다.
 - `end_reason`의 `MEETING_PAUSED`는 legacy 값이다. `V16`이 `PAUSED` 상태를 폐기하면서도 **이 값은 건드리지 않았다** — 과거에 실제로 그렇게 끊긴 세션의 이력이고, 다른 사유로 덮으면 거짓이 된다.
 
 ---
@@ -373,7 +373,7 @@ erDiagram
   CREATE UNIQUE INDEX uq_agent_chats_active_note
     ON agent_chats (user_id, note_id)      WHERE active AND scope = 'NOTE';
   ```
-- **공유 챗봇에는 "새 대화"가 없다.** `note_shared_chats`가 `UNIQUE (note_id)`라 노트당 하나이고 노트와 수명을 같이 한다. 두 챗봇의 나머지 차이는 → [도메인 모델 § 챗봇 2종](../domain/domain-model.md#챗봇-2종).
+- **공유 챗봇에는 "새 대화"가 없다.** `note_shared_chats`가 `UNIQUE (note_id)`라 노트당 하나이고 노트와 수명을 같이 한다. 두 챗봇의 나머지 차이는 → [도메인 모델 § 챗봇 2종](../../domain/domain-model.md#챗봇-2종).
 - `note_shared_chat_messages.author_user_id`가 nullable인 것은 **AI 응답에는 작성자가 없기** 때문이다. 개인 챗봇 메시지에는 이 칼럼 자체가 없다 — 주인이 하나뿐이라 채팅에 이미 적혀 있다.
 
 ---
@@ -515,7 +515,7 @@ erDiagram
 - **`sections` JSONB인 이유** — 무엇을 분석할지는 `sections.yml`이 정한다. 블록을 하나 더한다고 마이그레이션을 쓰지 않으려는 것이다.
 - **HNSW 인덱스를 테이블이 비어 있을 때 만들었다**(`0003`). 데이터가 쌓인 뒤에 만들면 빌드 동안 락이 걸린다.
 - **재적재는 `note_id` DELETE 후 INSERT다.** 둘이 겹치면 두 벌이 들어가므로 `pg_advisory_xact_lock(hashtext(note_id))`으로 한 줄로 세운다. `UNIQUE (note_id, chunk_index)`는 DELETE가 빠진 경로가 생겼을 때 조용히 중복되는 대신 터지게 하는 장치다.
-- **LangGraph 체크포인트 테이블**은 마이그레이션이 아니라 기동 시 `AsyncPostgresSaver.setup()`이 만든다. 스키마 소유자가 라이브러리라 여기서 형태를 적지 않는다 — 라이브러리를 올리면 바뀐다. 커넥션 안정화 인자 넷은 [ADR 0005](../adr/0005-checkpoint-connection-stability.md).
+- **LangGraph 체크포인트 테이블**은 마이그레이션이 아니라 기동 시 `AsyncPostgresSaver.setup()`이 만든다. 스키마 소유자가 라이브러리라 여기서 형태를 적지 않는다 — 라이브러리를 올리면 바뀐다. 커넥션 안정화 인자 넷은 [ADR 0005](../../adr/0005-checkpoint-connection-stability.md).
 
 ---
 

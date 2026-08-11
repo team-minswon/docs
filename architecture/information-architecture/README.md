@@ -1,8 +1,8 @@
 # Information Architecture — HeyMoa
 
-> 갱신일 **2026-08-10** · 기준: `heymoa-web` 워킹트리 실측 + `docs/pm/3-screens/` + [`interfaces/`](../interfaces/README.md)
+> 갱신일 **2026-08-10** · 기준: `heymoa-web` 워킹트리 실측 + `docs/pm/3-screens/` + [`interfaces/`](../../interfaces/README.md)
 > 이 문서가 갖는 것: **사용자가 보는 정보 구조** — 화면 트리, URL, 정보 계층, 권한, 상태가 화면을 가르는 축.
-> 여기 없는 것: 모듈 배치([application-architecture.md](application-architecture.md)) · 런타임 경계([system-architecture.md](system-architecture.md)) · 배포 형상([cloud-architecture.md](cloud-architecture.md)).
+> 여기 없는 것: 모듈 배치([application-architecture.md](../application-architecture/README.md)) · 런타임 경계([system-architecture.md](../system-architecture/README.md)) · 배포 형상([cloud-architecture.md](../cloud-architecture/README.md)).
 
 ---
 
@@ -161,7 +161,7 @@ flowchart TB
     class S2,EV next
 ```
 
-**근거 칩이 요약과 전사를 잇는 유일한 고리다** — 아직 구현 전이고, 이게 [열려 있는 것 ①](../README.md)이다.
+**근거 칩이 요약과 전사를 잇는 유일한 고리다** — 아직 구현 전이고, 이게 [열려 있는 것 ①](../../README.md)이다.
 
 ### 1.4 녹음 컨트롤 — 상태가 라벨을 바꾼다
 
@@ -186,7 +186,7 @@ stateDiagram-v2
     end note
 ```
 
-**서버가 상태의 권위를 갖는다.** 웹은 이 값을 받아 버튼 라벨만 바꾼다 — 자세한 전이 규칙은 [도메인 모델](../domain/domain-model.md).
+**서버가 상태의 권위를 갖는다.** 웹은 이 값을 받아 버튼 라벨만 바꾼다 — 자세한 전이 규칙은 [도메인 모델](../../domain/domain-model.md).
 
 ---
 
@@ -267,7 +267,7 @@ account
 | 워크스페이스 화면 | 개인 챗봇 (워크스페이스 스코프) | — |
 | 노트 side | 공유 챗봇 | 개인 챗봇 **숨김** |
 
-두 챗봇의 소속·가시성·쓰기 게이트·동시성 차이는 → [도메인 모델 § 챗봇 2종](../domain/domain-model.md#챗봇-2종).
+두 챗봇의 소속·가시성·쓰기 게이트·동시성 차이는 → [도메인 모델 § 챗봇 2종](../../domain/domain-model.md#챗봇-2종).
 이 문서는 **어느 화면에서 어느 쪽이 주인공인가**만 정한다.
 
 **개인 챗봇은 화면이 아니라 오버레이다.** 라우트로 만들지 않았고, **여는 위치가 스코프를 정한다.**

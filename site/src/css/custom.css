@@ -79,3 +79,12 @@
   max-width: 100%;
   overflow-x: auto;
 }
+
+/* 사이드바 소제목 (예: 문서 아래 "지난 판"). 클릭 대상이 아니므로 작고 흐리게. */
+.menu__list-item .sidebar-caption {
+  padding: 0.35rem 0.75rem 0.1rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ifm-color-emphasis-600);
+}

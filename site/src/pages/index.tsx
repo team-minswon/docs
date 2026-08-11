@@ -62,11 +62,11 @@ const SERVICES = [
 ];
 
 const ENTRY = [
-  ['사용자가 무엇을 보나, URL은 어떻게 생겼나', 'Information Architecture', '/architecture/information-architecture'],
-  ['코드를 어디에 넣나, 이 import가 허용되나', 'Application Architecture', '/architecture/application-architecture'],
-  ['무엇이 무엇과 붙어 있나, 왜 여기서 끊겼나', 'System Architecture', '/architecture/system-architecture'],
-  ['어디에 떠 있나, 배포는 어떻게 되나', 'Cloud Architecture', '/architecture/cloud-architecture'],
-  ['데이터가 어디서 나서 어디로 흐르나', 'Data Architecture', '/architecture/data-architecture'],
+  ['사용자가 무엇을 보나, URL은 어떻게 생겼나', 'Information Architecture', '/architecture/information-architecture/'],
+  ['코드를 어디에 넣나, 이 import가 허용되나', 'Application Architecture', '/architecture/application-architecture/'],
+  ['무엇이 무엇과 붙어 있나, 왜 여기서 끊겼나', 'System Architecture', '/architecture/system-architecture/'],
+  ['어디에 떠 있나, 배포는 어떻게 되나', 'Cloud Architecture', '/architecture/cloud-architecture/'],
+  ['데이터가 어디서 나서 어디로 흐르나', 'Data Architecture', '/architecture/data-architecture/'],
   ['API·이벤트 스키마', '계약', '/contracts/'],
   ['계약을 어떻게 쓰나 (식별자·오류·멱등성·SSE 종료)', '인터페이스 규약', '/interfaces/'],
   ['도메인 용어와 권한', '도메인 모델', '/domain/domain-model'],
@@ -80,28 +80,28 @@ const OPEN = [
     'AI 산출물의 원문 근거 연결이 아직 없다',
     '제품 원칙이자 차별화의 본체. 설계(APP-391)는 끝났고 구현 전',
     'IA §7',
-    '/architecture/information-architecture',
+    '/architecture/information-architecture/',
   ],
   [
     '②',
     'server → ai 경계에 애플리케이션 인증이 없다',
     '지금은 보안그룹 하나가 막고 있다',
     'SA §4·§12',
-    '/architecture/system-architecture',
+    '/architecture/system-architecture/',
   ],
   [
     '③',
     '앱 인스턴스 1개가 기능 정확성의 조건이다',
     'enableSimpleBroker는 JVM 내부 브로커라 스케일아웃하면 팬아웃이 조용히 반쪽 난다',
     'SA §10',
-    '/architecture/system-architecture',
+    '/architecture/system-architecture/',
   ],
   [
     '④',
     'IaC가 없다',
     '운영 형상이 콘솔에만 있어 재생성이 전부 수작업이다',
     'CA §3·§8',
-    '/architecture/cloud-architecture',
+    '/architecture/cloud-architecture/',
   ],
 ] as const;
 

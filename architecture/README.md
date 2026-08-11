@@ -2,16 +2,16 @@
 
 > 갱신일 **2026-08-10**
 > HeyMoa를 **네 개의 축**(IA · AA · SA · CA)으로 하나씩 본다. 같은 사실을 두 문서에 적지 않고, 필요하면 링크한다.
-> 데이터 소유권은 네 축을 가로지르므로 [DA](data-architecture.md)로, 물리 스키마는 [ERD](erd.md)로 따로 뺐다.
+> 데이터 소유권은 네 축을 가로지르므로 [DA](data-architecture/README.md)로, 물리 스키마는 [ERD](erd/README.md)로 따로 뺐다.
 
 | 문서 | 정본으로 갖는 것 | 이럴 때 읽는다 |
 |---|---|---|
-| [information-architecture.md](information-architecture.md) | 화면 트리 · URL · 정보 계층(workspace > project > note) · 권한 · 상태가 화면을 가르는 축 | 화면·경로를 늘릴 때 / 무엇이 무엇 안에 있나 |
-| [application-architecture.md](application-architecture.md) | UI ↔ API ↔ 저장소 대응 · 세 서비스의 내부 구성 · **의존 방향과 그것을 강제하는 장치** · 계약 동기화 사슬 | 코드를 어디에 넣나 / 이 import가 허용되나 |
-| [system-architecture.md](system-architecture.md) | 액터 · 컨테이너 · 외부 시스템 · **경계별 프로토콜과 인증** · 런타임 흐름 3종 · 시간 상수 · 확장 천장 | 무엇이 무엇과 붙어 있나 / 왜 여기서 끊겼나 |
-| [cloud-architecture.md](cloud-architecture.md) | AWS 실측 형상 · 네트워크 격리 · 배포 경로와 롤백 · 관측 · 비용 | 어디에 떠 있나 / 배포를 건드리기 전에 |
-| [data-architecture.md](data-architecture.md) | 원본과 파생의 경계 · 무엇을 지워도 되나 · 재생성 경로 | 데이터가 어디서 나서 어디로 흐르나 |
-| [erd.md](erd.md) | 테이블 23개 · 외래키 · 제약 · 삭제 사슬 · 마이그레이션 이력 | 이 칼럼이 무엇을 담나 / 이걸 지우면 뭐가 따라 지워지나 |
+| [information-architecture/](information-architecture/README.md) | 화면 트리 · URL · 정보 계층(workspace > project > note) · 권한 · 상태가 화면을 가르는 축 | 화면·경로를 늘릴 때 / 무엇이 무엇 안에 있나 |
+| [application-architecture/](application-architecture/README.md) | UI ↔ API ↔ 저장소 대응 · 세 서비스의 내부 구성 · **의존 방향과 그것을 강제하는 장치** · 계약 동기화 사슬 | 코드를 어디에 넣나 / 이 import가 허용되나 |
+| [system-architecture/](system-architecture/README.md) | 액터 · 컨테이너 · 외부 시스템 · **경계별 프로토콜과 인증** · 런타임 흐름 3종 · 시간 상수 · 확장 천장 | 무엇이 무엇과 붙어 있나 / 왜 여기서 끊겼나 |
+| [cloud-architecture/](cloud-architecture/README.md) | AWS 실측 형상 · 네트워크 격리 · 배포 경로와 롤백 · 관측 · 비용 | 어디에 떠 있나 / 배포를 건드리기 전에 |
+| [data-architecture/](data-architecture/README.md) | 원본과 파생의 경계 · 무엇을 지워도 되나 · 재생성 경로 | 데이터가 어디서 나서 어디로 흐르나 |
+| [erd/](erd/README.md) | 테이블 23개 · 외래키 · 제약 · 삭제 사슬 · 마이그레이션 이력 | 이 칼럼이 무엇을 담나 / 이걸 지우면 뭐가 따라 지워지나 |
 
 ```mermaid
 flowchart LR
@@ -22,6 +22,27 @@ flowchart LR
     Q -->|"어디에 떠 있나"| CA["cloud-architecture"]
     IA -.-> AA -.-> SA -.-> CA
 ```
+
+## 판(버전)은 날짜로 관리한다
+
+문서 하나가 폴더 하나다. **`README.md` 가 언제나 현재 판이고**, 얼려둔 지난 판이 `YYYY-MM-DD.md` 로 그 옆에 눕는다.
+
+```
+architecture/erd/
+  README.md        ← 현재 판 (링크는 항상 여기를 가리킨다)
+  2026-08-11.md    ← 2026-08-11 자로 얼린 판
+```
+
+크게 고치기 **전에** 지금 판을 얼린다. 파일명은 얼리는 날이 아니라 **그 판의 갱신일**이다.
+
+```bash
+cp architecture/erd/README.md architecture/erd/2026-08-11.md   # 그 판의 갱신일로
+```
+
+- 판 번호는 손으로 붙이지 않는다. 파일명이 곧 버전이고, 현재 판의 버전은 마지막 커밋 날짜다.
+- 얼린 판은 **고치지 않는다.** 그때의 기록이다. 오타도 그대로 둔다.
+- 사이트에서는 현재 판이 기본으로 뜨고(`/architecture/erd/`), 문서 끝에 판 이력이 자동으로 붙는다. 지난 판 위에는 낡았다는 띠가 붙는다. 둘 다 `site/scripts/sync-content.mjs` 가 만들며 원본 파일에는 넣지 않는다.
+- 모든 판을 남길 필요는 없다. 나중에 "그때 왜 이랬나"를 물을 만한 판만 얼린다. 나머지는 git 이 갖고 있다.
 
 ## 이 문서들을 읽기 전 알아야 할 것
 
@@ -39,10 +60,10 @@ flowchart LR
 
 | # | 무엇 | 어디에 |
 |---|---|---|
-| ① | **AI 산출물의 원문 근거 연결이 아직 없다** — 제품 원칙 2이자 차별화의 본체. 설계(APP-391)는 끝났고 구현 전 | [IA §7](information-architecture.md#7-미확인--문서와-코드가-갈린-곳) |
-| ② | **server → ai 경계에 애플리케이션 인증이 없다.** 지금은 보안그룹 하나가 막고 있다 | [SA §4](system-architecture.md#4-경계-다섯--프로토콜과-인증)·[§12](system-architecture.md#12-미확인) · [CA §4](cloud-architecture.md#4-네트워크-경로와-격리) |
-| ③ | **앱 인스턴스 1개가 기능 정확성의 조건이다** (JVM 내부 STOMP 브로커) | [SA §10](system-architecture.md#10-확장-천장--지금-구조가-못-넘는-선) |
-| ④ | **IaC가 없다.** 운영 형상이 콘솔에만 있어 재생성이 전부 수작업이다 | [CA §3](cloud-architecture.md#3-의도적으로-두지-않은-것)·[§8](cloud-architecture.md#8-미확인--열려-있는-것) |
+| ① | **AI 산출물의 원문 근거 연결이 아직 없다** — 제품 원칙 2이자 차별화의 본체. 설계(APP-391)는 끝났고 구현 전 | [IA §7](information-architecture/README.md#7-미확인--문서와-코드가-갈린-곳) |
+| ② | **server → ai 경계에 애플리케이션 인증이 없다.** 지금은 보안그룹 하나가 막고 있다 | [SA §4](system-architecture/README.md#4-경계-다섯--프로토콜과-인증)·[§12](system-architecture/README.md#12-미확인) · [CA §4](cloud-architecture/README.md#4-네트워크-경로와-격리) |
+| ③ | **앱 인스턴스 1개가 기능 정확성의 조건이다** (JVM 내부 STOMP 브로커) | [SA §10](system-architecture/README.md#10-확장-천장--지금-구조가-못-넘는-선) |
+| ④ | **IaC가 없다.** 운영 형상이 콘솔에만 있어 재생성이 전부 수작업이다 | [CA §3](cloud-architecture/README.md#3-의도적으로-두지-않은-것)·[§8](cloud-architecture/README.md#8-미확인--열려-있는-것) |
 
 ## 여기 없는 것
 

@@ -127,4 +127,4 @@ npx --yes @asyncapi/cli validate <파일>   # asyncapi 3종
 | 계약 폴더의 파일 목록·성격 | [../contracts/INDEX.md](../contracts/README.md) · [../contracts/README.md](../contracts/README.md) |
 | 세 서비스 공통 규약 | [common-conventions.md](common-conventions.md) |
 | 경계별 상세 | [server-web.md](server-web.md) · [server-ai.md](server-ai.md) |
-| 계약 설계의 근거 (3-서비스 구조) | [MVP1/architecture/system-architecture.md](../architecture/system-architecture.md) |
+| 계약 설계의 근거 (3-서비스 구조) | [MVP1/architecture/system-architecture.md](../architecture/system-architecture/README.md) |

@@ -53,12 +53,12 @@ flowchart LR
 
 | 궁금한 것 | 문서 |
 |---|---|
-| 사용자가 무엇을 보나, URL은 어떻게 생겼나 | [Information Architecture](architecture/information-architecture.md) |
-| 코드를 어디에 넣나, 이 import가 허용되나 | [Application Architecture](architecture/application-architecture.md) |
-| 무엇이 무엇과 붙어 있나, 왜 여기서 끊겼나 | [System Architecture](architecture/system-architecture.md) |
-| 어디에 떠 있나, 배포는 어떻게 되나 | [Cloud Architecture](architecture/cloud-architecture.md) |
-| 데이터가 어디서 나서 어디로 흐르나 | [Data Architecture](architecture/data-architecture.md) |
-| 이 칼럼이 무엇을 담나, 지우면 뭐가 따라 지워지나 | [ERD](architecture/erd.md) |
+| 사용자가 무엇을 보나, URL은 어떻게 생겼나 | [Information Architecture](architecture/information-architecture/README.md) |
+| 코드를 어디에 넣나, 이 import가 허용되나 | [Application Architecture](architecture/application-architecture/README.md) |
+| 무엇이 무엇과 붙어 있나, 왜 여기서 끊겼나 | [System Architecture](architecture/system-architecture/README.md) |
+| 어디에 떠 있나, 배포는 어떻게 되나 | [Cloud Architecture](architecture/cloud-architecture/README.md) |
+| 데이터가 어디서 나서 어디로 흐르나 | [Data Architecture](architecture/data-architecture/README.md) |
+| 이 칼럼이 무엇을 담나, 지우면 뭐가 따라 지워지나 | [ERD](architecture/erd/README.md) |
 | API·이벤트 스키마 | [계약](contracts/README.md) |
 | 계약을 어떻게 쓰나 (식별자·오류·멱등성·SSE 종료) | [인터페이스 규약](interfaces/README.md) |
 | 도메인 용어와 권한 | [도메인 모델](domain/domain-model.md) |
@@ -69,10 +69,10 @@ flowchart LR
 
 | # | 무엇 | 어디에 |
 |---|---|---|
-| ① | **AI 산출물의 원문 근거 연결이 아직 없다** — 제품 원칙이자 차별화의 본체. 설계(APP-391)는 끝났고 구현 전 | [IA §7](architecture/information-architecture.md#7-미확인--문서와-코드가-갈린-곳) |
-| ② | **server → ai 경계에 애플리케이션 인증이 없다.** 지금은 보안그룹 하나가 막고 있다 | [SA §4](architecture/system-architecture.md#4-경계-다섯--프로토콜과-인증)·[§12](architecture/system-architecture.md#12-미확인) · [CA §4](architecture/cloud-architecture.md#4-네트워크-경로와-격리) |
-| ③ | **앱 인스턴스 1개가 기능 정확성의 조건이다** — `enableSimpleBroker`는 JVM 내부 브로커라 스케일아웃하면 팬아웃이 조용히 반쪽 난다 | [SA §10](architecture/system-architecture.md#10-확장-천장--지금-구조가-못-넘는-선) |
-| ④ | **IaC가 없다.** 운영 형상이 콘솔에만 있어 재생성이 전부 수작업이다 | [CA §3](architecture/cloud-architecture.md#3-의도적으로-두지-않은-것)·[§8](architecture/cloud-architecture.md#8-미확인--열려-있는-것) |
+| ① | **AI 산출물의 원문 근거 연결이 아직 없다** — 제품 원칙이자 차별화의 본체. 설계(APP-391)는 끝났고 구현 전 | [IA §7](architecture/information-architecture/README.md#7-미확인--문서와-코드가-갈린-곳) |
+| ② | **server → ai 경계에 애플리케이션 인증이 없다.** 지금은 보안그룹 하나가 막고 있다 | [SA §4](architecture/system-architecture/README.md#4-경계-다섯--프로토콜과-인증)·[§12](architecture/system-architecture/README.md#12-미확인) · [CA §4](architecture/cloud-architecture/README.md#4-네트워크-경로와-격리) |
+| ③ | **앱 인스턴스 1개가 기능 정확성의 조건이다** — `enableSimpleBroker`는 JVM 내부 브로커라 스케일아웃하면 팬아웃이 조용히 반쪽 난다 | [SA §10](architecture/system-architecture/README.md#10-확장-천장--지금-구조가-못-넘는-선) |
+| ④ | **IaC가 없다.** 운영 형상이 콘솔에만 있어 재생성이 전부 수작업이다 | [CA §3](architecture/cloud-architecture/README.md#3-의도적으로-두지-않은-것)·[§8](architecture/cloud-architecture/README.md#8-미확인--열려-있는-것) |
 
 **추정을 사실로 승격하지 않는다.** 각 문서는 확인한 사실 / 설계 전제(뒤집힐 조건과 함께) / 미확인을 구분해서 적는다.
 

@@ -118,7 +118,7 @@ const config: Config = {
           title: '문서',
           items: [
             { label: '개요', to: '/' },
-            { label: 'System Architecture', to: '/architecture/system-architecture' },
+            { label: 'System Architecture', to: '/architecture/system-architecture/' },
             { label: '인터페이스 규약', to: '/interfaces/' },
             { label: 'ADR', to: '/adr/' },
           ],

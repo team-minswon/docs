@@ -127,7 +127,7 @@ sequenceDiagram
 1. **인증 비대칭의 의도 여부가 정해지지 않았다** (§4). 계약이 미결로 등재한 상태이고 결정 주체가 지정돼 있지 않다.
 2. **`chatKind`를 server가 보내지 않는다.** 계약(`openapi3-ai.yml`)은 이 필드가 agent profile을 정한다고 규정하고 optional·기본값 `personal`로 두었으나, 같은 파일이 "**현재 heymoa-server는 이 필드를 보내지 않는다(요청 DTO에 없다)**"고 적어 두었다. ai가 받는 값은 항상 `personal`이므로 **공유 챗봇 profile이 선택되지 않는다.** `scope`만으로는 갈리지 않는다는 것이 계약의 전제이므로 이 공백은 기능 결함이다 — **APP-172**로 MVP2에 이월됐다. 원장: pm/2-product/open-issues.md.
 3. **`ANALYSIS_WORKERS`와 provider rate limit의 관계가 미측정이다.** 동시 LLM 요청이 이 값의 3배까지 간다는 것만 코드로 확인됐다.
-4. **운영 base-url·callback-base-url 실제 주입값을 확인하지 못했다.** 저장소에는 로컬 기본값만 있고 prod 오버라이드가 없다. 이 구간의 두 값(`server → ai` base-url, `ai → server` callback-base-url)이 어긋나면 분석 결과가 저장되지 않으므로, 배포 형상 미확인 항목과 함께 추적한다 → [architecture/aws-architecture.md](../architecture/cloud-architecture.md) "미확인 — 저장소에 없는 배포 경로".
+4. **운영 base-url·callback-base-url 실제 주입값을 확인하지 못했다.** 저장소에는 로컬 기본값만 있고 prod 오버라이드가 없다. 이 구간의 두 값(`server → ai` base-url, `ai → server` callback-base-url)이 어긋나면 분석 결과가 저장되지 않으므로, 배포 형상 미확인 항목과 함께 추적한다 → [architecture/aws-architecture.md](../architecture/cloud-architecture/README.md) "미확인 — 저장소에 없는 배포 경로".
 
 ---
 

@@ -2,7 +2,7 @@
 
 > 갱신일 **2026-08-10** · 기준: 운영 실측(Linear 「AWS (아키텍처 / 비용 / 성능 / 권한)」) + 두 서비스 `deploy/` 설정
 > 이 문서가 갖는 것: **어디에 무엇이 떠 있나, 어떻게 올라가나, 무엇을 의도적으로 두지 않았나, 얼마가 드나.**
-> 여기 없는 것: 런타임 경계([system-architecture.md](system-architecture.md)) · 모듈 배치([application-architecture.md](application-architecture.md)).
+> 여기 없는 것: 런타임 경계([system-architecture.md](../system-architecture/README.md)) · 모듈 배치([application-architecture.md](../application-architecture/README.md)).
 
 > **IaC 는 없다.** 아래는 콘솔·수기 설정으로 서 있는 **실제 운영 형상**이며, 이 문서가 그 정본이다.
 
@@ -198,7 +198,7 @@ heymoa-server / heymoa-ai ──5432──> RDS (private subnet)
 ```
 
 - **public edge는 nginx 하나뿐이다.** heymoa-ai는 도메인이 없고 사설 IP로만 도달한다
-- **heymoa-ai의 8000은 `heymoa-ai-sg`가 `heymoa-app-sg`에서 오는 것만 허용한다.** [system-architecture.md](system-architecture.md) §4의 "server → ai 인증 없음"을 실제로 막고 있는 것이 **이 보안그룹 하나**다 — 애플리케이션 레벨 방어는 없다
+- **heymoa-ai의 8000은 `heymoa-ai-sg`가 `heymoa-app-sg`에서 오는 것만 허용한다.** [system-architecture.md](../system-architecture/README.md) §4의 "server → ai 인증 없음"을 실제로 막고 있는 것이 **이 보안그룹 하나**다 — 애플리케이션 레벨 방어는 없다
 - **heymoa-server는 8080을 루프백에 묶지 않는다.** heymoa-ai가 다른 EC2에서 붙어야 하기 때문이고, 인터넷 노출은 `heymoa-app-sg`가 막는다
 - ⚠️ **`heymoa-app-sg`가 22를 `0.0.0.0/0`에 열어 두고 있다.** 접속 수단은 SSM이므로 이 규칙은 쓰이지 않는다 — **닫을 수 있다**
 

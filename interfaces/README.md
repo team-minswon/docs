@@ -30,7 +30,7 @@
 | 데이터 소유권·인프라·배포 형상 | [../architecture/](../architecture/README.md) |
 | 채팅 루프의 시퀀스와 경계 규칙 원문 | [../contracts/agent-chat-flow.md](../contracts/agent-chat-flow.md) |
 | 각 서비스 내부 구조 | ai/ · server/ · web/ |
-| 계약 설계의 근거 (3-서비스 구조) | [MVP1/architecture/system-architecture.md](../architecture/system-architecture.md) |
+| 계약 설계의 근거 (3-서비스 구조) | [MVP1/architecture/system-architecture.md](../architecture/system-architecture/README.md) |
 | 알려진 불일치 원장 | pm/2-product/open-issues.md |
 
 ---

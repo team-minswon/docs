@@ -17,7 +17,7 @@ heymoa-web / heymoa-server / heymoa-ai가 분리 작업하기 위한 **스키마
 | 인증·오류·식별자·멱등성·시간·SSE 종료 규약 | [interfaces/common-conventions.md](../interfaces/common-conventions.md) |
 | 경계별 사용법 | [interfaces/server-web.md](../interfaces/server-web.md) · [interfaces/server-ai.md](../interfaces/server-ai.md) |
 
-- 설계 근거 — [3-서비스 아키텍처](../architecture/system-architecture.md)
+- 설계 근거 — [3-서비스 아키텍처](../architecture/system-architecture/README.md)
 - 교차 서비스 정본 — `develop/MVP1/README.md` (팀 내부)
 
 ## 파일

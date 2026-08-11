@@ -1,8 +1,8 @@
 # System Architecture — HeyMoa
 
-> 갱신일 **2026-08-10** · 기준: [`interfaces/`](../interfaces/README.md) + Linear 운영 문서 + 세 저장소 배포 설정
+> 갱신일 **2026-08-10** · 기준: [`interfaces/`](../../interfaces/README.md) + Linear 운영 문서 + 세 저장소 배포 설정
 > 이 문서가 갖는 것: **액터, 컨테이너, 외부 시스템, 경계별 프로토콜·인증, 주요 런타임 흐름, 확장 천장.**
-> 여기 없는 것: 화면([information-architecture.md](information-architecture.md)) · 내부 모듈([application-architecture.md](application-architecture.md)) · AWS 리소스([cloud-architecture.md](cloud-architecture.md)).
+> 여기 없는 것: 화면([information-architecture.md](../information-architecture/README.md)) · 내부 모듈([application-architecture.md](../application-architecture/README.md)) · AWS 리소스([cloud-architecture.md](../cloud-architecture/README.md)).
 
 ---
 
@@ -497,7 +497,7 @@ sequenceDiagram
 | 무엇 | 지금 아는 것 |
 |---|---|
 | **server → ai 인증 공백(④)** | 코드와 계약이 일치한다(양쪽 다 없음). 계약이 스스로 미결로 등재. **결정 주체가 지정돼 있지 않다.** 대칭으로 바꾸려면 **양쪽을 같은 변경으로** — server 세 클라이언트가 헤더를 실기 전에 ai에서 검증을 켜면 분석과 채팅이 전부 401로 죽는다 |
-| 실제 네트워크 격리 수단 | 보안그룹으로 막고 있다(→ [cloud-architecture.md](cloud-architecture.md) §4). 애플리케이션 레벨 인증은 여전히 없다 |
+| 실제 네트워크 격리 수단 | 보안그룹으로 막고 있다(→ [cloud-architecture.md](../cloud-architecture/README.md) §4). 애플리케이션 레벨 인증은 여전히 없다 |
 | 분석 완료 push | 채널이 없다. web 3초 폴링이 유일 |
 | `ANALYSIS_WORKERS` 적정값 | 동시 LLM 요청이 이 값의 **3배**까지 간다는 것만 코드로 확인. provider rate limit 미측정 |
 | 전사 길이 상한 | 정한 적 없다. 실제 전사가 몇 토큰인지 측정한 적도 없다 |
