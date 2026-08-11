@@ -5,9 +5,16 @@
         "source": "github",
         "repo": "phuryn/pm-skills"
       }
+    },
+    "im-not-ai": {
+      "source": {
+        "source": "github",
+        "repo": "epoko77-ai/im-not-ai"
+      }
     }
   },
   "enabledPlugins": {
-    "pm-execution@pm-skills": true
+    "pm-execution@pm-skills": true,
+    "humanize-korean@im-not-ai": true
   }
 }
