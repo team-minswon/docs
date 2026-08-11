@@ -54,7 +54,7 @@ flowchart LR
 | heymoa-ai | 419 | 2026-07-21 ~ 2026-08-07 |
 | docs | 201 | 2026-06-23 ~ 2026-08-10 |
 
-`heymoa-ai`는 6주 늦게 시작했다. 그 전까지 분석·챗봇은 `heymoa-server` 안의 스텁이었고, LLM 호출의 지연·실패 특성이 요청 스레드를 묶는 것이 확인된 뒤 분리했다.
+`heymoa-ai`는 6주 늦게 시작했다. 그 전까지 분석·챗봇은 `heymoa-server` 안의 스텁이었고, LLM 호출의 지연·실패가 요청 스레드를 묶는다는 것을 확인한 뒤 분리했다.
 
 ## 경계의 소유자
 
@@ -87,4 +87,4 @@ flowchart LR
 
 세 저장소 모두 **AI 에이전트가 구현하고 사람이 리뷰한다.** 각 저장소에 `CLAUDE.md`(+`AGENTS.md`)와 `.claude/rules`·`.claude/skills`가 있고, `heymoa-ai`는 하네스를 `harness/v00N-<날짜>/`로 버전 관리하며 게이트와 지표를 원장(`gates-ledger.tsv`·`metrics.tsv`·`findings-ledger.md`)에 남긴다.
 
-작업 방식에 대한 결정은 `scope: harness`로 분류해서 제품 코드 결정([ADR](../adr/README.md))과 섞지 않는다.
+작업 방식 결정은 `scope: harness`로 분류해서 제품 코드 결정([ADR](../adr/README.md))과 섞지 않는다.

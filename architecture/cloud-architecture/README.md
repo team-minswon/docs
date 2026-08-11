@@ -198,9 +198,9 @@ heymoa-server / heymoa-ai ──5432──> RDS (private subnet)
 ```
 
 - **public edge는 nginx 하나뿐이다.** heymoa-ai는 도메인이 없고 사설 IP로만 도달한다
-- **heymoa-ai의 8000은 `heymoa-ai-sg`가 `heymoa-app-sg`에서 오는 것만 허용한다.** [system-architecture.md](../system-architecture/README.md) §4의 "server → ai 인증 없음"을 실제로 막고 있는 것이 **이 보안그룹 하나**다 — 애플리케이션 레벨 방어는 없다
+- **heymoa-ai의 8000은 `heymoa-ai-sg`가 `heymoa-app-sg`에서 오는 것만 허용한다.** [system-architecture.md](../system-architecture/README.md) §4의 "server → ai 인증 없음"을 실제로 막는 것이 **이 보안그룹 하나**다 — 애플리케이션 레벨 방어는 없다
 - **heymoa-server는 8080을 루프백에 묶지 않는다.** heymoa-ai가 다른 EC2에서 붙어야 하기 때문이고, 인터넷 노출은 `heymoa-app-sg`가 막는다
-- ⚠️ **`heymoa-app-sg`가 22를 `0.0.0.0/0`에 열어 두고 있다.** 접속 수단은 SSM이므로 이 규칙은 쓰이지 않는다 — **닫을 수 있다**
+- ⚠️ **`heymoa-app-sg`가 22를 `0.0.0.0/0`에 열어 두었다.** 접속 수단은 SSM이므로 이 규칙은 쓰이지 않는다 — **닫을 수 있다**
 
 > ⚠️ **EC2를 재생성하면 사설 IP가 바뀐다.** 그때 세 값을 같이 맞춰야 한다 — ai의 `SERVER_BASE_URL`, server의 `ANALYSIS_AI_BASE_URL`·`ANALYSIS_AI_CALLBACK_BASE_URL`. **scheme·host·port가 정확히 같지 않으면 분석 요청이 전부 400으로 거절된다.**
 
@@ -280,7 +280,7 @@ flowchart TB
 | 무엇 | 지금 아는 것 |
 |---|---|
 | **IaC 부재** | 형상이 콘솔에만 있다. 인스턴스를 재생성하면 IAM 연결·에이전트 설치·nginx 설정이 **전부 수작업**이고, 무엇이 달라졌는지 비교할 기준이 없다 |
-| RDS 삭제 방어 | 실제 `deletion_protection` · `skip_final_snapshot` 값이 확인되지 않았다. **실사용자 데이터가 생기기 전에 봐야 한다** |
+| RDS 삭제 방어 | 실제 `deletion_protection` · `skip_final_snapshot` 값을 확인하지 못했다. **실사용자 데이터가 생기기 전에 봐야 한다** |
 | Grafana 대시보드·알림 | 토큰이 write 전용이라 조회로 확인하지 못했다. 사람이 봐야 한다 |
 | CI 복구 (APP-321) | Actions 과금 차단이 언제 풀리는지 미정. 그동안 server는 로컬 게이트뿐 |
 | Langfuse 운영 키 | 키를 넣으면 **전사 원문이 외부로 나간다**. 운영에서 켜져 있는지 확인 필요 |

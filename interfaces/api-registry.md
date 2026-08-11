@@ -41,7 +41,7 @@
 `recordedDurationMs`·`activeSessionStartedAt`이 같은 조회 시점 snapshot이며,
 `meetingStatus`는 `NOT_STARTED`·`IN_PROGRESS`·`PAUSED`·`ENDED` 네 값이다.
 web은 기존 `recording.started`·`recording.stopped`를 받으면 이벤트 payload로 상태나 시간을
-만들지 않고, 현재 **노트 상세 query와 캐시된 프로젝트 노트 목록 query를 invalidate**한다
+만들지 않고 현재 **노트 상세 query와 캐시된 프로젝트 노트 목록 query를 invalidate**한다
 (`web@fad1d73`, `recording.stopped`는 전사 query도 invalidate). 활성 query만 즉시 refetch하고
 비활성 목록은 다음 사용 시 refetch한다.
 
@@ -96,7 +96,7 @@ flowchart TB
 npx --yes @asyncapi/cli validate <파일>   # asyncapi 3종
 ```
 
-**검증 강도가 파일마다 다르다.** 생성물 두 개(REST·전사 STOMP)는 코드가 곧 검증이고, **채팅 SSE 3파일은 문법 검증뿐**이다. 이 구간이 계약과 구현이 갈라질 수 있는 유일한 지점이며, 실제로 §미결 1이 그 사례다.
+**검증 강도가 파일마다 다르다.** 생성물 두 개(REST·전사 STOMP)는 코드가 곧 검증이고, **채팅 SSE 3파일은 문법 검증뿐**이다. 계약과 구현이 갈라질 수 있는 유일한 지점이 여기고, 실제로 §미결 1이 그 사례다.
 
 ### 5. 소비자 — 누가 이 파일을 읽나
 
@@ -114,10 +114,10 @@ npx --yes @asyncapi/cli validate <파일>   # asyncapi 3종
 
 ## 미결
 
-1. **`chatKind`가 계약에는 있고 구현에는 없다.** `openapi3-ai.yml`이 이 필드로 agent profile이 갈린다고 규정하면서, 같은 파일에 "현재 heymoa-server는 이 필드를 보내지 않는다(요청 DTO에 없다)"고 적어 두었다. **계약 파일이 스스로 미구현을 기록한 유일한 사례**이며 status를 🟡로 둔 이유다. APP-172로 MVP2 이월 — 원장: pm/2-product/open-issues.md.
-2. **`agent-chat-flow.md` 안에 표기가 엇갈리는 곳이 둘 있다.** ① tee 개수 — §1 시퀀스는 `tee 1/2`·`tee 2/2`인데 §3 경계 규칙 표는 **셋**(USER·ASSISTANT·TOOL)이다. ② keepalive 간격 — "스트림 수명" 행은 `30초 이하`인데 "heartbeat" 행과 `asyncapi-server-ai.yml`은 **15초 이하**다. [interfaces/](README.md) 문서들은 각각 **셋**과 **15초**를 따랐다. 계약 문서 쪽 정정이 필요하다.
-3. **채팅 SSE 구간에 계약↔구현 자동 검증이 없다.** passthrough 구조상 server에 DTO가 없어 생성·검증 모두 불가능하다. 세 서비스 중 어느 쪽이 이 구간의 회귀를 막을지 정해져 있지 않다.
-4. **`/internal` 제거가 수작업이다.** web 사본을 만들 때 3경로를 손으로 지운다. 자동화 지점이 지정돼 있지 않아 경로가 늘면 누락될 수 있다 — web에 이를 고정하는 테스트가 있지만 **사후 탐지**이지 예방은 아니다.
+1. **`chatKind`가 계약에는 있고 구현에는 없다.** `openapi3-ai.yml`이 이 필드로 agent profile이 갈린다고 규정하면서 같은 파일에 "현재 heymoa-server는 이 필드를 보내지 않는다(요청 DTO에 없다)"고 적어 두었다. **계약 파일이 스스로 미구현을 기록한 유일한 사례**이며 status를 🟡로 둔 이유다. APP-172로 MVP2 이월 — 원장: pm/2-product/open-issues.md.
+2. **`agent-chat-flow.md` 안에 표기가 엇갈리는 곳이 둘 있다.** ① tee 개수 — §1 시퀀스는 `tee 1/2`·`tee 2/2`인데 §3 경계 규칙 표는 **셋**(USER·ASSISTANT·TOOL)이다. ② keepalive 간격 — "스트림 수명" 행은 `30초 이하`인데 "heartbeat" 행과 `asyncapi-server-ai.yml`은 **15초 이하**다. [interfaces/](README.md) 문서들은 각각 **셋**과 **15초**를 따랐다. 계약 문서 쪽을 고쳐야 한다.
+3. **채팅 SSE 구간에 계약↔구현 자동 검증이 없다.** passthrough 구조상 server에 DTO가 없어 생성·검증 모두 불가능하다. 세 서비스 중 어느 쪽이 이 구간의 회귀를 막을지 아직 정하지 않았다.
+4. **`/internal` 제거가 수작업이다.** web 사본을 만들 때 3경로를 손으로 지운다. 자동화 지점을 정해 두지 않아 경로가 늘면 누락될 수 있다 — web에 이를 고정하는 테스트가 있지만 **사후 탐지**이지 예방은 아니다.
 5. **`asyncapi-server-ai.yml`의 상대 `$ref`가 파일 배치에 묶여 있다.** 같은 폴더의 `asyncapi-web-server.yml`을 파일명으로 참조하므로 둘을 떼어 놓으면 해석이 깨진다. 이관 시 함께 옮겨야 한다.
 
 ---

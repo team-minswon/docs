@@ -4,7 +4,7 @@
 > 공통 규칙(인증·오류·식별자·시간)은 [common-conventions.md](common-conventions.md)에 있다.
 > 흐름의 시퀀스 원문은 [agent-chat-flow.md](../contracts/agent-chat-flow.md)가 정본이다. 여기서는 **경계 규칙만** 적는다.
 
-**브라우저는 이 구간에 절대 닿지 않는다.** heymoa-ai는 내부 전용이라 public edge도 CORS도 갖지 않는다.
+**브라우저는 이 구간에 절대 닿지 않는다.** heymoa-ai는 내부 전용이라 public edge도 CORS도 없다.
 
 ---
 
@@ -50,13 +50,13 @@ sequenceDiagram
 
 경계 규칙 다섯:
 
-1. **`202`는 접수이지 완료가 아니다.** 결과는 반드시 callback으로 온다. 같은 `analysisId` 재요청은 진행 중이든 완료됐든 동일하게 202이고, 이미 완료됐으면 **새 작업을 만들지 않고 callback을 재발송**한다.
+1. **`202`는 접수이지 완료가 아니다.** 결과는 반드시 callback으로 온다. 같은 `analysisId` 재요청은 진행 중이든 완료됐든 동일하게 202이고 이미 완료됐으면 **새 작업을 만들지 않고 callback을 재발송**한다.
 2. **멱등성 키는 `analysisId`이고 server가 발급한다.** ai는 이 값으로 LLM 재실행을 막고, server는 이 값으로 중복 callback을 무시한다. 양쪽이 같은 키를 본다.
 3. **`callbackUrl`은 요청 payload가 실어 보낸다.** ai가 자기 설정값과 origin을 대조해 다르면 400 — 임의 주소로 결과가 나가지 않는다.
 4. **전사는 payload에 통째로 push한다.** 채팅(§3)과 반대다.
-5. **재시도·워치독은 server 단독 소유다.** ai의 큐가 인메모리라 프로세스가 죽으면 접수분이 사라지지만, 워치독(1분 주기/10분 타임아웃)이 덮고 멱등성 캐시가 중복 분석을 막는다. **ai는 무상태 재시작이 가능해야 한다.**
+5. **재시도·워치독은 server 단독 소유다.** ai의 큐가 인메모리라 프로세스가 죽으면 접수분이 사라지지만 워치독(1분 주기/10분 타임아웃)이 덮고 멱등성 캐시가 중복 분석을 막는다. **ai는 무상태 재시작이 가능해야 한다.**
 
-요약 3종은 **파싱하지 않는 markdown 문자열**로 넘어온다. server는 그대로 저장하고 web이 렌더한다 — 구조화 책임이 어느 쪽에도 없다는 것이 계약의 선택이다.
+요약 3종은 **파싱하지 않는 markdown 문자열**로 넘어온다. server는 그대로 저장하고 web이 렌더한다 — 계약이 구조화 책임을 어느 쪽에도 두지 않았다.
 
 ### 2. 채팅 — SSE passthrough
 
@@ -64,7 +64,7 @@ sequenceDiagram
 
 - ai가 `POST /internal/v1/agent-chats/{chatId}/messages`의 응답 본문으로 SSE를 스트리밍하고, server가 **변환 없이** web으로 통과시킨다.
 - 그래서 이벤트 정의를 두 곳에 두면 반드시 갈라진다. **단일 출처는 [asyncapi-web-server.yml](../contracts/asyncapi-web-server.yml)이고 `asyncapi-server-ai.yml`이 이를 `$ref`한다** — 실제 코드로 검증되는 쪽이 web 구간이기 때문이다.
-- **server는 이벤트 단위가 아니라 입력 행(line) 단위로 읽는다.** 행마다 클라이언트 취소를 확인하고 공유 챗의 입력 잠금을 갱신한다. 그래서 comment만 흐르는 구간도 server에겐 "살아 있는" 신호이고, 반대로 **행이 60초간 없으면 유휴로 판단해 끊는다**.
+- **server는 이벤트 단위가 아니라 입력 행(line) 단위로 읽는다.** 행마다 클라이언트 취소를 확인하고 공유 챗의 입력 잠금을 갱신한다. 그래서 comment만 흐르는 구간도 server에겐 "살아 있는" 신호이고 반대로 **행이 60초간 없으면 유휴로 판단해 끊는다**.
 
 **server가 스트림에서 tee하는 것은 셋이다.**
 
@@ -94,11 +94,11 @@ sequenceDiagram
 | `note` | `GET /internal/v1/notes/{noteId}/context` | 전사+요약을 통째로 주입 |
 | `workspace` | `GET /internal/v1/workspaces/{workspaceId}/notes` | 노트 목록을 인덱스로 agentic 검색 도구 사용 |
 
-- **매 턴 다시 당긴다.** 진행 중 회의면 그 시점 스냅숏이 반영되고, **전사는 대화 히스토리에 쌓이지 않는다** — checkpoint에는 메시지만 남는다.
+- **매 턴 다시 당긴다.** 진행 중 회의면 그 시점 스냅숏이 반영되고 **전사는 대화 히스토리에 쌓이지 않는다** — checkpoint에는 메시지만 남는다.
 - **두 조회 경로 모두 `X-Internal-Token`이 필요하다.** 방향이 ai → server라 필터가 걸린다.
 - 대화 full state는 ai의 LangGraph checkpointer가 `chatId` 기준으로 유지한다. **server는 히스토리를 다시 보낼 필요가 없고**, ai에는 히스토리 조회 API가 없다 — 표시·히스토리용 사본은 tee한 server 쪽에만 있다.
 
-**push와 pull이 흐름마다 다른 것은 의도다.** 분석은 한 번에 끝나는 배치라 payload가 자연스럽고, 채팅은 멀티턴이라 매번 실어 보내면 checkpoint가 전사로 부풀고 진행 중 회의의 최신 상태도 반영되지 않는다.
+**push와 pull이 흐름마다 다른 것은 의도다.** 분석은 한 번에 끝나는 배치라 payload가 자연스럽고 채팅은 멀티턴이라 매번 실어 보내면 checkpoint가 전사로 부풀고 진행 중 회의의 최신 상태도 반영되지 않는다.
 
 ### 4. 인증 비대칭
 
@@ -125,9 +125,9 @@ sequenceDiagram
 ## 미결
 
 1. **인증 비대칭의 의도 여부가 정해지지 않았다** (§4). 계약이 미결로 등재한 상태이고 결정 주체가 지정돼 있지 않다.
-2. **`chatKind`를 server가 보내지 않는다.** 계약(`openapi3-ai.yml`)은 이 필드가 agent profile을 정한다고 규정하고 optional·기본값 `personal`로 두었으나, 같은 파일이 "**현재 heymoa-server는 이 필드를 보내지 않는다(요청 DTO에 없다)**"고 적어 두었다. ai가 받는 값은 항상 `personal`이므로 **공유 챗봇 profile이 선택되지 않는다.** `scope`만으로는 갈리지 않는다는 것이 계약의 전제이므로 이 공백은 기능 결함이다 — **APP-172**로 MVP2에 이월됐다. 원장: pm/2-product/open-issues.md.
+2. **`chatKind`를 server가 보내지 않는다.** 계약(`openapi3-ai.yml`)은 이 필드가 agent profile을 정한다고 규정하고 optional·기본값 `personal`로 두었으나 같은 파일이 "**현재 heymoa-server는 이 필드를 보내지 않는다(요청 DTO에 없다)**"고 적어 두었다. ai가 받는 값은 항상 `personal`이므로 **공유 챗봇 profile이 선택되지 않는다.** `scope`만으로는 갈리지 않는다고 계약이 전제하므로 이 공백은 기능 결함이다 — **APP-172**로 MVP2에 이월됐다. 원장: pm/2-product/open-issues.md.
 3. **`ANALYSIS_WORKERS`와 provider rate limit의 관계가 미측정이다.** 동시 LLM 요청이 이 값의 3배까지 간다는 것만 코드로 확인됐다.
-4. **운영 base-url·callback-base-url 실제 주입값을 확인하지 못했다.** 저장소에는 로컬 기본값만 있고 prod 오버라이드가 없다. 이 구간의 두 값(`server → ai` base-url, `ai → server` callback-base-url)이 어긋나면 분석 결과가 저장되지 않으므로, 배포 형상 미확인 항목과 함께 추적한다 → [architecture/aws-architecture.md](../architecture/cloud-architecture/README.md) "미확인 — 저장소에 없는 배포 경로".
+4. **운영 base-url·callback-base-url 실제 주입값을 확인하지 못했다.** 저장소에는 로컬 기본값만 있고 prod 오버라이드가 없다. 이 구간의 두 값(`server → ai` base-url, `ai → server` callback-base-url)이 어긋나면 분석 결과가 저장되지 않으므로 배포 형상 미확인 항목과 함께 추적한다 → [architecture/aws-architecture.md](../architecture/cloud-architecture/README.md) "미확인 — 저장소에 없는 배포 경로".
 
 ---
 

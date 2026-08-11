@@ -45,7 +45,7 @@ flowchart LR
 
 | 저장소 | 무엇 | 왜 따로 있나 |
 |---|---|---|
-| **heymoa-web** | Next.js 16 · React 19 | 브라우저 능력(마이크·AudioWorklet)이 필요하고 화면 수명주기가 서버와 다르다. **영속 저장소를 갖지 않는다** |
+| **heymoa-web** | Next.js 16 · React 19 | 브라우저 능력(마이크·AudioWorklet)이 필요하고 화면 수명주기가 서버와 다르다. **영속 저장소를 두지 않는다** |
 | **heymoa-server** | Kotlin · Spring Boot 3.5 · 도메인 12 | 인증·권한·도메인 상태가 한 곳에 모여야 감사와 잠금이 성립한다. **public edge 전부를 혼자 진다** |
 | **heymoa-ai** | Python · FastAPI · LangGraph | LLM 호출은 초 단위로 느리고 실패율이 다르다. 같은 프로세스면 요청 스레드를 묶는다. **202로 끊고 callback으로 되돌려준다** |
 

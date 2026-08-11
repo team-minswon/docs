@@ -32,14 +32,14 @@ flowchart LR
 | heymoa-ai | 분석 결과 캐시, 전사 임베딩, LangGraph checkpoint | **파생**. 통째로 날아가도 원본으로 다시 만든다 |
 | heymoa-web | 없음 | **영속 저장소를 갖지 않는다.** 화면 상태를 무엇이 어떻게 들고 있는지는 ../web/README.md가 갖는다 |
 
-**같은 Postgres를 쓰더라도 database를 나누고, cross-database 쿼리를 금지한다.** 데이터는 API payload로만 오간다. 그래서 어느 쪽도 상대 테이블을 직접 읽지 않는다.
+**같은 Postgres를 쓰더라도 database를 나누고 cross-database 쿼리를 금지한다.** 데이터는 API payload로만 오간다. 그래서 어느 쪽도 상대 테이블을 직접 읽지 않는다.
 
 ### 전사는 흐름마다 반대 방향으로 간다
 
 | 흐름 | 방식 | 왜 |
 |---|---|---|
 | 분석 | **push** — server가 세그먼트 전체를 요청 payload에 실어 보낸다 | 회의가 끝난 확정 전사라 한 번에 넘기면 된다 |
-| 채팅 | **pull** — ai가 매 턴 내부 조회 API로 당겨간다 | 진행 중 회의라 매 턴 최신이 필요하고, payload 비대를 계약이 막았다 |
+| 채팅 | **pull** — ai가 매 턴 내부 조회 API로 당겨간다 | 진행 중 회의라 매 턴 최신이 필요하고 payload 비대를 계약이 막았다 |
 
 pull 경로는 두 개다 — `GET /internal/v1/notes/{noteId}/context`와 `GET /internal/v1/workspaces/{workspaceId}/notes`. 둘 다 `X-Internal-Token`을 요구하고, ai는 네트워크·상태코드·JSON·스키마 실패를 전부 `CONTEXT_UNAVAILABLE` 하나로 좁힌다([context_client.py](https://github.com/team-minswon/heymoa-ai/blob/60ee59a2717c959075bc33a65e054f92b5a275fc/src/heymoa_ai/infrastructure/heymoa_server/context_client.py)).
 

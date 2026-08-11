@@ -41,9 +41,9 @@ flowchart TD
 ```
 
 - 노트 생성은 `NOT_STARTED`다. 전사 세션 생성은 `NOT_STARTED`/`PAUSED`를 `IN_PROGRESS`로, 정상 종료·중단은 `IN_PROGRESS`를 `PAUSED`로 전이한다. `ENDED`는 최종 상태다.
-- **조작권은 최초 녹음 시작자 1인에게만 생긴다.** 시작 전에는 멤버가 `회의 시작`할 수 있고, 시작 뒤에는 그 시작자만 중지·재개·회의 종료를 조작한다. 나머지는 뷰어다.
+- **조작권은 최초 녹음 시작자 1인에게만 생긴다.** 시작 전에는 멤버가 `회의 시작`할 수 있고 시작 뒤에는 그 시작자만 중지·재개·회의 종료를 조작한다. 나머지는 뷰어다.
 - 시작·중지·재개는 전사 세션 start/stop 하나로 한다. 별도 meeting pause/resume 명령이나 `meeting.paused` 실시간 이벤트는 두지 않는다. `recording.started`·`recording.stopped`를 받으면 노트·목록을 REST로 다시 읽어 늦은 이벤트와 다른 탭·기기의 조작에도 서버 상태로 수렴한다.
-- `IN_PROGRESS`는 세션 생성 직후부터다. 다만 WebSocket 연결 전 READY 구간에는 `activeSessionStartedAt = null`일 수 있으며, 이때는 아직 실제 녹음 중이 아니다.
+- `IN_PROGRESS`는 세션 생성 직후부터다. 다만 WebSocket 연결 전 READY 구간에는 `activeSessionStartedAt = null`일 수 있으며 이때는 아직 실제 녹음 중이 아니다.
 
 ### 시간과 화면 표기
 
@@ -89,7 +89,7 @@ flowchart TD
 
 ## 프로젝트 기억 도메인
 
-**2026-08-01 정체성 확정으로 이 도메인이 제품의 본체가 되었다.** ActionItem은 MVP 2에 착수하고, Decision·Change는 MVP 3에 설계한다.
+**2026-08-01 정체성 확정으로 이 도메인이 제품의 본체가 되었다.** ActionItem은 MVP 2에 착수하고 Decision·Change는 MVP 3에 설계한다.
 
 ### ActionItem 🔧 MVP 2 — 1급 객체로 승격
 
@@ -125,7 +125,7 @@ flowchart TD
 
 ## 대화·개입 표면 — 세 계열 (2026-08-01 정리)
 
-용어가 엉키지 않도록 축을 분리한다. 챗봇 2종은 *누가 보는가*로 나뉘고, Event Assistant는 *누가 기동하는가*가 다르다.
+용어가 엉키지 않도록 축을 분리한다. 챗봇 2종은 *누가 보는가*로 나뉘고 Event Assistant는 *누가 기동하는가*가 다르다.
 
 | 축 | 챗봇 (공유·개인) | **Event Assistant** |
 |---|---|---|
@@ -135,7 +135,7 @@ flowchart TD
 | 산출 | 답변 메시지 | 개입 이벤트 (화면 알림) |
 | 단계 | ✅ MVP 1 | 📋 MVP 4 |
 
-**Event Assistant는 챗봇의 세 번째 종류가 아니라 별개 계열이다** (팀 판단). 페르소나형이 아니라 Event형이며, 개입 조건은 유형 무관 3종(C1 결론 없이 종료 · C2 담당자·기한 미지정 · C3 이전 결정 충돌)으로 한정한다 → FR-10
+**Event Assistant는 챗봇의 세 번째 종류가 아니라 별개 계열이다** (팀 판단). 페르소나형이 아니라 Event형이며 개입 조건은 유형 무관 3종(C1 결론 없이 종료 · C2 담당자·기한 미지정 · C3 이전 결정 충돌)으로 한정한다 → FR-10
 
 **실시간 안건·결정 표시는 이 계열이 아니다.** 화면에 누적되는 상태 표시(pull)이므로 원칙 6의 제약을 받지 않는다.
 

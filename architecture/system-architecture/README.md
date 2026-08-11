@@ -461,7 +461,7 @@ sequenceDiagram
 | 1 | **분석 요청 본문이 통째로 사라짐** | Spring `JdkClientHttpRequestFactory`의 기본 HTTP/2 h2c 업그레이드 vs uvicorn(h11) | ai 전용 factory를 HTTP/1.1로 고정. `MockRestServiceServer`는 소켓을 안 타서 못 잡는다 → `MockWebServer`로 회귀 테스트 |
 | 2 | **콜백이 전부 400** | server가 보내는 origin(사설 IP)과 ai의 `SERVER_BASE_URL`(공개 도메인)이 어긋남 | `same_origin` 가드는 정상 작동했고 **설정이 낡았던 것**. 두 값은 scheme·host·port가 정확히 같아야 한다 |
 | 3 | **챗봇 스트리밍이 뭉쳐서 나옴** | nginx `location /`에 `proxy_buffering off` 없음 | `X-Accel-Buffering: no`가 **nginx가 없는 구간(ai→server)에 붙어 있었고 필요한 구간(server→브라우저)엔 없었다** |
-| 4 | **10시간 동안 분석 성공 0건인데 아무도 몰랐다** | `AnalysisDispatchHandler`가 실패를 삼키고 WARN만 남긴다 (잡 유실 방지 목적의 의도된 설계) | 실패율 100%가 조용히 유지되는 구조. 관측이 유일한 방어선 |
+| 4 | **10시간 동안 분석 성공 0건인데 아무도 몰랐다** | `AnalysisDispatchHandler`가 실패를 삼키고 WARN만 남긴다 (잡 유실을 막으려고 의도한 설계) | 실패율 100%가 조용히 유지되는 구조. 관측이 유일한 방어선 |
 | 5 | **전사가 1시간마다 끊김** | ElevenLabs **세션 시간 상한 3,600초** (close 1006, Close 프레임 없음) | 맥북 로컬에서 3,599,962ms로 재현 — **우리 인프라 무관** 확정 |
 | 6 | **전사가 임의로 끊김 (미확정)** | `queue_overflow` — 미확정 오디오가 쌓여 배출이 멈춤. 전송배율은 6건 전부 1.000x라 **과전송이 아니다** | "연속 발화 20초 / 무음 20초" 가설도 반증(54초 발화·90초 무음 모두 생존). **원인 미확정** |
 

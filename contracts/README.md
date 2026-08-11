@@ -52,7 +52,7 @@ heymoa-web / heymoa-server / heymoa-ai가 분리 작업하기 위한 **스키마
 ## SSE 이벤트가 한 곳에만 있는 이유
 
 server는 heymoa-ai의 채팅 SSE를 **변환 없이 통과(passthrough)**시킨다. 그래서 web 구간과 ai 구간의
-이벤트 포맷은 같을 수밖에 없고, 사본을 두면 갈라진다. 단일 출처는 `asyncapi-web-server.yml`이다 —
+이벤트 포맷은 같을 수밖에 없고 사본을 두면 갈라진다. 단일 출처는 `asyncapi-web-server.yml`이다 —
 실제 코드로 검증되는 쪽이 web 구간이기 때문이다. `asyncapi-server-ai.yml`은 이를 `$ref`한다.
 
 ## 경계별 인증
