@@ -2,7 +2,7 @@
 
 > 갱신일 **2026-08-10** · 기준: `heymoa-web` 워킹트리 실측 + `docs/pm/3-screens/` + [`interfaces/`](../../interfaces/README.md)
 > 이 문서가 갖는 것: **사용자가 보는 정보 구조** — 화면 트리, URL, 정보 계층, 권한, 상태가 화면을 가르는 축.
-> 여기 없는 것: 모듈 배치([application-architecture.md](../application-architecture/README.md)) · 런타임 경계([system-architecture.md](../system-architecture/README.md)) · 배포 형상([cloud-architecture.md](../cloud-architecture/README.md)).
+> 여기 없는 것: 모듈 배치([application-architecture.md](../application-architecture/README.md)) · 런타임 경계([system-architecture.md](../system-architecture/README.md)) · 배포 형상([cloud-architecture.md](../cloud-architecture/README.md)) · **회의 전·중·후로 자른 흐름**([user-flow](../user-flow/README.md)).
 
 ---
 
@@ -301,5 +301,6 @@ account
 | ③ | **공유 챗봇의 agent profile** | `chatKind`가 계약에는 있고 server 요청 DTO에는 없다 → ai는 항상 기본값을 받아 **`meeting` 프로필이 도달 불가능**. 그래서 이 문서는 "공유 챗이 어느 profile로 간다"를 단정하지 않는다 |
 | ④ | **인용 타임스탬프** | `evidence[].startedAtMs`는 **세션별 오프셋**, 전사 화면은 **세션을 이어 붙인 타임라인**. 세션이 둘 이상인 노트에서 같은 `04:12`가 다른 줄을 가리킨다 (APP-398) |
 | ⑤ | **온보딩 · 개인 챗봇 스코프 · 초대 흐름** | 구현은 되어 있는데 **어떤 사용자 문제를 푸는지 문서에 없다** |
+| ⑤′ | **회의 전 화면이 없다** | 노트 생성 다이얼로그가 전부고 제목·참여자 말고 채울 칸이 없다. 안건·배경을 넣을 자리가 생기면 이 문서의 §1.2가 바뀐다 — [사용자 흐름 §2](../user-flow/README.md#2-회의-전--제목-하나가-전부다) |
 | ⑥ | **알림 폴링 주기** | 계약이 정하지 않는다. web이 고르는데 어느 문서에도 규약이 없다 |
 | ⑦ | 화면 목록의 기준 | MVP1 IA 문서는 라우트 6개만 적는다. `/invite`·`/settings/integrations`는 그 뒤에 생겼다 — 이 문서가 워킹트리 실측 기준이다 |

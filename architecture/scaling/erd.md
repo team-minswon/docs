@@ -8,14 +8,14 @@
 
 ## 1. 23 → 47
 
-`heymoa` 21 → **45**(신규 25 · 드랍 1), `heymoa_ai` 는 테이블 수 그대로 칼럼만 바뀐다(§8). 기존 테이블 중 스키마가 바뀌는 것은 넷이다.
+`heymoa` 21 → **45**(신규 25 · 드랍 1), `heymoa_ai` 는 테이블 수 그대로 칼럼만 바뀐다(§9). 기존 테이블 중 스키마가 바뀌는 것은 넷이다.
 
 | 테이블 | 무엇이 바뀌나 | 어디 |
 |---|---|---|
 | `transcript_segments` | `note_id` NOT NULL · `speaker_id` 추가 — APP-233이 남긴 구멍 | §2 |
-| `workspaces` | `organization_id` NOT NULL | §7 |
-| `workspace_members` | `role` 에 `GUEST` 추가 | §7 |
-| `meeting_items` | `kind` 에서 `DECISION`·`ACTION_ITEM` 제거 · `meeting_item_evidence` 드랍 (**맨 마지막 판**에서) | §5 · §12 |
+| `workspaces` | `organization_id` NOT NULL | §8 |
+| `workspace_members` | `role` 에 `GUEST` 추가 | §8 |
+| `meeting_items` | `kind` 에서 `DECISION`·`ACTION_ITEM` 제거 · `meeting_item_evidence` 드랍 (**맨 마지막 판**에서) | §5 · §13 |
 
 ```mermaid
 erDiagram
@@ -42,7 +42,7 @@ erDiagram
     transcript_segments ||--o{ evidence : "근거 원문"
 ```
 
-토큰·사용량 넷은 워크스페이스에 매달리고(§6), 조직 테이블 둘은 `organizations` 에 매달린다(§7). `deletion_outbox`·`projection_outbox` 는 **FK가 하나도 없고**, `audit_events`·`agent_card_suppressions` 는 **노트를 안 가리켜서** 이 그림에 없다(§9).
+맥락 셋은 워크스페이스에 매달리고(§6), 토큰·사용량 넷도 그렇다(§7). 조직 테이블 둘은 `organizations` 에 매달린다(§8). `deletion_outbox`·`projection_outbox` 는 **FK가 하나도 없고**, `audit_events`·`agent_card_suppressions` 는 **노트를 안 가리켜서** 이 그림에 없다(§10).
 
 ## 2. 화자 — 세그먼트의 빈칸을 메운다
 
@@ -107,7 +107,7 @@ pipeline_steps      (run_id FK CASCADE, step CHECK(5종), attempts, interrupt_co
 
 **`pipeline_steps` 는 run 마다 5행을 미리 만든다.** 진행하며 행을 만들면 "②가 아직인가 실패인가"를 구분할 수 없다. 노트당 진행 중 run 하나는 `uk_pipeline_runs_note_open ON pipeline_runs (note_id) WHERE status IN ('PENDING','RUNNING')` 이 지킨다 — 현재 판 `uk_transcription_sessions_note_open` 과 같은 장치다.
 
-**`attempts` 와 `interrupt_count` 는 다른 축이다.** 잡이 틀려서 죽은 것과 인프라가 태스크를 회수한 것을 한 칼럼에 세면 Spot 중단 세 번에 멀쩡한 잡이 `FAILED` 로 떨어진다. 규칙은 §11에 적는다.
+**`attempts` 와 `interrupt_count` 는 다른 축이다.** 잡이 틀려서 죽은 것과 인프라가 태스크를 회수한 것을 한 칼럼에 세면 Spot 중단 세 번에 멀쩡한 잡이 `FAILED` 로 떨어진다. 규칙은 §12에 적는다.
 
 S4를 이 표로 읽는다 — 10:45에 12건 동시 종료, 그중 한 건의 GPU 태스크가 Spot 중단.
 
@@ -154,7 +154,7 @@ agent_card_suppressions (workspace_id FK CASCADE, decision_id FK CASCADE, window
                          UNIQUE(workspace_id, decision_id, created_by_user_id))
 ```
 
-억제 스코프가 워크스페이스이고 만료가 90일이라 카드 행으로는 셋 다 표현이 안 된다 — 스코프도, 만료도, 다음 회의 전파도. **`note_id` FK를 안 건다.** 억제는 워크스페이스 소유이고 노트가 지워져도 살아야 한다(`deletion_outbox`·`audit_events` 와 같은 판단 · §9). `window_embedding` 을 `vector` 로 두지 않는 것은 §3과 같은 이유다 — 워크스페이스당 살아 있는 억제가 수십이라 ANN이 필요 없다.
+억제 스코프가 워크스페이스이고 만료가 90일이라 카드 행으로는 셋 다 표현이 안 된다 — 스코프도, 만료도, 다음 회의 전파도. **`note_id` FK를 안 건다.** 억제는 워크스페이스 소유이고 노트가 지워져도 살아야 한다(`deletion_outbox`·`audit_events` 와 같은 판단 · §10). `window_embedding` 을 `vector` 로 두지 않는 것은 §3과 같은 이유다 — 워크스페이스당 살아 있는 억제가 수십이라 ANN이 필요 없다.
 
 **`agent_cards` 를 전사와 한 테이블에 넣지 않는 이유**는 셋이다.
 
@@ -185,9 +185,54 @@ agent_chat_turn_events (turn_id FK CASCADE, seq, type CHECK(5종), payload JSONB
 | 채팅당 진행 중 턴 하나 | 부분 UK `(chat_id) WHERE status IN ('PENDING','STREAMING','AWAITING_APPROVAL')` — `uk_transcription_sessions_note_open` 과 같은 장치다 |
 | 이벤트는 24시간 뒤 삭제 | 재개 창이 지나면 히스토리는 메시지 본문이 갖는다. 턴 행은 남는다 |
 
-`note_id` 를 `chat_id` 와 같이 드는 이유는 삭제 사슬이다 — 노트를 지우면 채팅을 거치지 않고도 턴에 닿는다(§9).
+`note_id` 를 `chat_id` 와 같이 드는 이유는 삭제 사슬이다 — 노트를 지우면 채팅을 거치지 않고도 턴에 닿는다(§10).
 
-## 6. 토큰 · 사용량
+## 6. 맥락 — 세 층을 한 테이블로
+
+층마다 테이블을 파면 조립 코드가 세 벌이 된다. **`scope` 하나로 받는다.**
+
+```mermaid
+erDiagram
+    contexts ||--o{ context_revisions : "append-only"
+    contexts ||--o| context_revisions : "current"
+    notes ||--o{ note_contexts : "최대 3행"
+    context_revisions ||--o{ note_contexts : "얼린 판"
+
+    contexts {
+        string id PK
+        string workspace_id FK
+        string scope "CHECK WORKSPACE|PROJECT|NOTE"
+        string scope_ref_id "nullable · WORKSPACE 면 NULL"
+        string current_revision_id FK "nullable"
+    }
+    context_revisions {
+        string id PK
+        string context_id FK
+        int version "UK(context_id,+)"
+        text body
+        string author_user_id FK
+    }
+    note_contexts {
+        string id PK
+        string note_id FK
+        string scope "UK(note_id,+)"
+        string context_revision_id FK
+    }
+```
+
+| 규칙 | 왜 |
+|---|---|
+| `UNIQUE (workspace_id, scope, scope_ref_id)` | 한 층에 맥락은 하나다. `scope_ref_id` 가 NULL 인 워크스페이스 층은 `NULLS NOT DISTINCT` 로 잡는다 (PG 15+) |
+| `scope_ref_id` 에 **FK를 안 건다** | `projects`·`notes` 둘을 가리키는 다형 참조다. `evidence`(§5)처럼 nullable FK 둘로 풀 수도 있지만 **여기는 자식이 하나도 안 매달려서** 값이 안 맞는다. 고아는 워크스페이스 CASCADE로만 정리된다 — §12에 앱 규칙으로 적는다 |
+| `context_revisions` 는 **UPDATE·DELETE 하지 않는다** | 회의가 리비전을 가리켜 얼린다. 지우면 그 회의가 무엇을 입력으로 받았는지 답할 수 없다 |
+| `note_contexts` 는 노트당 **최대 3행** | 회의 시작 시점의 세 층. 안 쓴 층은 행이 없다 |
+| 본문을 노트에 복사하지 않는다 | 참조 하나면 충분하고, 회의 55,000건이 같은 리비전을 가리켜도 저장량이 안 는다 |
+
+**길이는 앱이 지는 상한이다.** 2,000·4,000·2,000자([사용자 흐름 §3](user-flow.md#3-맥락-세-층--사람이-아는-것을-넣는-자리))를 `CHECK` 로 박지 않는다 — 상한이 근거 없는 추정값이라 바꿀 때 마이그레이션이 붙으면 안 바꾸게 된다. §12에 앱 규칙으로 적는다.
+
+**`decisions`·`action_items` 에 `origin` 값이 하나 는다.** 맥락에서 나온 항목은 `origin='CONTEXT'` 이고 **`evidence` 행을 요구하지 않는다** — 회의에서 아무도 그 말을 안 했기 때문이다. §12의 「AI 산출에는 근거 필수」 규칙에 이 예외가 붙고, 그 대가로 **`origin='CONTEXT'` 행은 Neo4j에 투영하지 않는다**([온톨로지 §4](ontology.md#4-모든-사실에는-근거가-붙는다)).
+
+## 7. 토큰 · 사용량
 
 ```
 api_tokens       (workspace_id FK, created_by_user_id FK, name, token_digest UNIQUE sha256,
@@ -207,7 +252,7 @@ usage_counters   (workspace_id FK CASCADE, period DATE, metric CHECK, value BIGI
 
 S3의 박준호 토큰은 `api_tokens(expires_at = 발급 +90일)` 한 행 + `api_token_scopes('READ_DECISIONS')` 한 행이다. 워크스페이스 한정은 `workspace_id` NOT NULL로 끝난다 — **여러 워크스페이스를 걸치는 토큰을 만들 수 없다.** `metric` 은 `TRANSCRIPTION_MS`·`ANALYSIS_RUNS`·`GPU_SECONDS`·`MCP_CALLS` 넷이고, 증가는 `ON CONFLICT DO UPDATE SET value = usage_counters.value + excluded.value` 한 줄이다.
 
-## 7. `organizations` — 기능은 10만 구간, 테이블은 지금
+## 8. `organizations` — 기능은 10만 구간, 테이블은 지금
 
 voice print의 대조 범위가 organization 이라(D4), 1만 구간에 `voice_prints.workspace_id` 로 시작하면 조직이 생겨 워크스페이스 셋을 묶는 순간 **임베딩을 재대조해야 한다.** 생체정보를 다시 만지는 마이그레이션이다.
 
@@ -215,7 +260,7 @@ voice print의 대조 범위가 organization 이라(D4), 1만 구간에 `voice_p
 |---|---|---|
 | 1만 (`V25`·`V26`) | `organizations(id, name)` · `organization_members` · 워크스페이스마다 1:1 자동 생성 · `workspace_members.role` 에 `GUEST` | 기존 테이블이 조직을 가리키는 것은 `workspaces.organization_id`·`voice_prints.organization_id` **둘뿐** |
 | 1만 (`V38`) | `organization_policies` — 기능 플래그의 조직 축 | 없다 |
-| 10만 | 결제·SSO 칼럼 추가 | 없다 — `api_tokens`·`usage_counters` 는 워크스페이스에 남고 조직 청구는 롤업이다. 감사는 `audit_events` 가 이미 있다(§9) |
+| 10만 | 결제·SSO 칼럼 추가 | 없다 — `api_tokens`·`usage_counters` 는 워크스페이스에 남고 조직 청구는 롤업이다. 감사는 `audit_events` 가 이미 있다(§10) |
 
 ```
 organization_members  (organization_id FK CASCADE, user_id FK, role CHECK(OWNER·ADMIN·BILLING),
@@ -226,9 +271,9 @@ organization_policies (organization_id FK CASCADE, feature CHECK(5종), enabled,
 
 `feature` 다섯은 `voice_print_matching`·`realtime_agent`·`graph_projection`·`mcp_edge`·`summary_pii_names` 다. **행이 없으면 켜진 것으로 읽는다** — 조직마다 5행을 미리 만들지 않는다. `pipeline_steps` 와 반대 판단인데, 저기는 "아직인가 실패인가"를 갈라야 했고 여기는 기본값이 하나뿐이다.
 
-**조직 역할은 워크스페이스 권한이 아니다.** `organization_members.role` 셋 다 노트를 열 권한을 함의하지 않는다(§11). 워크스페이스 접근은 `workspace_members` 만 판정하고, 거기 붙는 `GUEST` 는 **계정이 있고 워크스페이스 하나에만 초대된 외부 사용자**다. S2의 `이정훈(외부)` 는 게스트가 아니라 `speaker_identities.display_name` 이다(§2) — 계정이 없다.
+**조직 역할은 워크스페이스 권한이 아니다.** `organization_members.role` 셋 다 노트를 열 권한을 함의하지 않는다(§12). 워크스페이스 접근은 `workspace_members` 만 판정하고, 거기 붙는 `GUEST` 는 **계정이 있고 워크스페이스 하나에만 초대된 외부 사용자**다. S2의 `이정훈(외부)` 는 게스트가 아니라 `speaker_identities.display_name` 이다(§2) — 계정이 없다.
 
-## 8. `heymoa_ai` — 칼럼만 바뀐다
+## 9. `heymoa_ai` — 칼럼만 바뀐다
 
 | 무엇 | 변경 | 왜 |
 |---|---|---|
@@ -239,7 +284,7 @@ organization_policies (organization_id FK CASCADE, feature CHECK(5종), enabled,
 
 재적재는 그대로 `note_id` DELETE 후 INSERT · advisory lock 이다. 화자 교정마다 재적재가 필요해지는데 교정은 ③ 뒤 ④ 앞에 몰려 있어 ④ 시작 시 한 번이면 된다.
 
-## 9. 삭제 사슬 — S6에서 어디까지 가나
+## 10. 삭제 사슬 — S6에서 어디까지 가나
 
 ```mermaid
 flowchart TB
@@ -274,7 +319,7 @@ flowchart TB
     class VP bio
 ```
 
-**DB 밖 넷은 CASCADE가 못 간다.** 노트 삭제 트랜잭션 안에서 `deletion_outbox (target CHECK('S3','NEO4J','VECTOR','AI_CACHE'), resource_id, payload JSONB, attempts, completed_at, UNIQUE(target, resource_id))` 에 네 행을 INSERT 하고 워커가 지운다. `AI_CACHE` 는 `heymoa_ai` 의 `analysis_results` 와 그 노트에 딸린 LangGraph 체크포인트다 — 다른 database라 CASCADE가 애초에 닿지 않는다(§8). 이 테이블에만 `note_id` FK를 걸지 않는다 — **노트 행이 사라진 뒤에도 살아 있어야 하기 때문이다.** S3 키처럼 부모가 갖고 있던 값은 `payload` 에 복사해 둔다. 넷 다 즉시 시도하고 실패하면 아웃박스가 재시도한다. 오디오의 최후 방어선은 **7일 lifecycle**(D15), 그래프·벡터·분석 캐시는 **주간 스윕**이 고아 noteId를 훑는다([DA](data-architecture.md)). **버린 대안**: 아웃박스 없이 스윕만. 전사 본문이 임베딩에 들어 있어 "지웠다"와 실제 삭제 사이가 한 주가 되고, 삭제 확인 화면이 그걸 사용자에게 말할 수 없다.
+**DB 밖 넷은 CASCADE가 못 간다.** 노트 삭제 트랜잭션 안에서 `deletion_outbox (target CHECK('S3','NEO4J','VECTOR','AI_CACHE'), resource_id, payload JSONB, attempts, completed_at, UNIQUE(target, resource_id))` 에 네 행을 INSERT 하고 워커가 지운다. `AI_CACHE` 는 `heymoa_ai` 의 `analysis_results` 와 그 노트에 딸린 LangGraph 체크포인트다 — 다른 database라 CASCADE가 애초에 닿지 않는다(§9). 이 테이블에만 `note_id` FK를 걸지 않는다 — **노트 행이 사라진 뒤에도 살아 있어야 하기 때문이다.** S3 키처럼 부모가 갖고 있던 값은 `payload` 에 복사해 둔다. 넷 다 즉시 시도하고 실패하면 아웃박스가 재시도한다. 오디오의 최후 방어선은 **7일 lifecycle**(D15), 그래프·벡터·분석 캐시는 **주간 스윕**이 고아 noteId를 훑는다([DA](data-architecture.md)). **버린 대안**: 아웃박스 없이 스윕만. 전사 본문이 임베딩에 들어 있어 "지웠다"와 실제 삭제 사이가 한 주가 되고, 삭제 확인 화면이 그걸 사용자에게 말할 수 없다.
 
 **`voice_prints` 는 노트 사슬에서 끊기고 유저 사슬에는 CASCADE로 붙는다.** FK 두 개의 유무가 소유자를 그대로 적는다 — 노트가 아니라 사람이다. 삭제 확인 화면의 문장이 여기서 나온다 — **"목소리 정보는 지워지지 않는다. 계정 설정에서 따로 지운다."** `speaker_identities.user_id`·`action_items.assignee_user_id` 에는 유저 CASCADE를 걸지 않는다. 현재 판 §11 ⑤ 와 같은 이유로 유저 삭제 흐름이 생길 때 한꺼번에 정한다.
 
@@ -282,7 +327,7 @@ flowchart TB
 
 | 테이블 | 왜 사슬 밖인가 | 그럼 무엇이 지우나 |
 |---|---|---|
-| `deletion_outbox` | 노트가 사라진 **뒤에** 일해야 한다 | 완료 행 정리 주기는 §14 미확인 6 |
+| `deletion_outbox` | 노트가 사라진 **뒤에** 일해야 한다 | 완료 행 정리 주기는 §15 미확인 6 |
 | `audit_events` | **삭제 기록이 삭제되면 안 된다** | 아무것도. 보존 기간은 [DA](data-architecture.md) |
 | `agent_card_suppressions` | 억제는 워크스페이스 소유다. 노트를 지웠다고 틀린 카드가 다시 떠서는 안 된다 | `expires_at` 지난 행을 주간 스윕이 |
 | `projection_outbox` | 투영 대기열이지 노트 자식이 아니다 | 워커가 처리하고 지운다. 사라진 엔티티는 no-op |
@@ -295,11 +340,11 @@ projection_outbox (entity_type, entity_id, attempts, next_attempt_at, parked_at,
                    UNIQUE(entity_type, entity_id))
 ```
 
-`action` 여덟은 `VOICE_PRINT_CONSENTED`·`VOICE_PRINT_DELETED`·`SPEAKER_CONFIRMED`·`NOTE_DELETED`·`TOKEN_ISSUED`·`TOKEN_USED`·`POLICY_CHANGED`·`OPS_ACTION` 이다. 주체를 `(actor_user_id, actor_token_id)` 쌍으로 드는 이유는 S3의 MCP 호출이 사람 한 명이 아니라 **사람이 발급한 토큰**의 행위이기 때문이다 — 토큰을 회수할 때 무엇을 되짚을지가 여기서 나온다. **`notes`·`workspaces` FK를 안 건다.** `workspace_id`·`target_id` 는 맨 문자열이다. FK를 걸면 `NOTE_DELETED` 기록이 노트와 함께 사라진다. UPDATE·DELETE는 role로 막는다(§11).
+`action` 여덟은 `VOICE_PRINT_CONSENTED`·`VOICE_PRINT_DELETED`·`SPEAKER_CONFIRMED`·`NOTE_DELETED`·`TOKEN_ISSUED`·`TOKEN_USED`·`POLICY_CHANGED`·`OPS_ACTION` 이다. 주체를 `(actor_user_id, actor_token_id)` 쌍으로 드는 이유는 S3의 MCP 호출이 사람 한 명이 아니라 **사람이 발급한 토큰**의 행위이기 때문이다 — 토큰을 회수할 때 무엇을 되짚을지가 여기서 나온다. **`notes`·`workspaces` FK를 안 건다.** `workspace_id`·`target_id` 는 맨 문자열이다. FK를 걸면 `NOTE_DELETED` 기록이 노트와 함께 사라진다. UPDATE·DELETE는 role로 막는다(§12).
 
 **`projection_outbox` 는 삭제 전용인 `deletion_outbox` 와 별개 테이블이다.** 투영은 최신 상태 하나만 필요하니 `UNIQUE(entity_type, entity_id)` 로 접고(같은 결정이 세 번 바뀌어도 행은 하나), 삭제는 대상마다 반드시 한 번씩 일어나야 하니 접으면 안 된다. `payload` 도 없다 — 워커가 Postgres를 다시 읽는 것이 그래프를 파생으로 두는 방식이다([온톨로지](ontology.md)). `parked_at` 은 재시도 상한을 넘겨 손을 놓은 행이고, 되살리는 것은 운영 API 다([AA](application-architecture.md)).
 
-## 10. 인덱스 — 어떤 조회가 실제로 오나
+## 11. 인덱스 — 어떤 조회가 실제로 오나
 
 | 조회 | 인덱스 | 없으면 |
 |---|---|---|
@@ -316,7 +361,7 @@ projection_outbox (entity_type, entity_id, attempts, next_attempt_at, parked_at,
 
 부분 인덱스가 반복되는 이유는 현재 판과 같다 — **끝난 행은 색인 대상이 아니다.** `token_digest` UK는 요청마다 타고, `speaker_identities (note_id) WHERE status='CANDIDATE'` 는 교정 화면이 노트 전체를 훑지 않게 한다.
 
-## 11. 제약 — DB가 지키는 것과 앱이 지는 것
+## 12. 제약 — DB가 지키는 것과 앱이 지는 것
 
 | 불변식 | 누가 | 장치 |
 |---|---|---|
@@ -336,7 +381,7 @@ projection_outbox (entity_type, entity_id, attempts, next_attempt_at, parked_at,
 
 **조직 경계 항목이 제일 위험하다 — DB가 지켜 줄 방법이 없다.**
 
-## 12. 마이그레이션 순서 — 앞으로만 호환되게
+## 13. 마이그레이션 순서 — 앞으로만 호환되게
 
 현재 판 §13이 적어 둔 사실: **server 에는 롤백 경로가 없다.** `ddl-auto: validate` 라 파괴적 마이그레이션 뒤 옛 JAR은 기동조차 안 된다. `V23` 이 create와 drop을 한 파일에 넣을 수 있었던 것은 **운영 사용자가 없다는 전제** 위에서였고, 그 전제는 1만 구간에서 사라진다. 그래서 ai가 이미 쓰는 방식(`0004`→`0005`)을 server 에도 적용한다 — **확장 판**(추가·nullable·백필, 옛 코드가 그대로 돈다) → 코드 배포 → **축소 판**(NOT NULL 승격·드랍, 최소 한 배포 뒤).
 
@@ -350,10 +395,13 @@ projection_outbox (entity_type, entity_id, attempts, next_attempt_at, parked_at,
 | `V30` | `meeting_audio` · `meeting_audio_parts` · `deletion_outbox` · `projection_outbox` | 추가만 |
 | `V31` | `pipeline_runs` · `pipeline_steps` | 추가만 |
 | `V32` | `decisions` · `action_items` · `evidence` + `meeting_items` 백필 | 확장 |
-| `V33`~`V36` | `decision_relations` · `agent_cards` · 토큰 3 · `usage_counters` | 추가만 |
-| `V37` | `agent_chat_turns` · `agent_chat_turn_events` | 추가만 |
-| `V38` | `audit_events` · `organization_policies` · `agent_card_suppressions` | 추가만 |
+| `V33` | `contexts` · `context_revisions` · `note_contexts` + `origin` 에 `CONTEXT` | 추가만 |
+| `V34`~`V37` | `decision_relations` · `agent_cards` · 토큰 3 · `usage_counters` | 추가만 |
+| `V38` | `agent_chat_turns` · `agent_chat_turn_events` | 추가만 |
+| `V39` | `audit_events` · `organization_policies` · `agent_card_suppressions` | 추가만 |
 | `V3x` | `meeting_items.kind` 축소 · `meeting_item_evidence` 드랍 | 축소 · **`V32` 보다 두 배포 뒤** |
+
+**이 표는 1만 명 구간의 순서이지 착수 순서가 아니다.** 두 달 계획([사용자 흐름 §8](user-flow.md#8-무엇부터-하나--두-달))은 `V32`(정본)와 `V33`(맥락)을 맨 앞으로 당긴다 — 둘 다 화자·조직·오디오에 의존하지 않아서 당길 수 있다. **버전 번호는 실제로 올리는 날 다시 붙는다.** 여기서 고정된 것은 번호가 아니라 **확장 판 → 배포 → 축소 판** 이라는 짝이다.
 
 **`V28`/`V29` 가 유일하게 아픈 자리다.** `transcript_segments` 는 1만 구간이면 월 220만 행씩 는다(회의당 400줄 **추정** × 5,500건/월). 한 트랜잭션 UPDATE는 락이 걸린다. `V28` 은 5만 행씩 커밋하며 백필하고, `V29` 는 스캔 없이 올린다.
 
@@ -370,16 +418,16 @@ ALTER TABLE transcript_segments ALTER COLUMN note_id SET NOT NULL;
 
 **`V32` 백필이 끝나면 Neo4j 초기 투영을 워크스페이스 단위로 오래된 것부터 돌린다.** 전량을 한 번에 밀지 않는 이유는 투영이 끝난 워크스페이스부터 맥락이 살아나기 때문이다.
 
-## 13. 설계 전제
+## 14. 설계 전제
 
-- **불변식은 되도록 DB가 진다.** 앱이 지는 것은 §11에 이름을 적는다. 적히지 않은 앱 규칙은 없는 규칙이다.
+- **불변식은 되도록 DB가 진다.** 앱이 지는 것은 §12에 이름을 적는다. 적히지 않은 앱 규칙은 없는 규칙이다.
 - **다형 참조에도 FK를 남긴다.** nullable FK 둘 + `num_nonnulls` CHECK. `owner_type`/`owner_id` 는 쓰지 않는다.
 - **부모가 바뀌면 자식 전부를 UPDATE 하는 스키마를 만들지 않는다.** 화자가 행인 이유가 이것 하나다.
 - **생체정보는 스키마를 나누고, 인덱스보다 암호화를 남긴다.** **파생 삭제는 아웃박스가 진다** — CASCADE가 못 가는 곳은 행으로 만들어 재시도한다.
 - **기록과 억제는 사슬 밖에 둔다.** 감사·억제에 `note_id` FK를 걸면 지워져야 할 것이 지워지고 남아야 할 것이 사라진다.
 - **파괴적 마이그레이션은 두 판으로 나눈다.** 롤백이 없는 한 어기면 되돌릴 방법이 없다. 큰 테이블에는 락 잡는 DDL 대신 `NOT VALID` → `VALIDATE` → `SET NOT NULL`.
 
-## 14. 미확인
+## 15. 미확인
 
 | # | 무엇 | 무엇이 걸려 있나 |
 |---|---|---|
@@ -389,7 +437,7 @@ ALTER TABLE transcript_segments ALTER COLUMN note_id SET NOT NULL;
 | 4 | **`SUPERSEDES` 후보 탐지 방식** | 벡터 유사도면 `heymoa_ai` 에 결정 임베딩 테이블이 하나 는다. 그래프 이웃이면 안 는다 |
 | 5 | **재분석 시 결정 병합 판정** | §5는 "같은 행을 갱신"이라 했는데 같은 결정인지 판정하는 규칙이 없다. 없으면 중복이 쌓인다 |
 | 6 | **화자 교정 후 ② 재실행 정책 · `deletion_outbox` 보존** | 교정 이력 칼럼을 두는 게 맞는지 · 완료 행을 언제 지우나 |
-| 7 | **organization 병합·이전** | 워크스페이스를 다른 조직으로 옮기면 voice print 대조 범위가 바뀐다. §7이 그 경우를 안 다뤘다 |
+| 7 | **organization 병합·이전** | 워크스페이스를 다른 조직으로 옮기면 voice print 대조 범위가 바뀐다. §8이 그 경우를 안 다뤘다 |
 | 8 | **`audit_events` 보존 기간과 파티셔닝** | `TOKEN_USED` 를 집계행으로 접어도 10만 구간이면 커진다. 월 파티션을 언제 도입하나 |
 | 9 | **`window_embedding` 비교 위치** | 억제 판정을 server가 하면 BYTEA를 매번 끌어와야 한다. `heymoa_ai` 로 옮기면 cross-database 규칙에 걸린다 |
 | 10 | **`BLOCKS` 정본 · 관계 확신도** | `decision_relations.type` 은 `SUPERSEDES`·`RELATES_TO` 둘뿐이고 `origin`·`confidence` 는 `decisions` 에만 있다. `BLOCKS` 를 `type` 에 더할지 액션 아이템 관계 테이블을 따로 둘지, `action_items` 에 `origin`·`confidence` 를 둘지([온톨로지 §10](ontology.md#10-미확인)) |

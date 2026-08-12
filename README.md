@@ -53,6 +53,7 @@ flowchart LR
 
 | 궁금한 것 | 문서 |
 |---|---|
+| 회의 전·중·후에 사용자가 무엇을 하나 | [사용자 흐름](architecture/user-flow/README.md) |
 | 사용자가 무엇을 보나, URL은 어떻게 생겼나 | [Information Architecture](architecture/information-architecture/README.md) |
 | 코드를 어디에 넣나, 이 import가 허용되나 | [Application Architecture](architecture/application-architecture/README.md) |
 | 무엇이 무엇과 붙어 있나, 왜 여기서 끊겼나 | [System Architecture](architecture/system-architecture/README.md) |
@@ -65,10 +66,11 @@ flowchart LR
 | 왜 그렇게 정했나 | [ADR](adr/README.md) |
 | 누가 무엇을 맡나 | [역할분담](team/README.md) |
 
-## 지금 열려 있는 큰 것 넷
+## 지금 열려 있는 큰 것 다섯
 
 | # | 무엇 | 어디에 |
 |---|---|---|
+| ⓪ | **회의 하나가 그 안에서 닫힌다.** 회의 전이 비어 있고 회의 후 산출물이 다음 회의로 안 넘어간다 — 목표와 두 달 계획은 [확장 판 사용자 흐름](architecture/scaling/user-flow.md) | [사용자 흐름 §5](architecture/user-flow/README.md#5-다음-회의로-넘어가는-것--없다) |
 | ① | **AI 산출물의 원문 근거 연결이 아직 없다** — 제품 원칙이자 차별화의 본체. 설계(APP-391)는 끝났고 구현 전 | [IA §7](architecture/information-architecture/README.md#7-미확인--문서와-코드가-갈린-곳) |
 | ② | **server → ai 경계에 애플리케이션 인증이 없다.** 지금은 보안그룹 하나가 막고 있다 | [SA §4](architecture/system-architecture/README.md#4-경계-다섯--프로토콜과-인증)·[§12](architecture/system-architecture/README.md#12-미확인) · [CA §4](architecture/cloud-architecture/README.md#4-네트워크-경로와-격리) |
 | ③ | **앱 인스턴스 1개가 기능 정확성의 조건이다** — `enableSimpleBroker`는 JVM 내부 브로커라 스케일아웃하면 팬아웃이 조용히 반쪽 난다 | [SA §10](architecture/system-architecture/README.md#10-확장-천장--지금-구조가-못-넘는-선) |

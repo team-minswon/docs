@@ -95,6 +95,9 @@ flowchart TB
 | `Summary` | 회의의 속성이지 독립 개체가 아니다 |
 | `Message` (챗봇) | 그래프에 넣을 이유가 없다 |
 | 게스트(S2 `이정훈(외부)`) | 계정이 없다. 그 노트 안의 라벨일 뿐이라 `Person` 을 만들지 않는다 |
+| **맥락 (`Context`)** | **사실이 아니라 입력이다.** 근거가 붙지 않으므로 §4를 통과하지 못한다. 「무엇이 정해졌나」에 답하는 그래프에 「무엇을 정하려 했나」를 넣으면 둘이 섞인다 |
+
+**맥락에서 나온 결정·액션 아이템도 투영하지 않는다.** `origin='CONTEXT'` 행이 그것이고([ERD §6](erd.md#6-맥락--세-층을-한-테이블로)), 안건에 적힌 「오늘 A를 정한다」가 그래프의 `Decision A` 가 되면 **안 정하고 끝난 회의도 정한 것이 된다.** 그러면 다음 회의 브리핑이 있지도 않은 결정을 근거로 든다.
 
 ### 스키마를 늘려야 할 때 — 일곱 단계
 
@@ -181,14 +184,14 @@ flowchart LR
 
 payload에 값을 싣지 않는 규칙이 순서 역전을 통째로 지운다 — 이벤트가 뒤바뀌어 도착해도 워커가 읽는 것은 **언제나 현재 상태**라 결국 수렴한다.
 
-**`projection_outbox` 의 정본은 [ERD §9](erd.md#9-삭제-사슬--s6에서-어디까지-가나)가 갖는다.** 아래는 그 정의가 무엇을 지켜야 하는지다.
+**`projection_outbox` 의 정본은 [ERD §10](erd.md#10-삭제-사슬--s6에서-어디까지-가나)가 갖는다.** 아래는 그 정의가 무엇을 지켜야 하는지다.
 
 ```
 projection_outbox (entity_type CHECK(DECISION·ACTION_ITEM·RELATION·MEETING·PERSON), entity_id,
                    attempts, next_attempt_at, parked_at, UNIQUE(entity_type, entity_id))
 ```
 
-| | `projection_outbox` | `deletion_outbox`([ERD §9](erd.md#9-삭제-사슬--s6에서-어디까지-가나)) |
+| | `projection_outbox` | `deletion_outbox`([ERD §10](erd.md#10-삭제-사슬--s6에서-어디까지-가나)) |
 |---|---|---|
 | 언제 도나 | **부모 행이 살아 있을 때** | **부모 행이 사라진 뒤** |
 | payload | 없다 — id로 다시 읽는다 | S3 키처럼 부모가 갖고 있던 값의 사본 |

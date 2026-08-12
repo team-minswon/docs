@@ -45,6 +45,7 @@ const sidebars: SidebarsConfig = {
       collapsed: false,
       link: { type: 'doc', id: 'architecture/index' },
       items: [
+        archDoc('user-flow', '사용자 흐름 · 회의 전·중·후'),
         archDoc('information-architecture', 'IA · 정보 구조'),
         archDoc('application-architecture', 'AA · 애플리케이션'),
         archDoc('system-architecture', 'SA · 시스템'),
@@ -56,6 +57,7 @@ const sidebars: SidebarsConfig = {
           collapsed: true,
           link: { type: 'doc', id: 'architecture/scaling/index' },
           items: [
+            { type: 'doc', id: 'architecture/scaling/user-flow', label: '사용자 흐름 · 회의 전·중·후' },
             { type: 'doc', id: 'architecture/scaling/information-architecture', label: 'IA · 정보 구조' },
             { type: 'doc', id: 'architecture/scaling/application-architecture', label: 'AA · 애플리케이션' },
             { type: 'doc', id: 'architecture/scaling/data-architecture', label: 'DA · 데이터' },
@@ -109,6 +111,7 @@ const sidebars: SidebarsConfig = {
         { type: 'doc', id: 'adr/0005-checkpoint-connection-stability', label: '0005 · checkpoint 커넥션' },
         { type: 'doc', id: 'adr/0006-no-analysis-concurrency-cap', label: '0006 · 동시 실행 상한 없음' },
         { type: 'doc', id: 'adr/0007-responses-api-without-server-state', label: '0007 · Responses API 무상태' },
+        { type: 'doc', id: 'adr/0008-freeze-meeting-context', label: '0008 · 맥락을 얼린다 (proposed)' },
       ],
     },
   ],

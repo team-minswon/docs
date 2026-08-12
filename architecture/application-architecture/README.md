@@ -2,7 +2,7 @@
 
 > 갱신일 **2026-08-10** · 기준: 세 저장소 워킹트리 + `docs/develop/MVP1/architecture/application-architecture.md`
 > 이 문서가 갖는 것: **세 서비스의 내부 구성, 의존 방향 규칙, 그 규칙을 강제하는 장치**, 그리고 UI 동작 ↔ API ↔ 저장소의 대응.
-> 여기 없는 것: 화면 트리([information-architecture.md](../information-architecture/README.md)) · 경계별 프로토콜([system-architecture.md](../system-architecture/README.md)) · 인프라([cloud-architecture.md](../cloud-architecture/README.md)).
+> 여기 없는 것: 화면 트리([information-architecture.md](../information-architecture/README.md)) · 경계별 프로토콜([system-architecture.md](../system-architecture/README.md)) · 인프라([cloud-architecture.md](../cloud-architecture/README.md)) · 회의 전·중·후 흐름([user-flow](../user-flow/README.md)).
 
 ---
 

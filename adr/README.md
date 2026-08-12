@@ -17,6 +17,7 @@ title: 설계 결정 (ADR)
 | [0005](0005-checkpoint-connection-stability.md) | checkpoint 커넥션의 안정화 인자 넷을 줄이지 않는다 | 2026-07-28 | active |
 | [0006](0006-no-analysis-concurrency-cap.md) | 분석 동시 실행에 상한을 두지 않는다 | 2026-07-31 | active |
 | [0007](0007-responses-api-without-server-state.md) | OpenAI는 Responses API로 부르되 서버에 상태를 안 남긴다 | 2026-08-03 | active |
+| [0008](0008-freeze-meeting-context.md) | 맥락은 회의 시작 시각에 얼리고 리비전을 참조한다 | 2026-08-12 | **proposed** — 착수 전 |
 
 ## 이 목록에서 먼저 읽을 것
 
@@ -25,6 +26,8 @@ title: 설계 결정 (ADR)
 **문서 전체를 `superseded`로 두지 않았다.** 나머지 셋(LangGraph fan-out 3노드 · OpenAI · `CachedPrompt` 캐시 경계)은 그대로 살아 있어서, 뒤집힌 항목만 본문에 취소선으로 표시하고 대체 결정([0006](0006-no-analysis-concurrency-cap.md))으로 링크했다. 결정 단위가 문서 단위보다 작을 때의 처리 방식이다.
 
 **[0003](0003-embedding-in-mvp.md)** 도 같은 성격이다 — 기획 v2에서 "MVP 보류"로 정했던 것을 뒤집은 기록이고, **왜 뒤집었나**가 본문의 절반이다.
+
+**[0008](0008-freeze-meeting-context.md)** 은 목록에서 유일한 `proposed` 다. 구현 전에 올린 이유는 스키마를 만든 뒤에는 못 바꾸기 때문이고, **승인 없이 착수하면 안 된다는 표시**로 이 상태를 쓴다. 착수하면서 `Accepted` 로 바꾸고 그 뒤에는 본문을 안 고친다.
 
 ## 쓸지 말지
 
