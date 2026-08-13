@@ -10,94 +10,9 @@
 
 ## 1. 배포 형상 한 장
 
-```mermaid
-flowchart TB
-    U(["진행자 · 참여자 · ADMIN"])
-    DNS["Cloudflare DNS<br/>heymoa.app · Email Routing"]
-    VC["Vercel<br/>heymoa-web · Next.js"]
+[![배포 형상 — Cloudflare · Vercel · AWS VPC 안의 EC2 두 대와 RDS · AWS 관리형 넷 · 외부 넷](deployment.drawio.svg)](deployment.drawio.svg)
 
-    subgraph AWS["AWS · ap-northeast-2 (서울)"]
-        direction TB
-
-        subgraph VPC["heymoa-vpc · 10.30.0.0/16"]
-            direction TB
-
-            subgraph AZA["Public · 10.30.0.0/20 · AZ 2a"]
-                subgraph EC2A["EC2 heymoa-app · t4g.small ARM64<br/>EIP 43.203.49.159 · 사설 10.30.12.229"]
-                    direction TB
-                    NGX["nginx + Certbot<br/>api.heymoa.app · 443"]
-                    SRV["heymoa-server : 8080"]
-                end
-            end
-
-            subgraph AZB["Public · 10.30.16.0/20 · AZ 2b"]
-                subgraph EC2B["EC2 heymoa-ai · t4g.micro ARM64"]
-                    AIP["heymoa-ai : 8000<br/>nginx 없음"]
-                end
-            end
-
-            subgraph PRIV["Private · 10.30.128.0/20 · 10.30.144.0/20 · DB 서브넷 그룹"]
-                RDS["RDS heymoa-postgres · PostgreSQL 18.4<br/>db.t4g.micro · Single-AZ<br/>heymoa · heymoa_ai + pgvector"]
-            end
-
-            VPCE["VPC Endpoint · S3<br/>생성만 · 미사용"]
-        end
-
-        SM["Secrets Manager<br/>heymoa/server/prod · heymoa/ai/prod<br/>rds!db-… · 7일 자동 회전"]
-        IAM["IAM Role heymoa-ec2-role<br/>secret-read · ses-send"]
-        SSM["Systems Manager<br/>Session Manager · SSH 키 없음"]
-        SES["SES<br/>no-reply@heymoa.app"]
-    end
-
-    EL["ElevenLabs · WSS"]
-    OAI["OpenAI"]
-    LF["Langfuse"]
-    GRAF["Grafana Cloud · OTLP<br/>앱이 직접 push · Collector 없음"]
-
-    U --> DNS
-    DNS -->|"heymoa.app"| VC
-    DNS -->|"api.heymoa.app · A 레코드"| NGX
-    VC -->|"REST · STOMP · SSE"| NGX
-    NGX --> SRV
-    SRV -->|"사설 IP : 8000 · SG 하나가 유일한 방어"| AIP
-    SRV -->|"5432"| RDS
-    AIP -->|"5432"| RDS
-
-    SRV -->|"IMDS"| SM
-    AIP -->|"IMDS"| SM
-    IAM -.- EC2A
-    IAM -.- EC2B
-    SSM -.-> EC2A
-    SSM -.-> EC2B
-    SRV --> SES
-    SES --> DNS
-
-    SRV --> EL
-    AIP --> OAI
-    AIP --> LF
-    SRV --> GRAF
-    AIP --> GRAF
-
-    classDef edge fill:#fbeef1,stroke:#b06a7e,color:#1c1917
-    classDef web fill:#e8f1fa,stroke:#4a7fb0,color:#1c1917
-    classDef srv fill:#e6f7f1,stroke:#2f8f74,color:#1c1917
-    classDef ai fill:#f0ebf8,stroke:#7a5fa8,color:#1c1917
-    classDef db fill:#fdefe5,stroke:#b5713f,color:#1c1917
-    classDef aux fill:#fff6e0,stroke:#b58b00,color:#1c1917
-    classDef ext fill:#f0efed,stroke:#777169,color:#1c1917
-    classDef dead fill:#f0efed,stroke:#777169,color:#777169,stroke-dasharray:4 3
-    classDef actor fill:#ffffff,stroke:#292524,color:#1c1917
-
-    class DNS,NGX edge
-    class VC web
-    class SRV srv
-    class AIP ai
-    class RDS db
-    class SM,IAM,SSM,SES aux
-    class EL,OAI,LF,GRAF ext
-    class VPCE dead
-    class U actor
-```
+*그림을 누르면 원본 크기로 열린다. 편집은 `deployment.drawio.svg` 를 draw.io 로 그대로 연다 — 이 파일 하나가 렌더 결과이자 편집 소스다.*
 
 **`heymoa-ai` 앞에는 nginx 가 없다.** server 가 사설 IP 로 직접 8000 을 부른다 — 그래서 애플리케이션 인증이 없는 채로도 지금까지 굴러왔다([§4](#4-네트워크-경로와-격리)).
 

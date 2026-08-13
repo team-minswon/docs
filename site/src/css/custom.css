@@ -80,6 +80,13 @@
   overflow-x: auto;
 }
 
+/* draw.io 그림은 흰 배경을 갖고 있다. 다크 테마에서 흰 덩어리로 보이지 않게 테두리를 준다.
+   본문 폭에서는 작으므로 누르면 원본 크기로 열리게 해 뒀다(문서에서 링크로 감싼다). */
+.markdown a[href$='.drawio.svg'] img {
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 6px;
+}
+
 /* 사이드바 소제목 (예: 문서 아래 "지난 판"). 클릭 대상이 아니므로 작고 흐리게. */
 .menu__list-item .sidebar-caption {
   padding: 0.35rem 0.75rem 0.1rem;
