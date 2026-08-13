@@ -1,0 +1,186 @@
+# 통신 계약 (contracts)
+
+> 갱신 **2026-08-13**
+
+heymoa-web · heymoa-server · heymoa-ai가 분리 작업하기 위한 **스키마의 단일 출처**다.
+`specs/`의 yml이 계약이고, 나머지 `.md`는 그 계약을 **어떻게 쓰고 어떻게 갱신하는가**를 적는다.
+
+**계약 문서를 단계 폴더(`develop/MVP{n}/`)에 두던 방식은 폐기했다.** 단계가 끝나면 문서도 같이
+얼어붙어 같은 문서를 두 번(MVP1·MVP2) 다시 썼다. 계약은 단계가 아니라 계약 파일 옆에 산다.
+`legacy/develop/MVP{1,2}/`의 사본은 각 단계 종료 시점 기록이며 소급 수정하지 않는다.
+
+## 무엇을 찾나
+
+| 찾는 것 | 어디 |
+|---|---|
+| 스키마·필드·enum 값 | **`specs/` 의 yml** (§1) |
+| 인증·오류·식별자·멱등성·시간·SSE 종료 규약 | [common-conventions.md](common-conventions.md) |
+| 경계별 사용법 | [server-web.md](server-web.md) · [server-ai.md](server-ai.md) |
+| 채팅 루프 시퀀스 | [agent-chat-flow.md](agent-chat-flow.md) |
+| **계약을 고치기 전에** | §2 동기화 방향 · §3 무엇이 바뀌면 무엇을 하나 |
+
+```
+contracts/
+├── README.md              ← 여기. 파일 지도 · 동기화 · 검증
+├── common-conventions.md  세 서비스 공통 규약
+├── server-web.md          web ↔ server 경계
+├── server-ai.md           server ↔ ai 경계
+├── agent-chat-flow.md     채팅 루프 시퀀스 (계약 아님, 흐름 서술)
+└── specs/                 ← 기계 판독 계약. 코드가 읽는 것은 여기뿐이다
+    ├── openapi3-server.yml
+    ├── openapi3-ai.yml
+    ├── asyncapi-web-server.yml
+    └── asyncapi-server-ai.yml
+```
+
+`asyncapi-server-ai.yml`은 같은 폴더의 `asyncapi-web-server.yml`을 **파일명으로 `$ref`한다.**
+둘을 떼어 놓으면 해석이 깨진다.
+
+---
+
+## 1. 파일 — owner · source · status
+
+| 파일 | 경계 | owner | source (원본이 어디) | status | 규모 |
+|---|---|---|---|---|---|
+| [specs/openapi3-server.yml](specs/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 구현 반영됨 | 39경로 (public 36 / internal 3) · 51 operation · 50 schema · OpenAPI 3.0.1 · `info.version 1.0.0` |
+| [specs/asyncapi-web-server.yml](specs/asyncapi-web-server.yml) | web ↔ server 비동기 (전사·노트 토픽 STOMP + 채팅 SSE) | **합본 — 구간마다 다름** | 전사·노트 토픽 STOMP = `heymoa-server/asyncapi.yml` 미러 / **채팅 SSE = 이 파일이 원본** | 🟢 구현 반영됨 | 8채널 · 8 operation (STOMP 6 / SSE 2) · 2서버 · AsyncAPI 3.0.0 · `info.version 2.1.0` |
+| [specs/asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) | server ↔ ai 채팅 SSE | heymoa-ai | **계획 문서** — 이벤트 스키마는 web-server 파일을 `$ref` | 🟢 구현 반영됨 | 1채널 · 1 operation · 이벤트 8종 전부 `$ref` · AsyncAPI 3.0.0 · `info.version 1.1.0` |
+| [specs/openapi3-ai.yml](specs/openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | heymoa-ai | **수기 원본** — 계약이 먼저, 구현이 따라온다 | 🟡 계획 · 구현이 따라옴 | 3경로 · 3 operation + callback 1 · OpenAPI 3.1.0 · `info.version 1.1.0` |
+| [agent-chat-flow.md](agent-chat-flow.md) | web → server → ai 채팅 루프 | 공동 | **수기 서술** — 계약이 아니라 흐름·경계 규칙 요약 | 🟢 구현 반영됨 | 시퀀스 3종 + 경계 규칙 표 |
+| `heymoa-web/openapi3.yml` (구현 레포) | web이 코드 생성에 쓰는 사본 | heymoa-web | **미러** — `openapi3-server.yml`에서 `/internal/**` 제거 | 🟢 구현 반영됨 | 36경로 · 48 operation · 43 schema |
+
+**`asyncapi-web-server.yml`이 합본인 것이 여기서 가장 헷갈리는 지점이다.** 같은 파일 안에서
+전사·노트 토픽 STOMP 구간은 **미러**(고치면 덮인다), 채팅 SSE 구간은 **원본**(여기서 고쳐야
+한다)이다. 어느 구간을 만지는지 먼저 확인한다.
+
+**`openapi3-server.yml`이 두 경계를 함께 담는 것은 생성 구조상 불가피하다.** server가 *받는*
+모든 경로의 생성물이라 ai가 부르는 `/internal/v1/**` 3경로도 포함된다. web은 이 경로를 제거한
+사본으로 클라이언트를 생성한다 — 제거 대상은 경로만이 아니다(§3).
+
+**web은 어떤 계약도 원본으로 소유하지 않는다** — 전부 소비자다. web에서 계약을 고치고 싶으면
+항상 상류(server 코드 또는 `asyncapi-web-server.yml`)로 올라간다.
+
+---
+
+## 2. 동기화 방향
+
+```mermaid
+flowchart TB
+    SRC1["heymoa-server 코드<br/>ControllerDocsTest"] -->|"./gradlew clean openapi3<br/>+ OpenApi3Normalizer"| GEN1["build/api-spec/openapi3.yml"]
+    GEN1 -->|"복사 (수동)"| C1["contracts/specs/openapi3-server.yml"]
+    C1 -->|"복사 + /internal 11개소 수기 삭제"| W1["heymoa-web/openapi3.yml<br/>36경로 · 48 operation · 43 schema"]
+    W1 -->|"pnpm orval"| W2["web 생성 클라이언트 · MSW"]
+
+    SRC2["heymoa-server/asyncapi.yml<br/>WebSocketDocsTest가 검증"] -->|"STOMP 구간만 복사 (수동)"| C2["contracts/specs/asyncapi-web-server.yml"]
+    C2 -.->|"채팅 SSE 구간은 여기가 원본"| C2
+    C2 -->|"$ref"| C3["contracts/specs/asyncapi-server-ai.yml"]
+
+    C4["contracts/specs/openapi3-ai.yml<br/>수기 원본"] -->|"구현이 따라간다"| AI["heymoa-ai"]
+
+    style C1 fill:#f5f5f5
+    style W1 fill:#f5f5f5
+    style C3 fill:#fff8e1
+    style C4 fill:#fff8e1
+```
+
+한 줄로: **server 코드 → 생성 → contracts → web 사본 → web 생성 클라이언트.**
+이 사슬 중간을 손으로 고치면 다음 생성에서 사라진다.
+
+자동화된 구간은 gradle 안의 `openapi3 → normalizeOpenApi3` 하나다. 그 뒤 세 칸(docs 미러 복사 →
+web 사본 복사 + `/internal` 삭제 → `pnpm orval`)은 사람이 한다.
+
+⚠️ **생성은 `./gradlew clean openapi3`이다.** `clean`을 빼면 `build/generated-snippets/`의 옛
+스니펫이 섞여 **삭제된 경로가 계약에 되살아난다** — APP-214 작업 중 실제로 `meeting-pause`·
+`meeting-resume`가 부활한 산출물이 나왔다. 복사 전에 경로 수를 센다(현재 39).
+
+---
+
+## 3. 무엇이 바뀌면 무엇을 하나
+
+| 바뀐 것 | 고칠 곳 | 그다음 | 잊으면 |
+|---|---|---|---|
+| server의 REST 시그니처·DTO | **server 코드** (계약 아님) | `./gradlew clean openapi3` → `specs/openapi3-server.yml` 복사 → web 사본 갱신 → `pnpm orval` | web 생성 훅이 낡은 채로 남는다 |
+| **새 컨트롤러 매핑 추가** | server 코드 + **`XxxControllerDocsTest`** | 위와 같음 | **DocsTest를 안 붙이면 계약에서 조용히 빠진다** |
+| 전사·노트 토픽 STOMP 메시지·목적지 | **`heymoa-server/asyncapi.yml`** (원본) | `*WebSocketDocsTest` 통과 → `specs/asyncapi-web-server.yml`의 STOMP 구간에 복사 | 미러가 갈라진다 |
+| agent 채팅 SSE 이벤트 | **`specs/asyncapi-web-server.yml`** (원본) | 끝. `asyncapi-server-ai.yml`이 `$ref`하므로 자동 반영 | 두 구간 포맷이 갈라져 passthrough가 깨진다 |
+| ai 내부 REST 요청·응답 | **`specs/openapi3-ai.yml`** (수기 원본) | ai 구현이 따라간다 | 계약과 구현이 갈라진다 |
+| **server가 ai에 주는 응답 필드** | server 코드 → `specs/openapi3-server.yml` | **ai의 `infrastructure/server/schemas/`도 같은 PR에서** | 필드가 조용히 유실된다 — pydantic이 extra를 허용한다 |
+| 채팅 흐름의 경계 규칙 | **`agent-chat-flow.md`** | 필요하면 경계 문서도 | 규칙이 구두 전승으로 남는다 |
+| `/internal` 경로 추가 | server 코드 | `specs/openapi3-server.yml` 자동 반영 → **web 사본에서 아래 11개소를 전부 제거** | web 생성물에 내부 경로가 섞인다 |
+
+**`/internal` 수기 제거 대상 11개소** — 경로만 지우면 나머지가 남는다.
+
+| 종류 | 개수 | 무엇 | web 테스트가 잡나 |
+|---|---|---|---|
+| path | 3 | `/internal/v1/callbacks/analyses/{analysisId}` · `/internal/v1/notes/{noteId}/context` · `/internal/v1/workspaces/{workspaceId}/notes` | ✅ |
+| securityScheme | 1 | `internalToken` (`X-Internal-Token`) | ✅ |
+| schema | 3 | `AnalysisResultCallback` · `AnalysisSucceededCallback` · `AnalysisFailedCallback` | ✅ |
+| schema | 4 | `AnalysisSection` · `MeetingItem` · `InternalNoteContextResponse` · `InternalWorkspaceNotesResponse` | ❌ **잡지 않는다** |
+
+`OpenApi3Normalizer`는 `/internal`을 **지우지 않는다.** 오히려 `internalToken` 인증과 401 응답을
+붙여 보존한다(`INTERNAL_PATH_PREFIX` 분기). 제거는 전적으로 수작업이다.
+
+**계약을 바꿨으면 관련 repo PR과 Linear에 그 commit SHA를 남긴다.**
+
+---
+
+## 4. 검증
+
+| 대상 | 검증 방법 | 자동인가 |
+|---|---|---|
+| `specs/openapi3-server.yml` | 생성 자체가 검증 — 코드에서 나오므로 코드와 어긋날 수 없다. `ExposedEnumContractTest`가 외부 노출 enum 값 집합을 고정 | 로컬 `build` |
+| `specs/asyncapi-web-server.yml` 전사·노트 토픽 구간 | `heymoa-server`의 `*WebSocketDocsTest`가 **실제 DTO 직렬화**로 원본을 검증 | 로컬 `build` |
+| `specs/asyncapi-web-server.yml` 채팅 SSE 구간 | **스펙 문법 검증만.** server가 passthrough라 자기 DTO가 없어 DocsTest로 검증할 수 없다 | ⚠️ 수동 |
+| `specs/asyncapi-server-ai.yml` | 문법 검증 + `$ref` 해석 | ⚠️ 수동 |
+| `specs/openapi3-ai.yml` | 문법 검증만. 수기 원본이라 구현과의 일치는 사람이 지킨다 | ⚠️ 수동 |
+| `heymoa-web/openapi3.yml` | `pnpm orval` 통과 + `lib/api/openapi-contract.test.ts` | 로컬 vitest |
+| `specs/*` ↔ heymoa-ai 구현 | `heymoa-ai/tests/`의 계약 대조 | `REQUIRE_CONTRACT_TESTS=1`일 때만. 아니면 skip |
+
+```bash
+npx --yes @asyncapi/cli validate specs/asyncapi-web-server.yml
+```
+
+**검증 강도가 파일마다 다르다.** 생성물 둘(REST·전사 STOMP)은 코드가 곧 검증이고, 채팅 SSE
+3파일은 문법 검증뿐이다. 이 구간이 계약과 구현이 갈라질 수 있는 지점이다.
+
+계약 게이트를 도는 CI는 세 레포 어디에도 없다 — `heymoa-server`는 2026-08-01부터
+`workflow_dispatch`로 잠정 중단, `heymoa-web`은 `.github`가 없고, `heymoa-ai`는 `cd.yml`만 있다.
+
+---
+
+## 5. 소비자 — 누가 이 파일을 읽나
+
+| 파일 | heymoa-web | heymoa-server | heymoa-ai |
+|---|---|---|---|
+| `specs/openapi3-server.yml` | **코드 생성**(사본 경유) — 훅·모델·MSW | 생성 주체 | 내부 조회 API 시그니처 (`InternalAgentContext`) |
+| `specs/asyncapi-web-server.yml` | 수기 zod 프로토콜·MSW 시나리오 | 전사 구간 원본 소유 · SSE 구간 passthrough | 이벤트 스키마의 실질 정본 (`$ref` 대상) |
+| `specs/asyncapi-server-ai.yml` | — | 스트림 소비 규약 | **SSE 생산 규약** |
+| `specs/openapi3-ai.yml` | — | 호출 시그니처·타임아웃 | **구현 대상** |
+| `agent-chat-flow.md` | 승인 UX·게이트 판정 | tee·락·재검증 규칙 | profile 선택·interrupt 규칙 |
+
+---
+
+## 미결
+
+1. **`server → ai` 인증이 비어 있다.** 코드와 계약이 일치하지만(양쪽 다 "헤더 없음") 계약 파일
+   스스로 미결로 등재했다. 대칭으로 갈지 네트워크 격리로 남길지 정하고 **양쪽을 같은 변경으로**
+   맞춰야 한다. 서버만 먼저 고치면 모든 호출이 401이 된다 → [server-ai.md](server-ai.md) §4.
+2. **`agent-chat-flow.md` 안에 표기가 엇갈리는 곳이 둘 있다.** ① tee 개수 — §1 시퀀스는
+   `tee 1/2`·`tee 2/2`인데 §3 경계 규칙 표는 **셋**(USER·ASSISTANT·TOOL)이다. ② keepalive 간격 —
+   "스트림 수명" 행은 `30초 이하`인데 "heartbeat" 행과 `specs/asyncapi-server-ai.yml`은
+   **15초 이하**다. 다른 문서들은 각각 **셋**과 **15초**를 따랐다. `agent-chat-flow.md` 쪽
+   정정이 필요하다.
+3. **채팅 SSE 구간에 계약↔구현 자동 검증이 없다.** passthrough 구조상 server에 DTO가 없어
+   생성·검증 모두 불가능하다. 세 서비스 중 어느 쪽이 이 구간의 회귀를 막을지 정해져 있지 않다.
+4. **`/internal` 제거가 수작업 11개소다** (§3). `OpenApi3Normalizer`가 이미 모든 operation을
+   순회하며 `/internal`을 식별하므로 거기서 public 판본을 하나 더 뱉으면 사라진다. 3개 레포가
+   움직이는 변경이라 미뤄져 있다 (APP-305에서 `/internal 태그 정리 — 판단을 미루기로 하고 취소`).
+5. **`chatKind`는 계약에 있고 server가 보내지 않는다.** 미결이 아니라 **각하된 결정**이다 —
+   `APP-172` Canceled, `APP-290` Duplicate. 팀은 대신 `note` profile에 Linear·GitHub를 바인딩하는
+   쪽을 택했다. 계약에 남은 서술을 지우거나 "미사용"으로 표시할지 정해야 한다.
+   `CreateAnalysisRequest`의 `language`·`participants`, `TranscriptSegment`의 `speaker`도 같은
+   상태다 — `speaker`는 화자 분리가 붙으면 쓰이므로 판단이 갈릴 수 있다.
+6. **오류 봉투가 두 종류인 것이 의도인지 미확인.** web↔server는 `AppResponse`, server↔ai는
+   `{code, message}`다. 내부 경계를 단순하게 둔 선택으로 보이나 근거가 문서화돼 있지 않다.
+7. **`ANALYSIS_WORKERS`와 provider rate limit의 관계가 미측정이다.** 동시 LLM 요청이 이 값의
+   3배까지 간다는 것만 코드로 확인됐다.
