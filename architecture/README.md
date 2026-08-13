@@ -1,6 +1,6 @@
 # 아키텍처 — HeyMoa
 
-> 갱신일 **2026-08-12**
+> 갱신일 **2026-08-13**
 > HeyMoa를 **네 개의 축**(IA · AA · SA · CA)으로 하나씩 본다. 같은 사실을 두 문서에 적지 않고, 필요하면 링크한다.
 > 데이터 소유권은 네 축을 가로지르므로 [DA](data-architecture/README.md)로, 물리 스키마는 [ERD](erd/README.md)로 따로 뺐다.
 > 네 축이 구조를 세로로 자른다면 [사용자 흐름](user-flow/README.md)은 시간으로 가로로 자른다 — 한쪽에서만 보이는 것이 있다.
@@ -9,11 +9,10 @@
 |---|---|---|
 | [user-flow/](user-flow/README.md) | 회의 전 · 중 · 후로 자른 사용자 흐름 · 각 지점에서 시스템이 아는 것 · 구간 사이가 끊긴 자리 | 기능을 새로 얹기 전에 / 이게 어느 구간의 문제인가 |
 | [information-architecture/](information-architecture/README.md) | 화면 트리 · URL · 정보 계층(workspace > project > note) · 권한 · 상태가 화면을 가르는 축 | 화면·경로를 늘릴 때 / 무엇이 무엇 안에 있나 |
-| [application-architecture/](application-architecture/README.md) | UI ↔ API ↔ 저장소 대응 · 세 서비스의 내부 구성 · **의존 방향과 그것을 강제하는 장치** · 계약 동기화 사슬 | 코드를 어디에 넣나 / 이 import가 허용되나 |
+| [application-architecture/](application-architecture/README.md) | UI ↔ 모듈 ↔ 저장소 대응 · 세 서비스의 내부 구성 · **의존 방향과 그것을 강제하는 장치** · 계약 동기화 사슬 | 코드를 어디에 넣나 / 이 import가 허용되나 |
 | [system-architecture/](system-architecture/README.md) | 액터 · 컨테이너 · 외부 시스템 · **경계별 프로토콜과 인증** · 런타임 흐름 3종 · 시간 상수 · 확장 천장 | 무엇이 무엇과 붙어 있나 / 왜 여기서 끊겼나 |
 | [cloud-architecture/](cloud-architecture/README.md) | AWS 실측 형상 · 네트워크 격리 · 배포 경로와 롤백 · 관측 · 비용 | 어디에 떠 있나 / 배포를 건드리기 전에 |
 | [data-architecture/](data-architecture/README.md) | 원본과 파생의 경계 · 무엇을 지워도 되나 · 재생성 경로 | 데이터가 어디서 나서 어디로 흐르나 |
-| [scaling/](scaling/README.md) | 사용자가 늘 때 무엇이 어떤 순서로 먼저 부러지나 · 1만 명 / 10만 명에 무엇을 하나 | 규모를 올리기 전에 / 무엇부터 고쳐야 하나 |
 | [erd/](erd/README.md) | 테이블 23개 · 외래키 · 제약 · 삭제 사슬 · 마이그레이션 이력 | 이 칼럼이 무엇을 담나 / 이걸 지우면 뭐가 따라 지워지나 |
 
 ```mermaid
@@ -26,6 +25,17 @@ flowchart LR
     Q -->|"어디에 떠 있나"| CA["cloud-architecture"]
     UF -.-> IA -.-> AA -.-> SA -.-> CA
 ```
+
+## 그림은 문서 안에 산다
+
+**§1 은 언제나 그 축의 전체 한 장이다.** 그 아래로 부분도가 붙는다. 전체 그림만 모은 문서는 따로 두지 않는다 — [다이어그램 색인](/diagrams)이 그림을 복제하지 않고 가리키기만 한다.
+
+| 어떤 그림 | 어디에 |
+|---|---|
+| mermaid | 문서 본문 안 코드 펜스. 파일을 만들지 않는다 |
+| draw.io (AWS 아이콘 구성도처럼 도형이 본질인 것) | 같은 폴더에 `이름.drawio.svg`. 판을 얼릴 때 **`YYYY-MM-DD.이름.drawio.svg` 로 같이 얼리고** 얼린 md 안의 경로도 바꾼다 |
+
+설명과 그림을 판마다 따로 쪼개지 않는다. 한쪽만 얼리면 그 판이 그 자리에서 거짓말이 된다.
 
 ## 판(버전)은 날짜로 관리한다
 
@@ -68,14 +78,14 @@ cp architecture/erd/README.md architecture/erd/2026-08-11.md   # 그 판의 갱�
 | ② | **server → ai 경계에 애플리케이션 인증이 없다.** 지금은 보안그룹 하나가 막고 있다 | [SA §4](system-architecture/README.md#4-경계-다섯--프로토콜과-인증)·[§12](system-architecture/README.md#12-미확인) · [CA §4](cloud-architecture/README.md#4-네트워크-경로와-격리) |
 | ③ | **앱 인스턴스 1개가 기능 정확성의 조건이다** (JVM 내부 STOMP 브로커) | [SA §10](system-architecture/README.md#10-확장-천장--지금-구조가-못-넘는-선) |
 | ④ | **IaC가 없다.** 운영 형상이 콘솔에만 있어 재생성이 전부 수작업이다 | [CA §3](cloud-architecture/README.md#3-의도적으로-두지-않은-것)·[§8](cloud-architecture/README.md#8-미확인--열려-있는-것) |
-| ⑤ | **회의 하나가 그 안에서 닫힌다.** 회의 전이 비어 있고 회의 후 산출물이 다음 회의로 안 넘어간다 | [사용자 흐름 §5](user-flow/README.md#5-다음-회의로-넘어가는-것--없다) · [확장 판](scaling/user-flow.md) |
+| ⑤ | **회의 하나가 그 안에서 닫힌다.** 회의 전이 비어 있고 회의 후 산출물이 다음 회의로 안 넘어간다 | [사용자 흐름 §5](user-flow/README.md#5-다음-회의로-넘어가는-것--없다) |
 
 ## 여기 없는 것
 
 | 찾는 것 | 어디로 |
 |---|---|
-| API·이벤트 스키마 (정본) | [`contracts/`](../contracts/README.md) |
-| 계약을 어떻게 쓰는가 (식별자·오류·멱등성) | [`interfaces/`](../interfaces/README.md) |
-| 도메인 규칙·권한·회의 상태 (정본) | [`domain/domain-model.md`](../domain/domain-model.md) |
-| 제품 결정 원장 (P-xxx · S-xxx) | Linear · 팀 내부 문서 |
+| 왜 그렇게 정했나 | [`adr/`](../adr/) |
+| API·이벤트 스키마 (정본) | 각 저장소의 계약 생성물 (`openapi3-*.yml` · `asyncapi-*.yml`) |
+| 도메인 규칙·권한·회의 상태 (정본) | 팀 내부 문서 |
+| 규모를 올릴 때의 계획 | **여기 없다.** 이 문서들은 지금 서 있는 것만 적는다 |
 | 이슈 단위 판단 기록 | 각 저장소 `docs/work/` |

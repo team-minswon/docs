@@ -1,7 +1,7 @@
 # 데이터 아키텍처 — 소유권 · DB 분리 · 흐름
 
 > 갱신일 **2026-07-26** · 기준: `server@bf192cc` · `ai@60ee59a` · `web@87e0834`
-> **누가 원본을 갖고 데이터가 어느 방향으로 흐르는가**만 소유한다. 테이블·칼럼·제약은 [erd.md](../erd/README.md), 스키마 필드는 [../contracts/](../../contracts/README.md), 요청 순서는 [../interfaces/server-ai.md](../../interfaces/server-ai.md)의 §1 분석(202 + callback)·§2 채팅(SSE passthrough)이 갖는다.
+> **누가 원본을 갖고 데이터가 어느 방향으로 흐르는가**만 소유한다. 테이블·칼럼·제약은 [erd.md](../erd/README.md), 요청 순서는 [SA §6 분석](../system-architecture/README.md#6-흐름-b--분석-202--callback)·[§7 채팅](../system-architecture/README.md#7-흐름-c--채팅-sse-passthrough)이 갖는다.
 
 ## 확인한 사실
 

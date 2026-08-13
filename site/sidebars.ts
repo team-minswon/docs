@@ -1,5 +1,5 @@
 import type { SidebarsConfig } from '@docusaurus/plugin-content-docs';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 /**
@@ -10,6 +10,8 @@ import path from 'node:path';
 
 type SidebarItem = Extract<SidebarsConfig[string], readonly unknown[]>[number];
 
+const DOCS = path.join(__dirname, 'docs');
+
 /**
  * 아키텍처 문서 하나 = 항목 하나.
  * 얼려둔 지난 판(`YYYY-MM-DD.md`)이 있으면 그 아래로 접어 넣는다. 없으면 그냥 문서 하나다.
@@ -17,7 +19,7 @@ type SidebarItem = Extract<SidebarsConfig[string], readonly unknown[]>[number];
  */
 function archDoc(name: string, label: string): SidebarItem {
   const id = `architecture/${name}/index`;
-  const dates = readdirSync(path.join(__dirname, 'docs/architecture', name))
+  const dates = readdirSync(path.join(DOCS, 'architecture', name))
     .map((f) => f.match(/^(\d{4}-\d{2}-\d{2})\.md$/)?.[1])
     .filter((d): d is string => Boolean(d))
     .sort()
@@ -37,6 +39,25 @@ function archDoc(name: string, label: string): SidebarItem {
   };
 }
 
+/**
+ * ADR 은 번호가 곧 식별자다. 라벨은 `0007 · <제목>`.
+ * 목록도 제목도 파일에서 읽는다 — ADR 을 하나 더 쓰면 이 파일은 안 건드린다.
+ */
+function adrDocs(): SidebarItem[] {
+  const dir = path.join(DOCS, 'adr');
+  return readdirSync(dir)
+    .filter((f) => /^\d{4}-.+\.md$/.test(f))
+    .sort()
+    .map((f) => {
+      const title = readFileSync(path.join(dir, f), 'utf8').match(/^#\s+(.+)$/m)?.[1]?.trim();
+      return {
+        type: 'doc' as const,
+        id: `adr/${f.replace(/\.md$/, '')}`,
+        label: `${f.slice(0, 4)} · ${title ?? f}`,
+      };
+    });
+}
+
 const sidebars: SidebarsConfig = {
   architecture: [
     {
@@ -51,50 +72,10 @@ const sidebars: SidebarsConfig = {
         archDoc('system-architecture', 'SA · 시스템'),
         archDoc('cloud-architecture', 'CA · 클라우드'),
         archDoc('data-architecture', 'DA · 데이터'),
-        {
-          type: 'category',
-          label: '확장 · 1만/10만',
-          collapsed: true,
-          link: { type: 'doc', id: 'architecture/scaling/index' },
-          items: [
-            { type: 'doc', id: 'architecture/scaling/user-flow', label: '사용자 흐름 · 회의 전·중·후' },
-            { type: 'doc', id: 'architecture/scaling/information-architecture', label: 'IA · 정보 구조' },
-            { type: 'doc', id: 'architecture/scaling/application-architecture', label: 'AA · 애플리케이션' },
-            { type: 'doc', id: 'architecture/scaling/data-architecture', label: 'DA · 데이터' },
-            { type: 'doc', id: 'architecture/scaling/erd', label: 'ERD · 테이블' },
-            { type: 'doc', id: 'architecture/scaling/system-architecture', label: 'SA · 시스템' },
-            { type: 'doc', id: 'architecture/scaling/cloud-architecture', label: 'CA · 클라우드' },
-            { type: 'doc', id: 'architecture/scaling/ontology', label: '온톨로지 · 그래프' },
-            { type: 'doc', id: 'architecture/scaling/realtime', label: '실시간 경로 · 에이전트' },
-          ],
-        },
         archDoc('erd', 'ERD · 테이블'),
       ],
     },
     { type: 'doc', id: 'diagrams', label: '다이어그램 색인' },
-    { type: 'doc', id: 'domain/domain-model', label: '도메인 모델' },
-  ],
-
-  contracts: [
-    {
-      type: 'category',
-      label: '계약 (contracts)',
-      collapsed: false,
-      link: { type: 'doc', id: 'contracts/index' },
-      items: [{ type: 'doc', id: 'contracts/agent-chat-flow', label: '채팅 SSE 흐름' }],
-    },
-    {
-      type: 'category',
-      label: '인터페이스 규약',
-      collapsed: false,
-      link: { type: 'doc', id: 'interfaces/index' },
-      items: [
-        { type: 'doc', id: 'interfaces/common-conventions', label: '공통 규약' },
-        { type: 'doc', id: 'interfaces/server-web', label: 'server ↔ web' },
-        { type: 'doc', id: 'interfaces/server-ai', label: 'server ↔ ai' },
-        { type: 'doc', id: 'interfaces/api-registry', label: 'API 레지스트리' },
-      ],
-    },
   ],
 
   adr: [
@@ -103,16 +84,7 @@ const sidebars: SidebarsConfig = {
       label: '설계 결정 (ADR)',
       collapsed: false,
       link: { type: 'doc', id: 'adr/index' },
-      items: [
-        { type: 'doc', id: 'adr/0001-analysis-execution-engine', label: '0001 · 분석 실행 엔진' },
-        { type: 'doc', id: 'adr/0002-observability-langfuse', label: '0002 · 관측은 Langfuse' },
-        { type: 'doc', id: 'adr/0003-embedding-in-mvp', label: '0003 · 임베딩을 MVP에' },
-        { type: 'doc', id: 'adr/0004-prod-deployment-ec2-ssm', label: '0004 · EC2 + SSM 배포' },
-        { type: 'doc', id: 'adr/0005-checkpoint-connection-stability', label: '0005 · checkpoint 커넥션' },
-        { type: 'doc', id: 'adr/0006-no-analysis-concurrency-cap', label: '0006 · 동시 실행 상한 없음' },
-        { type: 'doc', id: 'adr/0007-responses-api-without-server-state', label: '0007 · Responses API 무상태' },
-        { type: 'doc', id: 'adr/0008-freeze-meeting-context', label: '0008 · 맥락을 얼린다 (proposed)' },
-      ],
+      items: adrDocs(),
     },
   ],
 };

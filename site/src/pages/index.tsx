@@ -62,16 +62,14 @@ const SERVICES = [
 ];
 
 const ENTRY = [
+  ['회의 전·중·후에 사용자가 무엇을 하나', '사용자 흐름', '/architecture/user-flow/'],
   ['사용자가 무엇을 보나, URL은 어떻게 생겼나', 'Information Architecture', '/architecture/information-architecture/'],
   ['코드를 어디에 넣나, 이 import가 허용되나', 'Application Architecture', '/architecture/application-architecture/'],
   ['무엇이 무엇과 붙어 있나, 왜 여기서 끊겼나', 'System Architecture', '/architecture/system-architecture/'],
   ['어디에 떠 있나, 배포는 어떻게 되나', 'Cloud Architecture', '/architecture/cloud-architecture/'],
   ['데이터가 어디서 나서 어디로 흐르나', 'Data Architecture', '/architecture/data-architecture/'],
-  ['API·이벤트 스키마', '계약', '/contracts/'],
-  ['계약을 어떻게 쓰나 (식별자·오류·멱등성·SSE 종료)', '인터페이스 규약', '/interfaces/'],
-  ['도메인 용어와 권한', '도메인 모델', '/domain/domain-model'],
+  ['이 칼럼이 무엇을 담나, 지우면 뭐가 따라 지워지나', 'ERD', '/architecture/erd/'],
   ['왜 그렇게 정했나', 'ADR', '/adr/'],
-  ['누가 무엇을 맡나', '역할분담', '/team/'],
 ] as const;
 
 const OPEN = [
@@ -111,7 +109,7 @@ export default function Home(): ReactNode {
   return (
     <Layout
       title="개요"
-      description="HeyMoa 기술 문서 — 아키텍처 · 계약 · 설계 결정"
+      description="HeyMoa 기술 문서 — 아키텍처와 설계 결정"
     >
       <main className="container margin-vert--xl">
         <div className="row">

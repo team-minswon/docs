@@ -1,21 +1,14 @@
 /**
- * 저장소 루트의 문서를 Docusaurus가 읽는 자리로 복사한다.
+ * 저장소 루트의 문서를 Docusaurus 가 읽는 자리(`site/docs`)로 복사한다.
+ * 원본은 항상 루트이고 `site/docs` 는 생성물이다.
  *
- * 원본은 항상 루트다 (heymoa-ai 등이 `../docs/architecture/...` 로 참조한다).
- * site/docs 와 site/static/schema 는 생성물이므로 .gitignore 대상.
+ * 복사하면서 하는 일 넷 — README.md → index.md, 판 이력·낡음 띠 붙이기,
+ * 다이어그램 색인 생성, ADR 색인 생성.
  *
- * - `README.md` → `index.md` 로 이름을 바꾸고, 문서 안의 `README.md` 링크도 같이 고친다
- *   (Docusaurus 문서 id 를 `architecture/index` 로 예측 가능하게 만들기 위함)
- * - `.yml` 계약 원본은 **사이트에 싣지 않는다.** 저장소에서 보는 파일이다.
- *   문서 28곳이 `[openapi3-server.yml](../contracts/openapi3-server.yml)` 로 가리키는데,
- *   저장소에서는 그 경로가 맞으므로(GitHub 에서 그대로 열린다) 원본은 그대로 두고
- *   복사할 때 **링크를 벗겨 코드 표기로** 바꾼다. 안 그러면 사이트에서 전부 404 다.
- * - `work/` 는 복사하지 않는다 — 저장소에는 남지만 사이트에는 싣지 않는다
- * - **버전 폴더**: `architecture/erd/` 처럼 `README.md` 를 가진 폴더는 버저닝된 문서다.
- *   `README.md` 가 현재 판, `YYYY-MM-DD.md` 가 그 날짜로 얼린 지난 판이다.
- *   현재 판 끝에 판 이력표를, 지난 판 머리에 "낡음" 띠를 **여기서 붙인다** (원본은 깨끗하게 둔다).
+ * **바뀐 것만 쓴다.** 통째로 지우고 다시 쓰면 `pnpm start` 의 HMR 이 매번 전 페이지를
+ * 새로 뜯는다. 내용이 같으면 건드리지 않고, 원본에서 없어진 것만 지운다.
  */
-import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -26,24 +19,27 @@ const REPO = path.dirname(SITE);
 const OUT_DOCS = path.join(SITE, 'docs');
 
 /** 사이트에 싣는 것만 명시한다. 새 섹션은 여기에 추가한다. */
-const DIRS = ['architecture', 'contracts', 'interfaces', 'domain', 'adr', 'team'];
-// 홈페이지는 site/src/pages/index.tsx 가 만든다.
-// docs/README.md 는 GitHub 저장소용 README 로만 쓰고 사이트에는 싣지 않는다.
-const ROOT_FILES = [];
+const DIRS = ['architecture', 'adr'];
 
-/**
- * 원본 파일의 마지막 커밋 날짜·작성자. 아직 커밋 전이면 파일 수정시각으로 떨어진다.
- * site/docs 는 생성물이라 git 이력이 없으므로 **원본 경로**로 조회해야 한다.
- */
+/** `adr-template.md` 의 `{…}` 자리표시자는 MDX 가 JSX 표현식으로 읽어 빌드를 깬다. */
+const SKIP_FILES = new Set(['.DS_Store', 'adr-template.md']);
+
+/** `YYYY-MM-DD.md` 만 판으로 센다. 그 외 파일명은 평범한 하위 문서다. */
+const VERSION_FILE = /^(\d{4}-\d{2}-\d{2})\.md$/;
+
+/** 버전 폴더 경로 → 지난 판 날짜(최신순). */
+let VERSIONS = new Map();
+
+/** site/docs 는 git 이력이 없다. 반드시 **원본 경로**로 조회해야 한다. */
 function lastChange(srcAbs) {
   try {
     const out = execFileSync(
       'git',
-      ['log', '-1', '--format=%as%an', '--', srcAbs],
+      ['log', '-1', '--format=%as%x1f%an', '--', srcAbs],
       { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
     ).trim();
     if (out) {
-      const [date, author] = out.split('');
+      const [date, author] = out.split('\x1f');
       return { date, author, tracked: true };
     }
   } catch {
@@ -59,7 +55,6 @@ async function lastChangeOrMtime(srcAbs) {
   return { date: s.mtime.toISOString().slice(0, 10), author: null, tracked: false };
 }
 
-/** frontmatter 에 last_update 를 끼워 넣는다 (이미 있으면 건드리지 않는다). */
 function injectLastUpdate(text, { date, author }) {
   const block = author
     ? `last_update:\n  date: ${date}\n  author: ${author}\n`
@@ -76,16 +71,15 @@ function injectLastUpdate(text, { date, author }) {
   return `---\n${block}---\n\n` + text;
 }
 
-/** ```mermaid 블록을 찾아 (가장 가까운 앞 제목, 다이어그램 종류)를 뽑는다. */
+/** ```mermaid 블록마다 (가장 가까운 앞 제목, 다이어그램 종류)를 뽑는다. */
 function scanMermaid(text) {
-  const lines = text.split('\n');
   const found = [];
   let heading = null;
   let inFence = false;
   let fenceKind = null;
   let firstLine = null;
 
-  for (const raw of lines) {
+  for (const raw of text.split('\n')) {
     const line = raw.trimEnd();
     if (!inFence && /^#{1,4}\s/.test(line)) {
       heading = line.replace(/^#+\s*/, '').trim();
@@ -112,13 +106,7 @@ function scanMermaid(text) {
   return found;
 }
 
-/** `YYYY-MM-DD.md` 만 판으로 센다. 그 외 파일명은 평범한 하위 문서다. */
-const VERSION_FILE = /^(\d{4}-\d{2}-\d{2})\.md$/;
-
-/** 버전 폴더 경로 → 지난 판 날짜(최신순). main() 이 채운다. */
-let VERSIONS = new Map();
-
-/** `README.md` 를 가진 하위 폴더 → 지난 판 날짜 목록(최신순). 지난 판이 없으면 빈 배열. */
+/** `README.md` 를 가진 하위 폴더 → 지난 판 날짜 목록(최신순). */
 async function scanVersionFolders() {
   const map = new Map();
   for (const d of DIRS) {
@@ -139,14 +127,23 @@ async function scanVersionFolders() {
   return map;
 }
 
-/** 첫 H1 바로 뒤에 끼운다. 제목 위에 넣으면 Docusaurus 가 제목을 못 잡는다. */
+/**
+ * 얼린 판이 가리키던 문서가 지금은 없을 수 있다. **원본은 못 고친다** — 그때의 기록이므로.
+ * 그래서 사본에서 링크만 벗기고 글자는 남긴다.
+ */
+function dropDeadLinks(text, dirAbs) {
+  return text.replace(/\[([^\]]+)\]\((\.\.?\/[^)\s#]+)(?:#[^)\s]*)?\)/g, (m, label, rel) =>
+    existsSync(path.resolve(dirAbs, rel)) ? m : label,
+  );
+}
+
+/** 제목 위에 넣으면 Docusaurus 가 제목을 못 잡는다. */
 function insertAfterH1(text, block) {
   const i = text.indexOf('\n', text.indexOf('# '));
   if (i === -1) return block + text;
   return text.slice(0, i + 1) + '\n' + block + text.slice(i + 1);
 }
 
-/** 현재 판 문서 끝에 붙는 판 이력. 지난 판이 없으면 아무것도 붙이지 않는다. */
 function versionHistory(folder, dates, currentDate) {
   if (!dates.length) return '';
   const rows = dates.map((d) => `- [${d}](/${folder}/${d})`).join('\n');
@@ -154,6 +151,7 @@ function versionHistory(folder, dates, currentDate) {
 }
 
 async function walk(dir) {
+  if (!existsSync(dir)) return [];
   const out = [];
   for (const e of await readdir(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
@@ -163,106 +161,103 @@ async function walk(dir) {
   return out;
 }
 
-/**
- * 저장소 기준 링크를 사이트 기준으로 바꾼다.
- * 1) 저장소 루트의 `README.md` → `/`        (홈은 site/src/pages/index.tsx 가 만든다)
- * 2) 폴더의 `README.md` → `index.md`        (문서 id 를 `<폴더>/index` 로 맞추기 위해)
- * 3) `[…](….yml)` → `` `…` ``   (계약 원본은 사이트에 없다 — 링크를 벗기고 이름만 남긴다)
- */
+/** 이번 동기화가 만들어야 하는 파일. 여기 없는 것이 `site/docs` 에 남아 있으면 지운다. */
+const WRITTEN = new Set();
+
+/** 내용이 같으면 쓰지 않는다 — 파일 시각이 안 바뀌어야 HMR 이 그 페이지를 건너뛴다. */
+async function writeIfChanged(dest, content) {
+  WRITTEN.add(dest);
+  if (existsSync(dest)) {
+    const old = await readFile(dest);
+    if (Buffer.compare(old, Buffer.from(content)) === 0) return false;
+  }
+  await mkdir(path.dirname(dest), { recursive: true });
+  await writeFile(dest, content);
+  return true;
+}
+
+/** 원본에서 사라진 문서가 사이트에 남으면 유령 페이지가 된다. */
+async function prune() {
+  let gone = 0;
+  for (const f of await walk(OUT_DOCS)) {
+    if (WRITTEN.has(f)) continue;
+    await unlink(f);
+    gone += 1;
+  }
+  return gone;
+}
+
+/** 폴더의 `README.md` → `index.md`. 문서 id 를 `<폴더>/index` 로 예측 가능하게 만든다. */
 function rewriteLinks(text) {
   return text
-    // 저장소 루트 README 는 사이트에 없다 → 홈으로 보낸다
     .replace(/\]\((?:\.\.\/)+README\.md\)/g, '](/)')
-    .replace(/\]\(([^)\s]*?)README\.md((?:#[^)\s]*)?)\)/g, ']($1index.md$2)')
-    // 계약 yml 은 저장소에서만 본다. 사이트에서는 링크를 벗기고 코드 표기로 남긴다.
-    // 이미 코드 스팬인 링크 텍스트(`[\`x.yml\`](…)`)는 백틱이 겹치지 않게 그대로 쓴다.
-    .replace(/\[([^\]]+)\]\([^)\s]*?[A-Za-z0-9._-]+\.ya?ml\)/g, (m, text) =>
-      text.startsWith('`') ? text : `\`${text}\``,
-    );
+    .replace(/\]\(([^)\s]*?)README\.md((?:#[^)\s]*)?)\)/g, ']($1index.md$2)');
 }
 
 async function main() {
-  await rm(OUT_DOCS, { recursive: true, force: true });
   await mkdir(OUT_DOCS, { recursive: true });
 
   VERSIONS = await scanVersionFolders();
 
   let md = 0;
   let asset = 0;
-  let yml = 0;
-  const diagrams = []; // 다이어그램 색인용
+  let changed$ = 0;
+  const diagrams = [];
 
   const copyOne = async (src, relFromRepo) => {
     const isMd = src.endsWith('.md');
-    const isYml = src.endsWith('.yml') || src.endsWith('.yaml');
-
-    if (isYml) {
-      // 계약 원본은 사이트에 싣지 않는다 (저장소에서 본다). 세는 것만 한다.
-      yml += 1;
-      return;
-    }
 
     let rel = relFromRepo;
     if (isMd && path.basename(rel) === 'README.md') {
       rel = path.join(path.dirname(rel), 'index.md');
     }
     const dest = path.join(OUT_DOCS, rel);
-    await mkdir(path.dirname(dest), { recursive: true });
 
-    if (isMd) {
-      let raw = await readFile(src, 'utf8');
-      let changed = await lastChangeOrMtime(src);
-
-      // 버전 폴더면 판 이력(현재 판) 또는 낡음 띠(지난 판)를 붙인다.
-      const folder = path.dirname(relFromRepo);
-      const versions = VERSIONS.get(folder);
-      const frozen = versions && path.basename(relFromRepo).match(VERSION_FILE)?.[1];
-      if (frozen) {
-        // 얼린 판의 "마지막 업데이트"는 파일을 커밋한 날이 아니라 그 판의 날짜다.
-        changed = { ...changed, date: frozen };
-        raw = insertAfterH1(
-          raw,
-          `> ⚠︎ **지난 판 — ${frozen}.** 현재 판은 [여기](/${folder}/)다. 이 문서는 그때의 기록이고 고치지 않는다.\n`,
-        );
-      } else if (versions && path.basename(relFromRepo) === 'README.md') {
-        raw += versionHistory(folder, versions, changed.date);
-      }
-
-      // 다이어그램 목록 수집 — 원본 파일의 변경일이 곧 다이어그램의 버전이다.
-      // 지난 판은 세지 않는다. 색인은 지금 서 있는 그림만 담는다.
-      const route =
-        '/' +
-        rel
-          .replace(/\.md$/, '')
-          .replace(/(^|\/)index$/, '$1')
-          .replace(/^\.\//, '');
-      for (const d of frozen ? [] : scanMermaid(raw)) {
-        diagrams.push({ ...d, route, doc: relFromRepo, ...changed });
-      }
-      if (!frozen && /!\[[^\]]*\]\([^)]+\.(svg|png)\)/.test(raw)) {
-        for (const m of raw.matchAll(/!\[([^\]]*)\]\(([^)]+\.(?:svg|png))\)/g)) {
-          diagrams.push({
-            heading: m[1] || path.basename(m[2]),
-            kind: m[2].endsWith('.drawio.svg') ? 'draw.io' : 'image',
-            route,
-            doc: relFromRepo,
-            ...changed,
-          });
-        }
-      }
-
-      await writeFile(dest, injectLastUpdate(rewriteLinks(raw), changed), 'utf8');
-      md += 1;
-    } else {
-      await cp(src, dest);
+    if (!isMd) {
+      if (await writeIfChanged(dest, await readFile(src))) changed$ += 1;
       asset += 1;
+      return;
     }
-  };
 
-  for (const f of ROOT_FILES) {
-    const src = path.join(REPO, f);
-    if (existsSync(src)) await copyOne(src, f);
-  }
+    let raw = await readFile(src, 'utf8');
+    let changed = await lastChangeOrMtime(src);
+
+    const folder = path.dirname(relFromRepo);
+    const versions = VERSIONS.get(folder);
+    const frozen = versions && path.basename(relFromRepo).match(VERSION_FILE)?.[1];
+    if (frozen) {
+      // 얼린 판의 "마지막 업데이트"는 커밋한 날이 아니라 그 판의 날짜다.
+      changed = { ...changed, date: frozen };
+      raw = dropDeadLinks(raw, path.dirname(src));
+      raw = insertAfterH1(
+        raw,
+        `> ⚠︎ **지난 판 — ${frozen}.** 현재 판은 [여기](/${folder}/)다. 이 문서는 그때의 기록이고 고치지 않는다.\n`,
+      );
+    } else if (versions && path.basename(relFromRepo) === 'README.md') {
+      raw += versionHistory(folder, versions, changed.date);
+    }
+
+    // 색인은 지금 서 있는 그림만 담는다 — 지난 판은 세지 않는다.
+    const route =
+      '/' + rel.replace(/\.md$/, '').replace(/(^|\/)index$/, '$1').replace(/^\.\//, '');
+    for (const d of frozen ? [] : scanMermaid(raw)) {
+      diagrams.push({ ...d, route, doc: relFromRepo, ...changed });
+    }
+    if (!frozen) {
+      for (const m of raw.matchAll(/!\[([^\]]*)\]\(([^)]+\.(?:svg|png))\)/g)) {
+        diagrams.push({
+          heading: m[1] || path.basename(m[2]),
+          kind: m[2].endsWith('.drawio.svg') ? 'draw.io' : 'image',
+          route,
+          doc: relFromRepo,
+          ...changed,
+        });
+      }
+    }
+
+    if (await writeIfChanged(dest, injectLastUpdate(rewriteLinks(raw), changed))) changed$ += 1;
+    md += 1;
+  };
 
   for (const d of DIRS) {
     const dir = path.join(REPO, d);
@@ -271,24 +266,71 @@ async function main() {
       continue;
     }
     for (const src of await walk(dir)) {
-      if (path.basename(src) === '.DS_Store') continue;
+      if (SKIP_FILES.has(path.basename(src))) continue;
       await copyOne(src, path.relative(REPO, src));
     }
   }
 
-  await writeDiagramIndex(diagrams);
+  if (await writeDiagramIndex(diagrams)) changed$ += 1;
+  const adr = await writeAdrIndex();
+  if (adr.rewritten) changed$ += 1;
+  const gone = await prune();
 
   console.log(
-    `동기화 완료 — 문서 ${md} · 첨부 ${asset} · 다이어그램 ${diagrams.length} · 지난 판 ${[...VERSIONS.values()].flat().length} (계약 yml ${yml}개는 링크만 벗김)`,
+    `동기화 — 대상 ${md + asset} · 바뀜 ${changed$} · 지움 ${gone}` +
+      ` (다이어그램 ${diagrams.length} · ADR ${adr.count} · 지난 판 ${[...VERSIONS.values()].flat().length})`,
   );
 }
 
-/**
- * 다이어그램 색인 페이지를 만든다.
- *
- * 다이어그램에 손으로 버전 번호를 붙이면 반드시 안 올린다.
- * 대신 **원본 문서의 마지막 커밋 날짜**를 버전으로 삼는다 — 틀릴 수가 없다.
- */
+/** 손으로 유지하는 목록은 ADR 이 하나 늘 때마다 낡는다. 그래서 파일에서 읽어 세운다. */
+async function writeAdrIndex() {
+  const dir = path.join(REPO, 'adr');
+  const rows = [];
+
+  for (const name of (await readdir(dir)).sort()) {
+    const no = name.match(/^(\d{4})-.*\.md$/)?.[1];
+    if (!no) continue;
+    const text = await readFile(path.join(dir, name), 'utf8');
+    rows.push({
+      no,
+      slug: name.replace(/\.md$/, ''),
+      title: text.match(/^#\s+(.+)$/m)?.[1]?.trim() ?? name,
+      status: text.match(/^-\s*상태:\s*(.+)$/m)?.[1]?.trim() ?? '—',
+      date: text.match(/^-\s*작성일:\s*(.+)$/m)?.[1]?.trim() ?? '—',
+    });
+  }
+
+  const newest = rows.map((r) => r.date).sort().at(-1) ?? new Date().toISOString().slice(0, 10);
+
+  const body = `---
+title: 설계 결정 (ADR)
+description: 왜 그렇게 정했는지, 무엇을 대신 버렸는지
+last_update:
+  date: ${newest}
+  author: sync-content.mjs
+---
+
+# 설계 결정 (ADR)
+
+이 목록은 빌드할 때 자동으로 생성된다 (\`site/scripts/sync-content.mjs\`). 직접 고치지 않는다.
+
+**결정은 고치지 않는다.** 확정된 ADR 의 본문은 불변이고, 바뀌면 새 문서를 쓰고 이전 것에 링크한다.
+그래서 이 목록은 지금 옳은 것이 아니라 **그때 무엇을 왜 골랐는지**를 적어 둔 것이다.
+
+총 **${rows.length}건**
+
+| # | 결정 | 상태 | 작성일 |
+|---|---|---|---|
+${rows.map((r) => `| ${r.no} | [${r.title.replace(/\|/g, '\\|')}](/adr/${r.slug}) | ${r.status} | ${r.date} |`).join('\n')}
+
+새 ADR 은 저장소의 \`adr/adr-template.md\` 를 복사해 다음 번호로 쓴다.
+`;
+
+  const rewritten = await writeIfChanged(path.join(OUT_DOCS, 'adr', 'index.md'), body);
+  return { count: rows.length, rewritten };
+}
+
+/** 다이어그램의 버전은 **원본 문서의 마지막 커밋 날짜**다 — 손으로 붙이면 반드시 안 올린다. */
 async function writeDiagramIndex(diagrams) {
   const KIND = {
     flowchart: '흐름도',
@@ -306,13 +348,11 @@ async function writeDiagramIndex(diagrams) {
     (a, b) => b.date.localeCompare(a.date) || a.doc.localeCompare(b.doc),
   );
 
-  // 섹션 앵커는 계산하지 않는다 — Docusaurus 의 slug 규칙(github-slugger)과
-  // 미세하게 어긋나면 조용히 깨진다. 페이지로만 링크하고 위치는 제목으로 알린다.
+  // 섹션 앵커는 계산하지 않는다 — github-slugger 와 미세하게 어긋나면 조용히 깨진다.
   const rows = sorted
     .map((d) => {
       const stale = d.tracked ? '' : ' ⚠︎';
       const where = d.heading ? d.heading.replace(/\|/g, '\\|') : '—';
-      // 열이 많으면 좁은 열이 세로로 찌그러진다. 종류를 위치 앞에 붙여 3열로 둔다.
       return `| ${KIND[d.kind] ?? d.kind} · ${where} | [${d.doc}](${d.route}) | ${d.date}${stale} |`;
     })
     .join('\n');
@@ -320,8 +360,7 @@ async function writeDiagramIndex(diagrams) {
   const byDoc = new Map();
   for (const d of sorted) byDoc.set(d.doc, (byDoc.get(d.doc) ?? 0) + 1);
 
-  // 생성 페이지도 last_update 를 갖게 한다 (없으면 Docusaurus 가 git 을 뒤지고 경고한다).
-  // author 까지 넣어야 한다 — showLastUpdateAuthor 가 켜져 있어서 date 만 있으면
+  // author 까지 넣어야 한다 — showLastUpdateAuthor 가 켜져 있어 date 만 있으면
   // 작성자를 찾으러 git 으로 내려갔다가 "추적되지 않는 파일" 경고를 뱉는다.
   const newest = sorted[0]?.date ?? new Date().toISOString().slice(0, 10);
 
@@ -335,9 +374,9 @@ last_update:
 
 # 다이어그램
 
-이 페이지는 **빌드할 때 자동으로 생성된다** (\`site/scripts/sync-content.mjs\`). 직접 고치지 않는다.
+이 페이지는 빌드할 때 자동으로 생성된다 (\`site/scripts/sync-content.mjs\`). 직접 고치지 않는다.
 
-다이어그램에 버전 번호를 손으로 붙이면 반드시 안 올라간다. 그래서 **원본 문서의 마지막 커밋 날짜를 버전으로 삼는다.** 그림이 바뀌면 문서가 바뀌고, 문서가 바뀌면 날짜가 바뀐다. 어긋날 수가 없다.
+다이어그램에 버전 번호를 손으로 붙이면 반드시 안 올라간다. 그래서 **원본 문서의 마지막 커밋 날짜를 버전으로 삼는다.** 그림이 바뀌면 문서가 바뀌고, 문서가 바뀌면 날짜가 바뀐다.
 
 총 **${diagrams.length}개** · 문서 ${byDoc.size}곳
 
@@ -356,9 +395,8 @@ ${sorted.some((d) => !d.tracked) ? '⚠︎ 는 아직 커밋되지 않아 파일
 | **PNG 단독 금지** | 고칠 수 없는 그림은 반드시 낡는다 |
 `;
 
-  await writeFile(path.join(OUT_DOCS, 'diagrams.md'), body, 'utf8');
+  return writeIfChanged(path.join(OUT_DOCS, 'diagrams.md'), body);
 }
-
 
 main().catch((e) => {
   console.error(e);

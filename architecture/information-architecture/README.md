@@ -1,14 +1,14 @@
 # Information Architecture — HeyMoa
 
-> 갱신일 **2026-08-10** · 기준: `heymoa-web` 워킹트리 실측 + `docs/pm/3-screens/` + [`interfaces/`](../../interfaces/README.md)
+> 갱신일 **2026-08-13** · 기준: `heymoa-web` 워킹트리 실측 + `docs/pm/3-screens/` + 계약 생성물
 > 이 문서가 갖는 것: **사용자가 보는 정보 구조** — 화면 트리, URL, 정보 계층, 권한, 상태가 화면을 가르는 축.
 > 여기 없는 것: 모듈 배치([application-architecture.md](../application-architecture/README.md)) · 런타임 경계([system-architecture.md](../system-architecture/README.md)) · 배포 형상([cloud-architecture.md](../cloud-architecture/README.md)) · **회의 전·중·후로 자른 흐름**([user-flow](../user-flow/README.md)).
 
 ---
 
-## 1. 화면 구조
+## 1. 화면 한 장
 
-**모두가 페이지는 아니다.** 실제 라우트는 9개뿐이고 나머지는 셸 안의 영역·오버레이·상태다. 종류마다 모양이 다르다.
+**모두가 페이지는 아니다.** 라우트는 9개뿐이고 나머지는 셸 안의 영역·오버레이다. 모양으로 구분한다.
 
 | 표기 | 뜻 |
 |---|---|
@@ -17,40 +17,23 @@
 | `⬛` 겹사각 · 보라 | **오버레이** — 라우트를 바꾸지 않고 위에 뜬다 |
 | 노랑 | MVP 2 예정 |
 
-### 1.1 라우트 — URL 이 바뀌는 것만
-
-```mermaid
-flowchart TB
-    R1[/"/  랜딩"/]
-    R2[/"/privacy"/]
-    R3[/"/terms"/]
-    R4[/"/invite  초대 토큰 · S13"/]
-    R5[/"/auth/callback"/]
-    R6[/"/w/{workspaceId}  워크스페이스 셸 · S2"/]
-    R7[/"/w/{workspaceId}/notes/{noteId}  노트 상세"/]
-    R8[/"/settings/integrations  OAuth 복귀 전용"/]
-    R9[/"/mock-oauth  MSW 개발 전용"/]
-
-    R1 -->|"Google 로그인 · S1"| R5
-    R5 --> R6
-    R4 -->|"수락"| R6
-    R6 --> R7
-    R6 -->|"연동 OAuth 복귀"| R8
-    R8 --> R6
-
-    classDef route fill:#e8f1fa,stroke:#4a7fb0,color:#1c1917
-    classDef dev fill:#f0efed,stroke:#777169,color:#1c1917,stroke-dasharray:4 3
-    class R1,R2,R3,R4,R5,R6,R7,R8 route
-    class R9 dev
-```
-
-`/invite` 는 로그인 전에도 열린다 — 초대 정보 확인 · 수락 · 거절 · 만료 네 상태를 한 라우트가 갖는다.
-
-### 1.2 워크스페이스 셸 — 라우트 하나 안의 구획
-
 ```mermaid
 flowchart LR
-    SHELL[/"/w/{workspaceId}"/]
+    ROOT(["HeyMoa"])
+
+    LAND[/"/  랜딩 · S1"/]
+    PRIV[/"/privacy"/]
+    TERM[/"/terms"/]
+    INV[/"/invite  초대 토큰 · S13"/]
+    CB[/"/auth/callback"/]
+    MOCK[/"/mock-oauth  MSW 개발 전용"/]
+
+    IV1("초대 정보 확인")
+    IV2("수락")
+    IV3("거절")
+    IV4("만료 · 이미 처리됨")
+
+    SHELL[/"/w/{workspaceId}  워크스페이스 셸 · S2"/]
 
     SIDE("사이드바")
     HUB("노트 허브 · S3")
@@ -60,15 +43,60 @@ flowchart LR
     SB2("프로젝트 목록 · 생성")
     SB3("계정 메뉴 · 로그아웃")
 
-    H1("노트 탭 · flat 목록<br/>필터 칩: 진행중 / 종료")
-    H2("할 일 탭 · S17")
+    H1("노트 탭 · flat 목록")
+    H1F("필터 칩 · 진행중 / 종료")
+    H1R("노트 행 · 제목 · 상태 · 참여자")
+    H2("할 일 탭 · S17<br/>프로젝트 횡단")
     H3("새 회의 만들기")
 
     T1("알림 벨 · S12")
     T2("녹음 중 전역 인디케이터")
 
-    SET["설정 다이얼로그"]
-    PCHAT["개인 챗봇 플로팅 · S8"]
+    SET[["설정 다이얼로그"]]
+    ST1("계정")
+    ST2("워크스페이스 이름")
+    ST3("멤버 · S11<br/>초대 · 역할 · 추방 · 나가기")
+    ST4("연동 · S10 · Linear · GitHub")
+    OAUTH[/"/settings/integrations  OAuth 복귀 전용"/]
+
+    PCHAT[["개인 챗봇 플로팅 · S8"]]
+    PC1("스코프 WORKSPACE · agentic 검색")
+    PC2("스코프 NOTE · 전사 통째 주입")
+    PC3("도구 승인 카드 · S9")
+
+    NOTE[/"/w/{workspaceId}/notes/{noteId}  노트 상세"/]
+    VSIDE[/"?view=side  회의 면 · S4"/]
+    VFULL[/"?view=full  기록 면 · S5"/]
+    DOCK[["녹음 컨트롤 · S6 · 두 면 공통"]]
+
+    VS1("전사 스트림")
+    VS2("공유 챗봇 · S7")
+    VS3("노트 정보 · 제목 · 참여자")
+
+    TAB1[/"?tab=transcript"/]
+    TAB2[/"?tab=summary"/]
+    VF3("노트 정보 · 참여자 편집 · 삭제")
+
+    T11("세션 이어붙인 타임라인")
+    T12("발화 줄 · 타임스탬프")
+
+    SM1("OVERVIEW")
+    SM2("ACTION_ITEM · S14")
+    SM3("DECISION")
+    EV("근거 칩 · 최대 3개")
+
+    ROOT --> LAND
+    ROOT --> PRIV
+    ROOT --> TERM
+    ROOT --> INV
+    ROOT --> MOCK
+    LAND -->|"Google 로그인"| CB
+    CB --> SHELL
+    INV --> IV1
+    INV --> IV2
+    INV --> IV3
+    INV --> IV4
+    IV2 --> SHELL
 
     SHELL --> SIDE
     SHELL --> HUB
@@ -82,90 +110,66 @@ flowchart LR
     HUB --> H1
     HUB --> H2
     HUB --> H3
+    H1 --> H1F
+    H1 --> H1R
+    H1R --> NOTE
+    H3 --> NOTE
     TOP --> T1
     TOP --> T2
 
-    classDef route fill:#e8f1fa,stroke:#4a7fb0,color:#1c1917
-    classDef region fill:#e6f7f1,stroke:#2f8f74,color:#1c1917
-    classDef overlay fill:#f0ebf8,stroke:#7a5fa8,color:#1c1917
-    classDef next fill:#fff6e0,stroke:#b58b00,color:#1c1917
+    SET --> ST1
+    SET --> ST2
+    SET --> ST3
+    SET --> ST4
+    ST4 -->|"OAuth 왕복"| OAUTH
+    OAUTH --> SHELL
 
-    class SHELL route
-    class SIDE,HUB,TOP,SB1,SB2,SB3,H1,H3,T1,T2 region
-    class SET,PCHAT overlay
-    class H2 next
-```
+    PCHAT --> PC1
+    PCHAT --> PC2
+    PCHAT --> PC3
 
-**설정과 개인 챗봇은 라우트를 바꾸지 않는다.** 그래서 노트를 보던 중에도 열리고, 닫으면 보던 자리로 돌아온다.
-
-| 오버레이 | 안에 있는 것 |
-|---|---|
-| 설정 다이얼로그 | 계정 · 워크스페이스 이름 · **멤버**(S11 초대·역할·추방·나가기) · **연동**(S10 Linear·GitHub) |
-| 개인 챗봇 · S8 | 스코프 `WORKSPACE`(agentic 검색) / `NOTE`(전사 통째 주입) · 도구 승인 카드(S9) |
-
-### 1.3 노트 상세 — 한 라우트, 두 면
-
-면은 라우트가 아니라 **쿼리스트링**으로 가른다. 링크를 공유하면 보던 면 그대로 열린다.
-
-```mermaid
-flowchart TB
-    NOTE[/"/w/{ws}/notes/{noteId}"/]
-
-    SIDEV[/"?view=side · 회의 면 · S4"/]
-    FULLV[/"?view=full · 기록 면 · S5"/]
-
-    V1("전사 스트림")
-    V2("공유 챗봇 · S7")
-    V3("노트 정보 · 제목 · 참여자")
-
-    TAB1[/"?tab=transcript"/]
-    TAB2[/"?tab=summary"/]
-
-    T11("세션 이어붙인 타임라인")
-    T12("발화 줄 · 타임스탬프")
-
-    S1("OVERVIEW")
-    S2("ACTION_ITEM · S14")
-    S3("DECISION")
-    EV("근거 칩 · 최대 3개")
-
-    DOCK["녹음 컨트롤 · S6<br/>두 면 공통 floating"]
-
-    NOTE --> SIDEV
-    NOTE --> FULLV
+    NOTE --> VSIDE
+    NOTE --> VFULL
     NOTE -.->|"오버레이"| DOCK
 
-    SIDEV --> V1
-    SIDEV --> V2
-    SIDEV --> V3
+    VSIDE --> VS1
+    VSIDE --> VS2
+    VSIDE --> VS3
 
-    FULLV --> TAB1
-    FULLV --> TAB2
+    VFULL --> TAB1
+    VFULL --> TAB2
+    VFULL --> VF3
     TAB1 --> T11
     TAB1 --> T12
-    TAB2 --> S1
-    TAB2 --> S2
-    TAB2 --> S3
-    S2 --> EV
-    S3 --> EV
+    TAB2 --> SM1
+    TAB2 --> SM2
+    TAB2 --> SM3
+    SM2 --> EV
+    SM3 --> EV
     EV -->|"클릭 → 전사 줄로 점프"| TAB1
 
     classDef route fill:#e8f1fa,stroke:#4a7fb0,color:#1c1917
     classDef region fill:#e6f7f1,stroke:#2f8f74,color:#1c1917
     classDef overlay fill:#f0ebf8,stroke:#7a5fa8,color:#1c1917
     classDef next fill:#fff6e0,stroke:#b58b00,color:#1c1917
+    classDef dev fill:#f0efed,stroke:#777169,color:#1c1917,stroke-dasharray:4 3
+    classDef actor fill:#ffffff,stroke:#292524,color:#1c1917
 
-    class NOTE,SIDEV,FULLV,TAB1,TAB2 route
-    class V1,V2,V3,T11,T12,S1,S3 region
-    class DOCK overlay
-    class S2,EV next
+    class LAND,PRIV,TERM,INV,CB,SHELL,NOTE,VSIDE,VFULL,TAB1,TAB2,OAUTH route
+    class IV1,IV2,IV3,IV4,SIDE,HUB,TOP,SB1,SB2,SB3,H1,H1F,H1R,H3,T1,T2,ST1,ST2,ST3,ST4,PC1,PC2,PC3,VS1,VS2,VS3,VF3,T11,T12,SM1,SM3 region
+    class SET,PCHAT,DOCK overlay
+    class H2,SM2,EV next
+    class MOCK dev
+    class ROOT actor
 ```
 
-**근거 칩이 요약과 전사를 잇는 유일한 고리다** — 아직 구현 전이고, 이게 [열려 있는 것 ①](../../README.md)이다.
+**설정과 개인 챗봇은 라우트를 바꾸지 않는다.** 노트를 보던 중에도 열리고, 닫으면 보던 자리로 돌아온다. 개인 챗봇은 **여는 위치가 스코프를 정한다.**
 
-### 1.4 녹음 컨트롤 — 상태가 라벨을 바꾼다
+**면(`view`)과 탭(`tab`)은 쿼리스트링이다.** 링크를 공유하면 보던 면 그대로 열린다.
 
-화면이 아니라 **상태**다. 그래서 트리 대신 상태 다이어그램으로 그린다.
+**근거 칩이 요약과 전사를 잇는 유일한 고리다** — 아직 구현 전이고, 이게 [열려 있는 것 ①](../README.md#지금-열려-있는-큰-것-다섯)이다.
+
+### 1.1 녹음 컨트롤 — 화면이 아니라 상태다
 
 ```mermaid
 stateDiagram-v2
@@ -186,7 +190,7 @@ stateDiagram-v2
     end note
 ```
 
-**서버가 상태의 권위를 갖는다.** 웹은 이 값을 받아 버튼 라벨만 바꾼다 — 자세한 전이 규칙은 [도메인 모델](../../domain/domain-model.md).
+**서버가 상태의 권위를 갖는다.** 웹은 이 값을 받아 버튼 라벨만 바꾼다 — 전이 규칙의 정본은 server 다.
 
 ---
 
@@ -267,10 +271,8 @@ account
 | 워크스페이스 화면 | 개인 챗봇 (워크스페이스 스코프) | — |
 | 노트 side | 공유 챗봇 | 개인 챗봇 **숨김** |
 
-두 챗봇의 소속·가시성·쓰기 게이트·동시성 차이는 → [도메인 모델 § 챗봇 2종](../../domain/domain-model.md#챗봇-2종).
 이 문서는 **어느 화면에서 어느 쪽이 주인공인가**만 정한다.
 
-**개인 챗봇은 화면이 아니라 오버레이다.** 라우트로 만들지 않았고, **여는 위치가 스코프를 정한다.**
 **공유 챗봇 기록은 회의 기록의 일부다** (제품 원칙 4). 노트를 지우면 함께 지워진다.
 
 ---
@@ -301,6 +303,6 @@ account
 | ③ | **공유 챗봇의 agent profile** | `chatKind`가 계약에는 있고 server 요청 DTO에는 없다 → ai는 항상 기본값을 받아 **`meeting` 프로필이 도달 불가능**. 그래서 이 문서는 "공유 챗이 어느 profile로 간다"를 단정하지 않는다 |
 | ④ | **인용 타임스탬프** | `evidence[].startedAtMs`는 **세션별 오프셋**, 전사 화면은 **세션을 이어 붙인 타임라인**. 세션이 둘 이상인 노트에서 같은 `04:12`가 다른 줄을 가리킨다 (APP-398) |
 | ⑤ | **온보딩 · 개인 챗봇 스코프 · 초대 흐름** | 구현은 되어 있는데 **어떤 사용자 문제를 푸는지 문서에 없다** |
-| ⑤′ | **회의 전 화면이 없다** | 노트 생성 다이얼로그가 전부고 제목·참여자 말고 채울 칸이 없다. 안건·배경을 넣을 자리가 생기면 이 문서의 §1.2가 바뀐다 — [사용자 흐름 §2](../user-flow/README.md#2-회의-전--제목-하나가-전부다) |
+| ⑤′ | **회의 전 화면이 없다** | 노트 생성 다이얼로그가 전부고 제목·참여자 말고 채울 칸이 없다. 안건·배경을 넣을 자리가 생기면 이 문서의 §1이 바뀐다 — [사용자 흐름 §2](../user-flow/README.md#2-회의-전--제목-하나가-전부다) |
 | ⑥ | **알림 폴링 주기** | 계약이 정하지 않는다. web이 고르는데 어느 문서에도 규약이 없다 |
 | ⑦ | 화면 목록의 기준 | MVP1 IA 문서는 라우트 6개만 적는다. `/invite`·`/settings/integrations`는 그 뒤에 생겼다 — 이 문서가 워킹트리 실측 기준이다 |

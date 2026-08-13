@@ -1,16 +1,8 @@
 /**
  * 문서 사이의 링크가 실제로 도착하는지 검사한다.
  *
- * 절 번호를 재배열하면 앵커가 조용히 죽는다. 사이트는 404 를 내지 않고
- * 그냥 페이지 맨 위로 보내므로 **눈으로는 절대 안 잡힌다.** 그래서 기계가 본다.
- *
- * - 대상: 저장소의 모든 `.md` (`site/` 는 sync-content.mjs 가 만드는 생성물이라 제외)
- * - 검사 둘: ① 상대 경로 대상 파일이 있나 ② 앵커가 가리키는 제목이 그 문서에 있나
- * - 앵커 규칙은 Docusaurus 가 쓰는 github-slugger 를 그대로 흉내낸다.
- *   **em dash(`—`) 는 지워지고 앞뒤 공백이 각각 `-` 가 되어 하이픈이 둘이 된다.**
- *   `## 8. 비용 — 추정` → `#8-비용--추정`. 이 규칙 하나 때문에 손으로 앵커를 짜면 틀린다.
- *
- * CI 에 걸지 않는다. 문서를 고친 사람이 `npm run check-anchors` 로 돌리면 충분하다.
+ * 절 번호를 재배열하면 앵커가 조용히 죽는다. 사이트는 404 를 내지 않고 페이지 맨 위로
+ * 보내므로 **눈으로는 안 잡힌다.** CI 에 걸지 않는다 — 문서를 고친 사람이 돌리면 된다.
  */
 import { readdir, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -20,14 +12,14 @@ import { fileURLToPath } from 'node:url';
 const SITE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const REPO = path.dirname(SITE);
 
-/** 생성물·의존성은 보지 않는다. 원본만 본다. 숨김 폴더(`.git` 등)는 아래 walk 이 통째로 건넌다. */
 const SKIP_DIRS = new Set(['site', 'node_modules']);
 
+/** 얼린 지난 판은 고칠 수 없다. 고칠 수 없는 경고는 진짜 경고까지 같이 묻는다. */
+const FROZEN = /^\d{4}-\d{2}-\d{2}\.md$/;
+
 /**
- * github-slugger 와 같은 규칙으로 제목을 앵커로 바꾼다.
- *
- * 순서가 전부다 — 지우고 나서 공백을 하이픈으로 바꾼다.
- * 그래서 `A — B` 의 공백 둘이 각각 살아남아 `a--b` 가 된다. 하이픈을 합치지 않는다.
+ * github-slugger 와 같은 규칙. **순서가 전부다** — 지우고 나서 공백을 하이픈으로 바꾼다.
+ * 그래서 `A — B` 의 공백 둘이 각각 살아남아 `a--b` 가 된다. 하이픈을 합치면 안 된다.
  */
 export function slug(heading) {
   return heading
@@ -40,7 +32,7 @@ export function slug(heading) {
     .replace(/\s/g, '-');
 }
 
-// slug 규칙이 이 스크립트의 전부다. 특히 아래 둘째 줄 — 하이픈을 합치도록 "정리"하면 전부 거짓 통과한다.
+// 하이픈을 합치도록 "정리"하면 전부 거짓 통과한다. 그래서 여기서 잠근다.
 for (const [heading, want] of [
   ['## 16. 비용 — 추정', '16-비용--추정'],
   ['## 8. 오디오 경로 — 릴레이에서 S3, S3 에서 pyannote', '8-오디오-경로--릴레이에서-s3-s3-에서-pyannote'],
@@ -57,7 +49,7 @@ async function walk(dir) {
     if (e.isDirectory()) {
       if (SKIP_DIRS.has(e.name)) continue;
       out.push(...(await walk(p)));
-    } else if (e.name.endsWith('.md')) {
+    } else if (e.name.endsWith('.md') && !FROZEN.test(e.name)) {
       out.push(p);
     }
   }

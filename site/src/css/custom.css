@@ -72,7 +72,7 @@
   word-break: normal;
 }
 
-/* 넓은 표(계약·규약 문서에 많다)는 페이지를 밀지 않고 표 안에서 스크롤한다. */
+/* 넓은 표(ERD·CA 리소스 표에 많다)는 페이지를 밀지 않고 표 안에서 스크롤한다. */
 .markdown > table,
 .markdown .table-wrapper {
   display: block;

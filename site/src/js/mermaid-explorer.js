@@ -12,6 +12,9 @@
 // ELK 레이아웃 등록 — 기본 dagre 보다 교차선·서브그래프 배치가 훨씬 낫다.
 // Docusaurus 의 theme-mermaid 와 **같은 mermaid 인스턴스**여야 먹으므로
 // mermaid 를 직접 의존성으로 두고 여기서 로더를 붙인다.
+//
+// 아이콘 노드(`@{ icon: … }`)는 쓰지 않는다 — ELK 렌더러가 그 모양을 그리지 않는다.
+// AWS 아이콘 구성도가 필요하면 draw.io(`.drawio.svg`)로 간다.
 if (typeof window !== 'undefined') {
   Promise.all([import('mermaid'), import('@mermaid-js/layout-elk/dist/mermaid-layout-elk.core.mjs')])
     .then(([m, elk]) => {

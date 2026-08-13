@@ -1,8 +1,8 @@
 # 사용자 흐름 — HeyMoa
 
-> 갱신일 **2026-08-12** · 기준: 세 저장소 워킹트리 + [IA](../information-architecture/README.md) · [SA](../system-architecture/README.md) · [도메인 모델](../../domain/domain-model.md)
+> 갱신일 **2026-08-12** · 기준: 세 저장소 워킹트리 + [IA](../information-architecture/README.md) · [SA](../system-architecture/README.md)
 > 이 문서가 갖는 것: **회의 하나가 시작되기 전부터 끝난 뒤까지 사용자가 실제로 하는 일과, 그 각 지점에서 시스템이 아는 것.**
-> 여기 없는 것: 화면 트리([IA](../information-architecture/README.md)) · 모듈 배치([AA](../application-architecture/README.md)) · 프로토콜([SA](../system-architecture/README.md)) · 도메인 규칙([도메인 모델](../../domain/domain-model.md)).
+> 여기 없는 것: 화면 트리([IA](../information-architecture/README.md)) · 모듈 배치([AA](../application-architecture/README.md)) · 프로토콜([SA](../system-architecture/README.md)).
 
 네 축(IA·AA·SA·CA)은 **구조를 세로로** 자른다. 이 문서는 **시간으로 가로로** 자른다. 같은 시스템을 두 방향에서 보면 어느 한쪽에서만 보이는 구멍이 있다 — 이 문서가 여는 것이 그 구멍이다.
 
@@ -122,7 +122,7 @@ sequenceDiagram
 | **누가 보고 있는지 모른다** | presence를 만들지 않았다. 오프라인 회의에서 아바타 3개는 「3명이 회의 중」으로 읽히는데 실제로는 8명이 앉아 있다 |
 | **먼저 말을 걸지 않는다** | 개입은 전부 pull이다. 사용자가 공유 챗봇에 물어야 답이 온다 |
 
-세 번째가 설계다. Event Assistant(push 계열)는 MVP 4로 잡혀 있고 개입 조건도 3종으로 미리 좁혀 뒀다 ([도메인 모델 § 대화·개입 표면](../../domain/domain-model.md#대화개입-표면--세-계열-2026-08-01-정리)).
+세 번째는 사고가 아니라 설계다. 지금 개입 표면은 pull 하나뿐이다.
 
 ---
 
@@ -151,7 +151,7 @@ sequenceDiagram
 | ① | **요약 문장이 어느 발화에서 나왔는지 이어지지 않는다** | server가 세그먼트 ID를 갖고도 ai로 넘길 때 버렸다. 근거 구조는 설계 완료(APP-391), 구현 전 |
 | ② | **화면을 닫은 사람은 요약이 끝난 것을 영영 모른다** | 완료 push 채널이 없다. web 3초 폴링이 유일하고, 폴링은 화면이 떠 있을 때만 돈다 |
 
-①이 [열려 있는 것 ①](../README.md)이다. 요약을 믿을 수 있게 만드는 고리가 이것 하나뿐인데 아직 없다.
+①이 [열려 있는 것 ①](../README.md#지금-열려-있는-큰-것-다섯)이다. 요약을 믿을 수 있게 만드는 고리가 이것 하나뿐인데 아직 없다.
 
 ---
 
@@ -188,8 +188,6 @@ flowchart LR
 
 **여기서 세 가지가 한 뿌리로 모인다.** 회의 전이 비어 있는 것, 회의 후 산출물이 문자열인 것, 회의끼리 안 이어지는 것은 각각의 결함이 아니라 **같은 빈칸의 세 얼굴**이다 — 회의 바깥에 사는 데이터가 없다.
 
-그 빈칸을 채우는 설계가 [확장 판 사용자 흐름](../scaling/user-flow.md)이다. 맥락을 사람이 넣는 것으로 시작해 회의 산출물이 그 자리를 채우게 만드는 것이 방향이고, ActionItem 1급 객체화와 Decision 시간축은 [도메인 모델](../../domain/domain-model.md#프로젝트-기억-도메인)이 MVP 2·3으로 잡아 뒀다.
-
 ---
 
 ## 6. 세 구간을 어느 문서가 갖나
@@ -198,9 +196,9 @@ flowchart LR
 
 | 구간 | 화면 | 모듈 | 경계 | 데이터 |
 |---|---|---|---|---|
-| 회의 전 | [IA §1.2](../information-architecture/README.md#12-워크스페이스-셸--라우트-하나-안의-구획) | [AA §1.1](../application-architecture/README.md#11-무엇이-무엇을-부르나) | — | [ERD §4](../erd/README.md#4-조직) |
-| 회의 중 | [IA §1.4](../information-architecture/README.md#14-녹음-컨트롤--상태가-라벨을-바꾼다) | [AA §4](../application-architecture/README.md#4-heymoa-server--도메인-모듈-12) | [SA §5](../system-architecture/README.md#5-흐름-a--실시간-전사) | [DA](../data-architecture/README.md) |
-| 회의 후 | [IA §1.3](../information-architecture/README.md#13-노트-상세--한-라우트-두-면) | [AA §6](../application-architecture/README.md#6-확장점--늘릴-때-고칠-곳-하나) | [SA §6](../system-architecture/README.md#6-흐름-b--분석-202--callback)·[§7](../system-architecture/README.md#7-흐름-c--채팅-sse-passthrough) | [DA](../data-architecture/README.md) |
+| 회의 전 | [IA §1](../information-architecture/README.md#1-화면-한-장) | [AA §1](../application-architecture/README.md#1-ui--모듈--저장소-한-장) | — | [ERD §4](../erd/README.md#4-조직) |
+| 회의 중 | [IA §1.1](../information-architecture/README.md#11-녹음-컨트롤--화면이-아니라-상태다) | [AA §4](../application-architecture/README.md#4-heymoa-server--도메인-모듈-12) | [SA §5](../system-architecture/README.md#5-흐름-a--실시간-전사) | [DA](../data-architecture/README.md) |
+| 회의 후 | [IA §1](../information-architecture/README.md#1-화면-한-장) | [AA §6](../application-architecture/README.md#6-확장점--늘릴-때-고칠-곳-하나) | [SA §6](../system-architecture/README.md#6-흐름-b--분석-202--callback)·[§7](../system-architecture/README.md#7-흐름-c--채팅-sse-passthrough) | [DA](../data-architecture/README.md) |
 
 ---
 

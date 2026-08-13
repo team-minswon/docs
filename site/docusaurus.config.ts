@@ -2,6 +2,11 @@ import type * as Preset from '@docusaurus/preset-classic';
 import type { Config } from '@docusaurus/types';
 import { themes as prismThemes } from 'prism-react-renderer';
 
+const REPO_URL = 'https://github.com/team-minswon/docs';
+
+/** sync-content.mjs 가 만드는 페이지. 저장소에 원본이 없다. */
+const GENERATED_DOCS = new Set(['diagrams.md', 'adr/index.md']);
+
 const config: Config = {
   title: 'HeyMoa 기술 문서',
   tagline: '회의가 끝나면 정리는 이미 끝나 있다',
@@ -53,7 +58,7 @@ const config: Config = {
       {
         hashed: true,
         language: ['ko', 'en'],
-        indexBlog: true,
+        indexBlog: false,
         docsRouteBasePath: '/',
         highlightSearchTermsOnTargetPage: true,
       },
@@ -72,19 +77,15 @@ const config: Config = {
           numberPrefixParser: false,
           showLastUpdateTime: true,
           showLastUpdateAuthor: true,
-          editUrl: 'https://github.com/team-minswon/docs/tree/main/',
+          // `docs/` 는 sync-content.mjs 가 만든 사본이다. 편집 링크는 **원본**으로 보내야 한다 —
+          // 폴더 문서는 복사하며 README.md → index.md 로 이름이 바뀌었으므로 되돌린다.
+          // 생성 페이지(diagrams · adr 색인)는 원본이 없으므로 링크 자체를 띄우지 않는다.
+          editUrl: ({ docPath }) =>
+            GENERATED_DOCS.has(docPath)
+              ? undefined
+              : `${REPO_URL}/tree/main/${docPath.replace(/(^|\/)index\.md$/, '$1README.md')}`,
         },
-        blog: {
-          path: 'blog',
-          routeBasePath: 'blog',
-          blogTitle: '기술 블로그',
-          blogDescription: 'HeyMoa를 만들면서 부딪힌 것들',
-          blogSidebarTitle: '최근 글',
-          blogSidebarCount: 20,
-          showReadingTime: true,
-          onUntruncatedBlogPosts: 'ignore',
-          editUrl: 'https://github.com/team-minswon/docs/tree/main/',
-        },
+        blog: false,
         theme: {
           customCss: ['./src/css/custom.css', './src/css/mermaid-explorer.css'],
         },
@@ -103,10 +104,8 @@ const config: Config = {
       items: [
         { to: '/', label: '개요', position: 'left', activeBaseRegex: '^/$' },
         { to: '/architecture/', label: '아키텍처', position: 'left' },
-        { type: 'docSidebar', sidebarId: 'contracts', label: '계약', position: 'left' },
-        { type: 'docSidebar', sidebarId: 'adr', label: 'ADR', position: 'left' },
-        { to: '/team/', label: '역할분담', position: 'left' },
-        { to: '/blog', label: '기술 블로그', position: 'left' },
+        { to: '/diagrams', label: '다이어그램', position: 'left' },
+        { to: '/adr/', label: 'ADR', position: 'left' },
         { href: 'https://heymoa.app', label: 'heymoa.app', position: 'right' },
       ],
     },
@@ -115,19 +114,18 @@ const config: Config = {
       style: 'dark',
       links: [
         {
-          title: '문서',
+          title: '아키텍처',
           items: [
             { label: '개요', to: '/' },
-            { label: 'System Architecture', to: '/architecture/system-architecture/' },
-            { label: '인터페이스 규약', to: '/interfaces/' },
-            { label: 'ADR', to: '/adr/' },
+            { label: '아키텍처 인덱스', to: '/architecture/' },
+            { label: '다이어그램 색인', to: '/diagrams' },
           ],
         },
         {
-          title: '팀',
+          title: '기록',
           items: [
-            { label: '역할분담', to: '/team/' },
-            { label: '기술 블로그', to: '/blog' },
+            { label: '설계 결정 (ADR)', to: '/adr/' },
+            { label: '저장소', href: REPO_URL },
           ],
         },
         {

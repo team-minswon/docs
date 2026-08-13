@@ -1,48 +1,98 @@
 # Application Architecture — HeyMoa
 
-> 갱신일 **2026-08-10** · 기준: 세 저장소 워킹트리 + `docs/develop/MVP1/architecture/application-architecture.md`
+> 갱신일 **2026-08-13** · 기준: 세 저장소 워킹트리 + `docs/develop/MVP1/architecture/application-architecture.md`
 > 이 문서가 갖는 것: **세 서비스의 내부 구성, 의존 방향 규칙, 그 규칙을 강제하는 장치**, 그리고 UI 동작 ↔ API ↔ 저장소의 대응.
 > 여기 없는 것: 화면 트리([information-architecture.md](../information-architecture/README.md)) · 경계별 프로토콜([system-architecture.md](../system-architecture/README.md)) · 인프라([cloud-architecture.md](../cloud-architecture/README.md)) · 회의 전·중·후 흐름([user-flow](../user-flow/README.md)).
 
 ---
 
-## 1. UI ↔ API ↔ 저장소 대응
+## 1. UI ↔ 모듈 ↔ 저장소 한 장
 
-대응 관계는 **표가 그림보다 정확하다.** 한 장에 그리면 노드 60개짜리 그물이 되고, 어느 UI 가 어느 모듈을 부르는지는 오히려 안 보인다. 그림은 **의존 방향**만 맡는다.
-
-### 1.1 무엇이 무엇을 부르나
-
-| 화면 영역 | 하는 일 | server 모듈 | 저장소 |
-|---|---|---|---|
-| **인증** | Google 로그인 · 토큰 갱신 · 로그아웃 | `auth` · `user` | User · Session |
-| **워크스페이스 셸** | 워크스페이스·프로젝트 CRUD · 노트 목록 · 알림 | `workspace` · `project` · `notification` | Workspace · Member · Invitation |
-| **노트** | 조회 · 참여자 편집 · 삭제 | `note` | Note · Participant |
-| **노트 — 요약** | 요약 조회 · 항목 확정/기각 · 근거 점프 | `analysis` | AnalysisJob · MeetingItem · Evidence |
-| **녹음** | 마이크 캡처(PCM16 24kHz) · 세션 시작/중지 · 회의 종료 | `transcription` (STOMP) · `note` | TranscriptSegment |
-| **챗봇** | 공유·개인 챗 전송 · 스트림 수신 · 도구 승인 | `agentchat` (SSE) | AgentChat · Message · ToolApproval |
-| **설정** | 멤버 초대·역할·추방 | `workspace` | Member · Invitation |
-| **설정 — 연동** | Linear·GitHub 연결·해제 | `integration` | Integration |
-
-`agentcontext` 는 표에 없다 — **브라우저가 부르지 않는 유일한 모듈**이고, ai 만 호출한다.
-
-### 1.2 의존 방향 — 화살표는 한쪽으로만
+왼쪽에서 오른쪽으로 한 줄이 기능 하나다. **화살표는 되돌아오지 않는다** — ai 가 server 로 돌아오는 ④⑤ 둘뿐이고, 그것도 내부 전용 경로다.
 
 ```mermaid
 flowchart LR
-    WEB["heymoa-web<br/>화면 · 캡처 · 스트림 수신"]
-    SRV["heymoa-server<br/>인증 · 도메인 · 중계"]
-    AI["heymoa-ai<br/>분석 그래프 · 채팅 그래프"]
-    DB1[("heymoa<br/>원본")]
-    DB2[("heymoa_ai<br/>파생")]
-    EXT["Linear · GitHub"]
+    subgraph WEB["heymoa-web · Next.js 16 · React 19"]
+        direction TB
+        WA("인증<br/>로그인 · 토큰 갱신 · 로그아웃")
+        WB("워크스페이스 셸<br/>워크스페이스 · 프로젝트 · 노트 목록 · 알림")
+        WC("노트<br/>조회 · 참여자 · 삭제")
+        WD("녹음<br/>PCM16 24kHz 캡처 · 세션 · 회의 종료")
+        WE("요약<br/>조회 · 확정 / 기각 · 근거 점프")
+        WF("챗봇<br/>공유 · 개인 · 도구 승인")
+        WG("설정<br/>멤버 초대 · 역할 · 추방")
+        WH("연동<br/>Linear · GitHub 연결 · 해제")
+    end
 
-    WEB -->|"REST · STOMP · SSE"| SRV
-    SRV --> DB1
-    SRV -->|"① 전사 push 202 · ② 메시지 · ③ 승인 재개"| AI
-    AI -->|"④ 결과 callback · ⑤ 컨텍스트 pull"| SRV
-    AI --> DB2
-    AI -->|"단기 토큰으로 실행"| EXT
-    DB1 -.->|"⛔ cross-database 쿼리 금지"| DB2
+    subgraph SRV["heymoa-server · Kotlin · 도메인 모듈 12"]
+        direction TB
+        MA("auth · user")
+        MB("workspace · project · notification")
+        MC("note")
+        MD("transcription")
+        ME("analysis<br/>비동기 경계 전부를 혼자 진다")
+        MF("agentchat<br/>SSE passthrough · tee")
+        MG("integration")
+        MH("agentcontext<br/>ai 전용 · 브라우저가 못 부른다")
+    end
+
+    subgraph REP["heymoa · 원본 — 지우면 복구 불가"]
+        direction TB
+        RA[("User · Session")]
+        RB[("Workspace · Member · Invitation")]
+        RC[("Note · Participant")]
+        RD[("TranscriptSegment")]
+        RE[("AnalysisJob · MeetingItem · Evidence")]
+        RF[("AgentChat · Message · ToolApproval")]
+        RG[("Integration · 암호화 토큰")]
+    end
+
+    subgraph AI["heymoa-ai · FastAPI · LangGraph"]
+        direction TB
+        GA("Analysis Graph<br/>섹션 3종 병렬 · 독립 재시도")
+        GC("Chat Graph<br/>agent ↔ tools")
+        TL("Tool Registry<br/>조회 직결 / 쓰기 승인")
+    end
+
+    subgraph REP2["heymoa_ai · 파생 — 통째로 날려도 재생성된다"]
+        direction TB
+        RH[("AnalysisResult Cache")]
+        RI[("TranscriptEmbedding · pgvector")]
+        RJ[("LangGraph Checkpoint")]
+    end
+
+    EXT("Linear · GitHub")
+
+    WA -->|REST| MA
+    WB -->|REST| MB
+    WC -->|REST| MC
+    WD -->|STOMP| MD
+    WE -->|REST| ME
+    WF -->|SSE| MF
+    WG -->|REST| MB
+    WH -->|REST| MG
+
+    MA --> RA
+    MB --> RB
+    MC --> RC
+    MD --> RD
+    ME --> RE
+    MF --> RF
+    MG --> RG
+
+    ME -->|"① 전사 push · 202"| GA
+    MF -->|"② 메시지 · ③ 승인 재개"| GC
+    GA -->|"④ 결과 callback"| ME
+    GC -->|"⑤ 컨텍스트 pull"| MH
+    GC --> TL
+    TL -->|"요청 스코프 단기 토큰"| EXT
+
+    GA --> RH
+    GA --> RI
+    GC --> RI
+    GC --> RJ
+
+    REP -.->|"⛔ cross-database 쿼리 금지"| REP2
 
     classDef web fill:#e8f1fa,stroke:#4a7fb0,color:#1c1917
     classDef srv fill:#e6f7f1,stroke:#2f8f74,color:#1c1917
@@ -50,38 +100,16 @@ flowchart LR
     classDef db fill:#fdefe5,stroke:#b5713f,color:#1c1917
     classDef ext fill:#f0efed,stroke:#777169,color:#1c1917
 
-    class WEB web
-    class SRV srv
-    class AI ai
-    class DB1,DB2 db
+    class WA,WB,WC,WD,WE,WF,WG,WH web
+    class MA,MB,MC,MD,ME,MF,MG,MH srv
+    class GA,GC,TL ai
+    class RA,RB,RC,RD,RE,RF,RG,RH,RI,RJ db
     class EXT ext
 ```
 
 **web 은 ai 를 모른다.** 생성된 API 클라이언트에 `/internal/**` 이 아예 없고, ai 에는 CORS 미들웨어도 인증도 없다 — 브라우저가 도달할 수단 자체가 없다.
 
-### 1.3 저장소는 어느 DB 에 사는가
-
-**`heymoa`** — 원본. 지우면 복구할 수 없다.
-
-| 저장소 | 성격 |
-|---|---|
-| User · Session | 인증 |
-| Workspace · Member · Invitation | 조직 |
-| Note · Participant | 회의 |
-| TranscriptSegment | 전사 |
-| AnalysisJob · MeetingItem · Evidence | 분석 결과 |
-| AgentChat · Message · ToolApproval | 대화 |
-| Integration | 외부 연동 토큰(암호화) |
-
-**`heymoa_ai`** — 파생. 통째로 날려도 원본에서 다시 만들어진다.
-
-| 저장소 | 성격 |
-|---|---|
-| AnalysisResult Cache | 멱등성 캐시 |
-| TranscriptEmbedding · pgvector | 검색 인덱스 |
-| LangGraph Checkpoint | 그래프 상태 |
-
-**파생 데이터를 원본과 같은 database 에 두지 않는 이유**: 지워도 되는 것을 구분할 수 없어진다. `heymoa_ai` 는 통째로 날려도 재생성되지만 `heymoa` 는 아니다.
+**파생을 원본과 같은 database 에 두지 않는 이유**: 지워도 되는 것을 구분할 수 없어진다.
 
 ---
 

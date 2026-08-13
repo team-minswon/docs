@@ -1,16 +1,14 @@
 # System Architecture — HeyMoa
 
-> 갱신일 **2026-08-10** · 기준: [`interfaces/`](../../interfaces/README.md) + Linear 운영 문서 + 세 저장소 배포 설정
+> 갱신일 **2026-08-13** · 기준: 계약 생성물 + Linear 운영 문서 + 세 저장소 배포 설정
 > 이 문서가 갖는 것: **액터, 컨테이너, 외부 시스템, 경계별 프로토콜·인증, 주요 런타임 흐름, 확장 천장.**
 > 여기 없는 것: 화면([information-architecture.md](../information-architecture/README.md)) · 내부 모듈([application-architecture.md](../application-architecture/README.md)) · AWS 리소스([cloud-architecture.md](../cloud-architecture/README.md)).
 
 ---
 
-## 1. 논리 구성
+## 1. 논리 구성 한 장
 
-한 장에 다 그리면 32개 노드가 엉켜서 아무것도 안 보인다. **줌 레벨을 넷으로 나눈다** — 전체 조감 → 서비스 안 → 외부 소유권. 각 그림의 노드를 클릭하면 화살표를 따라 흐름이 퍼진다.
-
-### 1.1 전체 조감 — 무엇이 무엇과 붙어 있나
+컨테이너 넷, 데이터베이스 둘, 외부 시스템 여덟. **①~⑤ 는 [§4 경계 다섯](#4-경계-다섯--프로토콜과-인증)의 번호와 같고, ④ 만 인증이 비어 있다.**
 
 ```mermaid
 flowchart LR
@@ -22,25 +20,85 @@ flowchart LR
         NGX["nginx + Certbot<br/>api.heymoa.app"]
     end
 
-    WEB["heymoa-web<br/>Next.js 16 · React 19"]
-    SRV["heymoa-server<br/>Kotlin · Spring Boot 3.5<br/>도메인 12"]
-    AI["heymoa-ai<br/>FastAPI · LangGraph"]
+    WEB["heymoa-web<br/>Next.js 16 · React 19<br/>영속 저장소 없음"]
 
-    DB1[("heymoa<br/>PostgreSQL · 원본")]
-    DB2[("heymoa_ai<br/>PostgreSQL + pgvector<br/>파생")]
+    subgraph SRV["heymoa-server · Kotlin · Spring Boot 3.5"]
+        direction TB
+        AUTH("auth · user")
+        WS("workspace · project · notification")
+        NOTE("note")
+        TR("transcription")
+        AN("analysis")
+        CHAT("agentchat · SSE passthrough")
+        CTX("agentcontext · 내부 전용")
+        INT("integration")
+        BRK["STOMP SimpleBroker<br/>JVM 내부 · 인스턴스 1개 전제"]
+        W1["Analysis Watchdog<br/>1분 주기 / 10분 타임아웃"]
+        W2["Tool Approval Watchdog<br/>1분 주기"]
+    end
 
-    EXT["외부 시스템 8종<br/>§1.4"]
+    subgraph AIC["heymoa-ai · FastAPI · LangGraph"]
+        direction TB
+        Q["인메모리 분석 큐<br/>프로세스가 죽으면 사라진다"]
+        GA("Analysis Graph<br/>섹션 3종 병렬 · 독립 재시도")
+        GC("Chat Graph<br/>agent ↔ tools")
+        TOOL("Tool Registry<br/>조회 직결 / 쓰기 승인")
+    end
+
+    subgraph DATA["Database · RDS 한 인스턴스"]
+        direction TB
+        DB1[("heymoa<br/>PostgreSQL · 원본")]
+        DB2[("heymoa_ai<br/>+ pgvector · 파생")]
+    end
+
+    subgraph EXS["외부 — server 소유"]
+        direction TB
+        E1["ElevenLabs · 실시간 STT"]
+        E2["Google OAuth2"]
+        E3["Linear"]
+        E4["GitHub"]
+        E7["AWS SES · 메일"]
+    end
+
+    subgraph EXA["외부 — ai 소유"]
+        direction TB
+        E5["OpenAI · LLM"]
+        E6["Langfuse · 프롬프트 관측"]
+    end
+
+    E8["Grafana Cloud · OTLP<br/>둘 다 push"]
 
     A --> CDN
     CDN --> WEB
     WEB -->|"① REST · ② STOMP · ③ SSE"| NGX
     NGX --> SRV
+
+    TR --> BRK
+    CHAT --> BRK
+    W1 --> AN
+    W2 --> CHAT
     SRV --> DB1
-    SRV -->|"④ 분석 push · 채팅 relay<br/>인증 없음"| AI
-    AI -->|"⑤ callback · 컨텍스트 pull<br/>X-Internal-Token"| SRV
-    AI --> DB2
-    SRV --> EXT
-    AI --> EXT
+
+    AN -->|"④ 분석 push · 202 · 인증 없음 ⚠"| Q
+    CHAT -->|"④ 채팅 relay · 인증 없음 ⚠"| GC
+    Q --> GA
+    GA -->|"⑤ callback · X-Internal-Token"| AN
+    GC -->|"⑤ 컨텍스트 pull · X-Internal-Token"| CTX
+    GC --> TOOL
+    AIC --> DB2
+
+    TR --> E1
+    AUTH --> E2
+    INT --> E3
+    INT --> E4
+    WS --> E7
+    TOOL -->|"단기 토큰으로 실행"| E3
+    TOOL -->|"단기 토큰으로 실행"| E4
+    GA --> E5
+    GC --> E5
+    AIC --> E6
+    SRV --> E8
+    AIC --> E8
 
     classDef web fill:#e8f1fa,stroke:#4a7fb0,color:#1c1917
     classDef srv fill:#e6f7f1,stroke:#2f8f74,color:#1c1917
@@ -48,179 +106,23 @@ flowchart LR
     classDef db fill:#fdefe5,stroke:#b5713f,color:#1c1917
     classDef ext fill:#f0efed,stroke:#777169,color:#1c1917
     classDef edge fill:#fbeef1,stroke:#b06a7e,color:#1c1917
+    classDef infra fill:#fff6e0,stroke:#b58b00,color:#1c1917
     classDef actor fill:#ffffff,stroke:#292524,color:#1c1917
 
     class WEB web
-    class SRV srv
-    class AI ai
-    class DB1,DB2 db
-    class EXT ext
-    class CDN,NGX edge
-    class A actor
-```
-
-**①~⑤ 는 [§4 경계 다섯](#4-경계-다섯--프로토콜과-인증)의 번호와 같다.** ④ 만 인증이 비어 있고, 지금은 보안그룹 하나가 막고 있다.
-
-### 1.2 heymoa-server 안 — 도메인과 스케줄러
-
-**public edge 전부를 혼자 진다.** 인증·권한·도메인 상태가 한 곳에 모여야 감사와 잠금이 성립한다.
-
-```mermaid
-flowchart TB
-    IN(["web · ai 요청"])
-
-    subgraph CORE["도메인 서비스"]
-        direction LR
-        AUTH["Auth"]
-        WS["Workspace"]
-        NOTE["Note"]
-        TR["Transcription"]
-        AN["Analysis"]
-        CHAT["AgentChat<br/>SSE passthrough"]
-        CTX["AgentContext<br/>내부 전용"]
-        INT["Integration"]
-    end
-
-    BRK["STOMP SimpleBroker<br/>JVM 내부 · 인스턴스 1개 전제"]
-
-    subgraph SCH["Scheduler"]
-        direction LR
-        W1["Analysis Watchdog<br/>1분 / 10분"]
-        W2["Tool Approval Watchdog<br/>1분"]
-    end
-
-    DB[("heymoa")]
-
-    IN --> AUTH
-    IN --> WS
-    IN --> NOTE
-    IN --> TR
-    IN --> AN
-    IN --> CHAT
-    IN --> CTX
-    IN --> INT
-
-    TR --> BRK
-    CHAT --> BRK
-    W1 --> AN
-    W2 --> CHAT
-
-    AUTH --> DB
-    WS --> DB
-    NOTE --> DB
-    TR --> DB
-    AN --> DB
-    CHAT --> DB
-    INT --> DB
-
-    classDef srv fill:#e6f7f1,stroke:#2f8f74,color:#1c1917
-    classDef infra fill:#fff6e0,stroke:#b58b00,color:#1c1917
-    classDef db fill:#fdefe5,stroke:#b5713f,color:#1c1917
-    classDef actor fill:#ffffff,stroke:#292524,color:#1c1917
-
     class AUTH,WS,NOTE,TR,AN,CHAT,CTX,INT srv
-    class BRK,W1,W2 infra
-    class DB db
-    class IN actor
+    class Q,GA,GC,TOOL ai
+    class DB1,DB2 db
+    class E1,E2,E3,E4,E5,E6,E7 ext
+    class CDN,NGX edge
+    class BRK,W1,W2,E8 infra
+    class A actor
 ```
 
 **`BRK` 가 확장 천장이다.** `enableSimpleBroker` 는 JVM 내부 브로커라 스케일아웃하면 팬아웃이 조용히 반쪽 난다 → [§10](#10-확장-천장--지금-구조가-못-넘는-선).
 
-### 1.3 heymoa-ai 안 — 두 개의 그래프
-
-**LLM 호출은 초 단위로 느리고 실패율이 다르다.** 같은 프로세스면 요청 스레드를 묶으므로 202로 끊고 callback 으로 되돌려준다.
-
-```mermaid
-flowchart TB
-    P1(["server → 분석 요청"])
-    P2(["server → 채팅 메시지"])
-
-    Q["인메모리 분석 큐<br/>프로세스 죽으면 사라짐<br/>워치독이 덮는다"]
-    GA["Analysis Graph<br/>섹션 3종 병렬 · 독립 재시도"]
-    GC["Chat Graph<br/>agent ↔ tools"]
-    TOOL["Tool Registry<br/>조회는 직결 / 쓰기는 승인"]
-
-    EMB[("transcript_embeddings<br/>pgvector")]
-    CP[("LangGraph checkpoint")]
-
-    OAI["OpenAI"]
-    LF["Langfuse"]
-    X["Linear · GitHub"]
-
-    P1 --> Q
-    Q --> GA
-    P2 --> GC
-    GC --> TOOL
-    TOOL --> X
-    GA --> OAI
-    GC --> OAI
-    GA --> LF
-    GC --> LF
-    GA --> EMB
-    GC --> EMB
-    GC --> CP
-
-    classDef ai fill:#f0ebf8,stroke:#7a5fa8,color:#1c1917
-    classDef db fill:#fdefe5,stroke:#b5713f,color:#1c1917
-    classDef ext fill:#f0efed,stroke:#777169,color:#1c1917
-    classDef actor fill:#ffffff,stroke:#292524,color:#1c1917
-
-    class Q,GA,GC,TOOL ai
-    class EMB,CP db
-    class OAI,LF,X ext
-    class P1,P2 actor
-```
-
-**단기 토큰은 요청 스코프 메모리에만 산다.** `X` 로 나가는 쓰기는 server 가 그때그때 발급한 토큰으로 실행되고, ai 는 refresh token 을 갖지 않는다 → [§11](#11-비밀정보의-자리).
-
-### 1.4 외부 시스템 — 소유자는 하나씩만
-
-두 서비스가 같은 외부 시스템에 붙으면 크리덴셜도 둘로 늘어난다. **겹치는 것이 없다.**
-
-```mermaid
-flowchart LR
-    SRV["heymoa-server"]
-    AI["heymoa-ai"]
-
-    E1["ElevenLabs<br/>실시간 STT"]
-    E2["Google OAuth2"]
-    E3["Linear"]
-    E4["GitHub"]
-    E7["AWS SES<br/>메일"]
-
-    E5["OpenAI<br/>LLM"]
-    E6["Langfuse<br/>프롬프트 관측"]
-
-    E8["Grafana Cloud<br/>OTLP"]
-
-    SRV --> E1
-    SRV --> E2
-    SRV --> E3
-    SRV --> E4
-    SRV --> E7
-    AI --> E5
-    AI --> E6
-    SRV --> E8
-    AI --> E8
-
-    classDef srv fill:#e6f7f1,stroke:#2f8f74,color:#1c1917
-    classDef ai fill:#f0ebf8,stroke:#7a5fa8,color:#1c1917
-    classDef ext fill:#f0efed,stroke:#777169,color:#1c1917
-    classDef shared fill:#fff6e0,stroke:#b58b00,color:#1c1917
-
-    class SRV srv
-    class AI ai
-    class E1,E2,E3,E4,E7,E5,E6 ext
-    class E8 shared
-```
-
-| 소유자 | 외부 시스템 |
-|---|---|
-| **server** | 음성(ElevenLabs) · OAuth(Google·Linear·GitHub) · 메일(SES) |
-| **ai** | LLM(OpenAI) · 프롬프트 관측(Langfuse) |
-| 둘 다 | Grafana Cloud — 텔레메트리는 수신 전용이라 크리덴셜이 갈라져도 무해하다 |
-
-`Linear`·`GitHub` 는 **연결은 server 가, 실행은 ai 가** 한다. refresh token 은 server 의 `tool_connection` 에 암호화돼 있고, ai 는 요청마다 단기 토큰만 받아 쓴다.
+**외부 시스템은 소유자를 하나만 둔다.** 두 서비스가 같은 곳에 붙으면 크리덴셜도 둘로 늘어난다. Grafana Cloud 만 예외다 — 텔레메트리는 수신 전용이라 갈라져도 무해하다.
+`Linear`·`GitHub` 는 **연결은 server 가, 실행은 ai 가** 한다. refresh token 은 server 의 `tool_connection` 에 암호화돼 있고, ai 는 요청마다 단기 토큰만 받아 쓴다 → [§11](#11-비밀정보의-자리).
 
 ---
 
@@ -245,8 +147,6 @@ flowchart LR
 | **heymoa-server** | 인증·권한·도메인 상태가 한 곳에 모여야 감사와 잠금이 성립한다 | **public edge 전부를 혼자 진다** |
 | **heymoa-ai** | LLM 호출은 초 단위로 느리고 실패율이 다르다. 같은 프로세스면 요청 스레드를 묶는다 | 202로 끊고 callback으로 되돌려준다 |
 | **DB 둘** | 파생 데이터가 원본과 같은 database에 있으면 "지워도 되는 것"을 구분할 수 없다 | cross-database 쿼리 금지 |
-
-**외부 시스템의 소유자는 하나씩만** — 음성(ElevenLabs)·OAuth(Google/Linear/GitHub)·메일(SES)은 server, LLM(OpenAI)·프롬프트 관측(Langfuse)은 ai. 두 서비스가 같은 외부 시스템에 붙으면 크리덴셜도 둘로 늘어난다.
 
 ---
 

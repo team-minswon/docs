@@ -1,6 +1,6 @@
 # Cloud Architecture — HeyMoa
 
-> 갱신일 **2026-08-10** · 기준: 운영 실측(Linear 「AWS (아키텍처 / 비용 / 성능 / 권한)」) + 두 서비스 `deploy/` 설정
+> 갱신일 **2026-08-13** · 기준: 운영 실측(Linear 「AWS (아키텍처 / 비용 / 성능 / 권한)」) + 두 서비스 `deploy/` 설정
 > 이 문서가 갖는 것: **어디에 무엇이 떠 있나, 어떻게 올라가나, 무엇을 의도적으로 두지 않았나, 얼마가 드나.**
 > 여기 없는 것: 런타임 경계([system-architecture.md](../system-architecture/README.md)) · 모듈 배치([application-architecture.md](../application-architecture/README.md)).
 
@@ -8,140 +8,100 @@
 
 ---
 
-## 1. 배포 형상
-
-한 장에 넣으면 노드 25개에 화살표가 스무 개 넘게 얽힌다. **요청이 지나가는 길 · AWS 안 · 밖으로 나가는 것** 셋으로 나눈다.
-
-### 1.1 요청이 지나가는 길
+## 1. 배포 형상 한 장
 
 ```mermaid
 flowchart TB
     U(["진행자 · 참여자 · ADMIN"])
-    DNS["Cloudflare DNS<br/>heymoa.app"]
-    WEBAPP["Vercel<br/>heymoa-web · Next.js"]
-    NGX["EC2 heymoa-app<br/>nginx + Certbot<br/>api.heymoa.app"]
-    SRV["heymoa-server:8080"]
-    AI["EC2 heymoa-ai<br/>heymoa-ai:8000 · nginx 없음"]
-    RDS[("RDS heymoa-postgres<br/>Private subnet")]
+    DNS["Cloudflare DNS<br/>heymoa.app · Email Routing"]
+    VC["Vercel<br/>heymoa-web · Next.js"]
+
+    subgraph AWS["AWS · ap-northeast-2 (서울)"]
+        direction TB
+
+        subgraph VPC["heymoa-vpc · 10.30.0.0/16"]
+            direction TB
+
+            subgraph AZA["Public · 10.30.0.0/20 · AZ 2a"]
+                subgraph EC2A["EC2 heymoa-app · t4g.small ARM64<br/>EIP 43.203.49.159 · 사설 10.30.12.229"]
+                    direction TB
+                    NGX["nginx + Certbot<br/>api.heymoa.app · 443"]
+                    SRV["heymoa-server : 8080"]
+                end
+            end
+
+            subgraph AZB["Public · 10.30.16.0/20 · AZ 2b"]
+                subgraph EC2B["EC2 heymoa-ai · t4g.micro ARM64"]
+                    AIP["heymoa-ai : 8000<br/>nginx 없음"]
+                end
+            end
+
+            subgraph PRIV["Private · 10.30.128.0/20 · 10.30.144.0/20 · DB 서브넷 그룹"]
+                RDS["RDS heymoa-postgres · PostgreSQL 18.4<br/>db.t4g.micro · Single-AZ<br/>heymoa · heymoa_ai + pgvector"]
+            end
+
+            VPCE["VPC Endpoint · S3<br/>생성만 · 미사용"]
+        end
+
+        SM["Secrets Manager<br/>heymoa/server/prod · heymoa/ai/prod<br/>rds!db-… · 7일 자동 회전"]
+        IAM["IAM Role heymoa-ec2-role<br/>secret-read · ses-send"]
+        SSM["Systems Manager<br/>Session Manager · SSH 키 없음"]
+        SES["SES<br/>no-reply@heymoa.app"]
+    end
+
+    EL["ElevenLabs · WSS"]
+    OAI["OpenAI"]
+    LF["Langfuse"]
+    GRAF["Grafana Cloud · OTLP<br/>앱이 직접 push · Collector 없음"]
 
     U --> DNS
-    DNS -->|"heymoa.app"| WEBAPP
+    DNS -->|"heymoa.app"| VC
     DNS -->|"api.heymoa.app · A 레코드"| NGX
-    WEBAPP -->|"REST · STOMP · SSE"| NGX
+    VC -->|"REST · STOMP · SSE"| NGX
     NGX --> SRV
-    SRV -->|"사설 IP 직통 · 8000"| AI
+    SRV -->|"사설 IP : 8000 · SG 하나가 유일한 방어"| AIP
     SRV -->|"5432"| RDS
-    AI -->|"5432"| RDS
+    AIP -->|"5432"| RDS
+
+    SRV -->|"IMDS"| SM
+    AIP -->|"IMDS"| SM
+    IAM -.- EC2A
+    IAM -.- EC2B
+    SSM -.-> EC2A
+    SSM -.-> EC2B
+    SRV --> SES
+    SES --> DNS
+
+    SRV --> EL
+    AIP --> OAI
+    AIP --> LF
+    SRV --> GRAF
+    AIP --> GRAF
 
     classDef edge fill:#fbeef1,stroke:#b06a7e,color:#1c1917
     classDef web fill:#e8f1fa,stroke:#4a7fb0,color:#1c1917
     classDef srv fill:#e6f7f1,stroke:#2f8f74,color:#1c1917
     classDef ai fill:#f0ebf8,stroke:#7a5fa8,color:#1c1917
     classDef db fill:#fdefe5,stroke:#b5713f,color:#1c1917
+    classDef aux fill:#fff6e0,stroke:#b58b00,color:#1c1917
+    classDef ext fill:#f0efed,stroke:#777169,color:#1c1917
+    classDef dead fill:#f0efed,stroke:#777169,color:#777169,stroke-dasharray:4 3
     classDef actor fill:#ffffff,stroke:#292524,color:#1c1917
 
     class DNS,NGX edge
-    class WEBAPP web
+    class VC web
     class SRV srv
-    class AI ai
+    class AIP ai
     class RDS db
+    class SM,IAM,SSM,SES aux
+    class EL,OAI,LF,GRAF ext
+    class VPCE dead
     class U actor
 ```
 
-**`heymoa-ai` 앞에는 nginx 가 없다.** server 가 사설 IP 로 직접 8000 포트를 부른다 — 그래서 애플리케이션 인증이 없는 채로도 지금까지 굴러왔다([§4](#4-네트워크-경로와-격리)).
-
-### 1.2 AWS 안 — `ap-northeast-2` (서울)
-
-```mermaid
-flowchart TB
-    IGW["Internet Gateway"]
-
-    subgraph VPC["heymoa-vpc · 10.30.0.0/16"]
-        direction TB
-        subgraph PUB1["Public · 10.30.0.0/20 · AZ-2a"]
-            EC2A["EC2 heymoa-app<br/>t4g.small ARM64<br/>EIP 43.203.49.159 · 사설 10.30.12.229"]
-        end
-        subgraph PUB2["Public · 10.30.16.0/20 · AZ-2b"]
-            EC2B["EC2 heymoa-ai<br/>t4g.micro ARM64"]
-        end
-        subgraph PRIV["Private · 10.30.128.0/20 · 10.30.144.0/20"]
-            RDS[("RDS heymoa-postgres<br/>PostgreSQL 18.4 · db.t4g.micro · Single-AZ<br/>DB 2개 — heymoa · heymoa_ai + pgvector")]
-        end
-        VPCE["VPC Endpoint · S3<br/>생성만 · 미사용"]
-    end
-
-    SM["Secrets Manager<br/>heymoa/server/prod · heymoa/ai/prod · rds!db-…"]
-    IAM["IAM Role heymoa-ec2-role<br/>secret-read · ses-send"]
-    SSM["Systems Manager<br/>Session Manager"]
-    SES["SES · no-reply@heymoa.app"]
-
-    IGW --> EC2A
-    EC2A --> RDS
-    EC2B --> RDS
-    EC2A -->|"IMDS · IAM Role"| SM
-    EC2B -->|"IMDS · IAM Role"| SM
-    EC2A --> SES
-    IAM -.- EC2A
-    IAM -.- EC2B
-    SSM -.->|"SSH 대신"| EC2A
-    SSM -.-> EC2B
-
-    classDef net fill:#e8f1fa,stroke:#4a7fb0,color:#1c1917
-    classDef srv fill:#e6f7f1,stroke:#2f8f74,color:#1c1917
-    classDef ai fill:#f0ebf8,stroke:#7a5fa8,color:#1c1917
-    classDef db fill:#fdefe5,stroke:#b5713f,color:#1c1917
-    classDef aux fill:#fff6e0,stroke:#b58b00,color:#1c1917
-    classDef dead fill:#f0efed,stroke:#777169,color:#777169,stroke-dasharray:4 3
-
-    class IGW net
-    class EC2A srv
-    class EC2B ai
-    class RDS db
-    class SM,IAM,SSM,SES aux
-    class VPCE dead
-```
+**`heymoa-ai` 앞에는 nginx 가 없다.** server 가 사설 IP 로 직접 8000 을 부른다 — 그래서 애플리케이션 인증이 없는 채로도 지금까지 굴러왔다([§4](#4-네트워크-경로와-격리)).
 
 **EC2 두 대가 서로 다른 AZ 에 있는데 RDS 는 Single-AZ 다.** 가용성 이득이 없고 AZ 간 통신 비용만 생긴다 — 의도한 배치가 아니다([§8](#8-미확인--열려-있는-것)).
-
-**SSH 포트를 열어두지 않는다.** 접속은 Session Manager 로만 한다.
-
-### 1.3 밖으로 나가는 것
-
-| 어디서 | 어디로 | 무엇 |
-|---|---|---|
-| `heymoa-app` | **ElevenLabs** (WSS) | 실시간 전사 |
-| `heymoa-app` | **SES** → Cloudflare Email Routing | 초대 메일 · catch-all 수신 |
-| `heymoa-ai` | **OpenAI** | LLM 호출 |
-| `heymoa-ai` | **Langfuse** | 프롬프트·트레이스 관측 |
-| 둘 다 | **Grafana Cloud** (OTLP http/protobuf) | 앱이 직접 push · 수집 에이전트 없음 |
-
-```mermaid
-flowchart LR
-    EC2A["heymoa-app"]
-    EC2B["heymoa-ai"]
-    EL["ElevenLabs"]
-    SES2["SES → Cloudflare Email"]
-    OAI["OpenAI"]
-    LF["Langfuse"]
-    GRAF["Grafana Cloud · OTLP"]
-
-    EC2A -->|"WSS"| EL
-    EC2A --> SES2
-    EC2B --> OAI
-    EC2B --> LF
-    EC2A -->|"앱이 직접 push"| GRAF
-    EC2B -->|"앱이 직접 push"| GRAF
-
-    classDef srv fill:#e6f7f1,stroke:#2f8f74,color:#1c1917
-    classDef ai fill:#f0ebf8,stroke:#7a5fa8,color:#1c1917
-    classDef ext fill:#f0efed,stroke:#777169,color:#1c1917
-    classDef shared fill:#fff6e0,stroke:#b58b00,color:#1c1917
-
-    class EC2A srv
-    class EC2B ai
-    class EL,SES2,OAI,LF ext
-    class GRAF shared
-```
 
 배포 경로(GitHub Actions → SSM)는 [§5](#5-배포-경로)에서 따로 본다.
 
