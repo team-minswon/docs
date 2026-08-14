@@ -68,4 +68,4 @@ MVP 1은 “만들 수 있는가”에 답하려 한 PoC였지만 이번 재작�
 
 ## 함께 읽을 문서
 
-현재 최종 제품이 요구하는 입력과 종료 뒤 결과는 [회의 기록](../definition/domains/meeting-record/README.md)과 [회의 결과 정리](../definition/domains/meeting-outcomes/README.md)에 정의돼 있다. 모든 기능에 적용할 실패·권한·삭제 원칙은 [제품 품질](../definition/quality.md)이 정본이다.
+현재 최종 제품이 요구하는 입력과 종료 뒤 결과는 [회의 기록](../definition/domains/회의-기록/README.md)과 [회의 결과 정리](../definition/domains/회의-결과-정리/README.md)에 정의돼 있다. 모든 기능에 적용할 실패·권한·삭제 원칙은 [제품 품질](../definition/quality.md)이 정본이다.

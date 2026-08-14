@@ -82,4 +82,4 @@ MVP 2는 회의가 끝난 뒤 무엇이 남는지를 검증하려 했다. 목표
 
 ## 함께 읽을 문서
 
-검토와 확정의 최종 동작은 [검토와 확정](../definition/domains/meeting-outcomes/review-and-confirmation.md), 축적·재열람은 [현재 프로젝트 상태](../definition/domains/project-memory/current-project-state.md), 관측할 행동의 계산법은 [제품 지표](../definition/metrics.md)가 정본이다.
+검토와 확정의 최종 동작은 [검토와 확정](../definition/domains/회의-결과-정리/검토와-확정.md), 축적·재열람은 [현재 프로젝트 상태](../definition/domains/프로젝트-기억/현재-프로젝트-상태.md), 관측할 행동의 계산법은 [제품 지표](../definition/metrics.md)가 정본이다.
