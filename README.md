@@ -1,6 +1,6 @@
 # HeyMoa docs
 
-갱신: 2026-08-11
+갱신: 2026-08-14
 
 HeyMoa의 **제품 판단 · 서비스 계약 · 아키텍처**를 담는 공통 저장소. 코드는 각 구현 repo에, 구현 세부 설계는 그 repo의 `docs/`에 둔다.
 
@@ -46,6 +46,7 @@ HeyMoa의 **제품 판단 · 서비스 계약 · 아키텍처**를 담는 공통
 
 | 구 경로 | 신 경로 | 이관일 | 저장소 외부 참조처 갱신 |
 |---|---|---|---|
+| `product/definition/domains/`의 영문 폴더·파일명<br>`team-project-space/` · `meeting-record/` · `meeting-outcomes/` · `meeting-support/` · `project-memory/` · `project-qa/` · `external-tools-execution/` | 같은 자리의 한글 기능명<br>`팀-프로젝트-공간/` · `회의-기록/` · `회의-결과-정리/` · `회의-지원/` · `프로젝트-기억/` · `프로젝트-문답/` · `외부-연결-실행/`<br>하위 기능 문서 17개도 함께 옮겼다 | 2026-08-14 | [ ] Hermes `heymoa-docs-retrieval` 인덱싱 경로 |
 | `pm/` (전체) | `legacy/pm/` | 2026-08-11 | [ ] 각 repo `AGENTS.md`·`CLAUDE.md` · [ ] Hermes `heymoa-docs-retrieval` 인덱싱 경로 · [ ] Notion 문서 지도 · [ ] Linear 이슈 본문 링크 |
 | `develop/` (전체) | `legacy/develop/` | 2026-08-11 | [ ] heymoa-server 계약 미러 출력 경로 · [ ] heymoa-web 계약 동기화 절차 · [ ] heymoa-ai 계약 참조 · [ ] 각 repo PR 템플릿·CI |
 | `INDEX.md` | `legacy/INDEX.md` | 2026-08-11 | 없음 (저장소 내부 참조만) |
