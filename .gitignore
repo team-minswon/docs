@@ -48,3 +48,11 @@ out/
 
 ### Superpowers brainstorming ###
 .superpowers/
+
+### Docusaurus (site/) ###
+# site/docs 는 sync-content.mjs 가 만드는 생성물이다.
+# 원본은 저장소 루트의 architecture/ 와 adr/ 에 있다.
+site/docs/
+site/.docusaurus/
+site/build/
+site/node_modules/

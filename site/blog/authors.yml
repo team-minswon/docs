@@ -1,0 +1,17 @@
+# 글쓴이. `authors: [키]` 로 글에서 참조한다.
+# `page: true` 면 /blog/authors/<키> 에 그 사람이 쓴 글 목록이 생긴다.
+
+alstn113:
+  name: alstn113
+  url: https://github.com/alstn113
+  page: true
+
+leeswallow:
+  name: leeswallow
+  url: https://github.com/LeeSwallow
+  page: true
+
+wldnjs8022:
+  name: wldnjs8022
+  url: https://github.com/wldnjs8022
+  page: true

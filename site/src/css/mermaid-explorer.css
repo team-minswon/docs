@@ -1,0 +1,228 @@
+/**
+ * mermaid 흐름도 탐색기 스타일.
+ * 기본 테마는 건드리지 않는다 — 여기 있는 건 전부 이 기능에만 붙는 규칙이다.
+ */
+
+:root {
+  /* 무대 배경 점자 — 끌었을 때 움직임이 보이게 하는 유일한 단서다 */
+  --hm-mmd-dot: rgba(0, 0, 0, 0.13);
+
+  /* 선택 표시는 **사이트 강조색을 따라가지 않는다.** 어느 노드를 골라도 보여야 하는데,
+     다이어그램 classDef 가 이미 파랑·초록·보라·주황·회색·장미·노랑을 다 쓰고 있어서
+     그중 아무 색이나 고르면 같은 색 노드를 골랐을 때 테두리가 묻힌다.
+     - 빨강: 다이어그램에서 '오류'로 읽혀 '선택됨'과 의미가 충돌한다
+     - 사이트 주황: DB 노드(주황 계열)에서 묻힌다
+     남는 자리가 청록이고, 주황의 보색이라 사이트와도 부딪히지 않는다.
+     바꾸고 싶으면 이 변수 하나만 고치면 된다. */
+  --hm-mmd-pick: #0e7490;
+}
+
+[data-theme='dark'] {
+  --hm-mmd-dot: rgba(255, 255, 255, 0.16);
+  --hm-mmd-pick: #22d3ee;
+}
+
+/* ── 래퍼 · 무대 ───────────────────────────────────────── */
+
+.hm-mmd-wrap {
+  margin: 1rem 0;
+}
+
+.docusaurus-mermaid-container {
+  position: relative;
+  /* 이동은 스크롤이 아니라 inner 의 transform 이 맡는다 */
+  overflow: hidden;
+  /* 한 손가락은 페이지 스크롤에 양보하고, 두 손가락 핀치만 우리가 받는다.
+     none 으로 두면 모바일에서 그림 위를 지날 때 페이지가 안 내려간다. */
+  touch-action: pan-y;
+  cursor: grab;
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: var(--ifm-global-radius);
+  /* 간격·위치는 JS 가 확대·이동에 맞춰 인라인으로 갱신한다 */
+  background-image: radial-gradient(circle, var(--hm-mmd-dot) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* 컨트롤은 무대 **위**에 둔다. 그림 위에 겹치면 노드를 가린다. */
+.hm-mmd-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.hm-mmd-hud {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.hm-mmd-tip {
+  color: var(--ifm-color-emphasis-600);
+  padding-left: 0.4rem;
+  border-left: 1px solid var(--ifm-color-emphasis-200);
+}
+
+@media (max-width: 1100px) {
+  .hm-mmd-tip {
+    display: none;
+  }
+  .hm-mmd-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.hm-mmd-dirs {
+  display: inline-flex;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-global-radius);
+  overflow: hidden;
+}
+
+.hm-mmd-btn {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  padding: 0.2rem 0.6rem;
+  cursor: pointer;
+}
+
+.hm-mmd-dirs .hm-mmd-btn + .hm-mmd-btn {
+  border-left: 1px solid var(--ifm-color-emphasis-300);
+}
+
+.hm-mmd-btn:hover {
+  background: var(--ifm-color-emphasis-200);
+}
+
+.hm-mmd-btn[aria-pressed='true'] {
+  background: var(--ifm-color-emphasis-300);
+  font-weight: 600;
+}
+
+.hm-mmd-zoom-val {
+  min-width: 3.6em;
+  padding: 0.2rem 0.4rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  border-left: 1px solid var(--ifm-color-emphasis-300);
+  border-right: 1px solid var(--ifm-color-emphasis-300);
+}
+
+.hm-mmd-inner {
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.hm-mmd-inner > svg {
+  display: block;
+}
+
+.docusaurus-mermaid-container.hm-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.docusaurus-mermaid-container.hm-dragging svg {
+  pointer-events: none;
+}
+
+.hm-mmd-fs {
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-global-radius);
+}
+
+.hm-mmd-status {
+  min-height: 1.2em;
+}
+
+/* ── 하이라이트 + 흐름 ─────────────────────────────────── */
+
+/* 서브그래프 박스와 간선 라벨도 같이 흐려져야 한다.
+   빠뜨리면 노드만 유령처럼 사라지고 박스·글자는 그대로 남아 더 어지럽다. */
+.docusaurus-mermaid-container.hm-picking :is(.node, .icon-shape),
+.docusaurus-mermaid-container.hm-picking .flowchart-link,
+.docusaurus-mermaid-container.hm-picking .cluster,
+.docusaurus-mermaid-container.hm-picking g.edgeLabels > g.edgeLabel {
+  opacity: 0.12;
+  transition: opacity 0.15s;
+}
+
+.docusaurus-mermaid-container.hm-picking .hm-on {
+  opacity: 1;
+}
+
+/* !important — mermaid 가 SVG 안에 주입하는 .edge-pattern-solid 가
+   stroke-dasharray:0 으로 덮어쓴다 */
+.docusaurus-mermaid-container.hm-picking .flowchart-link.hm-on {
+  stroke-dasharray: 9 7 !important;
+  animation: hm-mmd-flow 0.55s linear infinite;
+}
+
+@keyframes hm-mmd-flow {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+/* 선택된 노드 — 테두리는 JS 가 인라인으로 넣는다(mermaid 의 classDef 가
+   !important 로 나와 CSS 로는 못 이긴다). 여기서는 살짝 띄우기만 한다. */
+.docusaurus-mermaid-container :is(.node, .icon-shape).hm-pick {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.18));
+}
+
+/* 아이콘 노드는 칠할 외곽선이 없어 링을 그릴 수 없다 → 여기만 옅은 글로우 */
+.docusaurus-mermaid-container .icon-shape.hm-pick {
+  filter: drop-shadow(0 0 3px var(--hm-mmd-pick));
+}
+
+/* 라벨을 굵게 하지 않는다 — mermaid 가 보통 두께로 박스 크기를 이미 계산해서,
+   굵어지면 글자가 박스를 넘어 잘린다. 선택 표시는 테두리로 충분하다. */
+
+/* ── 전체화면 ─────────────────────────────────────────── */
+
+.hm-mmd-wrap:fullscreen {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  padding: 0.75rem;
+}
+
+.hm-mmd-wrap:fullscreen .docusaurus-mermaid-container {
+  flex: 1;
+  height: auto !important;
+}
+
+.docusaurus-mermaid-container:fullscreen {
+  /* 전체화면은 라이트로 본다 — 진입할 때 JS 가 테마를 라이트로 돌려
+     mermaid 가 밝은 색으로 다시 그리게 한다. 배경도 흰색으로 고정한다. */
+  background: #ffffff;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+
+.docusaurus-mermaid-container svg {
+  max-width: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .docusaurus-mermaid-container.hm-picking .flowchart-link.hm-on {
+    animation: none;
+    stroke-dasharray: none !important;
+  }
+  .docusaurus-mermaid-container.hm-picking :is(.node, .icon-shape),
+  .docusaurus-mermaid-container.hm-picking .flowchart-link {
+    transition: none;
+  }
+}
