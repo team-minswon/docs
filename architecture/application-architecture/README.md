@@ -106,7 +106,6 @@ flowchart LR
     PG[("PostgreSQL · heymoa")]
     RED[("Redis")]
     S3[("S3")]
-    NEO[("Neo4j")]
     EXT["외부 제공자"]
 
     W5 --> M6
@@ -171,7 +170,7 @@ flowchart LR
 | `workspace` · `project` | 조직과 멤버, 초대, 회의록을 묶는 단위 | api |
 | `note` | 회의록과 참가자, **회의 상태 전이** | api |
 | `transcription` | 전사 세션과 세그먼트, 오디오 중계 | **realtime** |
-| `analysis` | 회의 종료, 분석 잡, 회의 항목과 근거, 화자 결과 수용 | api · **worker** |
+| `analysis` | 회의 종료, 분석 잡, 회의 항목과 근거, **분리 제출과 화자 결과 수용, 기계 매핑** | api |
 | `agentchat` | 채팅과 메시지, 도구 승인 기록 | api · **realtime** |
 | `agentcontext` | heymoa-ai 에게 회의 맥락을 준다. **화면이 없는 유일한 모듈** | api |
 | `integration` | 외부 도구 연결과 토큰 보관 | api |
@@ -180,7 +179,10 @@ flowchart LR
 
 **모듈은 `presentation` · `application` · `domain` · `infra` 넷으로 나뉜다.** 자기 상태가 없는 `agentcontext` 에는 `domain` 이 없고, 횡단 관심사만 드는 `common` 에는 `application` 이 없다.
 
-⚠️ **모듈과 실행 단위는 1:1 이 아니다.** `agentchat` 은 채팅 API 를 api 에서 받고 응답 스트림 중계를 realtime 에서 하며, `analysis` 는 종료 처리를 api 에서 인코딩·제출을 worker 에서 한다. 이 어긋남이 [SA](../system-architecture/)에서 실행 단위를 가르는 근거가 된다.
+⚠️ **모듈과 실행 단위는 1:1 이 아니다.** `agentchat` 은 채팅 API 를 api 에서 받고 응답 스트림 중계를 realtime 에서 하며, `transcription` 은 세션 관리를 realtime 에서 하되 그 결과를 api 가 읽는다. 이 어긋남이 [SA](../system-architecture/)에서 실행 단위를 가르는 근거가 된다.
+
+> **`worker` 가 오른쪽 열에서 사라졌다.** 조립이 **Spring 밖의 함수**로 나갔기 때문이다 → [SA](../system-architecture/).
+> **그래서 이 표에 조립 함수 열이 없다.** 그건 Kotlin 코드가 아니고 **아무도 import 하지 않는다** — AA 의 단위가 아니다. `analysis` 는 그 함수를 **부르는 쪽**으로만 남는다.
 
 ---
 
@@ -233,7 +235,7 @@ flowchart LR
 |---|---|
 | **들어오는 문이 셋이다** | 채팅은 런타임으로, 분석은 두 갈래로 — **서버가 직접 맡기는 길과 비동기 경계를 지나는 길**이 따로 있다 |
 | **맥락은 갖고 있지 않고 되묻는다** | 그래서 맥락을 복제하지 않아도 된다 |
-| **Redis · S3 · Neo4j · 메일로 가는 선이 없다** | ai 는 그것들을 쓰지 않는다. **없다고 확인한 것이다** |
+| **Redis · S3 · 메일로 가는 선이 없다** | ai 는 그것들을 쓰지 않는다. **없다고 확인한 것이다** |
 | **도구 실행만 승인을 기다린다** | 쓰기 도구는 사람 승인을 거친다 → [에이전트 채팅](../agent-chat/) |
 
 **의존 방향이 CI 에 걸려 있다** — 웹 표면은 조립을 모르고, 안쪽 계층은 프레임워크를 모르며, 외부 호출 계층은 에이전트 프레임워크를 모른다. **셋 중 하나라도 어기면 빌드가 깨진다.**
@@ -249,7 +251,8 @@ flowchart LR
 | 전사 세션 · 세그먼트 | `transcription` | 오디오를 받는 쪽이 그대로 쓴다 |
 | **회의 상태** | `note` | 종료·중지의 조건부 갱신이 한 곳에 모여야 한다 |
 | 화자 결과와 매핑 | `analysis` | 벤더 결과를 받는 쪽이 쓴다 |
-| 인코딩 잡의 진행 상태 | worker | 자기 잡 행만 건드린다 |
+| **조립 잡의 진행 상태** | `analysis` | 조립 함수는 **DB 를 안 본다.** 발행과 완료 수용이 둘 다 api 쪽이다 |
+| **회의록 간 관계** | `analysis` | **`heymoa` 안의 테이블이다.** 어느 모듈이 질지는 노드·엣지 타입이 정해져야 정한다 |
 | 분석 결과 · 임베딩 · 체크포인트 | heymoa-ai | **자기 데이터베이스를 따로 갖는다** |
 | 그 밖의 업무 데이터 전부 | api | |
 

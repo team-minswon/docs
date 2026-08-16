@@ -66,7 +66,7 @@ flowchart TB
 |---|---|
 | **들어오는 길이 둘이다** | REST 는 Cloudflare 프록시를 지나고 **실시간 호스트는 안 지난다** |
 | **data 층에서 나가는 선이 없다** | 라우팅 테이블에 기본 라우트가 없다. **문장이 아니라 그것이 강제 장치다** |
-| **Neo4j 가 AWS 밖에 있다** | 관리형이라 api 가 인터넷으로 나가 붙는다. 접속 경로는 아직 안 정했다 |
+| **VPC 밖에 저장소가 없다** | 회의록 간 관계까지 `heymoa` 안의 테이블이다. **밖으로 나가는 것은 벤더 호출뿐이다** |
 
 ---
 
@@ -82,7 +82,7 @@ flowchart TB
 
     subgraph AZA["AZ A"]
         PUBA["public 서브넷 A<br/>NAT GW + EIP"]
-        APPA["private · app 서브넷 A<br/>api · realtime · ai · worker"]
+        APPA["private · app 서브넷 A<br/>api · realtime · ai"]
         DATA_A["private · data 서브넷 A<br/>RDS 인스턴스 · Redis 노드"]
     end
     subgraph AZB["AZ B"]
@@ -154,7 +154,7 @@ flowchart LR
         SAPI["서비스 api<br/>CPU · 요청 수로 확장"]
         SRT["서비스 realtime<br/>활성 회의 수로 확장 · 축소 끔"]
         SAI["서비스 ai<br/>동시 스트림으로 확장"]
-        SWK["서비스 worker<br/>잡 백로그로 확장"]
+        SWK["서비스 없음<br/>조립은 VPC 밖 함수다"]
     end
 
     ECR["ECR"]
@@ -179,8 +179,9 @@ flowchart LR
 
 | 그림이 말하는 것 | 무엇 |
 |---|---|
-| **타깃 그룹이 둘뿐이다** | ai 와 worker 는 ALB 뒤에 없다. **밖에서 도달할 길이 없다는 뜻이고**, 그래서 서로를 어떻게 찾을지가 열려 있다 |
-| **서비스마다 확장 기준이 다르다** | api 는 CPU, realtime 은 활성 회의, ai 는 동시 스트림, worker 는 잡 백로그 |
+| **타깃 그룹이 둘뿐이다** | ai 는 ALB 뒤에 없다. **밖에서 도달할 길이 없다는 뜻이고**, 그래서 서로를 어떻게 찾을지가 열려 있다 |
+| **ECS 서비스가 셋이다** | 조립은 **ECS 에 없다.** 뾰족하고 짧은 일이라 상시 태스크를 띄울 이유가 없다 |
+| **서비스마다 확장 기준이 다르다** | api 는 CPU, realtime 은 활성 회의, ai 는 동시 스트림. **조립 함수는 Lambda 가 알아서 늘리고 우리는 상한만 정한다** |
 | **realtime 만 축소를 끈다** | **ECS 는 어느 태스크를 죽일지 우리가 고르게 해주지 않는다.** 축소가 곧 회의 강제 종료다 |
 | **드레이닝이 둘로 갈린다** | api 는 짧게, realtime 은 길게. 배포가 회의를 덮지 않게 하려는 것이 실행 단위를 가른 목적이다 |
 
@@ -193,7 +194,7 @@ flowchart LR
     GH["GitHub"] --> GA["Actions"] --> ECR["ECR"] --> ECS["ECS 롤링"]
     ECS --> SA["api<br/>드레이닝 짧게"]
     ECS --> SR["realtime<br/>드레이닝 길게"]
-    ECS --> SW["worker<br/>진행 중 잡 완료까지"]
+    ECS --> SW["조립 함수<br/>이미지만 갱신"]
     ECS --> SI["ai<br/>스트림 종료까지"]
 
     classDef srv fill:#e6f7f1,stroke:#2f8f74,color:#1c1917
@@ -209,7 +210,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     A["종료 신호"] --> B["남은 오디오 버퍼를<br/>마지막 파트로 올린다"]
-    B --> C["멀티파트를 닫는다"]
+    B --> C["열린 세그먼트를 닫는다"]
     C --> D["전사 세션을<br/>중단으로 기록한다"]
     D --> E["브라우저 자동 재연결<br/>새 태스크 · 새 세션"]
     E --> F["세션 오프셋이<br/>앞뒤를 이어 붙인다"]
@@ -235,13 +236,12 @@ flowchart LR
 flowchart LR
     API["api"]
     RT["realtime"]
-    WK["worker"]
+    WK["조립 함수<br/>VPC 밖"]
     AI["ai"]
 
     RDS[("RDS PostgreSQL · Multi-AZ<br/>heymoa · heymoa_ai")]
     RED[("ElastiCache Redis")]
     S3[("S3 · 리전 서비스")]
-    NEO[("Neo4j Aura<br/>AWS 밖")]
     SQS["SQS · 리전 서비스"]
 
     VPE["Gateway Endpoint"]
@@ -256,11 +256,11 @@ flowchart LR
     RT --> VPE
     WK --> VPE
     VPE -->|"무료"| S3
-    API -->|"발행"| NAT
-    WK -->|"소비"| NAT
+    WK -->|"VPC 를 안 지난다"| S3
+    WK -->|"소비 · 발행"| SQS
+    API -->|"발행 · 소비"| NAT
     AI -->|"소비"| NAT
     NAT --> SQS
-    NAT -->|"요금이 붙는다 · 경로 미정"| NEO
 
     classDef srv fill:#e6f7f1,stroke:#2f8f74,color:#1c1917
     classDef ai fill:#f0ebf8,stroke:#7a5fa8,color:#1c1917
@@ -269,7 +269,7 @@ flowchart LR
     classDef edge fill:#fbeef1,stroke:#b06a7e,color:#1c1917
     class API,RT,WK srv
     class AI ai
-    class RDS,RED,S3,NEO db
+    class RDS,RED,S3 db
     class NAT,SQS net
     class VPE edge
 ```
@@ -278,7 +278,8 @@ flowchart LR
 |---|---|
 | **RDS 하나에 데이터베이스가 둘이다** | 인스턴스는 하나인데 `heymoa` 와 `heymoa_ai` 가 산다. **cross-database 쿼리 금지** |
 | **S3 로 가는 길만 공짜다** | Gateway Endpoint 는 라우팅 테이블 항목이라 요금이 없다. **안 붙이면 같은 트래픽이 NAT 로 흘러 조용히 돈이 샌다** |
-| **worker 는 Redis 에 안 붙는다** | 없다고 확인한 것이다 |
+| **조립 함수만 VPC 밖에 있다** | **RDS 를 안 부르니 VPC 에 넣을 이유가 없다.** ENI·NAT·커넥션 풀이 이 함수에서 전부 빠진다 |
+| **조립 함수는 Redis 에도 벤더에도 안 붙는다** | 없다고 확인한 것이다 |
 | **큐는 NAT 를 지난다** | SQS 는 리전 서비스이지만 VPC 밖이라 인터페이스 엔드포인트를 안 붙이면 NAT 로 나간다. 물량이 작아 지금은 NAT 로 시작한다 |
 
 > ⚠️ **`app` 라우팅 테이블 둘 다에 Gateway Endpoint 를 붙여야 한다.** 하나만 붙이면 **반쪽 트래픽이 조용히 NAT 로 나간다.** 빠져도 에러가 안 나고 청구서에만 나타난다.
@@ -287,9 +288,11 @@ flowchart LR
 
 | 규칙 | 값 |
 |---|---|
-| 원본 PCM | **7일 뒤 삭제** |
+| **오디오 세그먼트** | **합본이 만들어지면 삭제** — 유예 기간 미정 |
 | Opus 압축본 | 보존 — 기간은 법률 확인 후 |
-| **미완료 멀티파트 업로드** | **7일 뒤 Abort** — 안 걸면 계속 과금된다 |
+
+> **「원본 PCM 7일」 규칙이 없어졌다.** 브라우저부터 Opus 라 **되돌릴 원본이 애초에 없다.** 잃은 것을 명시한다 — **원본 품질로 재전사할 수 없다.**
+> **「미완료 멀티파트 Abort」도 없어졌다** — 멀티파트를 안 쓰므로 미완료 업로드가 생기지 않는다.
 
 **버킷 하나에 프리픽스로 나눈다** — 오브젝트 키가 회의 식별자로 시작해서 **회의 삭제가 프리픽스 삭제 하나로 끝난다.**
 
@@ -299,7 +302,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    APPT["ECS 태스크<br/>api · realtime · ai · worker"]
+    APPT["ECS 태스크<br/>api · realtime · ai"]
     CWL["CloudWatch<br/>로그 그룹 · 경보"]
     OBS["Grafana Cloud · Langfuse<br/>메트릭 · 트레이스"]
     SM["Secrets Manager"]
@@ -325,7 +328,7 @@ flowchart LR
 
 | 그림이 말하는 것 | 무엇 |
 |---|---|
-| **운영자가 인바운드 포트로 안 들어온다** | 태스크가 밖으로 연결을 연다. **worker 의 인바운드 규칙이 0개인 것과 같은 원리다** |
+| **운영자가 인바운드 포트로 안 들어온다** | 태스크가 밖으로 연결을 연다. **조립 함수가 아예 VPC 밖인 것과 같은 원리다** |
 | **막는 것이 둘이다** | IAM 은 *무엇을 할 수 있나*, 보안그룹은 *누구와 말할 수 있나*. 둘을 섞으면 한쪽에 구멍이 난다 |
 | **관측이 NAT 로 나간다** | 트레이스 전량이 인터넷으로 나가므로 물량이 요금에 잡힌다 |
 
@@ -353,7 +356,6 @@ flowchart LR
     subgraph APPT["app 층"]
         API["api"]
         RT["realtime"]
-        WK["worker"]
         AI["ai"]
     end
 
@@ -387,11 +389,10 @@ flowchart LR
     RT -->|"ⓝ"| RED
 
     RT -->|"ⓞ Gateway Endpoint"| S3
-    WK -->|"ⓞ"| S3
     RT -->|"ⓟ Soniox"| NATG
-    WK -->|"ⓠ pyannote"| NATG
+    API -->|"ⓠ pyannote"| NATG
     AI -->|"ⓡ OpenAI · Linear · GitHub"| NATG
-    API -->|"ⓢ Neo4j · ⓣ SES · 로그인"| NATG
+    API -->|"ⓣ SES · 로그인"| NATG
     APPT -->|"ⓤ 관측 · ⓥ 기동 · ⓦ 잡 큐"| NATG
     NATG --> NET
 
@@ -419,7 +420,7 @@ flowchart LR
 
 > **인바운드는 이 다섯뿐이고, 공개 경로는 ⓑ·ⓒ·ⓓ 셋이며, 전부 ALB 하나를 지난다.**
 
-⚠️ **ⓓ 가 worker 가 아니라 api 로 온다.** 이게 "worker 에는 공개 엔드포인트를 두지 않는다"의 실제 모양이다.
+⚠️ **ⓓ(pyannote webhook) 가 api 로 온다.** 이제 **제출도 api 가 하므로** 보내는 쪽과 받는 쪽이 같아졌다.
 
 ⚠️ **ALB 의 인바운드를 Cloudflare 대역으로 좁힐 수 없다.** ⓒ 가 DNS only 라 브라우저가 ALB 에 직접 붙는다. **오디오를 Cloudflare 로 보내지 않기로 한 결정의 대가다.**
 
@@ -427,17 +428,18 @@ flowchart LR
 
 | # | 구간 | 나가는 길 | 물량 |
 |---|---|---|---|
-| ⓞ | realtime · worker → **S3** | **Gateway Endpoint — NAT 를 안 지난다** | **월 3.9 TB** |
-| ⓟ | **realtime → Soniox** | **NAT** (피할 수 없다) | **월 3.9 TB** |
-| ⓠ | worker → pyannote | NAT | 회의당 한 번 |
+| ⓞ | realtime → **S3** · 세그먼트 쓰기 | **Gateway Endpoint — NAT 를 안 지난다** | **월 ≈ 330 GB** |
+| ⓟ | **realtime → Soniox** | **NAT** (피할 수 없다) | **월 ≈ 330 GB** |
+| ⓠ | **api → pyannote** · 제출 | NAT | 회의당 한 번. **바이트는 안 지난다** |
 | ⓡ | ai → OpenAI · Linear · GitHub | NAT | 토큰 물량 미정 |
-| ⓢ | api → Neo4j Aura | NAT | 작다 |
+| ⓧ | **조립 함수 → S3 · SQS** | **VPC 를 안 지난다** | 회의당 합본 하나 |
 | ⓣ | api → SES · Google OAuth2 | NAT | 작다 |
 | ⓤ | 전 서비스 → Grafana Cloud · Langfuse | NAT | 트레이스 전량 |
 | ⓥ | 태스크 기동 → ECR · Secrets · CloudWatch Logs | NAT | 배포·확장마다 |
 | ⓦ | **SQS 발행과 소비** | NAT | 작다 |
 
-> ⚠️ **ⓟ 가 ⓞ 와 같은 크기인데 무료가 아니다.** 같은 PCM 을 S3 와 Soniox 양쪽에 보내는데 **Soniox 는 인터넷 밖이라 Gateway Endpoint 로 뺄 수 없다.**
+> ⚠️ **ⓟ 가 ⓞ 와 같은 크기인데 무료가 아니다.** 같은 바이트를 S3 와 Soniox 양쪽에 보내는데 **Soniox 는 인터넷 밖이라 Gateway Endpoint 로 뺄 수 없다.**
+> **다만 그 크기가 12배 줄었다** — PCM 384 kbps → Opus 32 kbps. **월 3.9 TB 였던 것이 ≈ 330 GB 다.**
 > ⚠️ **ⓥ 가 NAT 를 지난다는 것은 "NAT 가 죽으면 새 태스크가 못 뜬다"는 뜻이다.** NAT 를 AZ 마다 둔 이유가 이것이기도 하다.
 
 ### 무엇이 무엇을 막나
@@ -451,19 +453,17 @@ flowchart LR
 
 api-sg    ────> rds-sg      (heymoa)
 rt-sg     ────> rds-sg      (heymoa)
-worker-sg ────> rds-sg      (잡 행만)
+                            조립 함수는 VPC 밖이라 SG 가 없다
 ai-sg     ────> rds-sg      (heymoa_ai)
 
 api-sg    ────> redis-sg
 rt-sg     ────> redis-sg
-                            ai-sg · worker-sg 는 Redis를 안 쓴다
-
-worker-sg : 인바운드 규칙 0개
+                            ai-sg 는 Redis를 안 쓴다
 ```
 
 | 규칙 | 무엇이 강제하나 |
 |---|---|
-| worker 에 공개 엔드포인트가 없다 | **`worker-sg` 의 인바운드가 0개.** 문장이 아니라 이것이 강제 장치다 |
+| 조립 함수가 DB 에 못 닿는다 | **VPC 밖에 있어서 `rds-sg` 에 넣을 소스 자체가 없다.** 문장이 아니라 이것이 강제 장치다 |
 | 브라우저가 ai 에 도달할 수 없다 | `ai-sg` 가 `api-sg`·`rt-sg` 만 받는다. **타깃 그룹도 없다** |
 | data 층이 밖으로 못 나간다 | data 라우팅 테이블에 **기본 라우트가 없다** |
 
@@ -475,12 +475,14 @@ worker-sg : 인바운드 규칙 0개
 
 | 역할 | 줘야 하는 것 |
 |---|---|
-| `api` | 잡 발행 · SES · Secrets · Neo4j 자격증명. **S3 권한 없음** |
-| `realtime` | **S3 멀티파트 쓰기** · Secrets |
-| `worker` | S3 읽기·쓰기 · 잡 수신 · Secrets |
+| `api` | 잡 발행·수신 · SES · Secrets · **S3 `GetObject` 서명만**(합본 presigned URL) |
+| `realtime` | **S3 `PutObject`**(세그먼트) · Secrets |
+| **함수 실행 역할** | **S3 읽기·쓰기 · 잡 수신·발행 · CloudWatch Logs.** 그게 전부다. **Secrets 가 없다** |
 | `ai` | Secrets · 잡 수신 |
 
-⚠️ **S3 에 닿는 것은 realtime(쓰기)과 worker(읽고 쓰기)뿐이다.** realtime 은 읽지 않고 **api 는 아예 권한이 없다** — 녹음을 다시 들려주는 화면이 없기 때문이다.
+⚠️ **S3 에 실제 바이트로 닿는 것은 realtime(쓰기)과 조립 함수(읽고 쓰기)뿐이다.**
+**api 에 `GetObject` 가 새로 생겼다** — 예전에는 worker 가 pyannote 에 제출해서 api 는 S3 권한이 0개였는데, **제출이 api 로 옮겨 오면서 presigned URL 을 서명할 권한이 필요해졌다.** 바이트는 여전히 안 지난다.
+**함수 역할에 Secrets 가 없다** — 벤더 키를 안 갖는 것이 이 격리의 요점이다.
 
 ---
 
@@ -505,8 +507,9 @@ worker-sg : 인바운드 규칙 0개
 
 | 항목 | 월 | 근거 |
 |---|---|---|
-| **STT egress** (ⓟ) | **≈ $490** | 오디오 3.9 TB × $0.126/GB |
-| **NAT 데이터 처리 — Soniox 몫** (ⓟ) | **≈ $175** | **같은 3.9 TB × $0.045/GB.** Gateway Endpoint 로 못 뺀다 |
+| **STT egress** (ⓟ) | **≈ $42** | 오디오 **330 GB** × $0.126/GB |
+| **NAT 데이터 처리 — Soniox 몫** (ⓟ) | **≈ $15** | **같은 330 GB × $0.045/GB.** Gateway Endpoint 로 못 뺀다 |
+| **조립 함수 호출** | **작다** | 회의 1,000건/일 × 수십 초 |
 | NAT 데이터 처리 — S3 몫 (ⓞ) | **$0 또는 $175** | Gateway Endpoint 를 붙였나 안 붙였나 |
 | S3 (원본 7일 + Opus 누적) | 12개월 뒤 ≈ $90 | 원본을 영구 보관하면 47 TB · $1,070 |
 | ALB · NAT 시간요금 · Fargate · RDS · Redis | 미정 | 단가 미확인 |
@@ -521,10 +524,10 @@ worker-sg : 인바운드 규칙 0개
 
 | | 원칙 |
 |---|---|
-| **무엇을 어디에 두나** | 정본은 **RDS** · 오디오는 **S3** · 티켓과 팬아웃은 **Redis** · 회의록 간 관계는 **Neo4j** · 프로세스 경계를 넘는 잡은 **큐**, 같은 프로세스 안은 DB 행 |
+| **무엇을 어디에 두나** | 정본은 **RDS** · 오디오는 **S3** · 티켓과 팬아웃은 **Redis** · 회의록 간 관계는 **RDS 안의 테이블** · 프로세스 경계를 넘는 잡은 **큐**, 같은 프로세스 안은 DB 행 |
 | **관리 대상을 늘리지 않는다** | IaC 가 없다. 그래서 Lambda · 로그 사이드카 · NAT 인스턴스 · 인터페이스 엔드포인트를 **지금은 전부 물렸다** |
 | **되돌릴 수 없는 쪽을 피한다** | VPC 재사용도, expand-then-contract 마이그레이션도 같은 이유다 |
-| **지금 안 만드는 것** | worker 서비스(실측 후) · 인터페이스 엔드포인트 · 읽기 복제본 |
+| **지금 안 만드는 것** | worker 서비스(**영구히 — 조립은 함수다**) · 그래프 전용 DB(**영구히**) · 인터페이스 엔드포인트 · 읽기 복제본 |
 
 ---
 
@@ -534,7 +537,7 @@ worker-sg : 인바운드 규칙 0개
 - **VPC 재사용 · 서브넷 · 라우팅 · 보안그룹 · 엔드포인트**
 - **LLM 비용** — 계산 항목이 없다
 - 인스턴스 클래스 · 태스크 사양 · 캐시 노드 타입
-- **Neo4j 접속 경로**
+- **조립 함수의 예약 동시성 · 메모리 · 타임아웃**
 - realtime 컨테이너 포트 · ALB 헬스체크 경로
 - SQS 재시도 횟수 · 가시성 타임아웃 · DLQ 경보 임계
 - 드레이닝 최댓값 · 종료 유예 상한

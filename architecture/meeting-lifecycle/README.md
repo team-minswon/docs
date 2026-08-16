@@ -74,15 +74,15 @@ sequenceDiagram
     B->>API: 티켓 요청
     API-->>B: ticket (30초 · 일회용)
     B->>RT: WebSocket 연결
-    RT->>S3: 멀티파트 업로드 시작
-    RT->>DB: 세션 1 ACTIVE · 오프셋 0
+    RT->>DB: run 1 열림 · offset 0
     loop 발화 중
-        B->>RT: PCM16
+        B->>RT: WebM/Opus 청크 + 캡처 오프셋
         RT->>SN: 중계
         SN-->>RT: 토큰
         RT-->>V: 확정 전 문장 팬아웃 (유실 허용)
         SN-->>RT: 문장 끝 신호
         RT->>DB: 세그먼트 1행
+        RT->>S3: 30초마다 오브젝트 하나
         RT-->>V: 확정 줄
     end
     end
@@ -94,8 +94,8 @@ sequenceDiagram
     API->>RT: 세션 종료 지시
     RT->>SN: finalize
     SN-->>RT: 남은 토큰 + 종료
-    RT->>S3: 마지막 파트 + 완료
-    RT->>DB: 세션 1 COMPLETED
+    RT->>S3: 남은 꼬리를 오브젝트로
+    RT->>DB: run 1 닫힘 · duration 기록
     end
 
     rect rgba(240,235,248,0.6)
@@ -103,16 +103,16 @@ sequenceDiagram
     B->>API: 재개
     API->>DB: 상태 = IN_PROGRESS
     B->>RT: 새 WebSocket (새 티켓)
-    RT->>S3: 멀티파트 업로드 시작 (새 오브젝트)
-    RT->>DB: 세션 2 ACTIVE · 오프셋 = 세션 1의 총 길이
-    Note over RT,DB: 세션 사이의 무음은 채우지 않는다
+    RT->>DB: run 2 열림 · offset = 앞선 run 들의 duration 합
+    Note over RT,DB: run 사이의 무음은 채우지 않는다
     end
 ```
 
 | 규칙 | 내용 |
 |---|---|
-| **좌표** | 저장 값은 **세션 기준**이다. 회의 기준 시각은 세션 시작 오프셋을 더해 얻는다 |
-| **세션 사이 무음** | **채우지 않는다.** 세션 *안*의 유실만 채운다 |
+| **좌표** | **층이 셋이다** — `soniox.start_ms + stt_stream.offset_ms + run.offset_ms`. 벤더가 재연결하면 `start_ms` 가 0으로 리셋되므로 그걸 흡수할 층이 따로 있어야 한다 → [SA](../system-architecture/) |
+| **run 사이 무음** | **채우지 않는다.** run *안*의 유실만 채운다. 점심시간 1시간이 무음 1시간이 되면 pyannote 과금과 모델 입력을 둘 다 버린다 |
+| **실제 시각** | `run.started_at + (합본 안의 위치 − run.offset_ms)`. **벽시계는 run 마다 하나씩 박는 못일 뿐, 미디어 시간을 재지 않는다** |
 | **오브젝트** | 세션마다 하나. 키가 회의 식별자로 시작한다 |
 | **동시 세션 금지** | 한 회의에 살아 있는 세션은 하나뿐이라고 스키마가 강제한다 |
 
@@ -159,7 +159,7 @@ flowchart TB
 |---|---|---|
 | 진행자의 중지·종료 | **0** | finalize 를 기다린다 |
 | **배포·스케일 인** | **0** | SIGTERM 에서 버퍼를 밀어 넣는다 → [CA](../cloud-architecture/) |
-| 태스크 크래시 | **최대 109초** | 5 MiB 파트가 PCM 기준 약 109초 |
+| 태스크 크래시 | **최대 30초** | 세그먼트 주기. **S3 가 정한 값이 아니라 우리가 고른 값이다** |
 | RDS 장애 전환 | 60~120초의 세그먼트 쓰기 | 재시도 버퍼로 흡수할 계획 |
 
 ⚠️ **STT 재연결은 세션 경계가 아니다.** Soniox 연결이 끊겨 다시 붙는 것은 **전사 세션을 새로 열 이유가 아니다.** 지금 그 구분이 문서에 없다.
@@ -176,27 +176,29 @@ sequenceDiagram
     participant RT as realtime
     participant DB as RDS
     participant Q as 잡 큐
-    participant WK as worker
+    participant WK as 조립 함수
     participant S3 as S3
     participant PY as pyannote
     participant AI as heymoa-ai
 
-    B->>API: 종료
-    API->>RT: 진행 중 세션 종료 지시
-    RT->>S3: 마지막 파트 + 완료
-    RT->>DB: 세션 COMPLETED
+    B->>API: 종료 (또는 워치독 타임아웃)
+    API->>RT: 진행 중 run 종료 지시
+    RT->>S3: 남은 꼬리를 오브젝트로
+    RT->>DB: run 닫힘 · duration 기록
     API->>DB: 상태 = ENDED
-    API->>Q: 인코딩 잡 발행
+    API->>Q: 조립 잡 발행 (열린 run 0 확인 후)
 
     Q->>WK: 소비
-    WK->>S3: 세션 오브젝트들을 순서대로 읽는다
-    Note over WK: 조립·변환·압축이 한 번에<br/>세션 사이는 안 채운다
-    WK->>S3: Opus/Ogg 하나로 쓴다
-    WK->>PY: presigned URL + webhook
-    WK->>DB: 잡 행 기록
+    WK->>S3: 세그먼트들을 순서대로 읽는다
+    Note over WK: ffmpeg -c copy · 디코딩 없음<br/>run 사이는 안 채운다
+    WK->>S3: .ogg 합본 하나로 쓴다
+    WK->>Q: 조립 완료 발행
+    Q->>API: 소비
+    API->>PY: presigned URL + webhook
+    API->>DB: 제출 시각 기록 (워치독용)
 
     PY-->>API: 서명된 webhook
-    API->>DB: 화자 구간 + 최대 겹침 매핑
+    API->>DB: 화자 구간 + 겹침 최장 기계 매핑
     API-->>B: 알림 — 화자를 확인해 주세요
 
     Note over B,API: 여기서 며칠이 될 수 있다
@@ -213,9 +215,12 @@ sequenceDiagram
 |---|---|
 | **요약은 화자 확정 뒤에** | AI 가 **화자를 알고** 써야 담당자를 제안하고 결정을 사람에게 귀속할 수 있다 |
 | **요약 문장에 이름을 안 박는다** | 근거 세그먼트를 참조하고 화면이 조인한다. 확정 후에도 화자를 고칠 수 있어야 하므로 |
-| **매핑** | 겹침이 가장 긴 화자 하나. 동률이면 먼저 시작한 쪽. 안 겹치면 비운다 |
+| **매핑이 둘이다** | **기계 매핑**(겹침 최장, api 가 webhook 받자마자 SQL 한 번)과 **사람 매핑**(`SPEAKER_01` ↔ 실제 사람)은 다른 단계다. 동률이면 먼저 시작한 쪽, 안 겹치면 비운다 |
+| **조립 앞에 게이트** | **열린 run 이 0개일 때만 발행한다.** 없으면 뒷부분이 통째로 빠진 오디오가 **에러 없이** 화자 분리까지 간다 |
+| **끊긴 회의도 결과를 낸다** | 종료 버튼이 유일한 트리거면 안 된다. **태스크 교체는 배포할 때마다 일어난다** — 그러면 「배포 중에 회의하던 사람은 회의록을 못 받는다」가 정상 동작이 되어 버린다 |
+| **분리 제출에 워치독** | webhook 이 안 오면 `화자 분리 중` 이 영영 남는다 |
 | **세그먼트 불변** | 한 번 쓰면 지우고 다시 만들지 않는다. 파생은 따로 둔다 |
-| **webhook 은 api 가 받는다** | worker 에는 공개 엔드포인트가 없다 |
+| **webhook 은 api 가 받는다** | **제출도 api 가 한다.** 조립 함수는 벤더를 모른다 |
 | **목표 시간을 두지 않는다** | 배치로 돌려 보고 느리면 그때 개선한다 |
 
 ---
