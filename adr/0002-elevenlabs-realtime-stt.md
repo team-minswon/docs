@@ -2,7 +2,7 @@
 
 - 상태: 채택됨
 - 작성일: 2026-07-17
-- 관련 문서: [ADR-0003](0003-stomp-over-raw-websocket.md), [ADR-0019](0019-pyannote-diarization.md), APP-294
+- 관련 문서: [ADR-0003](0003-stomp-over-raw-websocket.md), [ADR-0019](0019-pyannote-diarization.md), APP-294 · [ADR-0022](0022-opus-segments-over-pcm-multipart.md)
 
 ## 맥락
 

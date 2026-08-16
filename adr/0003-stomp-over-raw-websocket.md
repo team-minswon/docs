@@ -29,7 +29,8 @@ WebSocket은 하나뿐이며 STOMP·SockJS·Socket.IO·broker·viewer broadcast�
 - heartbeat 10s/10s를 전용 단일 스레드 스케줄러가 돌린다. 유휴 연결을 중간 장비가 조용히 버리는 것을
   프로토콜 층에서 막는다.
 - 인증은 `access_token` 쿠키 + `Origin` 검증을 그대로 쓴다. STOMP CONNECT 프레임에 토큰을 싣지 않는다.
-- 프레임 상한을 명시한다: binary 1MB(PCM 업로드), text 16KB, send buffer 4MB, send time limit 10s.
+- 프레임 상한을 명시한다: binary 1MB(오디오 업로드), text 16KB, send buffer 4MB, send time limit 10s.
+  (2026-08-16 — 실려 오는 것이 PCM 에서 **WebM/Opus 청크**로 바뀌었다. 상한 값 자체는 유효하다 → [ADR-0022](0022-opus-segments-over-pcm-multipart.md))
 - 계약은 AsyncAPI가 소유하고 `*WebSocketDocsTest`가 실제 DTO 직렬화로 검증한다.
 
 ## 대안
