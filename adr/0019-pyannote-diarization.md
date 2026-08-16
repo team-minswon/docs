@@ -1,7 +1,8 @@
 # 화자 분리를 pyannote로 직접 돌린다
 
-- 상태: 제안됨
+- 상태: 채택됨
 - 작성일: 2026-08-13
+- 채택일: 2026-08-16
 - 관련 문서: [ADR-0002](0002-elevenlabs-realtime-stt.md), [ADR-0004](0004-drop-nat-gateway.md)
 
 ## 맥락
