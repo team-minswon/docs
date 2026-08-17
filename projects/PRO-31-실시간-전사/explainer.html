@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>소리를 잃지 않는 법</title>
+<style>
+/* ─────────────────────────────────────────────────────────────
+   PRO-31 · PRO-32 설명 자료
+   토큰은 :root가 정본이다. 미디어 쿼리와 [data-theme]은 값만 다시 쓴다.
+   ───────────────────────────────────────────────────────────── */
+:root {
+  --canvas:      #eef0f3;
+  --surface:     #fbfcfd;
+  --surface-sunk:#e4e8ec;
+  --ink:         #12171c;
+  --body:        #39434d;
+  --muted:       #6b7681;
+  --hairline:    #d5dae0;
+  --hairline-hi: #b9c1ca;
+
+  --signal:      #b26a05;   /* 계기판 앰버. 강조는 여기 한 곳에만 쓴다 */
+  --signal-soft: #f5e5cb;
+  --kept:        #0d6b74;   /* 소리가 남았다 */
+  --kept-soft:   #cfe6e8;
+  --lost:        #a83b51;   /* 소리가 없다 */
+  --lost-soft:   #f0d6db;
+  --voice-a:     #2f5d8f;
+  --voice-b:     #7a4a86;
+  --voice-c:     #6b6f2f;
+
+  --shadow: 0 1px 2px rgb(18 23 28 / .06), 0 8px 24px -12px rgb(18 23 28 / .18);
+
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, "Cascadia Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", Pretendard,
+          "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --canvas:      #0e1216;
+    --surface:     #161b21;
+    --surface-sunk:#1e242b;
+    --ink:         #e8ecf0;
+    --body:        #b7c0c9;
+    --muted:       #808b96;
+    --hairline:    #262e36;
+    --hairline-hi: #38424c;
+
+    --signal:      #e0a02f;
+    --signal-soft: #3d2f14;
+    --kept:        #4fb3bd;
+    --kept-soft:   #123336;
+    --lost:        #e0788c;
+    --lost-soft:   #3a1d24;
+    --voice-a:     #7fa8d6;
+    --voice-b:     #b58cc2;
+    --voice-c:     #b0b56a;
+
+    --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px -12px rgb(0 0 0 / .7);
+  }
+}
+:root[data-theme="dark"] {
+  --canvas:      #0e1216;
+  --surface:     #161b21;
+  --surface-sunk:#1e242b;
+  --ink:         #e8ecf0;
+  --body:        #b7c0c9;
+  --muted:       #808b96;
+  --hairline:    #262e36;
+  --hairline-hi: #38424c;
+
+  --signal:      #e0a02f;
+  --signal-soft: #3d2f14;
+  --kept:        #4fb3bd;
+  --kept-soft:   #123336;
+  --lost:        #e0788c;
+  --lost-soft:   #3a1d24;
+  --voice-a:     #7fa8d6;
+  --voice-b:     #b58cc2;
+  --voice-c:     #b0b56a;
+
+  --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px -12px rgb(0 0 0 / .7);
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--body);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.75;
+  word-break: keep-all;
+}
+
+/* 레이아웃 — 본문은 좁게, 그림은 넓게 */
+.wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+.col  { max-width: 62ch; }
+section { padding: 72px 0; border-top: 1px solid var(--hairline); }
+section:first-of-type { border-top: 0; }
+
+h1, h2, h3 { color: var(--ink); text-wrap: balance; margin: 0; letter-spacing: -.02em; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); font-weight: 800; line-height: 1.12; letter-spacing: -.045em; }
+h2 { font-size: clamp(1.5rem, 3.4vw, 2.1rem); font-weight: 750; line-height: 1.25; }
+h3 { font-size: 1.05rem; font-weight: 700; line-height: 1.4; }
+p  { margin: 0; }
+.stack > * + * { margin-top: 1.05em; }
+strong { color: var(--ink); font-weight: 700; }
+code {
+  font-family: var(--mono); font-size: .86em;
+  background: var(--surface-sunk); padding: .12em .38em; border-radius: 3px;
+}
+
+.eyebrow {
+  font-family: var(--mono); font-size: .7rem; font-weight: 600;
+  letter-spacing: .16em; text-transform: uppercase; color: var(--signal);
+  display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+}
+.eyebrow::after { content: ""; height: 1px; flex: 1; background: var(--hairline); }
+
+.lede { font-size: 1.15rem; line-height: 1.7; color: var(--body); }
+
+/* 헤더 */
+header { padding: 84px 0 12px; }
+header .title-mark {
+  font-family: var(--mono); font-size: .72rem; letter-spacing: .18em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 26px;
+}
+header h1 + p { margin-top: 22px; }
+
+/* 패널 — 그림이 사는 곳 */
+.panel {
+  margin-top: 34px; background: var(--surface); border: 1px solid var(--hairline);
+  border-radius: 10px; padding: 26px 24px 22px; box-shadow: var(--shadow);
+}
+.panel-head {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px;
+  justify-content: space-between; margin-bottom: 20px;
+}
+.panel-head h3 { letter-spacing: -.01em; }
+.panel-note { font-size: .84rem; color: var(--muted); line-height: 1.6; margin-top: 16px; }
+
+/* 타임라인 공통 */
+.ruler { position: relative; height: 18px; margin-bottom: 6px; }
+.ruler span {
+  position: absolute; top: 0; transform: translateX(-50%);
+  font-family: var(--mono); font-size: .66rem; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.track {
+  position: relative; height: 34px; background: var(--surface-sunk);
+  border-radius: 4px; overflow: hidden;
+}
+.track.tall { height: 44px; }
+.seg {
+  position: absolute; top: 0; bottom: 0;
+  left: var(--l); width: var(--w);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: .68rem; font-weight: 600;
+  color: #fff; white-space: nowrap; overflow: hidden;
+  transition: left .85s cubic-bezier(.65,0,.35,1), width .85s cubic-bezier(.65,0,.35,1),
+              opacity .5s ease;
+}
+.seg.speech { background: var(--voice-a); }
+.seg.speech.b { background: var(--voice-b); }
+.seg.speech.c { background: var(--voice-c); }
+.seg.gap-kept { background: repeating-linear-gradient(45deg, var(--kept) 0 6px, transparent 6px 12px), var(--kept-soft); color: var(--kept); }
+.seg.gap-lost { background: repeating-linear-gradient(45deg, var(--lost) 0 6px, transparent 6px 12px), var(--lost-soft); color: var(--lost); }
+.seg.epoch { background: var(--signal); color: #fff; }
+.seg.session { background: var(--ink); color: var(--canvas); }
+.seg.obj { background: var(--hairline-hi); border-right: 1px solid var(--surface); }
+
+.row-label {
+  font-family: var(--mono); font-size: .7rem; font-weight: 600; color: var(--muted);
+  letter-spacing: .06em; text-transform: uppercase; margin-bottom: 5px;
+  display: flex; align-items: baseline; gap: 8px;
+}
+.row-label em { font-style: normal; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.row + .row { margin-top: 18px; }
+
+/* 컨트롤 */
+.controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+button {
+  font-family: var(--sans); font-size: .84rem; font-weight: 600;
+  color: var(--ink); background: var(--surface); cursor: pointer;
+  border: 1px solid var(--hairline-hi); border-radius: 6px; padding: 7px 14px;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+button:hover { border-color: var(--signal); color: var(--signal); }
+button[aria-pressed="true"], button.on {
+  background: var(--signal); border-color: var(--signal); color: #fff;
+}
+button:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
+/* 범례 */
+.legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 18px; font-size: .78rem; color: var(--muted); }
+.legend span { display: flex; align-items: center; gap: 7px; }
+.swatch { width: 13px; height: 13px; border-radius: 3px; flex: none; }
+
+/* 표 */
+.tbl { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.tbl th, .tbl td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--hairline); vertical-align: top; }
+.tbl th { font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.tbl td:first-child { white-space: nowrap; font-family: var(--mono); font-size: .82rem; color: var(--ink); }
+.scroll-x { overflow-x: auto; }
+
+/* ERD 카드 */
+.erd { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); }
+.card {
+  background: var(--surface); border: 1px solid var(--hairline); border-left: 3px solid var(--hairline-hi);
+  border-radius: 7px; padding: 15px 16px; cursor: default;
+  transition: border-left-color .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+.card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-left-color: var(--signal); }
+.card.new { border-left-color: var(--signal); }
+.card h4 { margin: 0; font-family: var(--mono); font-size: .84rem; color: var(--ink); font-weight: 700; }
+.card .tag {
+  font-size: .64rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+  font-family: var(--mono); margin-left: 6px;
+}
+.card p { margin-top: 7px; font-size: .84rem; line-height: 1.6; color: var(--body); }
+.card .job { display: block; margin-top: 9px; font-size: .78rem; color: var(--muted); }
+.card .job b { color: var(--signal); font-weight: 600; }
+
+/* 파일/조각 애니메이션 */
+.chunks { display: flex; gap: 4px; align-items: stretch; margin-top: 6px; }
+.chunk {
+  flex: 1; height: 46px; border-radius: 4px; background: var(--signal);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: .64rem; color: #fff; font-weight: 600;
+  transition: opacity .4s ease, transform .4s ease, background .3s ease;
+}
+.chunk.head { background: var(--ink); color: var(--canvas); flex: 1.25; }
+.chunk.gone { opacity: .16; transform: scaleY(.5); }
+.verdict {
+  margin-top: 14px; font-size: .88rem; font-weight: 600; display: flex; align-items: center; gap: 8px;
+  min-height: 1.6em;
+}
+.verdict.ok  { color: var(--kept); }
+.verdict.bad { color: var(--lost); }
+
+/* 겹침 */
+.overlap-num { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 700; }
+
+/* 파이프라인 */
+.flow { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.step {
+  background: var(--surface); border: 1px solid var(--hairline); border-radius: 7px;
+  padding: 14px 15px; position: relative;
+}
+.step .n {
+  font-family: var(--mono); font-size: .66rem; color: var(--signal); font-weight: 700;
+  letter-spacing: .1em;
+}
+.step h4 { margin: 5px 0 0; font-size: .92rem; color: var(--ink); }
+.step p { margin-top: 5px; font-size: .8rem; line-height: 1.55; color: var(--muted); }
+.step.p32 { border-style: dashed; }
+
+.reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
+.reveal.in { opacity: 1; transform: none; }
+
+footer { padding: 56px 0 80px; border-top: 1px solid var(--hairline); color: var(--muted); font-size: .84rem; }
+footer a { color: var(--signal); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, .seg, .chunk, .reveal { transition-duration: .01ms !important; animation: none !important; }
+  .reveal { opacity: 1; transform: none; }
+}
+@media (max-width: 620px) {
+  section { padding: 52px 0; }
+  .panel { padding: 20px 16px 18px; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<header>
+  <div class="title-mark">PRO-31 실시간 전사 · PRO-32 화자 분리</div>
+  <h1>소리를 잃지 않는 법</h1>
+  <p class="lede col">
+    지금 회의록의 시각이 이미 틀려 있다는 것, 층이 셋인 이유, 그리고
+    형식을 <strong>안 바꾸기로</strong> 한 이유. 스크롤하면서 하나씩 봅니다.
+  </p>
+</header>
+
+<!-- 1 ─────────────────────────────────────────────── -->
+<section class="reveal">
+  <div class="eyebrow">왜 지금</div>
+  <div class="col stack">
+    <h2>회의를 한 번이라도 멈추면, 회의록의 시각이 틀립니다</h2>
+    <p>
+      지금 브라우저는 세션 길이를 <strong>「마지막 발화가 끝난 시각」</strong>으로 잡아
+      타임라인을 이어 붙입니다. 그래서 <strong>중지한 시간이 통째로 사라지고</strong>,
+      그만큼 뒤의 모든 발화가 앞으로 당겨집니다.
+    </p>
+    <p>
+      추정이 아니라 <code>presentation.ts</code>에 있는 사실입니다. 아래 버튼으로 직접 보세요.
+    </p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>23분짜리 회의 하나</h3>
+      <span class="panel-note" style="margin:0">중지 9분 48초 · 업체 끊김 14초 · 캡처 유실 20초</span>
+    </div>
+
+    <div class="ruler" id="rulerA"></div>
+
+    <div class="row">
+      <div class="row-label">실제로 벌어진 일 <em>— 소리가 흐른 자리</em></div>
+      <div class="track tall" id="trackReal"></div>
+    </div>
+
+    <div class="row">
+      <div class="row-label">회의록에 보이는 것 <em>— 지금 구현</em></div>
+      <div class="track tall" id="trackShown"></div>
+    </div>
+
+    <div class="controls">
+      <button id="btnBreak" aria-pressed="false">지금 구현으로 보기</button>
+      <button id="btnFix" aria-pressed="true">고친 뒤로 보기</button>
+    </div>
+
+    <p class="panel-note" id="breakNote">
+      두 줄이 같습니다. 서버가 회의 축 좌표를 주면 화면은 그대로 그리기만 합니다.
+    </p>
+  </div>
+</section>
+
+<!-- 2 ─────────────────────────────────────────────── -->
+<section class="reveal">
+  <div class="eyebrow">층이 넷인 이유</div>
+  <div class="col stack">
+    <h2>한 회의를 세 번 자릅니다</h2>
+    <p>
+      층이 셋인 건 <strong>끊어지는 사건이 세 가지</strong>라서입니다. 소켓이 끊기는 순간,
+      저장하는 순간, 소리가 비는 순간이 <strong>서로 시각이 다릅니다.</strong>
+      하나로 합치면 나머지 둘을 표현할 수 없습니다.
+    </p>
+    <p>
+      처음에는 <strong>넷</strong>이었습니다. 브라우저가 Opus를 만들게 하면 「인코더를 다시 여는
+      순간」이 층 하나로 더 들어오거든요. <strong>형식을 안 바꾸기로 하면서 그 층이 사라졌습니다.</strong>
+    </p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>같은 회의, 네 가지 자르기</h3>
+    </div>
+    <div class="ruler" id="rulerB"></div>
+
+    <div class="row" data-layer="session">
+      <div class="row-label">① 전사 세션 <em>— 소켓이 끊기면 끝난다</em></div>
+      <div class="track" id="trackSession"></div>
+    </div>
+    <div class="row" data-layer="object">
+      <div class="row-label">② audio_object <em>— 30초마다 끝난다</em></div>
+      <div class="track" id="trackObject"></div>
+    </div>
+    <div class="row" data-layer="gap">
+      <div class="row-label">③ 공백 <em>— 둘은 관측하고 둘은 유도한다</em></div>
+      <div class="track" id="trackGap"></div>
+    </div>
+
+    <p class="panel-note">
+      ②가 ①을 30초로 잘게 썬 것뿐이라는 데 주목하세요. <strong>PCM에는 다른 경계가 없습니다</strong> —
+      어느 바이트에서 잘라도 유효한 소리라서요.
+      <br><br>
+      ③의 넷 중 <strong>둘은 표에 없습니다.</strong> 「중지」는 ①의 세션 사이가 곧 그것이고,
+      「업로드 유실」은 ②의 순번에 구멍으로 남습니다. <strong>관측해야만 아는 둘</strong>
+      (캡처·업체)만 따로 기록합니다.
+    </p>
+  </div>
+</section>
+
+<!-- 3 ─────────────────────────────────────────────── -->
+<section class="reveal">
+  <div class="eyebrow">핵심</div>
+  <div class="col stack">
+    <h2>PCM은 값의 나열이고, Opus는 파일입니다</h2>
+    <p>
+      이 한 줄에서 나머지가 전부 나옵니다. <strong>PCM은 상태가 없습니다</strong> —
+      바이트 둘이 샘플 하나고, 어디서 잘라도 유효한 소리입니다.
+      WebM/Opus는 <strong>맨 앞 헤더가 뒤 전부의 해석을 정합니다.</strong>
+    </p>
+    <p>조각을 하나 잃었을 때 무슨 일이 벌어지는지 눌러 보세요.</p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h3>3번 조각을 잃으면</h3></div>
+
+    <div class="row-label">PCM <em>— 우리가 고른 것</em></div>
+    <div class="chunks" id="chunksPcm">
+      <div class="chunk">0</div><div class="chunk">1</div><div class="chunk">2</div>
+      <div class="chunk" data-drop>3</div><div class="chunk">4</div><div class="chunk">5</div>
+    </div>
+    <div class="verdict ok" id="verdictPcm">전부 재생됩니다</div>
+
+    <div style="margin-top:24px">
+      <div class="row-label">WebM / Opus <em>— 초안</em></div>
+      <div class="chunks" id="chunksOpus">
+        <div class="chunk head">헤더+0</div><div class="chunk">1</div><div class="chunk">2</div>
+        <div class="chunk" data-drop>3</div><div class="chunk">4</div><div class="chunk">5</div>
+      </div>
+      <div class="verdict ok" id="verdictOpus">전부 재생됩니다</div>
+    </div>
+
+    <div class="controls">
+      <button id="btnDrop">3번을 잃어버리기</button>
+      <button id="btnReset">처음으로</button>
+    </div>
+
+    <p class="panel-note" id="dropNote">
+      같은 사고인데 결과가 갈립니다. 그래서 Opus 쪽에는 <strong>인코더 재시작·새 epoch·헤더 관리</strong>가
+      전부 따라붙고, PCM 쪽에는 <strong>아무것도 안 붙습니다.</strong>
+    </p>
+  </div>
+</section>
+
+<!-- 4 ─────────────────────────────────────────────── -->
+<section class="reveal">
+  <div class="eyebrow">공백</div>
+  <div class="col stack">
+    <h2>빈 구간은 세 종류인데, 사용자에게는 두 가지입니다</h2>
+    <p>
+      서버는 원인을 세 가지로 나눠 <strong>조회할 때 계산합니다</strong> — 어디에도 적어 두지
+      않습니다. 원인마다 고쳐야 할 곳이 다르지만,
+      <strong>회의록을 읽는 사람이 판단할 것은 하나</strong>입니다 — 내가 멈춘 것인가.
+    </p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h3>클릭해서 어떻게 알아내는지 보기</h3></div>
+    <div class="controls" id="gapKinds" style="margin-top:0">
+      <button data-kind="PAUSE" class="on">PAUSE</button>
+      <button data-kind="CAPTURE">CAPTURE</button>
+      <button data-kind="UPLOAD">UPLOAD</button>
+    </div>
+
+    <div style="margin-top:22px" class="scroll-x">
+      <table class="tbl">
+        <tbody>
+          <tr><th style="width:9em">무슨 일이</th><td id="gapWhat">사람이 회의를 멈췄다</td></tr>
+          <tr><th>어디서 끊겼나</th><td id="gapWhere">아무 데도 — 정상이다</td></tr>
+          <tr><th>어떻게 알아내나</th><td id="gapHow">세션 사이의 빈 구간</td></tr>
+          <tr><th>화면에 뭐라고</th><td id="gapShow"><strong style="color:var(--kept)">중지했습니다</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="legend">
+      <span><i class="swatch" style="background:var(--kept)"></i> 중지했습니다 — 자기가 눌렀다. 사고가 아니다</span>
+      <span><i class="swatch" style="background:var(--lost)"></i> 소리가 없습니다 — 기기나 망이 끊겼다</span>
+    </div>
+
+    <p class="panel-note">
+      공백은 <strong>겹칩니다.</strong> 캡처가 끊긴 동안 업로드도 끊기니까요.
+      화면은 겹친 것을 <strong>행 하나로 합쳐</strong> 그립니다 — 안 그러면 같은 20분에 세 줄이 쌓여
+      회의록이 장애 로그처럼 보입니다.
+    </p>
+  </div>
+</section>
+
+<!-- 5 ─────────────────────────────────────────────── -->
+<section class="reveal">
+  <div class="eyebrow">시간</div>
+  <div class="col stack">
+    <h2>시간축이 둘입니다</h2>
+    <p>
+      소리에는 오차가 없습니다 — 16,000분의 1초 단위로 몇 개인지 정확히 셀 수 있으니까요.
+      빈 구간도 마찬가지입니다. 조각마다 <strong>자기가 몇 번째 샘플에서 시작하는지</strong>를
+      싣기 때문에, 끊긴 길이까지 샘플로 떨어집니다.
+      끝까지 남는 오차는 하나뿐입니다 — <strong>「회의가 몇 시에 시작했나」.</strong>
+      브라우저 시계와 서버 시계가 다르고, 그 차이는 아무도 재지 않습니다.
+    </p>
+  </div>
+
+  <div class="panel">
+    <div class="erd" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+      <div class="card new">
+        <h4>오디오 축<span class="tag">정수</span></h4>
+        <p><strong>16kHz 샘플 수 = 바이트 ÷ 2.</strong> 파싱도 실측도 없다.</p>
+        <span class="job"><b>오차 0.</b> 정수라 반올림이 안 쌓인다</span>
+      </div>
+      <div class="card">
+        <h4>회의 축<span class="tag">정수</span></h4>
+        <p><strong>회의가 시작하고 몇 밀리초.</strong> 회의록의 시각 열이 이것이다.</p>
+        <span class="job"><b>빈 구간까지 정확하다.</b> 조각이 실어 오는 <code>capture_samples</code>가 끊긴 길이를 샘플로 준다</span>
+      </div>
+    </div>
+
+    <p class="panel-note">
+      그래서 좌표 정본을 <strong>ms가 아니라 샘플 수</strong>로 둡니다.
+      ms로 저장하면 이어 붙일 때마다 반올림이 쌓여, 두 시간짜리 회의 끝에서는
+      누구도 설명 못 하는 만큼 밀려 있습니다. <strong>RTP가 타임스탬프를 샘플로 세는 것과
+      같은 이유</strong>이고, 우리가 조각에 싣는 것도 ms가 아니라 샘플입니다.
+    </p>
+
+    <div style="margin-top:20px; padding:16px 18px; background:var(--surface-sunk); border-radius:7px;
+                font-family:var(--mono); font-size:.82rem; line-height:1.9; color:var(--ink); overflow-x:auto">
+      회의 축 ms = session.note_offset_ms + 샘플수 &times; 1000 / 16000
+    </div>
+  </div>
+</section>
+
+<!-- 6 ─────────────────────────────────────────────── -->
+<section class="reveal">
+  <div class="eyebrow">PRO-31 데이터 모델</div>
+  <div class="col stack">
+    <h2>표마다 하는 일이 하나씩 있습니다</h2>
+    <p>기존 표 셋을 늘리고 <strong>하나</strong>를 새로 만듭니다. 각각이 <strong>없으면 무엇을 못 하는지</strong>가 존재 이유입니다.</p>
+  </div>
+
+  <div class="panel">
+    <div class="erd">
+      <div class="card">
+        <h4>notes<span class="tag">기존 · 확장</span></h4>
+        <p>회의 하나.</p>
+        <span class="job"><b>봉인 도장을 찍는다.</b> 없으면 PRO-32가 언제 가져가야 할지 모른다</span>
+      </div>
+      <div class="card">
+        <h4>transcription_sessions<span class="tag">기존 · 확장</span></h4>
+        <p>브라우저가 서버에 붙어 있던 한 번 = <strong>연속된 PCM 스트림 하나.</strong></p>
+        <span class="job"><b>조립의 단위이기도 하다.</b> 초안의 <code>media_epochs</code>가 이 표로 흡수됐다</span>
+      </div>
+      <div class="card new">
+        <h4>audio_objects<span class="tag">신설</span></h4>
+        <p>S3에 올라간 덩어리 하나 (30초 · 또는 캡처가 끊긴 자리까지).</p>
+        <span class="job"><b>유실과 공백을 둘 다 증명한다.</b> <code>chunk_seq</code>가 0,1,2,<i>4</i>면 3번이 사라진 것이고, 오브젝트 사이가 벌어져 있으면 그만큼 소리가 없었던 것이다</span>
+      </div>
+      <div class="card">
+        <h4>transcript_segments<span class="tag">기존 · 확장</span></h4>
+        <p><strong>발화 하나.</strong> 확정 토큰을 모아 발화 경계에서 한 번 저장한다.</p>
+        <span class="job"><b>소속이 세션 → 노트로 옮겨진다.</b> 그래야 화면이 세션 경계를 안 본다. 원본 토큰은 같은 행의 <code>tokens</code>에 함께 남는다</span>
+      </div>
+    </div>
+
+    <p class="panel-note">
+      초안에는 <code>media_epochs</code> · <code>media_spans</code> · <code>media_gaps</code>가
+      더 있었습니다. 앞의 둘은 <strong>컨테이너 때문에 생긴 표</strong>라 형식을 안 바꾸기로 하면서
+      사라졌고, <code>media_gaps</code>는 <strong>공백 셋이 전부 유도된다</strong>는 걸 뒤늦게 알아
+      사라졌습니다. <code>audio_objects</code>에 <code>audio_samples</code> 열이 없는 것도 같은
+      이유입니다 — <strong>저장할 값이 아니라 나눗셈</strong>이 됐습니다.
+    </p>
+  </div>
+</section>
+
+<!-- 7 ─────────────────────────────────────────────── -->
+<section class="reveal">
+  <div class="eyebrow">PRO-32</div>
+  <div class="col stack">
+    <h2>합쳐서 밖에 보내고, 돌아온 걸 붙입니다</h2>
+    <p>
+      PRO-31이 봉인한 회의를 가져다 <strong>바이트를 이어 합본 하나</strong>를 만들고,
+      무손실 FLAC으로 압축해 화자 분리 업체에 보냅니다. 돌아온 결과를 발화에 붙인 뒤 <strong>사람이 이름을 정합니다.</strong>
+    </p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h3>표 셋이면 됩니다</h3></div>
+    <div class="erd">
+      <div class="card new">
+        <h4>diarization_jobs<span class="tag">신설</span></h4>
+        <p>이 회의를 화자 분리한 <strong>시도 한 번.</strong></p>
+        <span class="job"><b>행이 곧 큐다.</b> 큐를 따로 안 두는 이유이고, 워치독이 이 행을 보고 복구한다</span>
+      </div>
+      <div class="card new">
+        <h4>diarization_turns<span class="tag">신설</span></h4>
+        <p>업체가 준 원본 — <strong>「12.4초~30.1초는 화자 B」.</strong></p>
+        <span class="job"><b>기계가 말한 것.</b> 원본을 남겨야 규칙을 고쳐 다시 붙일 수 있다</span>
+      </div>
+      <div class="card new">
+        <h4>speaker_assignments<span class="tag">신설</span></h4>
+        <p>사람이 정한 것 — <strong>「화자 B는 김민수」.</strong></p>
+        <span class="job"><b>사람의 판단을 지키다.</b> 늦게 온 결과가 이걸 못 덮는다</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 ─────────────────────────────────────────────── -->
+<section class="reveal">
+  <div class="eyebrow">가장 헷갈리는 것</div>
+  <div class="col stack">
+    <h2>turn과 segment는 다르게 잘립니다</h2>
+    <p>
+      <strong>turn은 소리 기준</strong>입니다 — 목소리가 바뀌는 자리에서 잘립니다.
+      <strong>segment는 글 기준</strong>이고요 — 문장이 끝나는 자리에서 잘립니다.
+      두 경계가 안 맞습니다. 한 문장 중간에 화자가 바뀌기도 하니까요.
+    </p>
+    <p>그래서 <strong>겹친 시간이 가장 긴 화자</strong>를 붙입니다.</p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h3>문장 2는 누구의 말인가</h3></div>
+
+    <div class="row">
+      <div class="row-label">diarization_turns <em>— 업체가 준 것</em></div>
+      <div class="track">
+        <div class="seg speech" style="--l:0%;--w:48.3%">화자 A</div>
+        <div class="seg speech b" style="--l:48.3%;--w:51.7%">화자 B</div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="row-label">transcript_segments <em>— 우리가 만든 것</em></div>
+      <div class="track">
+        <div class="seg" style="--l:0%;--w:16.6%;background:var(--hairline-hi);color:var(--ink)">문장 1</div>
+        <div class="seg" id="s2" style="--l:15%;--w:51.6%;background:var(--signal);">문장 2</div>
+        <div class="seg" style="--l:66.6%;--w:33.4%;background:var(--hairline-hi);color:var(--ink)">문장 3</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="btnMeasure">겹친 시간 재기</button>
+    </div>
+
+    <div class="scroll-x" style="margin-top:16px">
+      <table class="tbl">
+        <thead><tr><th>화자</th><th>문장 2와 겹친 시간</th><th></th></tr></thead>
+        <tbody>
+          <tr><td style="color:var(--voice-a)">A</td><td class="overlap-num" id="ovA">—</td><td id="ovAr"></td></tr>
+          <tr><td style="color:var(--voice-b)">B</td><td class="overlap-num" id="ovB">—</td><td id="ovBr"></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="panel-note">
+      동점이면 <strong>가장 이른 turn</strong>, 그래도 같으면 <strong>라벨 오름차순</strong>으로 정합니다.
+      규칙을 끝까지 적어 두는 이유는, 같은 입력에 같은 답이 나와야 재시도가 안전하기 때문입니다.
+      <strong>겹침이 0이면 아무도 안 붙입니다</strong> — 모르는 것을 찍지 않습니다.
+    </p>
+  </div>
+</section>
+
+<!-- 9 ─────────────────────────────────────────────── -->
+<section class="reveal">
+  <div class="eyebrow">사람 차례</div>
+  <div class="col stack">
+    <h2>이름은 사람이 붙입니다. 안 붙여도 됩니다</h2>
+    <p>
+      목소리로 사람을 알아내는 건 범위 밖입니다. 그리고 화자 라벨은
+      <strong>한 회의 안에서만 뜻이 있어서</strong> 회의끼리 이어지지도 않습니다.
+      이름을 아는 건 <strong>그 자리에 있던 사람뿐</strong>입니다.
+    </p>
+    <p>
+      그렇다고 <strong>요약을 사람이 올 때까지 막지는 않습니다.</strong>
+      결정과 변경은 화자를 안 씁니다. 회의가 끝나면 요약은 바로 만들어지고,
+      이름이 붙으면 <strong>담당자가 채워집니다.</strong>
+    </p>
+    <div style="margin-top:20px; padding:16px 18px; background:var(--surface-sunk); border-radius:7px;
+                font-family:var(--mono); font-size:.8rem; line-height:1.9; color:var(--ink); overflow-x:auto">
+      NONE&nbsp;&nbsp;&nbsp;&nbsp;화자 없음&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→ 결정 · 변경<br>
+      LABELED&nbsp;&nbsp;화자 B&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→ + 누가 제안하고 누가 반대했나<br>
+      NAMED&nbsp;&nbsp;&nbsp;&nbsp;김민수&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→ + 담당자 이름
+    </div>
+    <p style="margin-top:16px">
+      셋을 나누는 이유는 품질이 아니라 <strong>거짓 방지</strong>입니다.
+      화자 없는 전사에 담당자를 뽑으라고 하면 모델이 지어냅니다 —
+      「배포는 제가 할게요」의 <b>제가</b>가 누군지 모르는데 이름을 답니다.
+      <strong>틀린 담당자가 박히는 게 비어 있는 것보다 나쁩니다.</strong>
+    </p>
+  </div>
+</section>
+
+<!-- 10 ─────────────────────────────────────────────── -->
+<section class="reveal">
+  <div class="eyebrow">전체</div>
+  <div class="col stack">
+    <h2>처음부터 끝까지</h2>
+  </div>
+
+  <div class="panel">
+    <div class="flow">
+      <div class="step"><div class="n">01</div><h4>마이크</h4><p>16kHz 모노로 요청하고 실제 설정을 확인한다</p></div>
+      <div class="step"><div class="n">02</div><h4>조각내기</h4><p>PCM 16kHz를 100ms씩 잘라 <b>순번과 캡처 위치</b>를 붙인다</p></div>
+      <div class="step"><div class="n">03</div><h4>중계</h4><p>디코딩 없이 업체로 통과시키고 같은 바이트를 쌓는다</p></div>
+      <div class="step"><div class="n">04</div><h4>글로 만들기</h4><p>확정 토큰을 모아 <b>발화 경계에서 한 행</b>으로 저장한다</p></div>
+      <div class="step"><div class="n">05</div><h4>적재 · ACK</h4><p>30초마다 저장하고 남았다고 답한다</p></div>
+      <div class="step"><div class="n">06</div><h4>세기</h4><p>받은 바이트를 2로 나눠 샘플 수를 얻는다</p></div>
+      <div class="step"><div class="n">07</div><h4>봉인</h4><p>온전한지 잘렸는지 도장을 찍는다</p></div>
+      <div class="step p32"><div class="n">08</div><h4>조립</h4><p>바이트를 잇고 FLAC으로 압축한다</p></div>
+      <div class="step p32"><div class="n">09</div><h4>화자 분리</h4><p>업체에 보내고 결과를 받는다</p></div>
+      <div class="step p32"><div class="n">10</div><h4>매핑</h4><p>겹침으로 발화에 화자를 붙인다</p></div>
+      <div class="step p32"><div class="n">11</div><h4>이름</h4><p>붙이면 담당자가 채워진다. <b>안 붙여도 요약은 나온다</b></p></div>
+    </div>
+    <p class="panel-note">실선이 PRO-31, 점선이 PRO-32입니다. 07의 봉인이 둘의 경계입니다. <strong>요약은 08~11을 안 기다립니다</strong> — 봉인 직후 나란히 돕니다.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="col">
+    <p>
+      원본은 <code>prd.md</code>입니다. 이 문서는 그것을 눈으로 보려고 만든 것이라,
+      <strong>숫자가 어긋나면 원본이 맞습니다.</strong>
+    </p>
+  </div>
+</footer>
+
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const TOTAL = 1402;                       // 회의 전체 초
+  const pct = (v) => (v / TOTAL) * 100;
+
+  /* ── 눈금 ─────────────────────────────────────── */
+  function ruler(el) {
+    for (let s = 0; s <= TOTAL; s += 300) {
+      const t = document.createElement("span");
+      t.style.left = pct(s) + "%";
+      t.textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":"
+                    + String(s % 60).padStart(2, "0");
+      el.appendChild(t);
+    }
+  }
+  ["#rulerA", "#rulerB"].forEach((id) => ruler($(id)));
+
+  function bar(track, { from, to, cls, label }) {
+    const d = document.createElement("div");
+    d.className = "seg " + cls;
+    d.style.setProperty("--l", pct(from) + "%");
+    d.style.setProperty("--w", pct(to - from) + "%");
+    if (label) d.textContent = label;
+    track.appendChild(d);
+    return d;
+  }
+
+  /* ── 1. 지금 이렇게 틀린다 ─────────────────────── */
+  // 실제 회의의 구성. 중지는 588초(9분 48초)다.
+  const REAL = [
+    { from: 0,    to: 604,  cls: "speech",   label: "발화" },
+    { from: 604,  to: 617.5,cls: "gap-kept", label: "업체 끊김" },
+    { from: 617.5,to: 622,  cls: "speech b" },
+    { from: 622,  to: 1210, cls: "gap-lost", label: "중지 9분 48초" },
+    { from: 1210, to: 1382, cls: "speech c", label: "발화" },
+    { from: 1382, to: 1402, cls: "gap-lost", label: "유실" },
+  ];
+  const trackReal = $("#trackReal"), trackShown = $("#trackShown");
+  REAL.forEach((b) => bar(trackReal, b));
+  const shownBars = REAL.map((b) => bar(trackShown, b));
+
+  const PAUSE_MS = 1210 - 622;
+  function setShown(broken) {
+    REAL.forEach((b, i) => {
+      const el = shownBars[i];
+      // 중지 구간은 접히고, 그 뒤는 전부 그만큼 앞으로 당겨진다.
+      const collapsed = broken && b.from >= 622 && b.to <= 1210;
+      const shift = broken && b.from >= 1210 ? PAUSE_MS : 0;
+      el.style.setProperty("--l", pct(b.from - shift) + "%");
+      el.style.setProperty("--w", pct(collapsed ? 0 : b.to - b.from) + "%");
+      el.style.opacity = collapsed ? "0" : "1";
+    });
+    $("#btnBreak").setAttribute("aria-pressed", String(broken));
+    $("#btnFix").setAttribute("aria-pressed", String(!broken));
+    $("#breakNote").innerHTML = broken
+      ? "<strong>중지 9분 48초가 사라졌습니다.</strong> 뒤의 모든 발화가 그만큼 앞으로 당겨졌고, "
+      + "회의록은 실제보다 9분 48초 짧습니다. 요약의 근거 인용이 이 좌표를 쓰므로 "
+      + "「20분 10초에 그렇게 말했다」가 <strong>실제 소리와 다른 자리</strong>를 가리킵니다."
+      : "두 줄이 같습니다. 서버가 회의 축 좌표를 주면 화면은 그대로 그리기만 합니다.";
+  }
+  $("#btnBreak").addEventListener("click", () => setShown(true));
+  $("#btnFix").addEventListener("click", () => setShown(false));
+  setShown(false);
+
+  /* ── 2. 네 가지 자르기 ─────────────────────────── */
+  const SESSIONS = [[0, 622, "세션 1"], [1210, 1402, "세션 2"]];
+  SESSIONS.forEach(([f, to, label]) =>
+    bar($("#trackSession"), { from: f, to, cls: "session", label })
+  );
+
+  // 오브젝트는 30초마다 잘린다 — 세션 안을 훑는다. PCM 에는 다른 경계가 없다.
+  const objTrack = $("#trackObject");
+  SESSIONS.forEach(([f, to]) => {
+    for (let s = f; s < to; s += 30) bar(objTrack, { from: s, to: Math.min(s + 30, to), cls: "obj" });
+  });
+
+  const gapTrack = $("#trackGap");
+  [
+    [622, 1210, "gap-lost", "PAUSE"],
+    [1382, 1402, "gap-lost", "CAPTURE + UPLOAD"],
+  ].forEach(([f, to, cls, label]) => bar(gapTrack, { from: f, to, cls, label }));
+
+  /* ── 3. 조각 유실 — 같은 사고, 다른 결과 ─────────── */
+  const pcmDrop = $("#chunksPcm [data-drop]");
+  const opusDrop = $("#chunksOpus [data-drop]");
+  const vPcm = $("#verdictPcm"), vOpus = $("#verdictOpus");
+
+  $("#btnDrop").addEventListener("click", () => {
+    [pcmDrop, opusDrop].forEach((c) => {
+      c.classList.add("gone");
+      c.textContent = "";
+    });
+    // PCM 은 그 자리만 빈다. 상태가 없어서 뒤가 멀쩡하다.
+    vPcm.className = "verdict ok";
+    vPcm.textContent = "3번 자리만 빕니다 · 나머지는 그대로 재생됩니다";
+    // Opus 는 헤더 뒤가 끊기면 그 뒤를 살릴 수 없다.
+    $$("#chunksOpus .chunk").slice(4).forEach((c) => (c.style.background = "var(--lost)"));
+    vOpus.className = "verdict bad";
+    vOpus.textContent = "4·5번까지 못 씁니다 · 인코더를 다시 열어야 합니다";
+  });
+  $("#btnReset").addEventListener("click", () => {
+    [pcmDrop, opusDrop].forEach((c) => {
+      c.classList.remove("gone");
+      c.textContent = "3";
+    });
+    $$("#chunksOpus .chunk").forEach((c) => (c.style.background = ""));
+    vPcm.className = vOpus.className = "verdict ok";
+    vPcm.textContent = vOpus.textContent = "전부 재생됩니다";
+  });
+
+  /* ── 4. 공백 세 종류 — 전부 유도값이다 ──────────── */
+  const GAPS = {
+    PAUSE:   ["사람이 회의를 멈췄다", "아무 데도 — 정상이다", "세션 사이의 빈 구간", true],
+    CAPTURE: ["브라우저가 소리를 못 만들었다", "마이크 · 탭 · 화면 잠금", "조각의 capture_samples 점프", false],
+    UPLOAD:  ["소리는 만들었는데 서버에 못 닿았다", "네트워크", "chunk_seq 구멍 + 양옆 capture_samples", false],
+  };
+  $("#gapKinds").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-kind]");
+    if (!btn) return;
+    $$("#gapKinds button").forEach((b) => b.classList.toggle("on", b === btn));
+    const [what, where, how, paused] = GAPS[btn.dataset.kind];
+    $("#gapWhat").textContent = what;
+    $("#gapWhere").textContent = where;
+    $("#gapHow").textContent = how;
+    $("#gapShow").innerHTML = paused
+      ? '<strong style="color:var(--kept)">중지했습니다</strong>'
+      : '<strong style="color:var(--lost)">소리가 없습니다</strong>';
+  });
+
+  /* ── 8. 겹침 재기 ──────────────────────────────── */
+  // 문장 2는 4.5초~20초, 화자 A는 0~14.5초, 화자 B는 14.5~30초다.
+  $("#btnMeasure").addEventListener("click", () => {
+    const s2 = $("#s2");
+    s2.animate(
+      [{ filter: "brightness(1)" }, { filter: "brightness(1.35)" }, { filter: "brightness(1)" }],
+      { duration: 900, easing: "ease-in-out" }
+    );
+    $("#ovA").textContent = "10.0초";
+    $("#ovB").textContent = "5.5초";
+    $("#ovAr").innerHTML = '<strong style="color:var(--kept)">더 길다 → 문장 2는 화자 A</strong>';
+    $("#ovBr").textContent = "";
+  });
+
+  /* ── 등장 ──────────────────────────────────────── */
+  const io = new IntersectionObserver(
+    (entries) => entries.forEach((e) => e.isIntersecting && e.target.classList.add("in")),
+    { rootMargin: "-40px" }
+  );
+  $$(".reveal").forEach((el) => io.observe(el));
+})();
+</script>
+</body>
+</html>
