@@ -15,29 +15,46 @@
     "typecheck": "tsc",
     "sync": "node scripts/sync-content.mjs",
     "check-anchors": "node scripts/check-anchors.mjs",
+    "check-graphs": "node scripts/check-graphs.mjs",
+    "check-architecture-style": "node scripts/check-architecture-style.mjs",
+    "audit-architecture": "node scripts/audit-architecture-geometry.mjs",
+    "test": "vitest run",
     "prestart": "node scripts/sync-content.mjs",
     "prebuild": "node scripts/sync-content.mjs"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",
     "@docusaurus/faster": "3.10.2",
+    "@docusaurus/plugin-client-redirects": "3.10.2",
     "@docusaurus/preset-classic": "3.10.2",
     "@docusaurus/theme-mermaid": "^3.10.2",
     "@easyops-cn/docusaurus-search-local": "^0.55.3",
     "@mdx-js/react": "^3.0.0",
     "@mermaid-js/layout-elk": "^0.2.2",
+    "@xyflow/react": "^12.11.3",
+    "aws-react-icons": "^3.3.0",
     "clsx": "^2.0.0",
+    "elkjs": "^0.12.0",
+    "lucide-react": "^1.31.0",
     "mermaid": "11.16.1",
     "prism-react-renderer": "^2.3.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "simple-icons": "16.28.0"
   },
   "devDependencies": {
     "@docusaurus/module-type-aliases": "3.10.2",
     "@docusaurus/tsconfig": "3.10.2",
     "@docusaurus/types": "3.10.2",
+    "@playwright/test": "^1.62.1",
+    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^14.6.4",
     "@types/react": "^19.0.0",
-    "typescript": "~6.0.2"
+    "jsdom": "^30.0.1",
+    "playwright": "1.58.2",
+    "typescript": "~6.0.2",
+    "vitest": "^4.1.10"
   },
   "browserslist": {
     "production": [

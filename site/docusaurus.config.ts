@@ -40,9 +40,6 @@ const config: Config = {
 
   i18n: { defaultLocale: 'ko', locales: ['ko'] },
 
-  // mermaid 흐름도에 노드 클릭 탐색 + 전체화면을 붙인다
-  clientModules: ['./src/js/mermaid-explorer.js'],
-
   markdown: {
     mermaid: true,
     // format 을 'detect'(CommonMark) 로 두면 mermaid remark 플러그인이 돌지 않아
@@ -50,6 +47,17 @@ const config: Config = {
     // 대신 문서에 꺾쇠 표기(`<결정>`)를 쓸 때는 반드시 코드 스팬으로 감싼다.
     hooks: { onBrokenMarkdownLinks: 'warn' },
   },
+  plugins: [
+    [
+      '@docusaurus/plugin-client-redirects',
+      {
+        redirects: [
+          { from: '/architecture/agent-chat/', to: '/architecture/ai-agent/' },
+          { from: '/architecture/in-meeting-agent/', to: '/architecture/ai-agent/' },
+        ],
+      },
+    ],
+  ],
   themes: [
     '@docusaurus/theme-mermaid',
     [
@@ -100,7 +108,7 @@ const config: Config = {
           editUrl: ({ blogPath }) => `${REPO_URL}/tree/main/site/blog/${blogPath}`,
         },
         theme: {
-          customCss: ['./src/css/custom.css', './src/css/mermaid-explorer.css'],
+          customCss: ['./src/css/custom.css'],
         },
       } satisfies Preset.Options,
     ],

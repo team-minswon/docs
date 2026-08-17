@@ -87,11 +87,19 @@
   border-radius: 6px;
 }
 
-/* 사이드바 소제목 (예: 문서 아래 "지난 판"). 클릭 대상이 아니므로 작고 흐리게. */
+/* 사이드바 소제목(예: 문서 아래 "이전 기록"). 클릭 대상이 아니므로 작고 흐리게 표시한다. */
 .menu__list-item .sidebar-caption {
   padding: 0.35rem 0.75rem 0.1rem;
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--ifm-color-emphasis-600);
+}
+
+/* 전용 그래프가 우측 목차 아래로 들어가지 않게 그래프가 있는 문서에서만 목차를 접는다.
+   본문 열은 그대로 두고 그래프만 빈 자리를 사용하므로 산문 행 길이는 바뀌지 않는다. */
+@media (min-width: 997px) {
+  body:has(.hm-architecture-graph) .theme-doc-toc-desktop {
+    display: none;
+  }
 }
