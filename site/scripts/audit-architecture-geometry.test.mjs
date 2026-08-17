@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { AUDIT_ROUTES, pathHitsRect, rectanglesOverlap, rectangleTouchesBorder } from './audit-architecture-geometry.mjs';
+import {
+  AUDIT_ROUTES,
+  FOCUS_AUDIT_IDS,
+  pathHitsRect,
+  pointTouchesRectangleBorder,
+  rectanglesOverlap,
+  rectangleTouchesBorder,
+} from './audit-architecture-geometry.mjs';
 
 describe('architecture geometry audit', () => {
   it('AA·SA·CA·AI 전체 구성도를 캡처 대상에 포함한다', () => {
@@ -8,6 +15,14 @@ describe('architecture geometry audit', () => {
     expect(AUDIT_ROUTES['/architecture/cloud-architecture/'][0]).toBe('ca.overview');
     expect(AUDIT_ROUTES['/architecture/ai-agent/'][0]).toBe('agent.overview');
     expect(Object.values(AUDIT_ROUTES).flat()).toHaveLength(34);
+    expect([...FOCUS_AUDIT_IDS]).toEqual(['aa.overview', 'sa.overview', 'ca.overview', 'agent.overview']);
+  });
+
+  it('화살표 끝점이 노드 테두리에 실제로 닿는지 구분한다', () => {
+    const node = { left: 20, top: 20, right: 80, bottom: 60 };
+    expect(pointTouchesRectangleBorder({ x: 20, y: 40 }, node)).toBe(true);
+    expect(pointTouchesRectangleBorder({ x: 50, y: 40 }, node)).toBe(false);
+    expect(pointTouchesRectangleBorder({ x: 5, y: 40 }, node)).toBe(false);
   });
 
   it('맞닿지 않은 사각형과 실제로 겹친 사각형을 구분한다', () => {

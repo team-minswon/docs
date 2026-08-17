@@ -28,6 +28,18 @@ export function rectangleTouchesBorder(rect, boundary, band = 2) {
   ));
 }
 
+export function pointTouchesRectangleBorder(point, rect, band = 10) {
+  const withinHorizontalSpan = point.x >= rect.left - band && point.x <= rect.right + band;
+  const withinVerticalSpan = point.y >= rect.top - band && point.y <= rect.bottom + band;
+  return (withinHorizontalSpan && (
+    Math.abs(point.y - rect.top) <= band || Math.abs(point.y - rect.bottom) <= band
+  )) || (withinVerticalSpan && (
+    Math.abs(point.x - rect.left) <= band || Math.abs(point.x - rect.right) <= band
+  ));
+}
+
+export const FOCUS_AUDIT_IDS = new Set(['aa.overview', 'sa.overview', 'ca.overview', 'agent.overview']);
+
 export const AUDIT_ROUTES = {
   '/architecture/information-architecture/': ['ia.01', 'ia.02'],
   '/architecture/application-architecture/': ['aa.overview', 'aa.01', 'aa.02', 'aa.03', 'aa.04'],
@@ -65,9 +77,18 @@ async function inspectGraph(graph) {
         Math.abs(rect.left - boundary.left) <= band || Math.abs(rect.right - boundary.right) <= band
       ));
     };
-    const leaves = [...shell.querySelectorAll('.react-flow__node:not([data-id^="group:"])')]
+    const pointTouchesBorder = (point, rect, band = 10) => {
+      const withinHorizontalSpan = point.x >= rect.left - band && point.x <= rect.right + band;
+      const withinVerticalSpan = point.y >= rect.top - band && point.y <= rect.bottom + band;
+      return (withinHorizontalSpan && (
+        Math.abs(point.y - rect.top) <= band || Math.abs(point.y - rect.bottom) <= band
+      )) || (withinVerticalSpan && (
+        Math.abs(point.x - rect.left) <= band || Math.abs(point.x - rect.right) <= band
+      ));
+    };
+    const leafElements = [...shell.querySelectorAll('.react-flow__node:not([data-id^="group:"])')]
       .filter((element) => !element.classList.contains('react-flow__node-default'))
-      .map((element) => ({ id: element.getAttribute('data-id'), rect: box(element) }));
+    const leaves = leafElements.map((element) => ({ id: element.getAttribute('data-id'), rect: box(element) }));
     const boundaries = [...shell.querySelectorAll('.react-flow__node[data-id^="group:"]')]
       .map((element) => ({ id: element.getAttribute('data-id'), rect: box(element) }));
     const boundaryLabels = [...shell.querySelectorAll('.react-flow__node[data-id^="group:"] [class*="boundaryLabel"]')]
@@ -116,6 +137,8 @@ async function inspectGraph(graph) {
       .map((boundary) => [label.id, boundary.id]));
     const edgeNodeCrossings = [];
     const boundaryLabelEdgeCrossings = [];
+    const endpointGaps = [];
+    const edgeCanvasClippings = [];
     for (const pathElement of shell.querySelectorAll('.react-flow__edge-path')) {
       const length = pathElement.getTotalLength();
       const matrix = pathElement.getScreenCTM();
@@ -127,6 +150,14 @@ async function inspectGraph(graph) {
       const edgeElement = pathElement.closest('.react-flow__edge');
       const ariaLabel = edgeElement?.getAttribute('aria-label') ?? '';
       const endpoints = ariaLabel.match(/^(.+)에서 (.+)로$/)?.slice(1) ?? [];
+      const edgeId = edgeElement?.getAttribute('data-id');
+      const source = leaves.find((node) => node.id === endpoints[0]);
+      const target = leaves.find((node) => node.id === endpoints[1]);
+      if (source && !pointTouchesBorder(points[0], source.rect)) endpointGaps.push([edgeId, 'source', source.id]);
+      if (target && !pointTouchesBorder(points.at(-1), target.rect)) endpointGaps.push([edgeId, 'target', target.id]);
+      if (points.some((point) => point.x < shellRect.left - 2 || point.x > shellRect.right + 2 || point.y < shellRect.top - 2 || point.y > shellRect.bottom + 2)) {
+        edgeCanvasClippings.push(edgeId);
+      }
       for (const node of leaves) {
         if (endpoints.includes(node.id)) continue;
         if (points.some(({ x, y }) => x > node.rect.left + 3 && x < node.rect.right - 3 && y > node.rect.top + 3 && y < node.rect.bottom - 3)) {
@@ -142,15 +173,45 @@ async function inspectGraph(graph) {
     const outside = [...leaves, ...boundaries]
       .filter(({ rect }) => rect.left < shellRect.left - 1 || rect.top < shellRect.top - 1 || rect.right > shellRect.right + 1 || rect.bottom > shellRect.bottom + 1)
       .map(({ id }) => id);
+    const labelCanvasClippings = [...labels, ...boundaryLabels]
+      .filter(({ rect }) => !contains(shellRect, rect, 1))
+      .map(({ id }) => id);
+    const nodeContentOverflows = leafElements
+      .filter((element) => [...element.querySelectorAll('*')].some((child) => (
+        ['auto', 'clip', 'hidden', 'scroll'].includes(getComputedStyle(child).overflow)
+        && (child.scrollWidth > child.clientWidth + 1 || child.scrollHeight > child.clientHeight + 1)
+      )))
+      .map((element) => element.getAttribute('data-id'));
     const viewport = shell.querySelector('.react-flow__viewport');
     const transform = viewport ? getComputedStyle(viewport).transform : 'none';
     const scale = transform === 'none' ? 1 : new DOMMatrixReadOnly(transform).a;
     return {
       nodeOverlaps, boundaryOverlaps, labelNodeOverlaps, edgeNodeCrossings, outside,
       boundaryLabelOverlaps, boundaryLabelNodeOverlaps, boundaryLabelBoundaryOverlaps, boundaryLabelEdgeCrossings,
-      scale, nodeCount: leaves.length,
+      endpointGaps, edgeCanvasClippings, labelCanvasClippings, nodeContentOverflows,
+      visibleEdgeIds: [...shell.querySelectorAll('.react-flow__edge')].map((edge) => edge.getAttribute('data-id')),
+      leafIds: leaves.map(({ id }) => id), scale, nodeCount: leaves.length,
     };
   });
+}
+
+function uniqueFindings(findings) {
+  return [...new Map(findings.map((finding) => [JSON.stringify(finding), finding])).values()];
+}
+
+async function inspectEveryFocus(graph, leafIds) {
+  const findings = { edgeNodeCrossings: [], boundaryLabelEdgeCrossings: [], endpointGaps: [], visibleEdgeIds: [] };
+  for (const selectedNodeId of leafIds) {
+    await graph.locator(`.react-flow__node[data-id="${selectedNodeId}"]`).evaluate((element) => {
+      element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await graph.page().waitForTimeout(180);
+    const geometry = await inspectGraph(graph);
+    for (const key of ['edgeNodeCrossings', 'boundaryLabelEdgeCrossings', 'endpointGaps', 'visibleEdgeIds']) {
+      findings[key].push(...geometry[key].map((finding) => [selectedNodeId, ...(Array.isArray(finding) ? finding : [finding])]));
+    }
+  }
+  return Object.fromEntries(Object.entries(findings).map(([key, values]) => [key, uniqueFindings(values)]));
 }
 
 async function main() {
@@ -171,7 +232,8 @@ async function main() {
         await page.waitForTimeout(450);
         const geometry = await inspectGraph(graph);
         await graph.screenshot({ path: path.join(outputDir, `${id}.png`) });
-        results.push({ id, route, ...geometry });
+        const focus = FOCUS_AUDIT_IDS.has(id) ? await inspectEveryFocus(graph, geometry.leafIds) : null;
+        results.push({ id, route, ...geometry, focus });
       }
     }
   } finally {
@@ -186,10 +248,19 @@ async function main() {
     boundaryLabelNodeOverlaps: sum.boundaryLabelNodeOverlaps + result.boundaryLabelNodeOverlaps.length,
     boundaryLabelBoundaryOverlaps: sum.boundaryLabelBoundaryOverlaps + result.boundaryLabelBoundaryOverlaps.length,
     boundaryLabelEdgeCrossings: sum.boundaryLabelEdgeCrossings + result.boundaryLabelEdgeCrossings.length,
+    endpointGaps: sum.endpointGaps + result.endpointGaps.length,
+    edgeCanvasClippings: sum.edgeCanvasClippings + result.edgeCanvasClippings.length,
+    labelCanvasClippings: sum.labelCanvasClippings + result.labelCanvasClippings.length,
+    nodeContentOverflows: sum.nodeContentOverflows + result.nodeContentOverflows.length,
+    focusEdgeNodeCrossings: sum.focusEdgeNodeCrossings + (result.focus?.edgeNodeCrossings.length ?? 0),
+    focusBoundaryLabelEdgeCrossings: sum.focusBoundaryLabelEdgeCrossings + (result.focus?.boundaryLabelEdgeCrossings.length ?? 0),
+    focusEndpointGaps: sum.focusEndpointGaps + (result.focus?.endpointGaps.length ?? 0),
     outside: sum.outside + result.outside.length,
   }), {
     nodeOverlaps: 0, boundaryOverlaps: 0, labelNodeOverlaps: 0, edgeNodeCrossings: 0, outside: 0,
     boundaryLabelOverlaps: 0, boundaryLabelNodeOverlaps: 0, boundaryLabelBoundaryOverlaps: 0, boundaryLabelEdgeCrossings: 0,
+    endpointGaps: 0, edgeCanvasClippings: 0, labelCanvasClippings: 0, nodeContentOverflows: 0,
+    focusEdgeNodeCrossings: 0, focusBoundaryLabelEdgeCrossings: 0, focusEndpointGaps: 0,
   });
   await writeFile(path.join(outputDir, 'audit.json'), `${JSON.stringify({ viewport: '1920x1080', totals, results }, null, 2)}\n`);
   console.log(`아키텍처 기하 검사 — ${results.length}개 · ${JSON.stringify(totals)} · ${outputDir}`);

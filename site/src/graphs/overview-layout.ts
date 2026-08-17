@@ -39,14 +39,15 @@ const AA: Record<string, Placement> = {
 const SA: Record<string, Placement> = {
   user: { x: 20, y: 340 }, web: { x: 175, y: 340 },
   alb: { x: 400, y: 360 }, api: { x: 570, y: 280 }, realtime: { x: 570, y: 360 }, watchdog: { x: 570, y: 440 },
-  ...grid(['end-queue', 'audio-assembly', 'assembly-queue', 'analysis-queue', 'dlq'], 530, 40, 3, 180, 80),
-  'audio-assembly': { x: 690, y: 40, width: 190, height: 60 },
+  'end-queue': { x: 500, y: 50 }, 'audio-assembly': { x: 680, y: 40, width: 190, height: 60 },
+  s3: { x: 920, y: 20 }, 'assembly-queue': { x: 920, y: 90 },
+  'analysis-queue': { x: 800, y: 240 }, dlq: { x: 980, y: 240 },
   ai: { x: 810, y: 350, width: 220 },
-  soniox: { x: 1240, y: 400, width: 120 }, pyannote: { x: 1240, y: 480, width: 120 },
-  openai: { x: 1510, y: 400 }, linear: { x: 1510, y: 480 }, github: { x: 1510, y: 560 },
-  'google-oauth': { x: 1240, y: 120 }, ses: { x: 1240, y: 200 },
-  grafana: { x: 1510, y: 40 }, langfuse: { x: 1510, y: 120 }, cloudwatch: { x: 1510, y: 200 },
-  postgres: { x: 570, y: 690 }, redis: { x: 730, y: 690 }, s3: { x: 890, y: 690 },
+  soniox: { x: 1320, y: 400, width: 120 }, pyannote: { x: 1320, y: 480, width: 120 },
+  openai: { x: 1600, y: 400 }, linear: { x: 1600, y: 480 }, github: { x: 1600, y: 560 },
+  'google-oauth': { x: 1320, y: 120 }, ses: { x: 1320, y: 200 },
+  grafana: { x: 1600, y: 40 }, langfuse: { x: 1600, y: 120 }, cloudwatch: { x: 1600, y: 200 },
+  postgres: { x: 570, y: 690 }, redis: { x: 730, y: 690 },
 };
 
 const CA: Record<string, Placement> = {

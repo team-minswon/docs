@@ -22,7 +22,20 @@ export function centeredInformationBounds(
   diagram: PositionedDiagram,
   rootId: string,
 ): DiagramBounds {
-  const bounds = boundsOfPositionedDiagram(diagram);
+  const nodeBounds = boundsOfPositionedDiagram(diagram);
+  const edgePoints = diagram.edges.flatMap((edge) => edge.points ?? []);
+  const bounds = edgePoints.length ? {
+    x: Math.min(nodeBounds.x, ...edgePoints.map(({ x }) => x)),
+    y: Math.min(nodeBounds.y, ...edgePoints.map(({ y }) => y)),
+    width: 0,
+    height: 0,
+  } : nodeBounds;
+  if (edgePoints.length) {
+    const right = Math.max(nodeBounds.x + nodeBounds.width, ...edgePoints.map(({ x }) => x));
+    const bottom = Math.max(nodeBounds.y + nodeBounds.height, ...edgePoints.map(({ y }) => y));
+    bounds.width = right - bounds.x;
+    bounds.height = bottom - bounds.y;
+  }
   const root = diagram.nodes.find((node) => node.id === rootId);
   if (!root) return bounds;
   const centerX = root.position.x + root.width / 2;
@@ -113,7 +126,7 @@ function segmentHitsNode(
 export function routeInformationEdges(diagram: PositionedDiagram): PositionedEdge[] {
   const nodeById = new Map(diagram.nodes.map((node) => [node.id, node]));
   const topLane = Math.min(...diagram.nodes.map((node) => node.position.y)) - 28;
-  let detour = 0;
+  const bottomLane = Math.max(...diagram.nodes.map((node) => node.position.y + node.height)) + 28;
   return diagram.edges.map((edge) => {
     const source = nodeById.get(edge.source);
     const target = nodeById.get(edge.target);
@@ -125,8 +138,7 @@ export function routeInformationEdges(diagram: PositionedDiagram): PositionedEdg
     const otherNodes = diagram.nodes.filter((node) => node.id !== edge.source && node.id !== edge.target);
     const blocked = direct.slice(1).some((point, index) => otherNodes.some((node) => segmentHitsNode(direct[index], point, node)));
     if (!blocked) return { ...edge, points: direct };
-    const laneY = topLane - detour * 10;
-    detour += 1;
+    const laneY = (start.y + end.y) / 2 < 0 ? topLane : bottomLane;
     return {
       ...edge,
       points: [

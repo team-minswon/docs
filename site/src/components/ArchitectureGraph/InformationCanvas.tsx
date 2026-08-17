@@ -56,6 +56,7 @@ function Flow({
     () => layoutInformationTree(index, visibleIds),
     [index, visibleIds],
   );
+  const routedEdges = useMemo(() => routeInformationEdges(positioned), [positioned]);
   const flow = useReactFlow();
   const fitted = useRef(false);
   const previousFitSignal = useRef(fitSignal);
@@ -79,13 +80,13 @@ function Flow({
     const rootId = index.roots.find((id) => index.nodeById.get(id)?.label === 'Heymoa')
       ?? index.roots[0]
       ?? positioned.nodes[0].id;
-    const bounds = centeredInformationBounds(positioned, rootId);
+    const bounds = centeredInformationBounds({ ...positioned, edges: routedEdges }, rootId);
     requestAnimationFrame(() => {
       void flow.fitBounds(bounds, { padding: 0.08, duration: 320 }).then(() => {
         if (flow.getViewport().zoom > 1.15) void flow.zoomTo(1.15, { duration: 120 });
       });
     });
-  }, [fitSignal, flow, index, positioned, state.selectedNodeId]);
+  }, [fitSignal, flow, index, positioned, routedEdges, state.selectedNodeId]);
 
   const traced = useMemo(
     () => state.selectedNodeId ? trace(diagram, state.selectedNodeId, state.scope) : null,
@@ -118,7 +119,6 @@ function Flow({
     };
   });
   const nodeById = new Map(positioned.nodes.map((node) => [node.id, node]));
-  const routedEdges = useMemo(() => routeInformationEdges(positioned), [positioned]);
   const edges: Edge[] = routedEdges.map((edge) => {
     const source = nodeById.get(edge.source)!;
     const target = nodeById.get(edge.target)!;

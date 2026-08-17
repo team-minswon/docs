@@ -78,5 +78,13 @@ describe('information layout', () => {
       }
     }
     expect(routeInformationEdges(result).every((edge) => (edge.points?.length ?? 0) >= 2)).toBe(true);
+    const routed = routeInformationEdges(result);
+    const routedBounds = centeredInformationBounds({ ...result, edges: routed }, 'root');
+    expect(routed.flatMap((edge) => edge.points ?? []).every((point) => (
+      point.x >= routedBounds.x
+      && point.x <= routedBounds.x + routedBounds.width
+      && point.y >= routedBounds.y
+      && point.y <= routedBounds.y + routedBounds.height
+    ))).toBe(true);
   });
 });
