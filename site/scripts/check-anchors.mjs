@@ -14,7 +14,7 @@ const REPO = path.dirname(SITE);
 
 const SKIP_DIRS = new Set(['site', 'node_modules']);
 
-/** 얼린 지난 판은 고칠 수 없다. 고칠 수 없는 경고는 진짜 경고까지 같이 묻는다. */
+/** 날짜별 기록은 고치지 않는다. 고칠 수 없는 경고는 실제 문제까지 함께 묻기 때문이다. */
 const FROZEN = /^\d{4}-\d{2}-\d{2}\.md$/;
 
 /**

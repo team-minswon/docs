@@ -17,8 +17,8 @@ const DOCS = path.join(__dirname, 'docs');
 
 /**
  * 아키텍처 문서 하나 = 항목 하나.
- * 얼려둔 지난 판(`YYYY-MM-DD.md`)이 있으면 그 아래로 접어 넣는다. 없으면 그냥 문서 하나다.
- * 목록은 동기화된 `docs/` 를 그대로 읽는다 — 판을 늘려도 이 파일은 안 건드린다.
+ * 날짜별 기록(`YYYY-MM-DD.md`)이 있으면 그 아래로 접어 넣는다. 없으면 문서 하나만 표시한다.
+ * 목록은 동기화된 `docs/`를 그대로 읽으므로 기록이 늘어나도 이 파일은 수정하지 않는다.
  *
  * **없는 폴더는 건너뛴다.** 아키텍처 본문을 다시 쓰는 중이라 폴더가 들락거린다.
  * 여기서 터뜨리면 문서 한 장 때문에 사이트 전체가 안 뜬다.
@@ -42,7 +42,7 @@ function archDoc(name: string, label: string): SidebarItem | null {
     collapsed: true,
     link: { type: 'doc', id },
     items: [
-      { type: 'html', value: '지난 판', className: 'sidebar-caption', defaultStyle: true },
+      { type: 'html', value: '이전 기록', className: 'sidebar-caption', defaultStyle: true },
       ...dates.map((d) => ({ type: 'doc' as const, id: `architecture/${name}/${d}`, label: d })),
     ],
   };
@@ -93,8 +93,7 @@ const sidebars: SidebarsConfig = {
       collapsed: false,
       items: [
         archDoc('meeting-lifecycle', '회의 생명주기'),
-        archDoc('agent-chat', '에이전트 채팅'),
-        archDoc('in-meeting-agent', '회의 중 에이전트'),
+        archDoc('ai-agent', 'AI Agent 실행 구조'),
       ].filter((item): item is SidebarItem => item !== null),
     },
     // 상단 네비게이션에는 없다. 아키텍처 문서에 실린 그림의 색인이라 여기에 둔다.

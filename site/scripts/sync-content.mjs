@@ -2,7 +2,7 @@
  * 저장소 루트의 문서를 Docusaurus 가 읽는 자리(`site/docs`)로 복사한다.
  * 원본은 항상 루트이고 `site/docs` 는 생성물이다.
  *
- * 복사하면서 하는 일 넷 — README.md → index.md, 판 이력·낡음 띠 붙이기,
+ * 복사하면서 하는 일 넷 — README.md → index.md, 이전 기록·과거 문서 안내 붙이기,
  * 다이어그램 색인 생성, ADR 색인 생성.
  *
  * **바뀐 것만 쓴다.** 통째로 지우고 다시 쓰면 `pnpm start` 의 HMR 이 매번 전 페이지를
@@ -26,8 +26,12 @@ const SKIP_FILES = new Set(['.DS_Store', 'adr-template.md']);
 
 /** `YYYY-MM-DD.md` 만 판으로 센다. 그 외 파일명은 평범한 하위 문서다. */
 const VERSION_FILE = /^(\d{4}-\d{2}-\d{2})\.md$/;
+const MOVED_CURRENT = new Map([
+  ['architecture/agent-chat', '/architecture/ai-agent/'],
+  ['architecture/in-meeting-agent', '/architecture/ai-agent/'],
+]);
 
-/** 버전 폴더 경로 → 지난 판 날짜(최신순). */
+/** 버전 폴더 경로 → 이전 기록 날짜(최신순). */
 let VERSIONS = new Map();
 
 /** site/docs 는 git 이력이 없다. 반드시 **원본 경로**로 조회해야 한다. */
@@ -72,7 +76,7 @@ function injectLastUpdate(text, { date, author }) {
 }
 
 /** ```mermaid 블록마다 (가장 가까운 앞 제목, 다이어그램 종류)를 뽑는다. */
-function scanMermaid(text) {
+function scanDiagrams(text) {
   const found = [];
   let heading = null;
   let inFence = false;
@@ -84,6 +88,10 @@ function scanMermaid(text) {
     if (!inFence && /^#{1,4}\s/.test(line)) {
       heading = line.replace(/^#+\s*/, '').trim();
       continue;
+    }
+    if (!inFence) {
+      const graph = line.match(/<ArchitectureGraph\s+id=["']([^"']+)["']\s*\/>/);
+      if (graph) found.push({ heading, kind: 'interactive', id: graph[1] });
     }
     if (!inFence && /^```\s*mermaid\s*$/.test(line)) {
       inFence = true;
@@ -107,7 +115,7 @@ function scanMermaid(text) {
   return found;
 }
 
-/** `README.md` 를 가진 하위 폴더 → 지난 판 날짜 목록(최신순). */
+/** 하위 폴더 → 이전 기록 날짜 목록(최신순). 현재 문서가 redirect로 옮겨진 폴더도 포함한다. */
 async function scanVersionFolders() {
   const map = new Map();
   for (const d of DIRS) {
@@ -116,13 +124,12 @@ async function scanVersionFolders() {
     for (const e of await readdir(dir, { withFileTypes: true })) {
       if (!e.isDirectory()) continue;
       const names = await readdir(path.join(dir, e.name));
-      if (!names.includes('README.md')) continue;
       const dates = names
         .map((n) => n.match(VERSION_FILE)?.[1])
         .filter(Boolean)
         .sort()
         .reverse();
-      map.set(`${d}/${e.name}`, dates);
+      if (dates.length) map.set(`${d}/${e.name}`, dates);
     }
   }
   return map;
@@ -133,9 +140,12 @@ async function scanVersionFolders() {
  * 그래서 사본에서 링크만 벗기고 글자는 남긴다.
  */
 function dropDeadLinks(text, dirAbs) {
-  return text.replace(/\[([^\]]+)\]\((\.\.?\/[^)\s#]+)(?:#[^)\s]*)?\)/g, (m, label, rel) =>
-    existsSync(path.resolve(dirAbs, rel)) ? m : label,
-  );
+  return text.replace(/\[([^\]]+)\]\((\.\.?\/[^)\s#]+)(?:#[^)\s]*)?\)/g, (m, label, rel) => {
+    const target = path.resolve(dirAbs, rel);
+    const exists = existsSync(target)
+      && (path.extname(target) !== '' || existsSync(path.join(target, 'README.md')));
+    return exists ? m : label;
+  });
 }
 
 /** 제목 위에 넣으면 Docusaurus 가 제목을 못 잡는다. */
@@ -148,7 +158,7 @@ function insertAfterH1(text, block) {
 function versionHistory(folder, dates, currentDate) {
   if (!dates.length) return '';
   const rows = dates.map((d) => `- [${d}](/${folder}/${d})`).join('\n');
-  return `\n\n## 판 이력\n\n이 문서는 날짜로 버저닝한다. 지금 보는 것이 **현재 판(${currentDate})** 이고, 아래는 얼려둔 지난 판이다.\n\n${rows}\n`;
+  return `\n\n## 이전 기록\n\n현재 문서는 ${currentDate}에 갱신했다. 아래 문서는 당시 상태를 보존한 기록이다.\n\n${rows}\n`;
 }
 
 async function walk(dir) {
@@ -241,18 +251,19 @@ async function main() {
       // 얼린 판의 "마지막 업데이트"는 커밋한 날이 아니라 그 판의 날짜다.
       changed = { ...changed, date: frozen };
       raw = dropDeadLinks(raw, path.dirname(src));
+      const currentRoute = MOVED_CURRENT.get(folder) ?? `/${folder}/`;
       raw = insertAfterH1(
         raw,
-        `> ⚠︎ **지난 판 — ${frozen}.** 현재 판은 [여기](/${folder}/)다. 이 문서는 그때의 기록이고 고치지 않는다.\n`,
+        `> **${frozen} 기록.** [현재 문서](${currentRoute})와 내용이 다를 수 있다. 아래 내용은 당시 상태를 보존하며 수정하지 않는다.\n`,
       );
     } else if (versions && path.basename(relFromRepo) === 'README.md') {
       raw += versionHistory(folder, versions, changed.date);
     }
 
-    // 색인은 지금 서 있는 그림만 담는다 — 지난 판은 세지 않는다.
+    // 색인은 현재 문서의 그림만 담는다. 이전 기록은 세지 않는다.
     const route =
       '/' + rel.replace(/\.md$/, '').replace(/(^|\/)index$/, '$1').replace(/^\.\//, '');
-    for (const d of frozen ? [] : scanMermaid(raw)) {
+    for (const d of frozen ? [] : scanDiagrams(raw)) {
       diagrams.push({ ...d, route, doc: relFromRepo, ...changed });
     }
     if (!frozen) {
@@ -290,7 +301,7 @@ async function main() {
 
   console.log(
     `동기화 — 대상 ${md + asset} · 바뀜 ${changed$} · 지움 ${gone}` +
-      ` (다이어그램 ${diagrams.length} · ADR ${adr.count} · 지난 판 ${[...VERSIONS.values()].flat().length})`,
+      ` (다이어그램 ${diagrams.length} · ADR ${adr.count} · 이전 기록 ${[...VERSIONS.values()].flat().length})`,
   );
 }
 
@@ -354,6 +365,7 @@ async function writeDiagramIndex(diagrams) {
     classDiagram: '클래스',
     'draw.io': 'draw.io',
     image: '이미지',
+    interactive: '인터랙티브',
   };
 
   const sorted = [...diagrams].sort(
@@ -405,8 +417,8 @@ ${sorted.some((d) => !d.tracked) ? '⚠︎ 는 아직 커밋되지 않아 파일
 
 | 규칙 | 왜 |
 |---|---|
-| **기본은 mermaid** | 코드 펜스로 문서 안에 산다. GitHub 와 이 사이트 양쪽에서 렌더되고, git diff 로 변경이 보인다 |
-| **mermaid 로 안 되는 것만 draw.io** | AWS 아이콘 구성도처럼 도형·아이콘이 본질인 경우 |
+| **현재 문서는 전용 그래프 데이터 사용** | 타입 검증된 단일 정본을 React 컴포넌트가 검색·레이어와 함께 렌더링한다 |
+| **Mermaid는 이전 기록에만 유지** | 날짜별 기록에 당시 원문을 남기되 현재 문서와 이중으로 관리하지 않는다 |
 | **draw.io 는 \`.drawio.svg\` 로 저장** | 한 파일이 렌더 결과이자 편집 소스다. PNG 로 내보내면 편집 원본이 갈라진다 |
 | **PNG 단독 금지** | 고칠 수 없는 그림은 반드시 낡는다 |
 `;
