@@ -42,13 +42,13 @@ flowchart TD
 전사 세션 (소켓이 붙어 있던 한 번)
 ├── 스트림 #0   회의 축 원점 = note_offset_ms + 0
 ├── 스트림 #1   ← 업체가 끊겨서 다시 열었다
-└── 스트림 #2   ← 290분 회전
+└── 스트림 #2   ← 300분 상한에 업체가 닫음 (재연결이 받는다)
 ```
 
 | | 언제 새로 생기나 | `start_ms`가 |
 |---|---|---|
 | **세션** | 사람이 재개 · 소켓 재연결 | — |
-| **스트림** | 업체 끊김 · 290분 회전 | **0부터 다시** |
+| **스트림** | 업체 끊김 · 300분 상한 | **0부터 다시** |
 
 **스트림마다 회의 축 원점을 들고 있어야 한다.** 안 그러면 두 번째 스트림의 `start_ms: 0`이
 회의 시작으로 해석된다.
@@ -98,12 +98,7 @@ flowchart TD
     Q1 -->|"아니오"| T["TRUNCATED"]
     Q1 -->|"예"| Q2{"finalChunkSeq 까지<br/>다 받았나"}
     Q2 -->|"아니오"| T
-    Q2 -->|"예"| Q3{"chunk_seq 가<br/>연속인가"}
-    Q3 -->|"아니오"| T
-    Q3 -->|"예"| Q4{"오브젝트가 전부<br/>COMMITTED 인가"}
-    Q4 -->|"아니오"| W["잠시 기다린다"]
-    W --> Q4
-    Q4 -->|"예"| C["COMPLETE"]
+    Q2 -->|"예"| C["COMPLETE"]
 
     classDef ok fill:#e6f7f1,stroke:#2f8f74,color:#1c1917
     classDef bad fill:#fbeef1,stroke:#b06a7e,color:#1c1917
@@ -111,7 +106,11 @@ flowchart TD
     class T bad
 ```
 
-**`Q4`만 기다린다.** 나머지 셋은 즉시 판정된다 — 기다려도 안 바뀐다.
+**둘 다 즉시 판정된다 — 기다리는 단계가 없다 (2026-08-18 축소).**
+
+초안은 「`chunk_seq` 가 연속인가」와 「오브젝트가 전부 `COMMITTED` 인가」를 더 봤다. 전자는
+구멍을 보는 것인데 그것은 `gaps[]` 가 이미 말하고, 후자는 [APP-416](../APP-416/spec.md) 이
+**PUT 성공 뒤에만 INSERT** 하므로 항상 참이다. 봉인은 「끝까지 받았나」이지 「완벽한가」가 아니다.
 
 봉인은 **노트 단위**다. 세션이 여럿이면 **전부 닫힌 뒤** 한 번 찍는다.
 
@@ -129,8 +128,8 @@ UPDATE notes SET recording_seal = ? WHERE id = ? AND recording_seal IS NULL
 | 판정 | 지금 − `last_chunk_at` > 임계 → 세션을 닫고 `TRUNCATED` 후보로 |
 | 임계 | 〔미정〕 브라우저 재연결 시간보다 넉넉해야 한다 |
 
-**워치독이 닫아도 `COMPLETE`가 될 수 있다.** `stop`을 받았고 조각이 다 왔는데 마지막
-오브젝트 커밋만 늦은 경우다 — 위 흐름도의 `Q4` 대기가 그 자리다.
+**워치독이 닫으면 `TRUNCATED` 다.** `stop` 을 못 받았다는 뜻이기 때문이다 — 받았으면
+정상 종료 경로가 먼저 닫았을 것이다.
 
 ## 되밀기를 안 한다 (2026-08-18 철회)
 
@@ -151,7 +150,6 @@ heymoa:
       api-key: ${SONIOX_API_KEY:}      # 비워 둔다. 사람이 넣는다
       model: stt-rt-v5
       endpoint: wss://stt-rt.soniox.com/transcribe-websocket
-      rotate-after-minutes: 290
       language-hints: [ko, en]
 ```
 
@@ -165,6 +163,5 @@ heymoa:
 | 토큰 → 발화 | `UtteranceAccumulator` 단위 테스트. 업체 없이 돈다 |
 | 좌표 변환 | 스트림 원점을 주고 순수 함수로 |
 | 중복 폐기 | 겹치는 토큰 열을 주입 |
-| 스트림 회전 | 시계를 주입해 290분을 흉내 |
 | 업체 왕복 | 공유 `MockWebServer` — `@DynamicPropertySource`를 쓰면 **컨텍스트가 갈라진다** |
 | 봉인 | `AbstractIntegrationTest` + `Fixtures` |
