@@ -26,15 +26,31 @@
 > [발화 경계](https://soniox.com/docs/stt/rt/endpoint-detection) ·
 > [한도](https://soniox.com/docs/stt/rt/limits-and-quotas)
 
-| 설정 | 값 |
+**연결 직후 JSON 한 통**을 보낸다. ElevenLabs 처럼 URL 쿼리가 아니다 (2026-08-18 문서 확인).
+
+| 키 | 값 | |
+|---|---|---|
+| `api_key` | 시크릿 | 필수 |
+| `model` | `stt-rt-v5` | 필수 |
+| `audio_format` | **`"pcm_s16le"`** | 필수. `auto` 는 컨테이너만 판별해 PCM 에 안 맞는다 |
+| `sample_rate` · `num_channels` | `16000` · `1` | **raw 오디오라 필수.** 세션 열에서 읽는다 — 상수로 박지 않는다 |
+| `language_hints` | `["ko", "en"]` | 한영 혼용은 둘 다 넣는다 |
+| `enable_language_identification` | `true` | |
+| `enable_endpoint_detection` | **`true`** | 켜야 `<end>` 가 나온다 |
+| `enable_speaker_diarization` | **`false`** | 화자는 PRO-32 가 회의 뒤에 |
+
+### 오디오와 종료 신호
+
+| | |
 |---|---|
-| `audio_format` | **`"pcm_s16le"`** |
-| `sample_rate` · `num_channels` | `16000` · `1` — **세션 열에서 읽는다.** 상수로 박지 않는다 |
-| `model` | 실시간 모델 (예: `stt-rt-v5`) 〔버전 미정〕 |
-| `language_hints` | **한영 혼용은 둘 다 넣는다** |
-| `enable_language_identification` | `true` |
-| `enable_endpoint_detection` | **`true`** — 켜야 `<end>`가 나온다 |
-| `enable_speaker_diarization` | **`false`** |
+| 오디오 | **binary frame 으로 그대로** 보낸다. base64 로 감싸지 않는다 |
+| 종료 | `{"type":"finalize"}` → 그때까지를 확정하고 **`<fin>` 토큰**으로 답한다 |
+
+`<fin>` 이 **drain 이 끝났다는 신호**다. 지금 ElevenLabs 에서 commit 응답을 기다리는 자리에
+그대로 들어간다 — 최대 `final-drain-timeout`(10초) 기다리고, 못 받으면 실패다.
+
+> **binary frame 은 문서에서 명시를 못 찾았다.** Python SDK 가 바이트를 그대로 흘리는 것으로
+> 유추했다. 첫 실연결에서 확인하고, 아니면 여기부터 고친다.
 
 ⚠️ **`enable_endpoint_detection`이 화자 분리 정확도를 낮출 수 있다.** 발화 경계가 침묵에서
 나는데 화자 전환이 침묵과 겹치지 않으면 한 발화에 두 사람이 들어간다.
@@ -46,6 +62,9 @@
 |---|---|
 | `is_final` | **이 토큰은 안 바뀐다** — 내구성 |
 | `<end>` | **여기가 발화 끝이다** — 묶는 단위 |
+
+`<end>` 는 **별도 필드가 아니라 토큰이다** — `{"text":"<end>","is_final":true}`.
+토큰마다 `start_ms`·`end_ms` 가 붙는다.
 
 ```
 확정      "오늘 배포"
@@ -226,7 +245,8 @@ sequenceDiagram
 
 | 무엇 | 어떻게 닫나 |
 |---|---|
-| **모델 버전** | `stt-rt-v5`가 맞나. 콘솔 확인 |
+| ~~모델 버전~~ | **2026-08-18 닫힘** — 문서가 `stt-rt-v5` 를 실시간 모델로 든다 |
+| **오디오를 binary frame 으로 보내나** | 첫 실연결에서 확인. 아니면 어댑터의 `sendAudio` 부터 고친다 |
 | **한 발화에 두 화자가 섞이는 비율** | [APP-420](../../../PRO-32-화자-분리/spec/APP-420/spec.md)에서 **공짜로 잰다** |
 | `TRUNCATED` 회의를 조립하나 | PRO-32 정책. 〔미정〕 |
 | ~~되밀기가 실시간을 따라가나~~ | **2026-08-18 닫힘 — 되밀기를 안 한다.** 위 |
