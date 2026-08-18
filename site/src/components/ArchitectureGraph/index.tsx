@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getDiagram } from '../../graphs/catalog';
 import { nodeCopy } from '../../graphs/node-copy';
 import { isNodeDiagram, type GraphViewState, type TraceScope } from '../../graphs/schema';
@@ -29,6 +29,7 @@ const CAPABILITY_LABELS = {
 
 export default function ArchitectureGraph({ id }: { id: string }) {
   const diagram = getDiagram(id);
+  const shellRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
   const [fitSignal, setFitSignal] = useState(0);
   const [expandAllSignal, setExpandAllSignal] = useState(0);
@@ -52,6 +53,28 @@ export default function ArchitectureGraph({ id }: { id: string }) {
     const queryString = params.toString();
     window.history.replaceState(null, '', `${window.location.pathname}${queryString ? `?${queryString}` : ''}${window.location.hash}`);
   }, [id, state]);
+
+  useEffect(() => {
+    const shell = shellRef.current;
+    if (!shell) return;
+    let frame = 0;
+    const fitToViewport = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const availableWidth = Math.max(320, document.documentElement.clientWidth - shell.getBoundingClientRect().left - 16);
+        shell.style.setProperty('--graph-available-width', `${availableWidth}px`);
+        setFitSignal((value) => value + 1);
+      });
+    };
+    fitToViewport();
+    window.addEventListener('resize', fitToViewport);
+    window.visualViewport?.addEventListener('resize', fitToViewport);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', fitToViewport);
+      window.visualViewport?.removeEventListener('resize', fitToViewport);
+    };
+  }, []);
 
   const choices = diagram ? (isNodeDiagram(diagram) ? diagram.nodes : diagram.actors) : [];
   const results = useMemo(() => {
@@ -80,7 +103,7 @@ export default function ArchitectureGraph({ id }: { id: string }) {
     })
     : [];
   return (
-    <div data-graph-id={id} className={`hm-architecture-graph ${styles.shell}`} role="region" aria-label={diagram.title}>
+    <div ref={shellRef} data-graph-id={id} className={`hm-architecture-graph ${styles.shell}`} role="region" aria-label={diagram.title}>
       <header className={styles.toolbar}>
         <div className={styles.identity}>
           <span className={styles.eyebrow}>{VIEW_LABELS[view]}</span>

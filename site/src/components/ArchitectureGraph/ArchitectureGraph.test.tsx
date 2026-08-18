@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import ArchitectureGraph from './index';
 import { boundaryLabelOffset, boundaryLabelSide, edgeLabelForState, overviewEdgeVisible } from './TopologyCanvas';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe('ArchitectureGraph', () => {
   it('알 수 없는 ID를 해당 그래프 자리에서 설명한다', () => {
@@ -20,6 +23,32 @@ describe('ArchitectureGraph', () => {
     expect(screen.getByRole('searchbox', { name: '노드 검색' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '전체 보기' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByRole('button', { name: '집중 모드' })).not.toBeInTheDocument();
+  });
+
+  it('실제 viewport와 콘텐츠 시작점을 기준으로 너비를 다시 맞춘다', async () => {
+    let viewportWidth = 1366;
+    let shellLeft = 280;
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockImplementation(() => viewportWidth);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({
+      x: shellLeft,
+      y: 0,
+      left: shellLeft,
+      top: 0,
+      right: shellLeft,
+      bottom: 0,
+      width: 0,
+      height: 0,
+      toJSON: () => ({}),
+    }));
+
+    render(createElement(ArchitectureGraph, { id: 'sa.01' }));
+    const graph = await screen.findByRole('region', { name: '런타임 구성' });
+    await waitFor(() => expect(graph).toHaveStyle('--graph-available-width: 1070px'));
+
+    viewportWidth = 1024;
+    shellLeft = 240;
+    fireEvent(window, new Event('resize'));
+    await waitFor(() => expect(graph).toHaveStyle('--graph-available-width: 768px'));
   });
 
   it.each([

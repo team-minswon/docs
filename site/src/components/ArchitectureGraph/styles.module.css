@@ -4,11 +4,11 @@
   --graph-line: #cbd1cc;
   --graph-paper: #f6f5f0;
   --graph-accent: #b94413;
-  --graph-edge: #151915;
+  --graph-edge: #000;
   --sequence-lifeline: rgb(48 57 51 / 62%);
   position: relative;
-  width: min(1480px, calc(100vw - 360px));
-  min-width: 100%;
+  width: min(1480px, var(--graph-available-width, 100%));
+  min-width: min(100%, var(--graph-available-width, 100%));
   margin: 1.5rem 0 2.25rem;
   color: var(--graph-ink);
   border: 1px solid var(--ifm-color-emphasis-300);
@@ -19,6 +19,10 @@
   --xy-edge-stroke-default: var(--graph-edge);
   --xy-edge-stroke-selected-default: #000;
   --xy-edge-stroke-width-default: 1.55;
+}
+.shell :global(.react-flow__arrowhead polyline) {
+  fill: var(--graph-edge) !important;
+  stroke: var(--graph-edge) !important;
 }
 .toolbar, .subtools { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 1rem; border-bottom: 1px solid var(--graph-line); background: color-mix(in srgb, var(--graph-paper) 94%, white); }
 .identity { display: grid; grid-template-columns: auto auto auto; align-items: baseline; gap: .6rem; min-width: 0; }
