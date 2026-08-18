@@ -34,5 +34,5 @@ PRO-27은 전사와 회의 상태를 공동 Viewer에 전달하지만, 지식 �
 
 ## 관련 문서
 
-- PRD: `projects/PRO-33-회의-지식-검토-확정과-첨부-근거-연결/prd.md`
+- PRD: `projects/PRO-33-회의-지식-검토-확정/prd.md`
 - 프로젝트 문서: `docs/userflow.md`, `docs/contract.md`, `docs/state.md`, `docs/qa.md`

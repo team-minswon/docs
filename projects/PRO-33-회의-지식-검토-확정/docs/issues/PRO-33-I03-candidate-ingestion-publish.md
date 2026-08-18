@@ -2,7 +2,7 @@
 draftId: PRO-33-I03
 title: 후보 멱등 수신과 Viewer 발행
 repository: heymoa-server
-dependsOn: [PRO-33-I01, PRO-33-I02]
+dependsOn: [PRO-33-I01, PRO-33-I13]
 ---
 
 # PRO-33-I03 — 후보 멱등 수신과 Viewer 발행
@@ -35,5 +35,5 @@ AI 후보가 커밋된 정본에 한 번만 저장되고, 저장 후 PRO-27 노�
 
 ## 관련 문서
 
-- PRD: `projects/PRO-33-회의-지식-검토-확정과-첨부-근거-연결/prd.md`
+- PRD: `projects/PRO-33-회의-지식-검토-확정/prd.md`
 - 프로젝트 문서: `docs/contract.md`, `docs/state.md`, `docs/data-flow.md`, `docs/observability.md`

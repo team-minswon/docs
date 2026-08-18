@@ -35,5 +35,5 @@ dependsOn: [PRO-33-I01, PRO-33-I03]
 
 ## 관련 문서
 
-- PRD: `projects/PRO-33-회의-지식-검토-확정과-첨부-근거-연결/prd.md`
+- PRD: `projects/PRO-33-회의-지식-검토-확정/prd.md`
 - 프로젝트 문서: `docs/state.md`, `docs/erd.md`, `docs/contract.md`, `docs/data-flow.md`, `docs/security.md`

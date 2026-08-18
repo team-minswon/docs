@@ -34,7 +34,7 @@ dependsOn: [PRO-33-I05]
 
 ## 관련 문서
 
-- PRD: `projects/PRO-33-회의-지식-검토-확정과-첨부-근거-연결/prd.md`
+- PRD: `projects/PRO-33-회의-지식-검토-확정/prd.md`
 - 프로젝트 문서: `docs/migration.md`, `docs/data-flow.md`, `docs/qa.md`, `docs/observability.md`
 
 ## 위험과 열린 질문
