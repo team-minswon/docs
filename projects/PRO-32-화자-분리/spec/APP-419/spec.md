@@ -220,7 +220,7 @@ stateDiagram-v2
 
 ## 하는 것
 
-1. `diarization_jobs` · `diarization_turns` · `speaker_assignments` 스키마 (Flyway)
+1. `diarization_jobs` · `diarization_turns` 스키마 (Flyway) — **`speaker_assignments` 는 [APP-421](../APP-421/spec.md)로 옮겼다.** 화자 지정이 그 표를 쓰는 유일한 주체다
 2. `notes`에 `merged_s3_key` · `merged_samples` · `merged_resampled` · `diarization_stage` · `diarization_outcome`
 3. 잡 행 생성(한 트랜잭션) + CAS 집기
 4. 세션별 바이트 concat + FLAC + **크기 검산**
