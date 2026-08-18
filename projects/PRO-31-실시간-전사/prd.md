@@ -1,6 +1,6 @@
 # PRO-31 실시간 전사
 
-갱신: 2026-08-17 · 상태: **초안**
+갱신: 2026-08-18 · 상태: **구현 완료 · dev 머지됨 · 운영 미배포**
 
 > **무엇을 바꾸는가**: 회의 음성이 지나가면 사라진다 → **소리가 남고, 중지·재연결·배포를 건너서도 회의록의 시각이 안 어긋난다**
 
@@ -94,9 +94,13 @@
 
 ---
 
-## 1. 지금 이렇게 되어 있다
+## 1. 이렇게 되어 있었다 (PRO-31 이전, 2026-08-17 기준)
 
 **이 절이 먼저 있는 이유** — 초안은 기준선을 안 보고 썼고, **이미 있는 것을 신설하자고 여섯 번 적었다.**
+
+> **여기 그려진 것은 PRO-31 착수 시점의 모습이다.** 지금은 아니다 — 업체가 Soniox 로 바뀌었고
+> 좌표가 회의 축으로 옮겨졌다. 아래 그림의 `ElevenLabs` 와 「세션 기준 좌표」가 그 흔적이다.
+> **고치지 않고 둔다.** 무엇에서 무엇으로 갔는지가 이 문서의 값이다.
 
 ```mermaid
 flowchart LR
@@ -1981,13 +1985,14 @@ IA는 최소 30일 과금과 검색 비용이 붙는다. 월 $0.4 수준에서 �
 
 ### 3·4. 벤더 키
 
-`compose.yml`의 환경 변수다 — `ELEVENLABS_API_KEY`와 같은 자리.
+`compose.yml`의 환경 변수다. **`ELEVENLABS_API_KEY` 가 있던 자리를 그대로 쓴다** — 그 키는
+APP-417 에서 코드와 함께 지웠다.
 
 ```yaml
 SONIOX_API_KEY:          ${SONIOX_API_KEY:?SONIOX_API_KEY is required}
 PYANNOTE_API_KEY:        ${PYANNOTE_API_KEY:-}
 PYANNOTE_WEBHOOK_SECRET: ${PYANNOTE_WEBHOOK_SECRET:-}
-S3_AUDIO_BUCKET:         ${S3_AUDIO_BUCKET:?S3_AUDIO_BUCKET is required}
+AUDIO_S3_BUCKET:         ${AUDIO_S3_BUCKET:-}
 ```
 
 **pyannote 쪽 둘은 기본값을 비워 둔다** — PRO-32의 분기점(Soniox 자체 분리 비교) 결과에 따라
@@ -2084,7 +2089,7 @@ flowchart LR
 
 | 단계 | 무엇 | 무엇을 막나 | 무게 |
 |---|---|---|---|
-| **0** | S3 버킷 + IAM 인라인 정책 + `S3_AUDIO_BUCKET` · **EBS 여유 확인** | APP-416 | 콘솔 |
+| **0** | S3 버킷 + IAM 인라인 정책 + `AUDIO_S3_BUCKET` · **EBS 여유 확인** | APP-416 | 콘솔 |
 | **1** | Soniox 계정·키 (`SONIOX_API_KEY`) | APP-417 | 콘솔 |
 | **2** | pyannote 키·시크릿 · **webhook 경로 공개(A)** · ffmpeg 이미지 · 전용 볼륨 | APP-419 | **새 리소스** |
 | **3** | RDS 스냅샷 | V25 적용 | 명령 하나 |
