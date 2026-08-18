@@ -93,7 +93,7 @@ function Flow({
     () => state.selectedNodeId ? trace(diagram, state.selectedNodeId, state.scope) : null,
     [diagram, state.scope, state.selectedNodeId],
   );
-  const nodes: Node<InformationFlowNodeData, 'information'>[] = positioned.nodes.map((node) => {
+  const leafNodes: Node<InformationFlowNodeData, 'information'>[] = positioned.nodes.map((node) => {
     return {
       id: node.id,
       type: 'information',
@@ -121,6 +121,7 @@ function Flow({
       zIndex: 2,
     };
   });
+  const nodes: Node[] = leafNodes;
   const edges: Edge[] = routedEdges.map((edge) => {
     return {
       id: edge.id,

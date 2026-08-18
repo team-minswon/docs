@@ -2,7 +2,6 @@ import { boundsOfPositionedDiagram, type DiagramBounds, type PositionedDiagram, 
 import type { InformationTreeIndex } from './information-tree';
 import type { NodeRole } from './schema';
 import { assignEdgePorts, type Point } from './edge-ports';
-import { separateCoincidentRoutes } from './corridor-routing';
 
 interface Size { width: number; height: number }
 interface LocalNode extends PositionedNode {}
@@ -11,6 +10,8 @@ const CHILD_GAP = 16;
 const COLUMN_GAP = 44;
 const LEVEL_GAP = 52;
 const COLUMN_HEIGHT = 900;
+const ROLE_GAP = 72;
+const OWNER_GAP = 34;
 
 export function informationNodeSize(role: NodeRole, label?: string): Size {
   if (label === 'Heymoa') return { width: 190, height: 52 };
@@ -75,51 +76,62 @@ export function layoutInformationTree(
   }
 
   const positions = new Map<string, LocalNode>();
+  const roleOrder: NodeRole[] = ['page', 'component', 'function', 'unknown'];
   let levelX = 0;
   for (const depth of [...levels.keys()].sort((left, right) => left - right)) {
-    const columns: Array<{ width: number; height: number; nodes: typeof visibleNodes }> = [];
-    const levelNodes = [...(levels.get(depth) ?? [])].sort((left, right) => {
-      const leftParent = positions.get(index.parentById.get(left.id) ?? '');
-      const rightParent = positions.get(index.parentById.get(right.id) ?? '');
-      const leftY = leftParent ? leftParent.position.y + leftParent.height / 2 : 0;
-      const rightY = rightParent ? rightParent.position.y + rightParent.height / 2 : 0;
-      return leftY - rightY;
-    });
-    const siblingGroups = levelNodes.reduce<typeof visibleNodes[]>((groups, node) => {
-      const parentId = index.parentById.get(node.id) ?? '';
-      const last = groups.at(-1);
-      if (last && (index.parentById.get(last[0].id) ?? '') === parentId) last.push(node);
-      else groups.push([node]);
-      return groups;
-    }, []);
-    for (const siblings of siblingGroups) {
-      const groupHeight = siblings.reduce((sum, node) => sum + informationNodeSize(node.role, node.label).height, 0)
-        + Math.max(0, siblings.length - 1) * CHILD_GAP;
-      let column = columns.at(-1);
-      const nextHeight = column ? column.height + CHILD_GAP + groupHeight : groupHeight;
-      if (!column || (nextHeight > COLUMN_HEIGHT && column.nodes.length)) {
-        column = { width: 0, height: 0, nodes: [] };
-        columns.push(column);
+    const levelNodes = levels.get(depth) ?? [];
+    const roles = roleOrder.filter((role) => levelNodes.some((node) => node.role === role));
+    let roleX = levelX;
+    for (const role of roles) {
+      const roleNodes = levelNodes.filter((node) => node.role === role).sort((left, right) => {
+        const leftParent = positions.get(index.parentById.get(left.id) ?? '');
+        const rightParent = positions.get(index.parentById.get(right.id) ?? '');
+        const leftY = leftParent ? leftParent.position.y + leftParent.height / 2 : 0;
+        const rightY = rightParent ? rightParent.position.y + rightParent.height / 2 : 0;
+        return leftY - rightY;
+      });
+      const ownerGroups = roleNodes.reduce<typeof roleNodes[]>((groups, node) => {
+        const parentId = index.parentById.get(node.id) ?? '';
+        const last = groups.at(-1);
+        if (last && (index.parentById.get(last[0].id) ?? '') === parentId) last.push(node);
+        else groups.push([node]);
+        return groups;
+      }, []);
+      const columns: Array<{ width: number; height: number; nodes: typeof roleNodes }> = [];
+      for (const siblings of ownerGroups) {
+        const groupHeight = siblings.reduce((sum, node) => sum + informationNodeSize(node.role, node.label).height, 0)
+          + Math.max(0, siblings.length - 1) * CHILD_GAP;
+        let column = columns.at(-1);
+        const nextHeight = column ? column.height + OWNER_GAP + groupHeight : groupHeight;
+        if (!column || (nextHeight > COLUMN_HEIGHT && column.nodes.length)) {
+          column = { width: 0, height: 0, nodes: [] };
+          columns.push(column);
+        }
+        for (const node of siblings) {
+          const size = informationNodeSize(node.role, node.label);
+          const parentChanged = column.nodes.length > 0
+            && index.parentById.get(column.nodes.at(-1)!.id) !== index.parentById.get(node.id);
+          column.nodes.push(node);
+          column.width = Math.max(column.width, size.width);
+          column.height += (parentChanged ? OWNER_GAP : column.nodes.length > 1 ? CHILD_GAP : 0) + size.height;
+        }
       }
-      for (const node of siblings) {
-        const size = informationNodeSize(node.role, node.label);
-        column.nodes.push(node);
-        column.width = Math.max(column.width, size.width);
-        column.height += (column.nodes.length > 1 ? CHILD_GAP : 0) + size.height;
+      for (const column of columns) {
+        let nodeY = -column.height / 2;
+        let previousParent: string | undefined;
+        for (const node of column.nodes) {
+          const parentId = index.parentById.get(node.id);
+          if (previousParent !== undefined && parentId !== previousParent) nodeY += OWNER_GAP;
+          const size = informationNodeSize(node.role, node.label);
+          positions.set(node.id, { ...node, position: { x: roleX, y: nodeY }, ...size });
+          nodeY += size.height + CHILD_GAP;
+          previousParent = parentId;
+        }
+        roleX += column.width + COLUMN_GAP;
       }
+      roleX += ROLE_GAP - COLUMN_GAP;
     }
-
-    let columnX = levelX;
-    for (const column of columns) {
-      let nodeY = -column.height / 2;
-      for (const node of column.nodes) {
-        const size = informationNodeSize(node.role, node.label);
-        positions.set(node.id, { ...node, position: { x: columnX, y: nodeY }, ...size });
-        nodeY += size.height + CHILD_GAP;
-      }
-      columnX += column.width + COLUMN_GAP;
-    }
-    levelX = columnX - COLUMN_GAP + LEVEL_GAP;
+    levelX = roleX - ROLE_GAP + LEVEL_GAP;
   }
 
   return {
@@ -220,19 +232,12 @@ export function routeInformationEdges(diagram: PositionedDiagram): PositionedEdg
         routeScore(left, edge.source, edge.target),
         routeScore(right, edge.source, edge.target),
       ))[0] ?? [start, end];
-    const fixedBusX = edge.id === 'ia.01.e72' ? 1044
-      : edge.id === 'ia.01.e63' ? 864
-        : edge.id === 'ia.01.e87' ? 1052
-          : undefined;
     routed.push({
       ...edge,
-      points: fixedBusX === undefined
-        ? points
-        : [start, { x: fixedBusX, y: start.y }, { x: fixedBusX, y: end.y }, end],
+      points,
       sourcePortAssignment: assignment.source,
       targetPortAssignment: assignment.target,
     });
   });
-  const separated = separateCoincidentRoutes(routed, diagram.nodes);
-  return separateCoincidentRoutes([...separated].reverse(), diagram.nodes).reverse();
+  return routed;
 }
