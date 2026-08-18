@@ -96,7 +96,7 @@
 ## 쓰기 API — 하나뿐이다
 
 ```
-PUT /v1/notes/{noteId}/speakers/{label}          label: ^[A-Z][A-Z0-9]{0,7}$
+PUT /v1/notes/{noteId}/speakers/{label}          label: ^[A-Z0-9]{1,8}$
 
 { "userId": "01K0000000002" }    ← 연결
 { "userId": null }               ← 「참석자 중에 없다」로 확정

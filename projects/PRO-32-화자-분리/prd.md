@@ -74,7 +74,7 @@ PRO-31의 용어(`audio_object` · 공백 3종 · 두 시간축 · 봉인)를 �
 |---|---|
 | **화자 분리** | 소리에서 **말한 사람이 바뀌는 지점**을 찾아 구간을 나누는 것. **누구인지는 모른다** |
 | **turn** | 화자 분리가 돌려주는 한 구간 — `{화자 라벨, 시작, 끝}` |
-| **화자 라벨** | `SPEAKER_00` 같은 **익명 이름.** 같은 회의 안에서만 뜻이 있다 |
+| **화자 라벨** | **익명 이름.** 같은 회의 안에서만 뜻이 있다. 업체는 `SPEAKER_00` 을 주고 **우리는 `A`·`B` 로 옮겨 저장한다** |
 | **pyannote** | 화자 분리 외부 서비스 |
 | **합본** | 한 회의의 소리를 전부 이은 **최종 파일 하나** |
 | **파일 축** | **합본 안에서** 몇 번째 샘플인지 |
@@ -511,11 +511,10 @@ stateDiagram-v2
 **① 화자 하나를 연결하거나 건너뛴다**
 
 ```
-PUT /v1/notes/{noteId}/speakers/{label}          label: ^[A-Z][A-Z0-9]{0,7}$
+PUT /v1/notes/{noteId}/speakers/{label}          label: ^[A-Z0-9]{1,8}$
 
-{ "participantId": "01K0000000002" }             ← 연결
-{ "participantId": null }                        ← 「참석자 중에 없다」로 확정 (건너뛰기)
-{ "participantId": null, "newParticipantName": "박서준" }   ← 그 자리에서 참여자를 만들며 연결
+{ "userId": "01K0000000002" }    ← 연결
+{ "userId": null }               ← 「참석자 중에 없다」로 확정 (건너뛰기)
 ```
 
 **`null`이 「모르겠다」가 아니라 「없다」인 것이 중요하다.** 미결정 상태는 **아직 이 API를 안
@@ -654,7 +653,7 @@ erDiagram
     DIARIZATION_TURN {
         string id PK
         string job_id FK "멱등 키"
-        string speaker_label "SPEAKER_00"
+        string speaker_label "A · B — 업체의 SPEAKER_00 을 옮긴 값"
         bigint start_ms "회의 축으로 변환 저장"
         bigint end_ms
     }
