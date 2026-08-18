@@ -107,6 +107,11 @@ PUT /v1/notes/{noteId}/speakers/{label}          label: ^[A-Z][A-Z0-9]{0,7}$
 참여 기록**이다. 나중에 계정 없는 외부 참석자를 열 때 요청에 필드를 하나 더하면 끝이고,
 **데이터 마이그레이션이 안 생긴다.**
 
+**응답도 `userId` 로 말한다 (2026-08-18 정정).** 초안은 `assignedUserId` 를 내보냈는데
+**web 이 그것을 쓸 수가 없다** — `participants[]` 가 주는 것은 `userId` 뿐이라 둘을 이을
+열쇠가 없고, 그러면 「이미 화자 B 인 사람」 표시가 원리적으로 불가능하다. `assignedUserId`
+로 내보낸다. **저장은 그대로 `participant_id` 다** — 밖으로 나가는 이름만 바꾼 것이다.
+
 **응답은 갱신된 화자 목록 전체다.** 한 명을 연결하면 **다른 화자에게서 그 사람이 떨어지므로**
 (한 사람이 두 화자일 수 없다) 부분 응답으로는 화면이 안 맞는다. 스키마는
 [`GET /transcript`](../../../PRO-31-실시간-전사/spec/APP-414/api.md)의 `diarization.speakers[]`와
@@ -215,7 +220,7 @@ flowchart TD
 | 화자 3, 미지정 2 | 점 표시 · 배너 「2명」 |
 | 한 명 연결 | 응답이 **목록 전체** · 다른 화자에게서 떨어짐 |
 | 계정 없는 참여자 추가 | `newParticipantName` → `participantId` 생김 |
-| 「참석자 아님」 | `assignedParticipantId: null` + `confirmed: true` → **점이 사라지고 `화자 A` 유지** |
+| 「참석자 아님」 | `assignedUserId: null` + `confirmed: true` → **점이 사라지고 `화자 A` 유지** |
 | 비참석자로 연다 | `403` → 읽기 전용 |
 | `FAILED` | 한 줄, 버튼 없음 |
 | 한 사람이 두 화자 | 같은 이름 → **색이 자동으로 같다** |

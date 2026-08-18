@@ -61,7 +61,7 @@ TranscriptResponse:
                   speakingMs:              { type: integer, format: int64 }
                   segmentCount:            { type: integer }
                   representativeSegmentId: { type: string, minLength: 13, maxLength: 13 }
-                  assignedParticipantId:   { type: string, nullable: true }
+                  assignedUserId:   { type: string, nullable: true }
                   assignedName:            { type: string, nullable: true }
                   confirmed:               { type: boolean }
 
@@ -105,9 +105,9 @@ TranscriptResponse:
 `AWAITING_CONFIRMATION`과 `CONFIRMED`가 **빠졌다.** 요약이 화자 확정을 안 기다리므로
 그 두 상태에 매달리는 것이 없다. 「몇 명 남았나」는 `speakers[].confirmed`를 세면 나온다.
 
-### `speakers[].confirmed`와 `assignedParticipantId`의 조합
+### `speakers[].confirmed`와 `assignedUserId`의 조합
 
-| `assignedParticipantId` | `confirmed` | 뜻 |
+| `assignedUserId` | `confirmed` | 뜻 |
 |---|---|---|
 | `null` | `false` | **아직 안 봤다** |
 | `null` | `true` | 봤는데 **참석자 중에 없는 사람**이다 |
@@ -157,13 +157,13 @@ TSID가 아니라 해시다.
         {
           "label": "A", "speakingMs": 940_000, "segmentCount": 128,
           "representativeSegmentId": "0HZX2K7M9Q4AD",
-          "assignedParticipantId": "0HZX2K7M9Q4B1", "assignedName": "김민수",
+          "assignedUserId": "0HZX2K7M9Q4AC", "assignedName": "김민수",
           "confirmed": true
         },
         {
           "label": "B", "speakingMs": 610_000, "segmentCount": 87,
           "representativeSegmentId": "0HZX2K7M9Q4AE",
-          "assignedParticipantId": null, "assignedName": null,
+          "assignedUserId": null, "assignedName": null,
           "confirmed": false
         }
       ]

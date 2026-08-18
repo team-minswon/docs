@@ -1043,10 +1043,10 @@ data:
               speakingMs:              { type: integer, format: int64 }
               segmentCount:            { type: integer }
               representativeSegmentId: { type: string, minLength: 13, maxLength: 13 }
-              assignedParticipantId:   { type: string, nullable: true }
+              assignedUserId:   { type: string, nullable: true }
               assignedName:            { type: string, nullable: true }
               confirmed:               { type: boolean }
-              # assignedParticipantId 가 null 인데 confirmed=true 면
+              # assignedUserId 가 null 인데 confirmed=true 면
               # "이 화자는 참석자 중에 없다"로 사람이 확정한 것이다.
               # **아무것도 이 값에 막히지 않는다** — 「아직 안 봤다」와
               # 「봤는데 모르는 사람이다」를 가르는 표시일 뿐이다

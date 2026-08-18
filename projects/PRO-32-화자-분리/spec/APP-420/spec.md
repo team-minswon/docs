@@ -120,7 +120,7 @@ speaker B  "저는 괜찮습니다"          ← 같은 <end> 구간
 | `speakingMs` | 그 화자의 turn 길이 합 |
 | `segmentCount` | 그 화자가 붙은 발화 수 |
 | `representativeSegmentId` | **그 화자의 가장 긴 발화** |
-| `assignedParticipantId` · `assignedName` | `speaker_assignments`. 아직 없으면 `null` |
+| `assignedUserId` · `assignedName` | `speaker_assignments`. 아직 없으면 `null` |
 | `confirmed` | `speaker_assignments`에 행이 있으면 `true` |
 
 **`SPEAKER_00` → `A` 정규화를 여기서 한다.** 화면과 API가 공급자 문자열을 보면
