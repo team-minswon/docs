@@ -1,7 +1,11 @@
+export function actorPosition(index: number, actorCount: number) {
+  const count = Math.max(1, actorCount);
+  return Math.round((((index + 0.5) / count) * 100) * 100) / 100;
+}
+
 export function messageGeometry(sourceIndex: number, targetIndex: number, actorCount: number) {
-  const denominator = Math.max(1, actorCount - 1);
-  const from = Math.round((sourceIndex / denominator) * 10000) / 100;
-  const to = Math.round((targetIndex / denominator) * 10000) / 100;
+  const from = actorPosition(sourceIndex, actorCount);
+  const to = actorPosition(targetIndex, actorCount);
   const self = sourceIndex === targetIndex;
   return {
     from,
@@ -12,4 +16,3 @@ export function messageGeometry(sourceIndex: number, targetIndex: number, actorC
     self,
   };
 }
-

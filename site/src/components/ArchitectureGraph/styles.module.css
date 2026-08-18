@@ -17,7 +17,7 @@
 .shell :global(.react-flow) {
   --xy-edge-stroke-default: var(--graph-edge);
   --xy-edge-stroke-selected-default: #000;
-  --xy-edge-stroke-width-default: 1.8;
+  --xy-edge-stroke-width-default: 1.55;
 }
 .toolbar, .subtools { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 1rem; border-bottom: 1px solid var(--graph-line); background: color-mix(in srgb, var(--graph-paper) 94%, white); }
 .identity { display: grid; grid-template-columns: auto auto auto; align-items: baseline; gap: .6rem; min-width: 0; }
@@ -153,15 +153,17 @@
 .focused, .shell:fullscreen { width: 100vw; height: 100vh; margin: 0; border: 0; }
 .focused .canvas, .shell:fullscreen .canvas { height: calc(100vh - 128px); }
 .sequence { height: 100%; overflow: auto; padding: 1.5rem; }
-.sequenceActors { display: grid; position: sticky; top: 0; z-index: 2; gap: 1rem; min-width: max-content; }
+.sequenceStage { position: relative; width: 100%; }
+.sequenceActors { display: grid; position: sticky; top: 0; z-index: 2; gap: 0; width: 100%; }
 .actor { position: relative; border: 1px solid #727a75; border-top: 4px solid #28725b; background: white; padding: .7rem; font-weight: 700; color: inherit; }
 .actor::after { content: ''; position: absolute; z-index: -1; left: 50%; top: 100%; height: 650px; border-left: 1px dashed rgb(103 112 106 / 28%); }
-.messages { min-width: 780px; margin: 1.5rem 0 0; padding: 0; list-style: none; }
-.message { position: relative; min-height: 56px; margin-inline: 76px; transition: opacity .18s; }
-.messageTrack { position: absolute; top: 28px; height: 2px; min-width: 22px; background: var(--graph-edge); }
+.messages { width: 100%; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+.message { position: relative; min-height: 56px; transition: opacity .18s; }
+.messageTrack { position: absolute; top: 28px; height: 1.55px; min-width: 22px; background: var(--graph-edge); }
 .messageTrack::after { content: ''; position: absolute; right: -9px; top: -4px; border: 5px solid transparent; border-left-color: var(--graph-edge); }
 .reverse::after { right: auto; left: -8px; transform: rotate(180deg); }
-.selfMessage { height: 26px; border: 2px solid var(--graph-edge); border-left: 0; background: transparent; }
+.selfMessage { height: 26px; border: 1.55px solid var(--graph-edge); border-left: 0; background: transparent; }
+.selfMessage::after { right: auto; left: -9px; top: auto; bottom: -5px; transform: rotate(180deg); }
 .messageEndpoint { position: absolute; top: 17px; transform: translateX(-50%); color: var(--graph-muted); font: .66rem var(--ifm-font-family-monospace); white-space: nowrap; }
 .dashed { background: repeating-linear-gradient(90deg, var(--graph-edge) 0 7px, transparent 7px 12px); }
 .messageLabel { position: absolute; top: 2px; transform: translateX(-50%); padding: 0 .35rem; background: var(--graph-paper); font-size: .74rem; white-space: nowrap; }

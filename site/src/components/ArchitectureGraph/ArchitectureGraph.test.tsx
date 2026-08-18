@@ -19,7 +19,7 @@ describe('ArchitectureGraph', () => {
     expect(container.querySelector('[data-architecture-view="runtime"]')).toBeInTheDocument();
     expect(screen.getByRole('searchbox', { name: '노드 검색' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '전체 보기' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: '집중 모드' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '집중 모드' })).not.toBeInTheDocument();
   });
 
   it.each([

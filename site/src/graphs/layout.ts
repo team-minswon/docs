@@ -2,6 +2,9 @@ import ELK from 'elkjs/lib/elk.bundled.js';
 import type { DiagramEdge, DiagramNode, StateDiagram, TopologyDiagram } from './schema';
 import type { DiagramView } from './presentation';
 import { compactOverviewLayout, routeOverviewEdges } from './overview-layout';
+import type { ResolvedPort } from './edge-ports';
+import { assignEdgePorts } from './edge-ports';
+import type { PortSide } from './schema';
 
 export interface PositionedNode extends DiagramNode {
   position: { x: number; y: number };
@@ -11,6 +14,8 @@ export interface PositionedNode extends DiagramNode {
 export interface PositionedEdge extends DiagramEdge {
   points?: Array<{ x: number; y: number }>;
   labelPosition?: { x: number; y: number };
+  sourcePortAssignment?: ResolvedPort;
+  targetPortAssignment?: ResolvedPort;
 }
 export interface PositionedGroup { id: string; label: string; position: { x: number; y: number }; width: number; height: number; depth: number }
 export interface PositionedDiagram { nodes: PositionedNode[]; edges: PositionedEdge[]; groups: PositionedGroup[] }
@@ -71,6 +76,59 @@ function routedEdges(
     }];
   }));
   return edges.map((edge) => ({ ...edge, ...layoutById.get(edge.id) }));
+}
+
+function attachPortsToExistingRoutes(
+  nodes: readonly PositionedNode[],
+  edges: readonly PositionedEdge[],
+): PositionedEdge[] {
+  const nodeById = new Map(nodes.map((node) => [node.id, node]));
+  const sideAt = (node: PositionedNode, point: { x: number; y: number }): PortSide => {
+    const distances: Array<[PortSide, number]> = [
+      ['left', Math.abs(point.x - node.position.x)],
+      ['right', Math.abs(point.x - node.position.x - node.width)],
+      ['top', Math.abs(point.y - node.position.y)],
+      ['bottom', Math.abs(point.y - node.position.y - node.height)],
+    ];
+    return distances.sort((left, right) => left[1] - right[1])[0][0];
+  };
+  const sideHints = new Map(edges.flatMap((edge) => {
+    const source = nodeById.get(edge.source);
+    const target = nodeById.get(edge.target);
+    const start = edge.points?.[0];
+    const end = edge.points?.at(-1);
+    return source && target && start && end ? [[edge.id, {
+      source: sideAt(source, start), target: sideAt(target, end),
+    }] as const] : [];
+  }));
+  const assignments = assignEdgePorts(nodes, edges, { sideHints });
+  return edges.map((edge) => {
+    const assignment = assignments.get(edge.id);
+    if (!assignment) return edge;
+    if (!edge.points?.length) return {
+      ...edge,
+      sourcePortAssignment: assignment.source,
+      targetPortAssignment: assignment.target,
+    };
+    const points = edge.points.map((point) => ({ ...point }));
+    points[0] = assignment.source.point;
+    points[points.length - 1] = assignment.target.point;
+    if (points[1]) {
+      if (assignment.source.side === 'left' || assignment.source.side === 'right') points[1].y = assignment.source.point.y;
+      else points[1].x = assignment.source.point.x;
+    }
+    if (points.length > 1) {
+      const penultimate = points[points.length - 2];
+      if (assignment.target.side === 'left' || assignment.target.side === 'right') penultimate.y = assignment.target.point.y;
+      else penultimate.x = assignment.target.point.x;
+    }
+    return {
+      ...edge,
+      points,
+      sourcePortAssignment: assignment.source,
+      targetPortAssignment: assignment.target,
+    };
+  });
 }
 
 function routeStateEdges(nodes: readonly PositionedNode[], edges: readonly DiagramEdge[]): PositionedEdge[] {
@@ -259,7 +317,7 @@ export async function layoutDiagram(
       height: profile.height,
     }));
     const positioned = withGroups(positionedNodes);
-    return { ...positioned, edges: routeStateEdges(positionedNodes, edges) };
+    return { ...positioned, edges: attachPortsToExistingRoutes(positionedNodes, routeStateEdges(positionedNodes, edges)) };
   }
 
   try {
@@ -339,7 +397,8 @@ export async function layoutDiagram(
       };
       walk(result.children, 0, 0, 0);
       if (positionedById.size === nodes.length) {
-        return { nodes: nodes.map((node) => positionedById.get(node.id)!), edges: routedEdges(edges, result.edges, containerOffsets), groups };
+        const positionedNodes = nodes.map((node) => positionedById.get(node.id)!);
+        return { nodes: positionedNodes, edges: attachPortsToExistingRoutes(positionedNodes, routedEdges(edges, result.edges, containerOffsets)), groups };
       }
     }
     const result = await elk.layout({
@@ -363,9 +422,9 @@ export async function layoutDiagram(
     }))));
     return {
       ...positioned,
-      edges: diagram.id === 'meeting.01'
+      edges: attachPortsToExistingRoutes(positioned.nodes, diagram.id === 'meeting.01'
         ? routeStateEdges(positioned.nodes, edges)
-        : routedEdges(edges, result.edges),
+        : routedEdges(edges, result.edges)),
     };
   } catch {
     return withGroups(wrapLongLifecycle(nodes.map((node, index) => ({

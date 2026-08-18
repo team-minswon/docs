@@ -112,24 +112,22 @@ function Flow({
         hiddenCount: 0,
         descendantCount: 0,
         onToggle: () => undefined,
+        ports: routedEdges.flatMap((edge) => [edge.sourcePortAssignment, edge.targetPortAssignment]
+          .flatMap((port) => port?.nodeId === node.id ? [port] : [])),
       },
       draggable: false,
       selectable: true,
       zIndex: 2,
     };
   });
-  const nodeById = new Map(positioned.nodes.map((node) => [node.id, node]));
   const edges: Edge[] = routedEdges.map((edge) => {
-    const source = nodeById.get(edge.source)!;
-    const target = nodeById.get(edge.target)!;
-    const goesLeft = target.position.x + target.width / 2 < source.position.x + source.width / 2;
     return {
       id: edge.id,
       source: edge.source,
       target: edge.target,
       ariaLabel: `${edge.source}에서 ${edge.target}로`,
-      sourceHandle: goesLeft ? 'source-left' : 'source-right',
-      targetHandle: goesLeft ? 'target-right' : 'target-left',
+      sourceHandle: edge.sourcePortAssignment?.handleId,
+      targetHandle: edge.targetPortAssignment?.handleId,
       type: 'routed',
       data: { points: edge.points },
       className: traced && !traced.edgeIds.has(edge.id) ? styles.edgeDimmed : styles.edge,

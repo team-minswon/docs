@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getDiagram } from '../../graphs/catalog';
 import { nodeCopy } from '../../graphs/node-copy';
 import { isNodeDiagram, type GraphViewState, type TraceScope } from '../../graphs/schema';
@@ -29,9 +29,7 @@ const CAPABILITY_LABELS = {
 
 export default function ArchitectureGraph({ id }: { id: string }) {
   const diagram = getDiagram(id);
-  const shell = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
-  const [focused, setFocused] = useState(false);
   const [fitSignal, setFitSignal] = useState(0);
   const [expandAllSignal, setExpandAllSignal] = useState(0);
   const [state, setState] = useState<GraphViewState>(() => {
@@ -54,12 +52,6 @@ export default function ArchitectureGraph({ id }: { id: string }) {
     const queryString = params.toString();
     window.history.replaceState(null, '', `${window.location.pathname}${queryString ? `?${queryString}` : ''}${window.location.hash}`);
   }, [id, state]);
-
-  useEffect(() => {
-    const syncFullscreen = () => setFocused(document.fullscreenElement === shell.current);
-    document.addEventListener('fullscreenchange', syncFullscreen);
-    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
-  }, []);
 
   const choices = diagram ? (isNodeDiagram(diagram) ? diagram.nodes : diagram.actors) : [];
   const results = useMemo(() => {
@@ -87,14 +79,8 @@ export default function ArchitectureGraph({ id }: { id: string }) {
       };
     })
     : [];
-  const toggleFocus = async () => {
-    if (document.fullscreenElement === shell.current) { await document.exitFullscreen(); setFocused(false); return; }
-    if (shell.current?.requestFullscreen) { await shell.current.requestFullscreen(); setFocused(true); }
-    else setFocused((value) => !value);
-  };
-
   return (
-    <div ref={shell} data-graph-id={id} className={`hm-architecture-graph ${styles.shell} ${focused ? styles.focused : ''}`} role="region" aria-label={diagram.title}>
+    <div data-graph-id={id} className={`hm-architecture-graph ${styles.shell}`} role="region" aria-label={diagram.title}>
       <header className={styles.toolbar}>
         <div className={styles.identity}>
           <span className={styles.eyebrow}>{VIEW_LABELS[view]}</span>
@@ -122,7 +108,6 @@ export default function ArchitectureGraph({ id }: { id: string }) {
           {presentation.capabilities.includes('collapse') ? (
             <button type="button" aria-label="모두 펼치기" onClick={() => setExpandAllSignal((value) => value + 1)}>모두 펼치기</button>
           ) : null}
-          <button type="button" aria-label="집중 모드" onClick={toggleFocus}>{focused ? '닫기' : '집중 모드'}</button>
         </div>
       </header>
       <div className={styles.subtools}>

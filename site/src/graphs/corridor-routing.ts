@@ -3,7 +3,7 @@ import type { DiagramEdge } from './schema';
 
 export type Point = { x: number; y: number };
 export type RouteObstacle = { id: string; position: Point; width: number; height: number };
-export type RoutedCandidate = { points: Point[]; nodeCrossings: number; labelCrossings: number; length: number };
+export type RoutedCandidate = { points: Point[]; nodeCrossings: number; labelCrossings: number; length: number; bendPriority?: boolean };
 
 type Segment = { from: Point; to: Point };
 type SegmentReference = { edgeIndex: number; segmentIndex: number; segment: Segment };
@@ -62,11 +62,12 @@ function routeScore(candidate: RoutedCandidate, routed: readonly PositionedEdge[
   return [
     candidate.nodeCrossings,
     candidate.labelCrossings,
+    candidate.bendPriority ? maxBends({ id: '', source: '', target: '', points: candidate.points }) : 0,
     perpendicularCrossings(candidate.points, routed),
     coincidentSegments,
     -parallelSegments,
     candidate.length,
-    maxBends({ id: '', source: '', target: '', points: candidate.points }),
+    candidate.bendPriority ? 0 : maxBends({ id: '', source: '', target: '', points: candidate.points }),
   ];
 }
 
@@ -231,6 +232,7 @@ export function parallelizeExistingRoutes(
   }
   for (const [edgeIndex, edgeOffsets] of offsets) {
     const shifted = shiftSegments(routes[edgeIndex], edgeOffsets);
+    if (routes[edgeIndex].overviewVisibility && maxBends(routes[edgeIndex]) <= 3 && maxBends(shifted) > 3) continue;
     if (!obstacles.some((obstacle) => crossesObstacle(shifted, obstacle))) routes[edgeIndex] = shifted;
   }
   return routes;

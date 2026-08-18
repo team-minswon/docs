@@ -1,6 +1,7 @@
 import { boundsOfPositionedDiagram, type DiagramBounds, type PositionedDiagram, type PositionedEdge, type PositionedNode } from './layout';
 import type { InformationTreeIndex } from './information-tree';
 import type { NodeRole } from './schema';
+import { assignEdgePorts } from './edge-ports';
 
 interface Size { width: number; height: number }
 interface LocalNode extends PositionedNode {}
@@ -76,7 +77,14 @@ export function layoutInformationTree(
   let levelX = 0;
   for (const depth of [...levels.keys()].sort((left, right) => left - right)) {
     const columns: Array<{ width: number; height: number; nodes: typeof visibleNodes }> = [];
-    for (const node of levels.get(depth) ?? []) {
+    const levelNodes = [...(levels.get(depth) ?? [])].sort((left, right) => {
+      const leftParent = positions.get(index.parentById.get(left.id) ?? '');
+      const rightParent = positions.get(index.parentById.get(right.id) ?? '');
+      const leftY = leftParent ? leftParent.position.y + leftParent.height / 2 : 0;
+      const rightY = rightParent ? rightParent.position.y + rightParent.height / 2 : 0;
+      return leftY - rightY;
+    });
+    for (const node of levelNodes) {
       const size = informationNodeSize(node.role, node.label);
       let column = columns.at(-1);
       const nextHeight = column ? column.height + CHILD_GAP + size.height : size.height;
@@ -127,7 +135,7 @@ export function routeInformationEdges(diagram: PositionedDiagram): PositionedEdg
   const nodeById = new Map(diagram.nodes.map((node) => [node.id, node]));
   const topLane = Math.min(...diagram.nodes.map((node) => node.position.y)) - 28;
   const bottomLane = Math.max(...diagram.nodes.map((node) => node.position.y + node.height)) + 28;
-  return diagram.edges.map((edge) => {
+  const routed = diagram.edges.map((edge) => {
     const source = nodeById.get(edge.source);
     const target = nodeById.get(edge.target);
     if (!source || !target) return edge;
@@ -149,6 +157,54 @@ export function routeInformationEdges(diagram: PositionedDiagram): PositionedEdg
         { x: end.x - 18, y: end.y },
         end,
       ],
+    };
+  });
+  const sideHints = new Map(routed.flatMap((edge) => {
+    const source = nodeById.get(edge.source);
+    const target = nodeById.get(edge.target);
+    if (!source || !target) return [];
+    const goesLeft = target.position.x + target.width / 2 < source.position.x + source.width / 2;
+    return [[edge.id, {
+      source: goesLeft ? 'left' as const : 'right' as const,
+      target: goesLeft ? 'right' as const : 'left' as const,
+    }] as const];
+  }));
+  const assignments = assignEdgePorts(diagram.nodes, routed, { sideHints });
+  return routed.map((edge) => {
+    const assignment = assignments.get(edge.id);
+    if (!assignment || !edge.points?.length) return edge;
+    const points = edge.points.map((point) => ({ ...point }));
+    points[0] = assignment.source.point;
+    points[points.length - 1] = assignment.target.point;
+    if (points[1]) points[1].y = assignment.source.point.y;
+    if (points.length > 1) points[points.length - 2].y = assignment.target.point.y;
+    const otherNodes = diagram.nodes.filter((node) => node.id !== edge.source && node.id !== edge.target);
+    const shiftedCrossesNode = points.slice(1).some((point, index) => otherNodes.some((node) => (
+      segmentHitsNode(points[index], point, node)
+    )));
+    if (shiftedCrossesNode) {
+      const direction = assignment.target.point.x >= assignment.source.point.x ? 1 : -1;
+      const laneY = (assignment.source.point.y + assignment.target.point.y) / 2 < 0 ? topLane : bottomLane;
+      const detour = [
+        assignment.source.point,
+        { x: assignment.source.point.x + direction * 18, y: assignment.source.point.y },
+        { x: assignment.source.point.x + direction * 18, y: laneY },
+        { x: assignment.target.point.x - direction * 18, y: laneY },
+        { x: assignment.target.point.x - direction * 18, y: assignment.target.point.y },
+        assignment.target.point,
+      ];
+      return {
+        ...edge,
+        points: detour,
+        sourcePortAssignment: assignment.source,
+        targetPortAssignment: assignment.target,
+      };
+    }
+    return {
+      ...edge,
+      points,
+      sourcePortAssignment: assignment.source,
+      targetPortAssignment: assignment.target,
     };
   });
 }

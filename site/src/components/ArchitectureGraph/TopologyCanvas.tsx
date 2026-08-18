@@ -140,6 +140,8 @@ function Flow({ diagram, state, onSelect, fitSignal, view }: GraphRendererProps 
       dimmed: Boolean(traced && !traced.nodeIds.has(node.id)),
       branching: (outgoingCount.get(node.id) ?? 0) > 1,
       terminal: (outgoingCount.get(node.id) ?? 0) === 0 && (incomingCount.get(node.id) ?? 0) > 0,
+      ports: positioned.edges.flatMap((edge) => [edge.sourcePortAssignment, edge.targetPortAssignment]
+        .flatMap((port) => port?.nodeId === node.id ? [port] : [])),
     },
     draggable: false,
     selectable: true,
@@ -153,6 +155,8 @@ function Flow({ diagram, state, onSelect, fitSignal, view }: GraphRendererProps 
     const highlighted = !traced || traced.edgeIds.has(edge.id);
     return {
       id: edge.id, source: edge.source, target: edge.target,
+      sourceHandle: edge.sourcePortAssignment?.handleId,
+      targetHandle: edge.targetPortAssignment?.handleId,
       label: edgeLabelForState(diagram.id, Boolean(state.selectedNodeId), highlighted, edge.label),
       ariaLabel: `${edge.source}에서 ${edge.target}로`,
       type: edge.points?.length ? 'routed' : 'smoothstep', animated: false,

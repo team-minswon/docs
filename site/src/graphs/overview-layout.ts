@@ -1,6 +1,7 @@
-import type { DiagramEdge, DiagramNode, StateDiagram, TopologyDiagram } from './schema';
+import type { DiagramEdge, DiagramNode, PortSide, StateDiagram, TopologyDiagram } from './schema';
 import type { PositionedEdge, PositionedGroup, PositionedNode } from './layout';
 import { selectParallelRoutes, type Point, type RouteObstacle, type RoutedCandidate } from './corridor-routing';
+import { assignEdgePorts } from './edge-ports';
 
 type Placement = Point & { width?: number; height?: number };
 
@@ -385,6 +386,35 @@ function routeEdgeCandidates(
   };
   for (const from of ports(source)) {
     for (const to of ports(target)) {
+      if (edge.overviewVisibility) {
+        const fromHorizontal = from.point.y === from.stub.y;
+        const toHorizontal = to.point.y === to.stub.y;
+        if (fromHorizontal && toHorizontal) {
+          const middleX = (from.point.x + to.point.x) / 2;
+          const exitsForward = Math.sign(middleX - from.point.x) === Math.sign(from.stub.x - from.point.x);
+          const entersForward = Math.sign(middleX - to.point.x) === Math.sign(to.stub.x - to.point.x);
+          if (exitsForward && entersForward) candidates.push([
+            from.point, { x: middleX, y: from.point.y }, { x: middleX, y: to.point.y }, to.point,
+          ]);
+        } else if (!fromHorizontal && !toHorizontal) {
+          const middleY = (from.point.y + to.point.y) / 2;
+          const exitsForward = Math.sign(middleY - from.point.y) === Math.sign(from.stub.y - from.point.y);
+          const entersForward = Math.sign(middleY - to.point.y) === Math.sign(to.stub.y - to.point.y);
+          if (exitsForward && entersForward) candidates.push([
+            from.point, { x: from.point.x, y: middleY }, { x: to.point.x, y: middleY }, to.point,
+          ]);
+        } else if (fromHorizontal) {
+          const elbow = { x: to.point.x, y: from.point.y };
+          const exitsForward = Math.sign(elbow.x - from.point.x) === Math.sign(from.stub.x - from.point.x);
+          const entersForward = Math.sign(elbow.y - to.point.y) === Math.sign(to.stub.y - to.point.y);
+          if (exitsForward && entersForward) candidates.push([from.point, elbow, to.point]);
+        } else {
+          const elbow = { x: from.point.x, y: to.point.y };
+          const exitsForward = Math.sign(elbow.y - from.point.y) === Math.sign(from.stub.y - from.point.y);
+          const entersForward = Math.sign(elbow.x - to.point.x) === Math.sign(to.stub.x - to.point.x);
+          if (exitsForward && entersForward) candidates.push([from.point, elbow, to.point]);
+        }
+      }
       candidates.push([
         from.point, from.stub, { x: to.stub.x, y: from.stub.y }, to.stub, to.point,
       ]);
@@ -409,7 +439,7 @@ function routeEdgeCandidates(
       .filter((point, index) => intersectsSegment(points[index], point, node)).length, 0);
     const labelCrossings = extraBlockers.reduce((count, obstacle) => count + points.slice(1)
       .filter((point, index) => intersectsSegment(points[index], point, obstacle)).length, 0);
-    return { points, nodeCrossings, labelCrossings, length: length(points) };
+    return { points, nodeCrossings, labelCrossings, length: length(points), bendPriority: Boolean(edge.overviewVisibility) };
   });
 }
 
@@ -565,8 +595,60 @@ export function routeOverviewEdges(
     ['ca.08.e18', { x: 648, y: 361 }],
     ['ca.08.e20', { x: 600, y: 714 }],
   ]);
+  const nodeById = new Map(nodes.map((node) => [node.id, node]));
+  const sideAt = (node: PositionedNode, point: Point): PortSide => {
+    const bounds = horizontalPortBounds(node);
+    const distances: Array<[PortSide, number]> = [
+      ['left', Math.abs(point.x - bounds.left)],
+      ['right', Math.abs(point.x - bounds.right)],
+      ['top', Math.abs(point.y - node.position.y)],
+      ['bottom', Math.abs(point.y - node.position.y - node.height)],
+    ];
+    return distances.sort((left, right) => left[1] - right[1])[0][0];
+  };
+  const sideHints = new Map(routed.flatMap((edge) => {
+    const source = nodeById.get(edge.source);
+    const target = nodeById.get(edge.target);
+    const start = edge.points?.[0];
+    const end = edge.points?.at(-1);
+    return source && target && start && end ? [[edge.id, {
+      source: sideAt(source, start), target: sideAt(target, end),
+    }] as const] : [];
+  }));
+  const centerPortEdges = new Set(['aa-web-agentchat', 'sa-api-grafana']);
+  const fixedOffsets = new Map([...centerPortEdges].flatMap((edgeId) => [
+    [`${edgeId}:source`, 0.5] as const,
+    [`${edgeId}:target`, 0.5] as const,
+  ]));
+  const assignments = assignEdgePorts(nodes, edges, { sideHints, fixedOffsets });
   return routed.map((edge) => ({
-    ...edge,
+    ...(() => {
+      const assignment = assignments.get(edge.id);
+      if (!assignment || !edge.points?.length) return edge;
+      if (centerPortEdges.has(edge.id)) return {
+        ...edge,
+        sourcePortAssignment: assignment.source,
+        targetPortAssignment: assignment.target,
+      };
+      const points = edge.points.map((point) => ({ ...point }));
+      points[0] = assignment.source.point;
+      if (points[1]) {
+        if (assignment.source.side === 'left' || assignment.source.side === 'right') points[1].y = assignment.source.point.y;
+        else points[1].x = assignment.source.point.x;
+      }
+      points[points.length - 1] = assignment.target.point;
+      if (points.length > 1) {
+        const penultimate = points[points.length - 2];
+        if (assignment.target.side === 'left' || assignment.target.side === 'right') penultimate.y = assignment.target.point.y;
+        else penultimate.x = assignment.target.point.x;
+      }
+      return {
+        ...edge,
+        points,
+        sourcePortAssignment: assignment.source,
+        targetPortAssignment: assignment.target,
+      };
+    })(),
     ...(ca08LabelPositions.has(edge.id) ? { labelPosition: ca08LabelPositions.get(edge.id) } : {}),
   }));
 }

@@ -107,6 +107,23 @@ async function inspectGraph(graph) {
         };
       });
     const shellRect = box(shell.querySelector('.react-flow') ?? shell);
+    const duplicatePortEndpoints = [];
+    const handles = [...shell.querySelectorAll('.react-flow__handle')].map((element) => {
+      const rect = box(element);
+      return {
+        node: element.closest('.react-flow__node')?.getAttribute('data-id'),
+        id: element.getAttribute('data-handleid') ?? element.id,
+        x: Math.round((rect.left + rect.right) * 2) / 4,
+        y: Math.round((rect.top + rect.bottom) * 2) / 4,
+      };
+    });
+    for (let a = 0; a < handles.length; a += 1) {
+      for (let b = a + 1; b < handles.length; b += 1) {
+        if (handles[a].node === handles[b].node && handles[a].x === handles[b].x && handles[a].y === handles[b].y) {
+          duplicatePortEndpoints.push([handles[a].node, handles[a].id, handles[b].id]);
+        }
+      }
+    }
     const nodeOverlaps = [];
     for (let a = 0; a < leaves.length; a += 1) {
       for (let b = a + 1; b < leaves.length; b += 1) {
@@ -139,6 +156,9 @@ async function inspectGraph(graph) {
     const boundaryLabelEdgeCrossings = [];
     const endpointGaps = [];
     const edgeCanvasClippings = [];
+    const overBentEdges = [];
+    const uTurnEdges = [];
+    const firstStubs = [];
     for (const pathElement of shell.querySelectorAll('.react-flow__edge-path')) {
       const length = pathElement.getTotalLength();
       const matrix = pathElement.getScreenCTM();
@@ -151,6 +171,34 @@ async function inspectGraph(graph) {
       const ariaLabel = edgeElement?.getAttribute('aria-label') ?? '';
       const endpoints = ariaLabel.match(/^(.+)에서 (.+)로$/)?.slice(1) ?? [];
       const edgeId = edgeElement?.getAttribute('data-id');
+      const pathData = pathElement.getAttribute('d') ?? '';
+      const commands = [...pathData.matchAll(/[ML]\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g)]
+        .map((match) => ({ x: Number(match[1]), y: Number(match[2]) }));
+      const compact = commands.filter((point, index) => index === 0 || point.x !== commands[index - 1].x || point.y !== commands[index - 1].y)
+        .filter((point, index, all) => index === 0 || index === all.length - 1 || !(
+          (all[index - 1].x === point.x && point.x === all[index + 1].x)
+          || (all[index - 1].y === point.y && point.y === all[index + 1].y)
+        ));
+      const directions = compact.slice(1).map((point, index) => ({
+        axis: point.x === compact[index].x ? 'v' : 'h',
+        sign: point.x === compact[index].x ? Math.sign(point.y - compact[index].y) : Math.sign(point.x - compact[index].x),
+      }));
+      const bends = directions.slice(1).filter((direction, index) => direction.axis !== directions[index].axis).length;
+      if (bends > 3) overBentEdges.push([edgeId, bends]);
+      const startPoint = compact[0];
+      const endPoint = compact.at(-1);
+      const unnecessaryTurn = directions.slice(2).some((direction, index) => {
+        const earlier = directions[index];
+        if (direction.axis !== earlier.axis || direction.sign !== -earlier.sign) return false;
+        const turnPoint = compact[index + 2];
+        return direction.axis === 'h'
+          ? turnPoint.x < Math.min(startPoint.x, endPoint.x) - 2 || turnPoint.x > Math.max(startPoint.x, endPoint.x) + 2
+          : turnPoint.y < Math.min(startPoint.y, endPoint.y) - 2 || turnPoint.y > Math.max(startPoint.y, endPoint.y) + 2;
+      });
+      if (unnecessaryTurn) {
+        uTurnEdges.push(edgeId);
+      }
+      if (compact.length > 1) firstStubs.push({ edgeId, from: compact[0], to: compact[1] });
       const source = leaves.find((node) => node.id === endpoints[0]);
       const target = leaves.find((node) => node.id === endpoints[1]);
       if (source && !pointTouchesBorder(points[0], source.rect)) endpointGaps.push([edgeId, 'source', source.id]);
@@ -170,6 +218,35 @@ async function inspectGraph(graph) {
         }
       }
     }
+    const firstStubOverlaps = [];
+    for (let a = 0; a < firstStubs.length; a += 1) {
+      for (let b = a + 1; b < firstStubs.length; b += 1) {
+        const left = firstStubs[a];
+        const right = firstStubs[b];
+        const same = left.from.x === right.from.x && left.from.y === right.from.y
+          && left.to.x === right.to.x && left.to.y === right.to.y;
+        if (same) firstStubOverlaps.push([left.edgeId, right.edgeId]);
+      }
+    }
+    const sequenceEndpointErrors = [...shell.querySelectorAll('[data-sequence-message]')].flatMap((message) => {
+      const source = shell.querySelector(`[data-sequence-actor="${message.getAttribute('data-source')}"]`);
+      const target = shell.querySelector(`[data-sequence-actor="${message.getAttribute('data-target')}"]`);
+      const track = message.querySelector('[class*="messageTrack"]');
+      if (!source || !target || !track) return [];
+      const sourceRect = box(source);
+      const targetRect = box(target);
+      const trackRect = box(track);
+      const sourceX = (sourceRect.left + sourceRect.right) / 2;
+      const targetX = (targetRect.left + targetRect.right) / 2;
+      const reverse = targetX < sourceX;
+      const self = message.getAttribute('data-source') === message.getAttribute('data-target');
+      const actualSource = reverse ? trackRect.right : trackRect.left;
+      const actualTarget = self ? trackRect.left : reverse ? trackRect.left : trackRect.right;
+      const sourceError = Math.abs(actualSource - sourceX);
+      const targetError = Math.abs(actualTarget - targetX);
+      return sourceError > 2 || targetError > 2
+        ? [[message.getAttribute('data-sequence-message'), sourceError, targetError]] : [];
+    });
     const outside = [...leaves, ...boundaries]
       .filter(({ rect }) => rect.left < shellRect.left - 1 || rect.top < shellRect.top - 1 || rect.right > shellRect.right + 1 || rect.bottom > shellRect.bottom + 1)
       .map(({ id }) => id);
@@ -189,6 +266,7 @@ async function inspectGraph(graph) {
       nodeOverlaps, boundaryOverlaps, labelNodeOverlaps, edgeNodeCrossings, outside,
       boundaryLabelOverlaps, boundaryLabelNodeOverlaps, boundaryLabelBoundaryOverlaps, boundaryLabelEdgeCrossings,
       endpointGaps, edgeCanvasClippings, labelCanvasClippings, nodeContentOverflows,
+      duplicatePortEndpoints, firstStubOverlaps, overBentEdges, uTurnEdges, sequenceEndpointErrors,
       visibleEdgeIds: [...shell.querySelectorAll('.react-flow__edge')].map((edge) => edge.getAttribute('data-id')),
       leafIds: leaves.map(({ id }) => id), scale, nodeCount: leaves.length,
     };
@@ -252,6 +330,11 @@ async function main() {
     edgeCanvasClippings: sum.edgeCanvasClippings + result.edgeCanvasClippings.length,
     labelCanvasClippings: sum.labelCanvasClippings + result.labelCanvasClippings.length,
     nodeContentOverflows: sum.nodeContentOverflows + result.nodeContentOverflows.length,
+    duplicatePortEndpoints: sum.duplicatePortEndpoints + result.duplicatePortEndpoints.length,
+    firstStubOverlaps: sum.firstStubOverlaps + result.firstStubOverlaps.length,
+    overBentEdges: sum.overBentEdges + result.overBentEdges.length,
+    uTurnEdges: sum.uTurnEdges + result.uTurnEdges.length,
+    sequenceEndpointErrors: sum.sequenceEndpointErrors + result.sequenceEndpointErrors.length,
     focusEdgeNodeCrossings: sum.focusEdgeNodeCrossings + (result.focus?.edgeNodeCrossings.length ?? 0),
     focusBoundaryLabelEdgeCrossings: sum.focusBoundaryLabelEdgeCrossings + (result.focus?.boundaryLabelEdgeCrossings.length ?? 0),
     focusEndpointGaps: sum.focusEndpointGaps + (result.focus?.endpointGaps.length ?? 0),
@@ -260,6 +343,7 @@ async function main() {
     nodeOverlaps: 0, boundaryOverlaps: 0, labelNodeOverlaps: 0, edgeNodeCrossings: 0, outside: 0,
     boundaryLabelOverlaps: 0, boundaryLabelNodeOverlaps: 0, boundaryLabelBoundaryOverlaps: 0, boundaryLabelEdgeCrossings: 0,
     endpointGaps: 0, edgeCanvasClippings: 0, labelCanvasClippings: 0, nodeContentOverflows: 0,
+    duplicatePortEndpoints: 0, firstStubOverlaps: 0, overBentEdges: 0, uTurnEdges: 0, sequenceEndpointErrors: 0,
     focusEdgeNodeCrossings: 0, focusBoundaryLabelEdgeCrossings: 0, focusEndpointGaps: 0,
   });
   await writeFile(path.join(outputDir, 'audit.json'), `${JSON.stringify({ viewport: '1920x1080', totals, results }, null, 2)}\n`);

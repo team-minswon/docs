@@ -240,7 +240,7 @@ describe('전체 구성도 compact layout', () => {
     expect(bounds.height).toBeLessThanOrEqual(maxHeight);
     expect(bounds.width / bounds.height).toBeGreaterThan(1.35);
     expect(positioned.nodes).toHaveLength(overview.nodes.length);
-    expect(positioned.edges.every((edge) => (edge.points?.length ?? 0) >= 4)).toBe(true);
+    expect(positioned.edges.every((edge) => (edge.points?.length ?? 0) >= 3)).toBe(true);
     expect(positioned.groups).toHaveLength(overview.groups.length);
   }, 15_000);
 
@@ -407,8 +407,13 @@ describe('전체 구성도 compact layout', () => {
         const node = nodes.get(nodeId)!;
         const iconLeft = node.position.x + node.width / 2 - 22;
         const iconRight = node.position.x + node.width / 2 + 22;
-        const iconCenterY = node.position.y + node.height / 2;
-        if (point.y !== iconCenterY || (point.x !== iconLeft && point.x !== iconRight)) mismatches.push([edge.id, endpoint]);
+        const iconTop = node.position.y;
+        const iconBottom = node.position.y + 44;
+        const onVerticalSide = (point.x === iconLeft || point.x === iconRight)
+          && point.y >= iconTop && point.y <= iconBottom;
+        const onHorizontalSide = (point.y === iconTop || point.y === iconBottom)
+          && point.x >= iconLeft && point.x <= iconRight;
+        if (!onVerticalSide && !onHorizontalSide) mismatches.push([edge.id, endpoint]);
       }
       return mismatches;
     });

@@ -1,5 +1,6 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import type { NodeRole } from '../../graphs/schema';
+import type { ResolvedPort } from '../../graphs/edge-ports';
 import InformationNode from './nodes/InformationNode';
 import styles from './styles.module.css';
 
@@ -15,15 +16,22 @@ export type InformationFlowNodeData = {
   hiddenCount: number;
   descendantCount: number;
   onToggle(nodeId: string): void;
+  ports?: ResolvedPort[];
 };
 
 type InformationNodeType = Node<InformationFlowNodeData, 'information'>;
 
 export default function InformationFlowNode({ data }: NodeProps<InformationNodeType>) {
+  const position = (side: ResolvedPort['side']) => side === 'left' ? Position.Left
+    : side === 'right' ? Position.Right : side === 'top' ? Position.Top : Position.Bottom;
+  const portStyle = (port: ResolvedPort) => port.side === 'left' || port.side === 'right'
+    ? { top: `${port.offset * 100}%` }
+    : { left: `${port.offset * 100}%` };
   return (
     <div className={styles.informationNodeFrame}>
-      <Handle id="target-left" type="target" position={Position.Left} className={styles.handle} />
-      <Handle id="source-left" type="source" position={Position.Left} className={styles.handle} />
+      {(data.ports ?? []).filter((port) => port.endpoint === 'target').map((port) => (
+        <Handle key={port.handleId} id={port.handleId} type="target" position={position(port.side)} style={portStyle(port)} className={styles.handle} />
+      ))}
       <InformationNode
         node={{ id: data.id, label: data.label, detail: data.detail, role: data.role }}
         selected={data.selected}
@@ -34,8 +42,9 @@ export default function InformationFlowNode({ data }: NodeProps<InformationNodeT
         descendantCount={data.descendantCount}
         onToggle={() => data.onToggle(data.id)}
       />
-      <Handle id="target-right" type="target" position={Position.Right} className={styles.handle} />
-      <Handle id="source-right" type="source" position={Position.Right} className={styles.handle} />
+      {(data.ports ?? []).filter((port) => port.endpoint === 'source').map((port) => (
+        <Handle key={port.handleId} id={port.handleId} type="source" position={position(port.side)} style={portStyle(port)} className={styles.handle} />
+      ))}
     </div>
   );
 }
