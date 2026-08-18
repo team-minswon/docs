@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import {
   Background,
   BackgroundVariant,
+  Controls,
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
@@ -154,6 +155,12 @@ function Flow({
       aria-label={`${diagram.title} 그래프`}
     >
       <Background variant={BackgroundVariant.Dots} gap={24} size={1} />
+      <Controls
+        className={styles.flowControls}
+        position="bottom-right"
+        showFitView={false}
+        showInteractive={false}
+      />
     </ReactFlow>
   );
 }

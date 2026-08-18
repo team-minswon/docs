@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Background, BackgroundVariant, ReactFlow, ReactFlowProvider,
+  Background, BackgroundVariant, Controls, ReactFlow, ReactFlowProvider,
   useReactFlow, type Edge, type Node,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
@@ -185,6 +185,12 @@ function Flow({ diagram, state, onSelect, fitSignal, view }: GraphRendererProps 
       aria-label={`${diagram.title} 그래프`}
     >
       <Background variant={BackgroundVariant.Dots} gap={24} size={1} />
+      <Controls
+        className={styles.flowControls}
+        position="bottom-right"
+        showFitView={false}
+        showInteractive={false}
+      />
     </ReactFlow>
   );
 }
