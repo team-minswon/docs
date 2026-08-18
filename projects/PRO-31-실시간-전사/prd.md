@@ -90,7 +90,6 @@
 |---|---|
 | **전사 세션** | **소켓이 붙어 있던 한 번.** 끊기면 끝나고, 재개하면 새로 열린다 |
 | **`audio_object`** | **S3에 올라간 30초 조각.** 어디서 잘라도 유효한 PCM이다 |
-| **세대(generation)** | "지금 이 회의를 맡은 건 몇 번째 서버인가". 늦게 도착한 옛 서버의 쓰기를 막는다 |
 | **봉인** | 회의가 끝났을 때 **"이 회의는 이렇게 구성됐다"**를 굳힌 것 |
 
 ---
@@ -193,7 +192,7 @@ flowchart LR
 | 재전송 버퍼 | 없다 | **ACK 안 온 조각을 들고 있는다** | **신설** |
 | 업체 | ElevenLabs | **Soniox** (`pcm_s16le` 명시) | 어댑터 교체 |
 | 소리 저장 | 없음 | **S3 30초 조각** | 신설 |
-| `transcription_sessions` | 그대로 | **열 추가** (오프셋·앵커·하트비트·**세대**·샘플레이트) | 확장 |
+| `transcription_sessions` | 그대로 | **열 추가** (오프셋·앵커·하트비트·샘플레이트) | 확장 |
 | `transcript_segments` 좌표 | 세션 기준 | **노트 기준** | 의미 변경 |
 | 재연결 | 서버만 | 서버만 | — |
 
@@ -430,7 +429,7 @@ STOMP 헤더 약 105 byte + TLS 레코드 약 22 byte 기준이다. **100 ms에�
 flowchart LR
     IN["조각<br/>chunk_seq"] --> BUF["서버 버퍼"]
     BUF -->|"30초 타이머"| PUT["조건부 PutObject"]
-    PUT --> OBJ[("note/session/g{generation}/objectSeq")]
+    PUT --> OBJ[("notes/noteId/sessions/sessionId/objectSeq")]
     OBJ --> ACK["ACK: chunk_seq까지 내구 저장됨"]
     ACK -.-> IN
     BUF -.->|"동시에"| SN["Soniox"]
@@ -509,7 +508,7 @@ flowchart LR
 ```mermaid
 flowchart TB
     N["note<br/>meeting_status"]
-    S["transcription_session<br/>연속 PCM 스트림 · 세대 · 샘플레이트"]
+    S["transcription_session<br/>연속 PCM 스트림 · 샘플레이트"]
     O["audio_object<br/>30초 조각 · capture_start_samples"]
     ST["Soniox 스트림<br/>업체 연결 · 표가 아니다"]
 
@@ -692,11 +691,21 @@ flowchart LR
 
 > **잘린 것을 완전한 것처럼 넘기지 않는 것**이 이 절의 전부다. 잘려도 진행은 하되 **사용자와 PRO-32가 그 사실을 안다.**
 
-### 세대(generation)로 옛 서버를 막는다
+### 세대 펜싱을 두지 않는다 (2026-08-18 철회)
 
-**부분 유니크 인덱스는 fencing이 아니다.** 새 행 생성은 막지만 **이전 서버의 후속 쓰기는 못 막는다.** 배포 중 옛 서버가 계속 토큰과 S3 오브젝트를 쓰는 동안 새 서버가 세션을 열 수 있다.
+초안은 세션에 **세대 번호**를 두고 쓰기마다 검사하려 했다. **안 만든다 — 펜싱할 대상이 없다.**
 
-세션에 **세대 번호**를 두고, **토큰·오브젝트·문장을 쓸 때마다 "지금 열린 세대인가"를 조건부로 검사**한다. 아니면 조용히 버린다.
+**한 세션을 쓰는 사람은 처음부터 끝까지 하나다.** 세션은 그 브라우저의 WebSocket에 묶여 있고, 서버가 죽으면 소켓이 끊기고, 브라우저에는 세션 내 재연결이 없어 **새 세션을 연다.** 옛 서버가 살아서 늦게 쓰더라도 그것은 **자기 세션**이고, 새 세션은 다른 행·다른 S3 접두어다.
+
+인계가 생기는 곳은 **워치독이 세션을 대신 닫을 때**(§10)뿐인데, 거기서 쓰는 것은 종료 상태 하나라 **상태가 곧 토큰**이다.
+
+```sql
+UPDATE transcription_sessions
+   SET status = 'INTERRUPTED', ended_at = ?
+ WHERE id = ? AND status = 'ACTIVE'   -- 0행이면 남이 이미 닫았다
+```
+
+**읽고 비교하고 쓰면 그 사이가 비어 TOCTOU다.** 단일 조건부 UPDATE 하나여야 한다 — 그 원칙은 그대로다.
 
 ---
 
@@ -721,7 +730,6 @@ erDiagram
         string id PK
         string note_id FK "기존"
         string status "기존"
-        int generation "추가 · fencing"
         int sample_rate "추가 · 16000"
         int channel_count "추가 · 1"
         bigint note_offset_ms "추가 · 회의 축 원점"
@@ -734,7 +742,7 @@ erDiagram
     AUDIO_OBJECT {
         string id PK
         int object_seq "zero-padded"
-        string s3_key "generation 포함"
+        string s3_key "세션당 하나뿐"
         bigint bytes
         string checksum
         int first_chunk_seq
@@ -768,7 +776,6 @@ ALTER TABLE notes ADD CONSTRAINT ck_notes_recording_seal
 -- recording_manifest 를 두지 않는다 — 아래 「봉인은 판정이지 스냅샷이 아니다」
 
 ALTER TABLE transcription_sessions
-  ADD COLUMN generation            INT    NOT NULL DEFAULT 1,
   ADD COLUMN sample_rate           INT,           -- 16000
   ADD COLUMN channel_count         INT,           -- 1
   ADD COLUMN note_offset_ms        BIGINT,        -- 회의 축에서 이 세션이 시작한 자리
@@ -791,7 +798,7 @@ CREATE TABLE audio_objects (
   id                       VARCHAR(13) PRIMARY KEY,
   transcription_session_id VARCHAR(13) NOT NULL REFERENCES transcription_sessions(id),
   object_seq               INT    NOT NULL,
-  s3_key                   TEXT   NOT NULL UNIQUE,   -- generation 포함
+  s3_key                   TEXT   NOT NULL UNIQUE,
   bytes                    BIGINT NOT NULL,
   checksum                 TEXT   NOT NULL,
   first_chunk_seq          INT    NOT NULL,
@@ -870,7 +877,7 @@ ALTER TABLE transcription_sessions
 | 결정 | 이유 |
 |---|---|
 | **`transcription_sessions`를 확장** | 이미 `note_id`·상태·종료 사유를 갖고 노트당 열린 세션 1개를 강제한다 |
-| **`generation`을 열로** | fencing은 표가 아니라 **비교할 숫자 하나**면 된다 |
+| **세대 펜싱을 안 만든다** | 한 세션의 쓰는 사람이 **처음부터 끝까지 하나**다. 인계가 없으니 펜싱할 대상도 없다 (2026-08-18) |
 | **`sample_rate`를 세션에 둔다** | 나중에 값을 바꿔도 **옛 세션의 좌표가 안 밀린다** |
 | **공백 표를 안 만든다** | 셋 다 유도된다 — `pause`는 **세션 사이**, `upload`·`capture`는 **오브젝트 사이의 빈칸**에서 |
 | **업체가 죽은 구간을 안 남긴다** | 재생이 대부분 메우고, 못 메워도 **소리가 S3에 있어 다시 전사할 수 있다.** 감수하는 것은 7절에 |
@@ -1220,13 +1227,13 @@ sequenceDiagram
     participant S3 as S3
 
     W->>S: 기록 시작
-    S->>DB: 세션 (READY → ACTIVE) · 세대 부여
+    S->>DB: 세션 (READY → ACTIVE)
     W->>W: AudioWorklet 시작
     S->>SN: 스트림 열기
 
     loop timeslice마다
         W->>S: 조각 + chunk_seq + captureSamples
-        S->>S: 세대 확인 · chunk_seq 연속성 · captureSamples 점프
+        S->>S: chunk_seq 연속성 · captureSamples 점프
         S->>S: 바이트 ÷ 2 → 샘플 누적
         S->>SN: 바이트 그대로
     end
@@ -1316,8 +1323,8 @@ sequenceDiagram
     Note over S1: 배포로 종료
     S1--xW: 소켓 끊김
     W->>S2: 재연결 + 미ACK 조각 재전송
-    S2->>DB: 한 트랜잭션 — 이전 세션 INTERRUPTED · 새 세션 · 세대 +1
-    Note over S1,DB: 옛 서버의 늦은 쓰기는<br/>세대가 낮아 버려진다
+    S2->>DB: 한 트랜잭션 — 이전 세션 INTERRUPTED · 새 세션
+    Note over S1,DB: 옛 서버는 자기 세션에만 쓴다<br/>새 세션은 건드리지 못한다
 
     Note over WD,DB: 아무도 안 돌아오면
     WD->>DB: last_chunk_at 무갱신 → 세션 INTERRUPTED
@@ -1510,9 +1517,8 @@ timelineStartedAtMs = 앞선 세션들의 duration 합 + segment.startedAtMs
 13. **30초 타이머로 조건부 PutObject** 후 **ACK**를 보낸다
 14. `chunk_seq`와 `capture_samples`로 **공백을 유도한다.** 공백 표가 없고 조회 시 **셋으로 합쳐 준다**
 15. 업체가 끊기거나 **300분 상한 전에** 회전한다
-16. **세대 검사**로 옛 서버의 쓰기를 막는다
-17. **워치독**이 세션을 닫고, 마지막 `chunk_seq` 유무로 **`complete`/`truncated`** 봉인을 정한 뒤 준비됨으로 전이
-18. **동의 게이트** 〔범위는 질문 1〕
+16. **워치독**이 세션을 닫고, 마지막 `chunk_seq` 유무로 **`complete`/`truncated`** 봉인을 정한 뒤 준비됨으로 전이
+17. **동의 게이트** 〔범위는 질문 1〕
 
 ## 안 하는 것
 
@@ -1694,7 +1700,7 @@ aws rds create-db-snapshot \
 | D2 | 정상 종료한다 | 마지막 `chunk_seq`가 **서버가 받은 것과 일치**하고 봉인이 `complete` |
 | D3 | 브라우저를 강제 종료한다 | 마지막 `chunk_seq`를 못 받아 **봉인이 `truncated`** |
 | D4 | D3 회의를 PRO-32가 가져간다 | **잘렸다는 사실이 전달된다** |
-| D5 | 옛 서버가 뒤늦게 쓰기를 시도한다 | **세대가 낮아 버려진다** |
+| D5 | 옛 서버가 뒤늦게 쓰기를 시도한다 | **자기 세션에만 쓴다.** 새 세션은 안 건드려진다 |
 | D6 | 배포 교체 뒤 회의록을 본다 | 직전까지의 **끝난 문장**이 남아 있다 |
 
 ### R. 끊겨도 이어진다
@@ -1871,7 +1877,7 @@ OTLP · SES)은 그대로 쓴다. **사람이 만들어야 하는 것**과 **코
 | CORS | **불필요** | 브라우저가 안 부른다 |
 
 ```
-notes/{noteId}/sessions/{sessionId}/g{generation}/{objectSeq:000000}.pcm
+notes/{noteId}/sessions/{sessionId}/{objectSeq:000000}.pcm
 notes/{noteId}/merged/{jobId}.flac                    ← 객체 태그 kind=merged
 ```
 
@@ -1882,13 +1888,8 @@ notes/{noteId}/merged/{jobId}.flac                    ← 객체 태그 kind=mer
 |---|---|
 | **패딩 6자리** | S3 나열이 문자열 순서라 `10`이 `9`보다 앞에 온다. 6자리면 100만 개 = 8,300시간이라 한 세션이 절대 못 넘는다 |
 | **`.pcm` 확장자** | S3가 쓰지는 않지만 콘솔에서 사람이 보고 안다 |
-| **`g{generation}`** | 같은 조각을 두 세대가 쓰면 조건부 PUT이 서로를 막는다. 키가 갈리면 둘 다 올라가고 **누가 이겼는지는 DB가 정한다** |
+| **세대 구분자 없음** | 세션당 쓰는 사람이 하나뿐이라 같은 키를 둘이 쓸 일이 없다. 조건부 PUT은 남긴다 — **412가 나면 그게 곧 버그 신호다** |
 | **`kind=merged` 태그** | 수명주기 필터의 `Prefix`는 **순수 접두어 매칭**이라 `notes/*/merged/` 같은 중간 와일드카드를 못 쓴다. 합본만 만료시키려면 태그여야 한다 |
-
-**세대 고아가 생긴다.** 배포 중 두 세대가 같은 `objectSeq`를 쓰면 S3에는 `g1/…`과 `g2/…`가
-**둘 다** 올라가는데, DB 유니크 `(session_id, object_seq)`가 행 하나만 살린다. 진 쪽 객체는
-아무도 참조하지 않는다. 배포 빈도만큼만 생기고 **노트 삭제 때 접두어 쓸이가 걷어간다** —
-모르면 나중에 「이게 뭐지」가 되므로 적어 둔다.
 
 #### 수명주기 — **아직 안 걸었다. APP-419 전까지**
 
@@ -2134,7 +2135,7 @@ flowchart LR
 
 | 합친 것 | 왜 |
 |---|---|
-| 마이그레이션 + 세대 펜싱 + STOMP 계약 → **①** | 펜싱은 컬럼이 있어야 짜고, 계약은 둘을 다 참조한다 |
+| 마이그레이션 + STOMP 계약 → **①** | 계약이 새 컬럼을 참조한다 |
 | 조각 통과 + 파싱 + S3 적재 + 공백 판정 → **④** | **공백은 적재 결과로만 판정된다.** `chunk_seq` 연속성을 보는 코드가 곧 적재 코드다 |
 | Soniox 개정 + 봉인 → **⑤** | 봉인이 마지막 `chunk_seq`와 세션 종료를 함께 읽는다. 스트림 회전이 세션을 끝내므로 한 몸이다 |
 
@@ -2155,7 +2156,7 @@ flowchart LR
 
 | | 이슈 | 무엇 | 안에 무엇이 들어가나 |
 |---|---|---|---|
-| **①** | [**APP-414**](spec/APP-414/spec.md) | **데이터 모델과 계약** | 신설 1 테이블(`audio_objects`) + 확장 3 + **기존 데이터 좌표 재구성**(Flyway `V25` · 배포 직전 스냅샷) · **세대 펜싱** · **STOMP 계약 개정**(`chunk_seq`·`captureSamples`·ACK·`capture_state`) · `GET /transcript` 개정 — §9 |
+| **①** | [**APP-414**](spec/APP-414/spec.md) | **데이터 모델과 계약** | 신설 1 테이블(`audio_objects`) + 확장 3 + **기존 데이터 좌표 재구성**(Flyway `V25` · 배포 직전 스냅샷) · **STOMP 계약 개정**(`chunk_seq`·`captureSamples`·ACK·`capture_state`) · `GET /transcript` 개정 — §9 |
 | **②** | [**APP-415**](spec/APP-415/spec.md) | **소리를 만든다** · web | **샘플레이트 16 kHz** · 워크릿 20 ms와 배치 100 ms 정렬 · `chunk_seq` + **`captureSamples`** · **ACK 재전송 버퍼**(96 KB → 상향) — §4 |
 | **③** | [**APP-416**](spec/APP-416/spec.md) | **남기고 글로 만든다** · server | 조각 통과 · **바이트로 샘플 수 확정** · 30초 **또는 캡처 점프**에서 조건부 `PutObject` + **ACK** · **공백 유도**(겹침 허용) |
 | **④** | [**APP-417**](spec/APP-417/spec.md) | **Soniox 개정과 봉인** · server | **`pcm_s16le` 명시** + 한영 혼용 + `enable_endpoint_detection` · **발화 단위 저장** · **되밀기와 중복 토큰 폐기** · **회의 축 원점** · 300분 전 회전 · 마지막 `chunk_seq`로 **봉인** · 워치독 |

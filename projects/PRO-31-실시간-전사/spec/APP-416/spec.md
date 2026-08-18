@@ -16,7 +16,7 @@
 | **캡처 점프에서도 flush** | `capture_samples`가 벌어지면 | 오브젝트가 공백을 품으면 「어디서 잘라도 유효」가 깨진다 |
 | **조건부 PUT** | `If-None-Match: *` | 재시도가 기존 것을 안 덮는다 |
 | **409/412면 checksum 대조** | 같으면 성공으로 친다 | 우리가 이미 쓴 것이다 |
-| **키에 generation** | `note/session/g{gen}/{objectSeq}` | 두 세대가 같은 조각을 쓰면 조건부 PUT이 서로를 막는다 |
+| **키에 세대 구분자 없음** | `notes/{noteId}/sessions/{sessionId}/{objectSeq}` | 세션당 쓰는 사람이 **하나뿐**이라 갈릴 일이 없다 |
 | **`objectSeq`는 zero-padding** | 고정 폭 | **S3 나열은 문자열 순서다** |
 | **멀티파트 안 쓴다** | 30초 조각 | 5 MiB 최소 제한 = **2분 44초**. 죽으면 통째로 사라진다 |
 | **ACK는 S3 쓰기 뒤에** | `throughChunkSeq` 누적값 | 「보냈다」와 「내구 저장했다」는 다르다 |
@@ -49,12 +49,11 @@ flowchart LR
 
 ```
 1. 헤더 검증 — chunkSeq ≥ 0, captureSamples ≥ 0, 본문 짝수 바이트, ≤ 32,000
-2. 세대 검사 — 지금 열린 세대인가. 아니면 조용히 버린다
-3. 버퍼에 append (chunkSeq, captureSamples, bytes)
-4. flush 조건인가?
+2. 버퍼에 append (chunkSeq, captureSamples, bytes)
+3. flush 조건인가?
      - 버퍼의 첫 조각으로부터 30초가 지났다
      - 또는 방금 조각의 captureSamples 가 이어지지 않는다 (점프)
-5. flush → PutObject → audio_objects INSERT → ack
+4. flush → PutObject → audio_objects INSERT → ack
 ```
 
 ### 왜 캡처 점프에서 자르나
@@ -74,7 +73,7 @@ flowchart LR
 ```
 1. 기존 오브젝트의 checksum 을 읽는다
 2. 우리가 쓰려던 것과 같으면 → 성공으로 친다 (재시도였다)
-3. 다르면 → 다른 세대가 썼다. 세대 검사가 이미 막았어야 한다. 오류로 올린다
+3. 다르면 → **버그다.** 이 키를 쓰는 사람은 하나뿐이어야 한다. 오류로 올린다
 ```
 
 ## 공백 셋을 어떻게 유도하나
@@ -156,29 +155,30 @@ capture_span_samples ≥ audio_samples
 | `DEGRADED` | 소리는 쌓이는데 전사만 끊김 ([APP-417](../APP-417/spec.md)이 트리거) |
 | `LOST` | 소리까지 못 받음 — 조각이 안 온다 |
 
-## 세대(generation)를 언제 올리나
+## 세대 펜싱을 두지 않는다 (2026-08-18)
 
-[APP-414가 미정으로 남긴 것](../APP-414/spec.md#확인-못-한-것)이다. **여기서 닫는다.**
+[APP-414가 미정으로 남긴 것](../APP-414/spec.md#확인-못-한-것)을 **여기서 닫는다 — 안 만든다.**
 
-> **세션에 새 소켓이 붙을 때마다 올린다.**
+> **한 세션을 쓰는 사람은 처음부터 끝까지 하나다.**
 
-배포로 서버가 교체되든 네트워크가 끊겼다 붙든 **같은 사건**이다 — 그 세션을 맡은 프로세스가
-바뀌었을 수 있다. 트리거를 구분하려면 「이게 같은 서버인가」를 알아야 하는데, 그걸 알 방법이
-믿을 만하지 않다.
+세션은 그 브라우저의 WebSocket 에 묶여 있다. 서버가 죽으면 소켓이 끊기고, web 에는 세션 내
+재연결이 없어 브라우저는 **새 세션을 연다**([APP-415](../APP-415/spec.md)). 인계가 없으니
+펜싱할 대상도 없다. `transcription_sessions.generation` 컬럼과 S3 키의 `g{gen}` 을 둘 다 뺐다.
+
+**나중에 워치독이 세션을 대신 닫게 되어도**([APP-417](../APP-417/spec.md)) 카운터는 안 필요하다.
+워치독이 쓰는 것은 종료 상태뿐이라 **상태가 곧 토큰**이다.
 
 ```sql
 UPDATE transcription_sessions
-   SET generation = generation + 1
- WHERE id = ? AND generation = ?     -- 읽은 값 그대로. 0행이면 남이 먼저 올렸다
+   SET status = 'INTERRUPTED', ended_at = ?
+ WHERE id = ? AND status = 'ACTIVE'   -- 0행이면 남이 이미 닫았다
 ```
 
-쓰기마다 같은 형태로 검사한다.
+읽고 비교하고 쓰면 그 사이가 비어 TOCTOU 다. **어느 쪽이든 단일 조건부 UPDATE 하나여야 한다** —
+그 부분은 안 바뀐다.
 
-```sql
-UPDATE … WHERE id = ? AND generation = ?   -- 0행이면 옛 세대다. 조용히 버린다
-```
-
-**읽고 비교하고 쓰면 그 사이가 비어 TOCTOU다.** 단일 조건부 UPDATE 하나여야 한다.
+혼동하기 쉬운 것: 메모리의 `providerStreamSeq`(옛 이름 `connectionGeneration`)는 **다른 것**이다.
+STT 소켓 재연결마다 오르고, 교체된 옛 소켓의 늦은 이벤트를 버리는 데만 쓴다. DB 와 무관하다.
 
 ## 봉인 — 판정이지 스냅샷이 아니다
 
@@ -226,11 +226,10 @@ Soniox가 죽어도 **소리는 정상으로 쌓인다.** 그래서 이 구간�
 2. 조건부 `PutObject` + checksum 대조 재시도
 3. `audio_objects` INSERT (`capture_start_samples` 포함)
 4. `ack` 발행 (적재 직후, 누적 `throughChunkSeq`)
-5. 세대 증가·검사 헬퍼 (단일 조건부 UPDATE)
-6. 공백 유도 쿼리 + 결정적 `gapId`
-7. 세션 종료 시 `audio_samples` · `capture_span_samples` 확정
-8. `capture_state` 발행 (`LOST` — 조각이 안 올 때)
-9. `GET /transcript`의 `gaps[]` 채우기
+5. 공백 유도 쿼리 + 결정적 `gapId`
+6. 세션 종료 시 `audio_samples` · `capture_span_samples` 확정
+7. `capture_state` 발행 (`LOST` — 조각이 안 올 때)
+8. `GET /transcript`의 `gaps[]` 채우기
 
 ## 안 하는 것
 
@@ -238,6 +237,7 @@ Soniox가 죽어도 **소리는 정상으로 쌓인다.** 그래서 이 구간�
 - **공백 표** — 유도한다
 - **업체 끊김 구간 기록** — 위
 - **`recording_manifest`** — 위
+- **세대 펜싱** — 위. 쓰는 사람이 하나뿐이다
 - **유실량을 열로 저장** — `chunk_seq` 구멍에서 유도한다
 
 ## 다 됐다고 판단하는 기준
@@ -248,7 +248,7 @@ Soniox가 죽어도 **소리는 정상으로 쌓인다.** 그래서 이 구간�
 | D2 | 20초 캡처 점프를 넣는다 | 점프 자리에서 **잘리고** `CAPTURE` 공백이 정확히 20초 |
 | D3 | `chunk_seq` 5개를 빠뜨린다 | `UPLOAD` 공백. `CAPTURE`가 아니다 |
 | D4 | 같은 오브젝트를 두 번 PUT | 두 번째가 409 → checksum 같음 → **성공** |
-| D5 | 옛 세대로 조각을 보낸다 | **조용히 버려지고** 오브젝트가 안 생긴다 |
+| D5 | 종료된 세션에 조각을 보낸다 | 거절되고 오브젝트가 안 생긴다 |
 | D6 | 같은 회의를 두 번 조회 | `gapId`가 **동일** |
 | D7 | 캡처 점프가 있는 세션 | `capture_span_samples > audio_samples` |
 | D8 | 30초 적재 뒤 | `ack.throughChunkSeq`가 그 구간의 마지막 번호 |

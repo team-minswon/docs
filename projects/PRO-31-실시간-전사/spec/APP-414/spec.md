@@ -16,8 +16,8 @@
 | **조각이 자기 자리를 싣는다** | `chunkSeq`(몇 번째) + `captureSamples`(언제) | 번호만으로는 백그라운드로 못 잡은 20초를 못 잡아낸다 — 번호는 이어진다 |
 | **`sample_rate`를 세션에 둔다** | 열로 저장하고 좌표 변환이 그 값을 읽는다 | 나중에 값을 바꿔도 **옛 세션의 좌표가 안 밀린다** |
 | **총 샘플 수를 클라이언트가 안 보낸다** | 종료 시 **마지막 `chunkSeq`만** | 브라우저에게 물으면 추측이 계약으로 굳는다 |
-| **펜싱은 단일 조건부 UPDATE** | `UPDATE … WHERE id = ? AND generation = ?`. 0행이면 옛 세대라 중단 | 읽고 비교하고 쓰면 그 사이가 비어 TOCTOU다 |
-| **S3 key에 generation을 넣는다** | `…/g{generation}/{objectSeq}` | 같은 조각을 두 세대가 쓰면 조건부 PUT이 서로를 막는다 |
+| **상태 전이는 단일 조건부 UPDATE** | `UPDATE … WHERE id = ? AND status = 'ACTIVE'`. 0행이면 남이 먼저 닫았다 | 읽고 비교하고 쓰면 그 사이가 비어 TOCTOU다 |
+| **~~S3 key에 generation~~** | `…/{sessionId}/{objectSeq}` | **2026-08-18 철회.** 세션당 쓰는 사람이 하나뿐이라 갈릴 일이 없다 |
 | **공백 표를 안 만든다** | 셋 다 세션·오브젝트에서 유도 | 유도되는 것을 저장하면 두 곳이 갈라진다 |
 | **기존 데이터를 안 지운다** | 벽시계로 좌표 재구성 | `meeting_item_evidence` **718건**이 산다 |
 
@@ -32,7 +32,6 @@ ALTER TABLE notes ADD CONSTRAINT ck_notes_recording_seal
 -- recording_manifest 를 두지 않는다. audio_objects 가 불변이라 다시 읽으면 같은 답이다
 
 ALTER TABLE transcription_sessions
-  ADD COLUMN generation            INT    NOT NULL DEFAULT 1,
   ADD COLUMN sample_rate           INT,           -- 16000
   ADD COLUMN channel_count         INT,           -- 1
   ADD COLUMN note_offset_ms        BIGINT,        -- 회의 축에서 이 세션이 시작한 자리
@@ -56,7 +55,7 @@ CREATE TABLE audio_objects (
   id                       VARCHAR(13) PRIMARY KEY,
   transcription_session_id VARCHAR(13) NOT NULL REFERENCES transcription_sessions(id),
   object_seq               INT    NOT NULL,
-  s3_key                   TEXT   NOT NULL UNIQUE,   -- generation 포함
+  s3_key                   TEXT   NOT NULL UNIQUE,
   bytes                    BIGINT NOT NULL,
   checksum                 TEXT   NOT NULL,
   first_chunk_seq          INT    NOT NULL,
@@ -251,7 +250,7 @@ aws rds create-db-snapshot \
 ## 하는 것
 
 1. 위 DDL을 Flyway `V25`로 (마이그레이션 포함)
-2. `generation` 단일 조건부 UPDATE 헬퍼
+2. 상태 전이 단일 조건부 UPDATE 헬퍼
 3. `asyncapi-web-server.yml` 개정 — `captureSamples` 헤더 · `ack` · `capture_state` · `stop` 본문 · `commit` 제거
 4. `openapi3-server.yml` 개정 — `TranscriptResponse` 전면 교체
 5. 좌표 변환 유틸 (캡처 샘플 ↔ 회의 축 ms) + 단위 테스트
@@ -277,6 +276,6 @@ aws rds create-db-snapshot \
 
 | 무엇 | 어떻게 닫나 |
 |---|---|
-| `generation`을 언제 올리나 | 세션 재개·서버 교체 중 무엇이 트리거인지 미정 |
+| ~~`generation`을 언제 올리나~~ | **2026-08-18 닫힘 — 안 만든다.** 한 세션의 쓰는 사람이 하나뿐이라 펜싱할 대상이 없다. [APP-416](../APP-416/spec.md#세대-펜싱을-두지-않는다-2026-08-18) |
 | `ack` 주기 | 30초 적재마다인지 더 자주인지. `APP-416`이 정한다 |
 | `gapId` 해시 방식 | 결정적이기만 하면 된다. 구현 때 고른다 |
