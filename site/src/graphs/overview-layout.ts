@@ -1,6 +1,6 @@
 import type { DiagramEdge, DiagramNode, PortSide, StateDiagram, TopologyDiagram } from './schema';
 import type { PositionedEdge, PositionedGroup, PositionedNode } from './layout';
-import { selectParallelRoutes, type Point, type RouteObstacle, type RoutedCandidate } from './corridor-routing';
+import { parallelizeExistingRoutes, selectParallelRoutes, type Point, type RouteObstacle, type RoutedCandidate } from './corridor-routing';
 import { assignEdgePorts, attachEdgePorts } from './edge-ports';
 
 type Placement = Point & { width?: number; height?: number };
@@ -292,9 +292,29 @@ function usesAwsIconPorts(node: PositionedNode) {
   return node.width === 44 && node.height === 70 && node.role !== 'external' && node.role !== 'person';
 }
 
+function allowsVerticalIconPorts(node: PositionedNode) {
+  return !usesAwsIconPorts(node) || /^(alb|api-[ab]|realtime-[ab])$/i.test(node.id);
+}
+
 function horizontalPortBounds(node: PositionedNode) {
   const inset = usesAwsIconPorts(node) ? (node.width - 44) / 2 : 0;
   return { left: node.position.x + inset, right: node.position.x + node.width - inset };
+}
+
+function verticalPortBounds(node: PositionedNode) {
+  return { top: node.position.y, bottom: node.position.y + (usesAwsIconPorts(node) ? 44 : node.height) };
+}
+
+function portSideAt(node: PositionedNode, point: Point): PortSide {
+  const horizontal = horizontalPortBounds(node);
+  const vertical = verticalPortBounds(node);
+  const distances: Array<[PortSide, number]> = [
+    ['left', Math.abs(point.x - horizontal.left)],
+    ['right', Math.abs(point.x - horizontal.right)],
+    ['top', Math.abs(point.y - vertical.top)],
+    ['bottom', Math.abs(point.y - vertical.bottom)],
+  ];
+  return distances.sort((left, right) => left[1] - right[1])[0][0];
 }
 
 export function boundaryLabelObstacle(group: PositionedGroup): RouteObstacle {
@@ -333,8 +353,10 @@ function routeEdgeCandidates(
   const targetPorts = horizontalPortBounds(target);
   const startH = { x: targetCenter.x >= sourceCenter.x ? sourcePorts.right : sourcePorts.left, y: sourceCenter.y };
   const endH = { x: targetCenter.x >= sourceCenter.x ? targetPorts.left : targetPorts.right, y: targetCenter.y };
-  const startV = { x: sourceCenter.x, y: targetCenter.y >= sourceCenter.y ? source.position.y + source.height : source.position.y };
-  const endV = { x: targetCenter.x, y: targetCenter.y >= sourceCenter.y ? target.position.y : target.position.y + target.height };
+  const sourceVertical = verticalPortBounds(source);
+  const targetVertical = verticalPortBounds(target);
+  const startV = { x: sourceCenter.x, y: targetCenter.y >= sourceCenter.y ? sourceVertical.bottom : sourceVertical.top };
+  const endV = { x: targetCenter.x, y: targetCenter.y >= sourceCenter.y ? targetVertical.top : targetVertical.bottom };
   const routingBounds = [...nodes, ...extraBlockers];
   const minX = Math.min(...routingBounds.map((node) => node.position.x)) - 14;
   const maxX = Math.max(...routingBounds.map((node) => node.position.x + node.width)) + 14;
@@ -362,7 +384,7 @@ function routeEdgeCandidates(
   for (let y = minY + 8; y <= maxY - 8; y += 14) {
     candidates.push([startH, { x: hStartX, y: startH.y }, { x: hStartX, y }, { x: hEndX, y }, { x: hEndX, y: endH.y }, endH]);
   }
-  if (!usesAwsIconPorts(source) && !usesAwsIconPorts(target)) {
+  if (allowsVerticalIconPorts(source) && allowsVerticalIconPorts(target)) {
     const vDirection = endV.y >= startV.y ? 1 : -1;
     const vStartY = startV.y + vDirection * 10;
     const vEndY = endV.y - vDirection * 10;
@@ -377,12 +399,11 @@ function routeEdgeCandidates(
       { point: { x: bounds.left, y: center.y }, stub: { x: bounds.left - 10, y: center.y } },
       { point: { x: bounds.right, y: center.y }, stub: { x: bounds.right + 10, y: center.y } },
     ];
-    if (usesAwsIconPorts(node)) return horizontal;
-    return [
+    return allowsVerticalIconPorts(node) ? [
       ...horizontal,
-      { point: { x: center.x, y: node.position.y }, stub: { x: center.x, y: node.position.y - 10 } },
-      { point: { x: center.x, y: node.position.y + node.height }, stub: { x: center.x, y: node.position.y + node.height + 10 } },
-    ];
+      { point: { x: center.x, y: verticalPortBounds(node).top }, stub: { x: center.x, y: verticalPortBounds(node).top - 10 } },
+      { point: { x: center.x, y: verticalPortBounds(node).bottom }, stub: { x: center.x, y: verticalPortBounds(node).bottom + 10 } },
+    ] : horizontal;
   };
   for (const from of ports(source)) {
     for (const to of ports(target)) {
@@ -598,51 +619,87 @@ export function routeOverviewEdges(
     ['ca.08.e20', { x: 600, y: 714 }],
   ]);
   const nodeById = new Map(nodes.map((node) => [node.id, node]));
-  const sideAt = (node: PositionedNode, point: Point): PortSide => {
-    const bounds = horizontalPortBounds(node);
-    const distances: Array<[PortSide, number]> = [
-      ['left', Math.abs(point.x - bounds.left)],
-      ['right', Math.abs(point.x - bounds.right)],
-      ['top', Math.abs(point.y - node.position.y)],
-      ['bottom', Math.abs(point.y - node.position.y - node.height)],
-    ];
-    return distances.sort((left, right) => left[1] - right[1])[0][0];
-  };
   const sideHints = new Map(routed.flatMap((edge) => {
     const source = nodeById.get(edge.source);
     const target = nodeById.get(edge.target);
     const start = edge.points?.[0];
     const end = edge.points?.at(-1);
     return source && target && start && end ? [[edge.id, {
-      source: sideAt(source, start), target: sideAt(target, end),
+      source: portSideAt(source, start), target: portSideAt(target, end),
     }] as const] : [];
   }));
+  const semanticSideHints = new Map<string, { source: PortSide; target: PortSide }>([
+    ['sa-api-end', { source: 'top', target: 'bottom' }],
+    ['sa-end-lambda', { source: 'right', target: 'left' }],
+    ['sa-analysis-ai', { source: 'bottom', target: 'top' }],
+    ['ca.02.e3', { source: 'bottom', target: 'left' }],
+  ]);
+  semanticSideHints.forEach((hint, edgeId) => sideHints.set(edgeId, hint));
   const centerPortEdges = new Set(['aa-web-agentchat', 'aa-web-workspace', 'sa-api-grafana']);
   const fixedOffsets = new Map<string, number>([...centerPortEdges].flatMap((edgeId) => [
     [`${edgeId}:source`, 0.5] as const,
     [`${edgeId}:target`, 0.5] as const,
   ]));
-  const complexRouteEdges = new Set(routed.filter((edge) => (edge.points?.length ?? 0) > 4).map((edge) => edge.id));
-  const sharedEndpointRoutes = new Map<string, string[]>();
-  routed.forEach((edge) => {
-    if (!edge.points || edge.points.length < 2) return;
-    const [start, next] = edge.points;
-    const end = edge.points.at(-1)!;
-    const previous = edge.points.at(-2)!;
-    for (const key of [
-      `source:${start.x}:${start.y}:${next.x}:${next.y}`,
-      `target:${previous.x}:${previous.y}:${end.x}:${end.y}`,
-    ]) sharedEndpointRoutes.set(key, [...(sharedEndpointRoutes.get(key) ?? []), edge.id]);
-  });
-  const fanoutEdges = new Set([...sharedEndpointRoutes.values()].filter((ids) => ids.length > 1).flat());
-  const fanoutExcluded = new Set(['sa-analysis-ai', 'sa.03.e6', 'ca.08.e13']);
+  [
+    ['aa-web-workspace:source', 0.4], ['aa-web-workspace:target', 0.4],
+    ['sa-api-end:source', 0.2], ['sa-api-end:target', 0.7],
+    ['sa-end-lambda:source', 0.4], ['sa-end-lambda:target', 0.5],
+    ['sa-analysis-ai:source', 6 / 7], ['sa-analysis-ai:target', 0.5],
+  ].forEach(([key, offset]) => fixedOffsets.set(key as string, offset as number));
+  const directPortEdges = new Set(['sa-api-end', 'sa-end-lambda', 'sa-analysis-ai']);
+  const fixedLaneY = new Map<string, number>([
+    ['aa-web-workspace', 152],
+    ['aa-web-agentchat', 176],
+  ]);
+  const preserveRouteEdges = new Set<string>();
   const assignments = assignEdgePorts(nodes, edges, { sideHints, fixedOffsets });
-  return routed.map((edge) => ({
+  const attached = routed.map((edge) => ({
     ...(() => {
       const assignment = assignments.get(edge.id);
       if (!assignment || !edge.points?.length) return edge;
-      if (centerPortEdges.has(edge.id) || (complexRouteEdges.has(edge.id)
-        && (!fanoutEdges.has(edge.id) || fanoutExcluded.has(edge.id)))) return {
+      const fixedLane = fixedLaneY.get(edge.id);
+      if (fixedLane !== undefined) return {
+        ...edge,
+        points: [
+          assignment.source.point,
+          assignment.source.stub,
+          { x: assignment.source.stub.x, y: fixedLane },
+          { x: assignment.target.stub.x, y: fixedLane },
+          assignment.target.stub,
+          assignment.target.point,
+        ],
+        sourcePortAssignment: assignment.source,
+        targetPortAssignment: assignment.target,
+      };
+      if (edge.id === 'ca.02.e3') return {
+        ...edge,
+        points: [
+          assignment.source.point,
+          { x: assignment.source.point.x, y: assignment.target.point.y },
+          assignment.target.point,
+        ],
+        sourcePortAssignment: assignment.source,
+        targetPortAssignment: assignment.target,
+      };
+      if (directPortEdges.has(edge.id)) return {
+        ...edge,
+        points: [
+          assignment.source.point,
+          {
+            x: (assignment.source.point.x + assignment.target.point.x) / 2,
+            y: (assignment.source.point.y + assignment.target.point.y) / 2,
+          },
+          assignment.target.point,
+        ],
+        sourcePortAssignment: assignment.source,
+        targetPortAssignment: assignment.target,
+      };
+      if (centerPortEdges.has(edge.id)) return {
+        ...edge,
+        sourcePortAssignment: assignment.source,
+        targetPortAssignment: assignment.target,
+      };
+      if (preserveRouteEdges.has(edge.id)) return {
         ...edge,
         sourcePortAssignment: assignment.source,
         targetPortAssignment: assignment.target,
@@ -656,6 +713,7 @@ export function routeOverviewEdges(
     })(),
     ...(ca08LabelPositions.has(edge.id) ? { labelPosition: ca08LabelPositions.get(edge.id) } : {}),
   }));
+  return parallelizeExistingRoutes(attached, routeObstacles, 8);
 }
 
 export function compactOverviewLayout(
@@ -673,5 +731,29 @@ export function compactOverviewLayout(
     width: placements[node.id]?.width ?? (diagram.id === 'ca.overview' && (node.role === 'external' || node.role === 'person') ? 128 : dimensions.width),
     height: placements[node.id]?.height ?? dimensions.height,
   }));
-  return { nodes: positioned, edges: edges.map((edge) => routeEdge(edge, positioned)) };
+  const routed = edges.map((edge) => routeEdge(edge, positioned));
+  const byId = new Map(positioned.map((node) => [node.id, node]));
+  const sideHints = new Map(routed.flatMap((edge) => {
+    const source = byId.get(edge.source);
+    const target = byId.get(edge.target);
+    const start = edge.points?.[0];
+    const end = edge.points?.at(-1);
+    return source && target && start && end ? [[edge.id, {
+      source: portSideAt(source, start),
+      target: portSideAt(target, end),
+    }] as const] : [];
+  }));
+  const assignments = assignEdgePorts(positioned, edges, { sideHints });
+  return {
+    nodes: positioned,
+    edges: routed.map((edge) => {
+      const assignment = assignments.get(edge.id);
+      return assignment && edge.points ? {
+        ...edge,
+        points: attachEdgePorts(edge.points, assignment),
+        sourcePortAssignment: assignment.source,
+        targetPortAssignment: assignment.target,
+      } : edge;
+    }),
+  };
 }

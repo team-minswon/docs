@@ -81,11 +81,11 @@ describe('관점별 노드', () => {
   it('CA AWS 노드의 연결점을 아이콘 외곽에 고정한다', () => {
     const awsProps = { data: {
       id: 'S3', label: 'Amazon S3', role: 'data', view: 'deployment',
-      dimmed: false, selected: false, branching: false, terminal: false,
+      dimmed: false, selected: false, branching: false, terminal: false, iconAnchored: true,
     } } as unknown as Parameters<typeof DiagramNode>[0];
     const externalProps = { data: {
       id: 'OPENAI', label: 'OpenAI', role: 'external', view: 'deployment',
-      dimmed: false, selected: false, branching: false, terminal: false,
+      dimmed: false, selected: false, branching: false, terminal: false, iconAnchored: false,
     } } as unknown as Parameters<typeof DiagramNode>[0];
     const { container, rerender } = render(<ReactFlowProvider><DiagramNode {...awsProps} /></ReactFlowProvider>);
     expect(container.firstChild).toHaveAttribute('data-handle-anchor', 'aws-icon');

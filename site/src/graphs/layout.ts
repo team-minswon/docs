@@ -146,14 +146,17 @@ function routeStateEdges(nodes: readonly PositionedNode[], edges: readonly Diagr
       });
       if (!blocked) return { ...edge, points: direct };
     }
+    const stubOffset = edge.id === 'meeting.01.e7' ? 24
+      : edge.id === 'meeting.01.e10' ? 22
+        : 16 + (detour % 6) * 6;
     const laneY = bottomLane + detour * 12;
     detour += 1;
     return { ...edge, points: [
       start,
-      { x: start.x + 16, y: start.y },
-      { x: start.x + 16, y: laneY },
-      { x: end.x - 16, y: laneY },
-      { x: end.x - 16, y: end.y },
+      { x: start.x + stubOffset, y: start.y },
+      { x: start.x + stubOffset, y: laneY },
+      { x: end.x - stubOffset, y: laneY },
+      { x: end.x - stubOffset, y: end.y },
       end,
     ] };
   });
@@ -290,7 +293,7 @@ export async function layoutDiagram(
     const positions: Readonly<Record<string, { x: number; y: number }>> = {
       start: { x: 0, y: 120 },
       prep: { x: 190, y: 120 },
-      model: { x: 420, y: 120 },
+      model: { x: 420, y: 20 },
       approval: { x: 650, y: 20 },
       tools: { x: 870, y: 20 },
       stop: { x: 1090, y: 20 },

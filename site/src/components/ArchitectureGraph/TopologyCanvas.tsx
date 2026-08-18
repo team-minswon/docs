@@ -140,6 +140,8 @@ function Flow({ diagram, state, onSelect, fitSignal, view }: GraphRendererProps 
       dimmed: Boolean(traced && !traced.nodeIds.has(node.id)),
       branching: (outgoingCount.get(node.id) ?? 0) > 1,
       terminal: (outgoingCount.get(node.id) ?? 0) === 0 && (incomingCount.get(node.id) ?? 0) > 0,
+      iconAnchored: view === 'deployment' && node.width === 44 && node.height === 70
+        && node.role !== 'external' && node.role !== 'person',
       ports: positioned.edges.flatMap((edge) => [edge.sourcePortAssignment, edge.targetPortAssignment]
         .flatMap((port) => port?.nodeId === node.id ? [port] : [])),
     },

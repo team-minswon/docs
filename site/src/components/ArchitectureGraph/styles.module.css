@@ -48,6 +48,8 @@
 .nodeHandleFrame { position: relative; width: 100%; height: 100%; }
 .awsHandleFrame :global(.react-flow__handle-left) { left: calc(50% - 22px) !important; }
 .awsHandleFrame :global(.react-flow__handle-right) { right: calc(50% - 22px) !important; }
+.awsHandleFrame :global(.react-flow__handle-top) { top: 0 !important; }
+.awsHandleFrame :global(.react-flow__handle-bottom) { top: 44px !important; bottom: auto !important; transform: translate(-50%, -50%) !important; }
 .node { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; gap: .2rem; padding: .55rem .72rem; border: 1.5px solid #6d756f; background: #fff; color: #252a27; box-shadow: 0 5px 12px rgb(27 33 29 / 8%); transition: opacity .18s, border-color .18s, box-shadow .18s; }
 .groupNode { padding: 0 !important; border-width: 1.5px !important; border-style: solid !important; border-radius: 4px !important; color: #39413c !important; font: 700 .68rem var(--ifm-font-family-monospace) !important; letter-spacing: .04em; text-align: left !important; pointer-events: none !important; }
 .boundarySurface { position: relative; width: 100%; height: 100%; display: flex; align-items: flex-start; }

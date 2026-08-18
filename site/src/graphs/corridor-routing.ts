@@ -96,7 +96,7 @@ function sharesSegment(left: Segment, right: Segment) {
   const offset = isHorizontal(left)
     ? Math.abs(left.from.y - right.from.y)
     : Math.abs(left.from.x - right.from.x);
-  return offset <= 14 && overlaps(left, right) >= 48;
+  return offset <= 14 && overlaps(left, right) >= 20;
 }
 
 function corridorCoordinate(segment: Segment) {
@@ -104,8 +104,14 @@ function corridorCoordinate(segment: Segment) {
 }
 
 function corridorClusters(edges: readonly PositionedEdge[]): SegmentReference[][] {
-  const references = edges.flatMap((edge, edgeIndex) => segments(edge.points ?? [])
-    .map((segment, segmentIndex) => ({ edgeIndex, segmentIndex, segment })));
+  const references = edges.flatMap((edge, edgeIndex) => {
+    const edgeSegments = segments(edge.points ?? []);
+    return edgeSegments.flatMap((segment, segmentIndex) => (
+      edgeSegments.length > 3 && (segmentIndex === 0 || segmentIndex === edgeSegments.length - 1)
+        ? []
+        : [{ edgeIndex, segmentIndex, segment }]
+    ));
+  });
   const pending = new Set(references.map((_reference, index) => index));
   const clusters: SegmentReference[][] = [];
   while (pending.size) {
@@ -187,7 +193,7 @@ function shiftSegments(edge: PositionedEdge, offsets: ReadonlyMap<number, number
       push(end);
     }
   });
-  return { ...edge, points, labelPosition: labelPosition(points) };
+  return { ...edge, points, labelPosition: edge.labelPosition ?? labelPosition(points) };
 }
 
 function crossesObstacle(edge: PositionedEdge, obstacle: RouteObstacle) {
@@ -201,6 +207,16 @@ function crossesObstacle(edge: PositionedEdge, obstacle: RouteObstacle) {
     return from.y > top && from.y < bottom
       && Math.max(from.x, to.x) > left && Math.min(from.x, to.x) < right;
   });
+}
+
+function coincidentSegmentCount(edge: PositionedEdge, others: readonly PositionedEdge[], minimumOverlap = 20) {
+  return segments(edge.points ?? []).reduce((count, segment) => count + others.reduce((sum, other) => (
+    sum + segments(other.points ?? []).filter((candidate) => (
+      isHorizontal(segment) === isHorizontal(candidate)
+        && (isHorizontal(segment) ? segment.from.y === candidate.from.y : segment.from.x === candidate.from.x)
+        && overlaps(segment, candidate) >= minimumOverlap
+    )).length
+  ), 0), 0);
 }
 
 export function maxBends(edge: PositionedEdge): number {
@@ -240,6 +256,32 @@ export function parallelizeExistingRoutes(
     if (!isOrthogonalRoute(shifted)) continue;
     if (routes[edgeIndex].overviewVisibility && maxBends(routes[edgeIndex]) <= 3 && maxBends(shifted) > 3) continue;
     if (!obstacles.some((obstacle) => crossesObstacle(shifted, obstacle))) routes[edgeIndex] = shifted;
+  }
+  for (let edgeIndex = 0; edgeIndex < routes.length; edgeIndex += 1) {
+    const previous = routes.slice(0, edgeIndex);
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const current = routes[edgeIndex];
+      if ((current.points?.length ?? 0) <= 3) break;
+      const currentCount = coincidentSegmentCount(current, previous);
+      if (!currentCount) break;
+      const references = segments(current.points ?? []).map((segment, segmentIndex) => ({ segment, segmentIndex }));
+      const overlapping = references.find(({ segment }) => previous.some((other) => segments(other.points ?? []).some((candidate) => (
+        isHorizontal(segment) === isHorizontal(candidate)
+          && (isHorizontal(segment) ? segment.from.y === candidate.from.y : segment.from.x === candidate.from.x)
+          && overlaps(segment, candidate) >= 20
+      ))));
+      if (!overlapping) break;
+      const candidates = [4, -4, 8, -8, 12, -12, 16, -16, 20, -20, 24, -24]
+        .map((offset) => shiftSegments(current, new Map([[overlapping.segmentIndex, offset]])))
+        .filter((candidate) => isOrthogonalRoute(candidate)
+          && maxBends(candidate) <= Math.max(4, maxBends(current))
+          && !obstacles.some((obstacle) => crossesObstacle(candidate, obstacle)))
+        .map((candidate) => ({ candidate, count: coincidentSegmentCount(candidate, previous) }))
+        .filter(({ count }) => count < currentCount)
+        .sort((left, right) => left.count - right.count || maxBends(left.candidate) - maxBends(right.candidate));
+      if (!candidates.length) break;
+      routes[edgeIndex] = candidates[0].candidate;
+    }
   }
   return routes;
 }

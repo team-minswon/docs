@@ -11,13 +11,13 @@ import FlowNode from './nodes/FlowNode';
 import StateNode from './nodes/StateNode';
 import styles from './styles.module.css';
 
-type DiagramNodeData = { id: string; label: string; detail?: string; role: NodeRole; view: DiagramView; dimmed: boolean; selected: boolean; branching: boolean; terminal: boolean; ports: ResolvedPort[] };
+type DiagramNodeData = { id: string; label: string; detail?: string; role: NodeRole; view: DiagramView; dimmed: boolean; selected: boolean; branching: boolean; terminal: boolean; iconAnchored: boolean; ports: ResolvedPort[] };
 type DiagramFlowNode = Node<DiagramNodeData, 'architecture'>;
 
 export default function DiagramNode({ data }: NodeProps<DiagramFlowNode>) {
   const copy = nodeCopy(data.label, data.detail);
   const node = { id: data.id, label: data.label, detail: data.detail, role: data.role };
-  const usesAwsIconHandles = data.view === 'deployment' && data.role !== 'external' && data.role !== 'person';
+  const usesAwsIconHandles = data.iconAnchored;
   const face = data.view === 'information' ? <InformationNode node={node} selected={data.selected} dimmed={data.dimmed} />
     : data.view === 'application' ? <ApplicationNode node={node} selected={data.selected} dimmed={data.dimmed} />
       : data.view === 'runtime' ? <SystemNode node={node} selected={data.selected} dimmed={data.dimmed} />
@@ -27,8 +27,8 @@ export default function DiagramNode({ data }: NodeProps<DiagramFlowNode>) {
   const position = (side: ResolvedPort['side']) => side === 'left' ? Position.Left
     : side === 'right' ? Position.Right : side === 'top' ? Position.Top : Position.Bottom;
   const portStyle = (port: ResolvedPort) => port.side === 'left' || port.side === 'right'
-    ? { top: `${port.offset * 100}%` }
-    : { left: `${port.offset * 100}%` };
+    ? { top: usesAwsIconHandles ? `${port.offset * 44}px` : `${port.offset * 100}%` }
+    : { left: usesAwsIconHandles ? `${port.offset * 44}px` : `${port.offset * 100}%` };
   return (
     <div
       className={`${styles.nodeHandleFrame} ${usesAwsIconHandles ? styles.awsHandleFrame : ''}`}

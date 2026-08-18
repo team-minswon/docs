@@ -117,6 +117,10 @@ async function inspectGraph(graph) {
         y: Math.round((rect.top + rect.bottom) * 2) / 4,
       };
     });
+    const pointTouchesHandle = (point, edgeId, endpoint, band = 5) => {
+      const handle = handles.find((candidate) => candidate.id === `${edgeId}:${endpoint}`);
+      return handle ? Math.abs(point.x - handle.x) <= band && Math.abs(point.y - handle.y) <= band : null;
+    };
     for (let a = 0; a < handles.length; a += 1) {
       for (let b = a + 1; b < handles.length; b += 1) {
         if (handles[a].node === handles[b].node && handles[a].x === handles[b].x && handles[a].y === handles[b].y) {
@@ -160,6 +164,7 @@ async function inspectGraph(graph) {
     const uTurnEdges = [];
     const diagonalEdges = [];
     const firstStubs = [];
+    const routedSegments = [];
     for (const pathElement of shell.querySelectorAll('.react-flow__edge-path')) {
       const length = pathElement.getTotalLength();
       const matrix = pathElement.getScreenCTM();
@@ -180,6 +185,10 @@ async function inspectGraph(graph) {
           (all[index - 1].x === point.x && point.x === all[index + 1].x)
           || (all[index - 1].y === point.y && point.y === all[index + 1].y)
         ));
+      compact.slice(1).forEach((to, index) => {
+        const from = compact[index];
+        if (from.x !== to.x || from.y !== to.y) routedSegments.push({ edgeId, from, to });
+      });
       const diagonalSegments = compact.slice(1).filter((point, index) => (
         point.x !== compact[index].x && point.y !== compact[index].y
       )).length;
@@ -206,8 +215,10 @@ async function inspectGraph(graph) {
       if (compact.length > 1) firstStubs.push({ edgeId, from: compact[0], to: compact[1] });
       const source = leaves.find((node) => node.id === endpoints[0]);
       const target = leaves.find((node) => node.id === endpoints[1]);
-      if (source && !pointTouchesBorder(points[0], source.rect)) endpointGaps.push([edgeId, 'source', source.id]);
-      if (target && !pointTouchesBorder(points.at(-1), target.rect)) endpointGaps.push([edgeId, 'target', target.id]);
+      const sourceTouchesHandle = pointTouchesHandle(points[0], edgeId, 'source');
+      const targetTouchesHandle = pointTouchesHandle(points.at(-1), edgeId, 'target');
+      if (source && !pointTouchesBorder(points[0], source.rect) && sourceTouchesHandle !== true) endpointGaps.push([edgeId, 'source', source.id]);
+      if (target && !pointTouchesBorder(points.at(-1), target.rect) && targetTouchesHandle !== true) endpointGaps.push([edgeId, 'target', target.id]);
       if (points.some((point) => point.x < shellRect.left - 2 || point.x > shellRect.right + 2 || point.y < shellRect.top - 2 || point.y > shellRect.bottom + 2)) {
         edgeCanvasClippings.push(edgeId);
       }
@@ -231,6 +242,25 @@ async function inspectGraph(graph) {
         const same = left.from.x === right.from.x && left.from.y === right.from.y
           && left.to.x === right.to.x && left.to.y === right.to.y;
         if (same) firstStubOverlaps.push([left.edgeId, right.edgeId]);
+      }
+    }
+    const coincidentEdgeSegments = [];
+    for (let a = 0; a < routedSegments.length; a += 1) {
+      for (let b = a + 1; b < routedSegments.length; b += 1) {
+        const left = routedSegments[a];
+        const right = routedSegments[b];
+        if (left.edgeId === right.edgeId) continue;
+        const leftHorizontal = left.from.y === left.to.y;
+        const rightHorizontal = right.from.y === right.to.y;
+        if (leftHorizontal !== rightHorizontal) continue;
+        const leftTrack = leftHorizontal ? left.from.y : left.from.x;
+        const rightTrack = rightHorizontal ? right.from.y : right.from.x;
+        if (leftTrack !== rightTrack) continue;
+        const leftSpan = leftHorizontal ? [left.from.x, left.to.x] : [left.from.y, left.to.y];
+        const rightSpan = rightHorizontal ? [right.from.x, right.to.x] : [right.from.y, right.to.y];
+        const overlap = Math.max(0, Math.min(Math.max(...leftSpan), Math.max(...rightSpan))
+          - Math.max(Math.min(...leftSpan), Math.min(...rightSpan)));
+        if (overlap >= 20) coincidentEdgeSegments.push([left.edgeId, right.edgeId, overlap]);
       }
     }
     const sequenceEndpointErrors = [...shell.querySelectorAll('[data-sequence-message]')].flatMap((message) => {
@@ -271,7 +301,7 @@ async function inspectGraph(graph) {
       nodeOverlaps, boundaryOverlaps, labelNodeOverlaps, edgeNodeCrossings, outside,
       boundaryLabelOverlaps, boundaryLabelNodeOverlaps, boundaryLabelBoundaryOverlaps, boundaryLabelEdgeCrossings,
       endpointGaps, edgeCanvasClippings, labelCanvasClippings, nodeContentOverflows,
-      duplicatePortEndpoints, firstStubOverlaps, overBentEdges, uTurnEdges, diagonalEdges, sequenceEndpointErrors,
+      duplicatePortEndpoints, firstStubOverlaps, coincidentEdgeSegments, overBentEdges, uTurnEdges, diagonalEdges, sequenceEndpointErrors,
       visibleEdgeIds: [...shell.querySelectorAll('.react-flow__edge')].map((edge) => edge.getAttribute('data-id')),
       leafIds: leaves.map(({ id }) => id), scale, nodeCount: leaves.length,
     };
@@ -337,6 +367,7 @@ async function main() {
     nodeContentOverflows: sum.nodeContentOverflows + result.nodeContentOverflows.length,
     duplicatePortEndpoints: sum.duplicatePortEndpoints + result.duplicatePortEndpoints.length,
     firstStubOverlaps: sum.firstStubOverlaps + result.firstStubOverlaps.length,
+    coincidentEdgeSegments: sum.coincidentEdgeSegments + result.coincidentEdgeSegments.length,
     overBentEdges: sum.overBentEdges + result.overBentEdges.length,
     uTurnEdges: sum.uTurnEdges + result.uTurnEdges.length,
     diagonalEdges: sum.diagonalEdges + result.diagonalEdges.length,
@@ -349,7 +380,7 @@ async function main() {
     nodeOverlaps: 0, boundaryOverlaps: 0, labelNodeOverlaps: 0, edgeNodeCrossings: 0, outside: 0,
     boundaryLabelOverlaps: 0, boundaryLabelNodeOverlaps: 0, boundaryLabelBoundaryOverlaps: 0, boundaryLabelEdgeCrossings: 0,
     endpointGaps: 0, edgeCanvasClippings: 0, labelCanvasClippings: 0, nodeContentOverflows: 0,
-    duplicatePortEndpoints: 0, firstStubOverlaps: 0, overBentEdges: 0, uTurnEdges: 0, diagonalEdges: 0, sequenceEndpointErrors: 0,
+    duplicatePortEndpoints: 0, firstStubOverlaps: 0, coincidentEdgeSegments: 0, overBentEdges: 0, uTurnEdges: 0, diagonalEdges: 0, sequenceEndpointErrors: 0,
     focusEdgeNodeCrossings: 0, focusBoundaryLabelEdgeCrossings: 0, focusEndpointGaps: 0,
   });
   await writeFile(path.join(outputDir, 'audit.json'), `${JSON.stringify({ viewport: '1920x1080', totals, results }, null, 2)}\n`);

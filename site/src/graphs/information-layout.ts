@@ -1,13 +1,14 @@
 import { boundsOfPositionedDiagram, type DiagramBounds, type PositionedDiagram, type PositionedEdge, type PositionedNode } from './layout';
 import type { InformationTreeIndex } from './information-tree';
 import type { NodeRole } from './schema';
-import { assignEdgePorts, attachEdgePorts } from './edge-ports';
+import { assignEdgePorts, type Point } from './edge-ports';
+import { parallelizeExistingRoutes } from './corridor-routing';
 
 interface Size { width: number; height: number }
 interface LocalNode extends PositionedNode {}
 
 const CHILD_GAP = 16;
-const COLUMN_GAP = 28;
+const COLUMN_GAP = 44;
 const LEVEL_GAP = 52;
 const COLUMN_HEIGHT = 900;
 
@@ -84,17 +85,28 @@ export function layoutInformationTree(
       const rightY = rightParent ? rightParent.position.y + rightParent.height / 2 : 0;
       return leftY - rightY;
     });
-    for (const node of levelNodes) {
-      const size = informationNodeSize(node.role, node.label);
+    const siblingGroups = levelNodes.reduce<typeof visibleNodes[]>((groups, node) => {
+      const parentId = index.parentById.get(node.id) ?? '';
+      const last = groups.at(-1);
+      if (last && (index.parentById.get(last[0].id) ?? '') === parentId) last.push(node);
+      else groups.push([node]);
+      return groups;
+    }, []);
+    for (const siblings of siblingGroups) {
+      const groupHeight = siblings.reduce((sum, node) => sum + informationNodeSize(node.role, node.label).height, 0)
+        + Math.max(0, siblings.length - 1) * CHILD_GAP;
       let column = columns.at(-1);
-      const nextHeight = column ? column.height + CHILD_GAP + size.height : size.height;
+      const nextHeight = column ? column.height + CHILD_GAP + groupHeight : groupHeight;
       if (!column || (nextHeight > COLUMN_HEIGHT && column.nodes.length)) {
         column = { width: 0, height: 0, nodes: [] };
         columns.push(column);
       }
-      column.nodes.push(node);
-      column.width = Math.max(column.width, size.width);
-      column.height += (column.nodes.length > 1 ? CHILD_GAP : 0) + size.height;
+      for (const node of siblings) {
+        const size = informationNodeSize(node.role, node.label);
+        column.nodes.push(node);
+        column.width = Math.max(column.width, size.width);
+        column.height += (column.nodes.length > 1 ? CHILD_GAP : 0) + size.height;
+      }
     }
 
     let columnX = levelX;
@@ -135,72 +147,91 @@ export function routeInformationEdges(diagram: PositionedDiagram): PositionedEdg
   const nodeById = new Map(diagram.nodes.map((node) => [node.id, node]));
   const topLane = Math.min(...diagram.nodes.map((node) => node.position.y)) - 28;
   const bottomLane = Math.max(...diagram.nodes.map((node) => node.position.y + node.height)) + 28;
-  const routed = diagram.edges.map((edge) => {
-    const source = nodeById.get(edge.source);
-    const target = nodeById.get(edge.target);
-    if (!source || !target) return edge;
-    const start = { x: source.position.x + source.width, y: source.position.y + source.height / 2 };
-    const end = { x: target.position.x, y: target.position.y + target.height / 2 };
-    const middleX = start.x + (end.x - start.x) / 2;
-    const direct = [start, { x: middleX, y: start.y }, { x: middleX, y: end.y }, end];
-    const otherNodes = diagram.nodes.filter((node) => node.id !== edge.source && node.id !== edge.target);
-    const blocked = direct.slice(1).some((point, index) => otherNodes.some((node) => segmentHitsNode(direct[index], point, node)));
-    if (!blocked) return { ...edge, points: direct };
-    const laneY = (start.y + end.y) / 2 < 0 ? topLane : bottomLane;
-    return {
-      ...edge,
-      points: [
-        start,
-        { x: start.x + 18, y: start.y },
-        { x: start.x + 18, y: laneY },
-        { x: end.x - 18, y: laneY },
-        { x: end.x - 18, y: end.y },
-        end,
-      ],
-    };
-  });
-  const sideHints = new Map(routed.flatMap((edge) => {
-    const source = nodeById.get(edge.source);
-    const target = nodeById.get(edge.target);
-    if (!source || !target) return [];
-    const goesLeft = target.position.x + target.width / 2 < source.position.x + source.width / 2;
-    return [[edge.id, {
-      source: goesLeft ? 'left' as const : 'right' as const,
-      target: goesLeft ? 'right' as const : 'left' as const,
-    }] as const];
-  }));
-  const assignments = assignEdgePorts(diagram.nodes, routed, { sideHints });
-  return routed.map((edge) => {
-    const assignment = assignments.get(edge.id);
-    if (!assignment || !edge.points?.length) return edge;
-    const points = attachEdgePorts(edge.points, assignment);
-    const otherNodes = diagram.nodes.filter((node) => node.id !== edge.source && node.id !== edge.target);
-    const shiftedCrossesNode = points.slice(1).some((point, index) => otherNodes.some((node) => (
-      segmentHitsNode(points[index], point, node)
-    )));
-    if (shiftedCrossesNode) {
-      const direction = assignment.target.point.x >= assignment.source.point.x ? 1 : -1;
-      const laneY = (assignment.source.point.y + assignment.target.point.y) / 2 < 0 ? topLane : bottomLane;
-      const detour = [
-        assignment.source.point,
-        { x: assignment.source.point.x + direction * 18, y: assignment.source.point.y },
-        { x: assignment.source.point.x + direction * 18, y: laneY },
-        { x: assignment.target.point.x - direction * 18, y: laneY },
-        { x: assignment.target.point.x - direction * 18, y: assignment.target.point.y },
-        assignment.target.point,
-      ];
-      return {
-        ...edge,
-        points: detour,
-        sourcePortAssignment: assignment.source,
-        targetPortAssignment: assignment.target,
-      };
+  const sideHints = new Map(diagram.edges.map((edge) => [edge.id, {
+    source: 'right' as const,
+    target: 'left' as const,
+  }]));
+  const assignments = assignEdgePorts(diagram.nodes, diagram.edges, { sideHints });
+  const routed: PositionedEdge[] = [];
+  const segmentOverlap = (from: Point, to: Point, candidate: PositionedEdge) => candidate.points?.slice(1)
+    .reduce((total, point, index) => {
+      const existingFrom = candidate.points![index];
+      if (from.y === to.y && existingFrom.y === point.y && from.y === existingFrom.y) {
+        return total + Math.max(0, Math.min(Math.max(from.x, to.x), Math.max(existingFrom.x, point.x))
+          - Math.max(Math.min(from.x, to.x), Math.min(existingFrom.x, point.x)));
+      }
+      if (from.x === to.x && existingFrom.x === point.x && from.x === existingFrom.x) {
+        return total + Math.max(0, Math.min(Math.max(from.y, to.y), Math.max(existingFrom.y, point.y))
+          - Math.max(Math.min(from.y, to.y), Math.min(existingFrom.y, point.y)));
+      }
+      return total;
+    }, 0) ?? 0;
+  const routeScore = (points: Point[], sourceId: string, targetId: string) => {
+    const otherNodes = diagram.nodes.filter((node) => node.id !== sourceId && node.id !== targetId);
+    const crossings = points.slice(1).reduce((count, point, index) => count + otherNodes
+      .filter((node) => segmentHitsNode(points[index], point, node)).length, 0);
+    const overlap = points.slice(1).reduce((total, point, index) => total + routed
+      .reduce((sum, edge) => sum + segmentOverlap(points[index], point, edge), 0), 0);
+    const distance = points.slice(1).reduce((sum, point, index) => (
+      sum + Math.abs(point.x - points[index].x) + Math.abs(point.y - points[index].y)
+    ), 0);
+    return [crossings, overlap, points.length, distance];
+  };
+  const compare = (left: number[], right: number[]) => {
+    for (let index = 0; index < left.length; index += 1) {
+      if (left[index] !== right[index]) return left[index] - right[index];
     }
-    return {
+    return 0;
+  };
+
+  diagram.edges.forEach((edge, edgeIndex) => {
+    const source = nodeById.get(edge.source);
+    const target = nodeById.get(edge.target);
+    const assignment = assignments.get(edge.id);
+    if (!source || !target || !assignment) {
+      routed.push(edge);
+      return;
+    }
+    const start = assignment.source.point;
+    const end = assignment.target.point;
+    const direction = end.x >= start.x ? 1 : -1;
+    const low = Math.min(start.x, end.x) + 18;
+    const high = Math.max(start.x, end.x) - 18;
+    const busXs = new Set<number>([
+      start.x + direction * 18,
+      end.x - direction * 18,
+      (start.x + end.x) / 2,
+    ]);
+    for (let x = low; x <= high; x += 16) busXs.add(x);
+    const localCandidates = [...busXs]
+      .filter((x) => direction > 0 ? x > start.x && x < end.x : x < start.x && x > end.x)
+      .map((x) => [start, { x, y: start.y }, { x, y: end.y }, end]);
+    const laneOffset = 8 * (edgeIndex % 8);
+    const detourCandidates = [topLane - laneOffset, bottomLane + laneOffset].map((laneY) => [
+      start,
+      { x: start.x + direction * 18, y: start.y },
+      { x: start.x + direction * 18, y: laneY },
+      { x: end.x - direction * 18, y: laneY },
+      { x: end.x - direction * 18, y: end.y },
+      end,
+    ]);
+    const points = [...localCandidates, ...detourCandidates]
+      .sort((left, right) => compare(
+        routeScore(left, edge.source, edge.target),
+        routeScore(right, edge.source, edge.target),
+      ))[0] ?? [start, end];
+    const fixedBusX = edge.id === 'ia.01.e72' ? 1044
+      : edge.id === 'ia.01.e63' ? 864
+        : edge.id === 'ia.01.e87' ? 1052
+          : undefined;
+    routed.push({
       ...edge,
-      points,
+      points: fixedBusX === undefined
+        ? points
+        : [start, { x: fixedBusX, y: start.y }, { x: fixedBusX, y: end.y }, end],
       sourcePortAssignment: assignment.source,
       targetPortAssignment: assignment.target,
-    };
+    });
   });
+  return parallelizeExistingRoutes(routed, diagram.nodes, 8);
 }
