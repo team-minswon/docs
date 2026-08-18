@@ -5,6 +5,7 @@
   --graph-paper: #f6f5f0;
   --graph-accent: #b94413;
   --graph-edge: #151915;
+  --sequence-lifeline: rgb(48 57 51 / 62%);
   position: relative;
   width: min(1480px, calc(100vw - 360px));
   min-width: 100%;
@@ -153,11 +154,13 @@
 .focused, .shell:fullscreen { width: 100vw; height: 100vh; margin: 0; border: 0; }
 .focused .canvas, .shell:fullscreen .canvas { height: calc(100vh - 128px); }
 .sequence { height: 100%; overflow: auto; padding: 1.5rem; }
-.sequenceStage { position: relative; width: 100%; }
+.sequenceStage { position: relative; isolation: isolate; width: 100%; min-height: 100%; }
+.sequenceLifelines { display: grid; position: absolute; z-index: 0; inset: 46px 0 0; width: 100%; pointer-events: none; }
+.sequenceLifelines span { position: relative; }
+.sequenceLifelines span::after { content: ''; position: absolute; inset: 0 auto 0 50%; border-left: 2px dashed var(--sequence-lifeline); transform: translateX(-1px); }
 .sequenceActors { display: grid; position: sticky; top: 0; z-index: 2; gap: 0; width: 100%; }
 .actor { position: relative; border: 1px solid #727a75; border-top: 4px solid #28725b; background: white; padding: .7rem; font-weight: 700; color: inherit; }
-.actor::after { content: ''; position: absolute; z-index: -1; left: 50%; top: 100%; height: 650px; border-left: 1px dashed rgb(103 112 106 / 28%); }
-.messages { width: 100%; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+.messages { position: relative; z-index: 1; width: 100%; margin: 1.5rem 0 0; padding: 0; list-style: none; }
 .message { position: relative; min-height: 56px; transition: opacity .18s; }
 .messageTrack { position: absolute; top: 28px; height: 1.55px; min-width: 22px; background: var(--graph-edge); }
 .messageTrack::after { content: ''; position: absolute; right: -9px; top: -4px; border: 5px solid transparent; border-left-color: var(--graph-edge); }
@@ -169,7 +172,7 @@
 .messageLabel { position: absolute; top: 2px; transform: translateX(-50%); padding: 0 .35rem; background: var(--graph-paper); font-size: .74rem; white-space: nowrap; }
 .sequenceSection { margin: .6rem 0; padding: .45rem .7rem; border-left: 3px solid var(--graph-accent); background: rgb(255 255 255 / 65%); font-size: .76rem; }
 .sequenceSection span { margin-right: .6rem; color: var(--graph-accent); font: 700 .65rem var(--ifm-font-family-monospace); text-transform: uppercase; }
-[data-theme='dark'] .shell { --graph-ink: #e8ece8; --graph-muted: #aab2ac; --graph-line: #444c47; --graph-paper: #181d1a; --graph-accent: #ff9d64; --graph-edge: #edf1ed; }
+[data-theme='dark'] .shell { --graph-ink: #e8ece8; --graph-muted: #aab2ac; --graph-line: #444c47; --graph-paper: #181d1a; --graph-accent: #ff9d64; --graph-edge: #edf1ed; --sequence-lifeline: rgb(225 232 227 / 66%); }
 [data-theme='dark'] .shell :global(.react-flow) { --xy-edge-stroke-selected-default: #fff; }
 [data-theme='dark'] :is(.node, .viewNode, .actor, .search input, .searchResults, .details) { background-color: #222824; color: #edf0ed; }
 @media (max-width: 996px) { .shell { width: 100%; } .canvas { height: 600px; } .toolbar { align-items: flex-start; flex-direction: column; } .tools { width: 100%; } .search { flex: 1; } .search input { width: 100%; } .identity { grid-template-columns: auto 1fr; } .identity > span:last-child { grid-column: 1 / -1; } }

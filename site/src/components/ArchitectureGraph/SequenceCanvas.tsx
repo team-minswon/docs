@@ -9,6 +9,9 @@ export default function SequenceCanvas({ diagram, state, onSelect }: GraphRender
   return (
     <div className={styles.sequence} data-architecture-view="sequence" role="img" aria-label={`${diagram.title} 시퀀스`}>
       <div className={styles.sequenceStage} style={{ minWidth: `${Math.max(780, sequence.actors.length * 150)}px` }}>
+      <div className={styles.sequenceLifelines} style={{ gridTemplateColumns: `repeat(${sequence.actors.length}, minmax(150px, 1fr))` }} aria-hidden="true">
+        {sequence.actors.map((actor) => <span key={actor.id} data-sequence-lifeline={actor.id} />)}
+      </div>
       <div className={styles.sequenceActors} style={{ gridTemplateColumns: `repeat(${sequence.actors.length}, minmax(150px, 1fr))` }}>
         {sequence.actors.map((actor) => (
           <button key={actor.id} type="button" data-sequence-actor={actor.id} className={`${styles.actor} ${selected && selected !== actor.id ? styles.dimmed : ''}`} onClick={() => onSelect(actor.id)}>
