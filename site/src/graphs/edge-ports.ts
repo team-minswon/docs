@@ -167,6 +167,71 @@ export function simplifyOrthogonalPoints(points: readonly Point[]): Point[] {
   });
 }
 
+function orthogonalizeEndpointTransitions(points: readonly Point[]): Point[] {
+  const repaired: Point[] = [];
+  points.forEach((point, index) => {
+    const from = repaired.at(-1);
+    if (from && from.x !== point.x && from.y !== point.y) {
+      const elbow = index >= points.length - 2
+        ? { x: point.x, y: from.y }
+        : { x: from.x, y: point.y };
+      repaired.push(elbow);
+    }
+    repaired.push(point);
+  });
+  return simplifyOrthogonalPoints(repaired);
+}
+
+function keepRoutedShape(points: readonly Point[]): Point[] {
+  const simplified = simplifyOrthogonalPoints(points);
+  if (simplified.length !== 2) return simplified;
+  const [start, end] = simplified;
+  return [start, { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }, end];
+}
+
+export function attachEdgePorts(
+  route: readonly Point[],
+  assignment: EdgePortAssignment,
+): Point[] {
+  if (route.length <= 4) {
+    const start = assignment.source.point;
+    const end = assignment.target.point;
+    const sourceHorizontal = assignment.source.side === 'left' || assignment.source.side === 'right';
+    const targetHorizontal = assignment.target.side === 'left' || assignment.target.side === 'right';
+    if (sourceHorizontal && targetHorizontal) {
+      const vertical = route.slice(1).map((point, index) => ({ from: route[index], to: point }))
+        .filter(({ from, to }) => from.x === to.x)
+        .sort((left, right) => Math.abs(right.to.y - right.from.y) - Math.abs(left.to.y - left.from.y))[0];
+      const trunkX = vertical?.from.x ?? (start.x + end.x) / 2;
+      return keepRoutedShape([start, { x: trunkX, y: start.y }, { x: trunkX, y: end.y }, end]);
+    }
+    if (!sourceHorizontal && !targetHorizontal) {
+      const horizontal = route.slice(1).map((point, index) => ({ from: route[index], to: point }))
+        .filter(({ from, to }) => from.y === to.y)
+        .sort((left, right) => Math.abs(right.to.x - right.from.x) - Math.abs(left.to.x - left.from.x))[0];
+      const trunkY = horizontal?.from.y ?? (start.y + end.y) / 2;
+      return keepRoutedShape([start, { x: start.x, y: trunkY }, { x: end.x, y: trunkY }, end]);
+    }
+    const elbow = sourceHorizontal ? { x: end.x, y: start.y } : { x: start.x, y: end.y };
+    return keepRoutedShape([start, elbow, end]);
+  }
+  const points = route.length > 2
+    ? route.map((point) => ({ ...point }))
+    : [assignment.source.point, assignment.source.stub, assignment.target.stub, assignment.target.point];
+  points[0] = assignment.source.point;
+  points[points.length - 1] = assignment.target.point;
+  if (points[1]) {
+    if (assignment.source.side === 'left' || assignment.source.side === 'right') points[1].y = assignment.source.point.y;
+    else points[1].x = assignment.source.point.x;
+  }
+  if (points.length > 1) {
+    const penultimate = points[points.length - 2];
+    if (assignment.target.side === 'left' || assignment.target.side === 'right') penultimate.y = assignment.target.point.y;
+    else penultimate.x = assignment.target.point.x;
+  }
+  return orthogonalizeEndpointTransitions(points);
+}
+
 export function directionChanges(points: readonly Point[]): number {
   const simple = simplifyOrthogonalPoints(points);
   const directions = simple.slice(1).map((point, index) => point.x === simple[index].x ? 'vertical' : 'horizontal');

@@ -1,7 +1,7 @@
 import type { DiagramEdge, DiagramNode, PortSide, StateDiagram, TopologyDiagram } from './schema';
 import type { PositionedEdge, PositionedGroup, PositionedNode } from './layout';
 import { selectParallelRoutes, type Point, type RouteObstacle, type RoutedCandidate } from './corridor-routing';
-import { assignEdgePorts } from './edge-ports';
+import { assignEdgePorts, attachEdgePorts } from './edge-ports';
 
 type Placement = Point & { width?: number; height?: number };
 
@@ -591,6 +591,8 @@ export function routeOverviewEdges(
     return routeEdgeCandidates(edge, nodes, labelObstacles);
   }, 8, routeObstacles);
   const ca08LabelPositions = new Map<string, Point>([
+    ['sa.03.e6', { x: 340, y: 327 }],
+    ['ca.08.e13', { x: 900, y: 430 }],
     ['ca.08.e11', { x: 650, y: 337 }],
     ['ca.08.e18', { x: 648, y: 361 }],
     ['ca.08.e20', { x: 600, y: 714 }],
@@ -615,36 +617,39 @@ export function routeOverviewEdges(
       source: sideAt(source, start), target: sideAt(target, end),
     }] as const] : [];
   }));
-  const centerPortEdges = new Set(['aa-web-agentchat', 'sa-api-grafana']);
-  const fixedOffsets = new Map([...centerPortEdges].flatMap((edgeId) => [
+  const centerPortEdges = new Set(['aa-web-agentchat', 'aa-web-workspace', 'sa-api-grafana']);
+  const fixedOffsets = new Map<string, number>([...centerPortEdges].flatMap((edgeId) => [
     [`${edgeId}:source`, 0.5] as const,
     [`${edgeId}:target`, 0.5] as const,
   ]));
+  const complexRouteEdges = new Set(routed.filter((edge) => (edge.points?.length ?? 0) > 4).map((edge) => edge.id));
+  const sharedEndpointRoutes = new Map<string, string[]>();
+  routed.forEach((edge) => {
+    if (!edge.points || edge.points.length < 2) return;
+    const [start, next] = edge.points;
+    const end = edge.points.at(-1)!;
+    const previous = edge.points.at(-2)!;
+    for (const key of [
+      `source:${start.x}:${start.y}:${next.x}:${next.y}`,
+      `target:${previous.x}:${previous.y}:${end.x}:${end.y}`,
+    ]) sharedEndpointRoutes.set(key, [...(sharedEndpointRoutes.get(key) ?? []), edge.id]);
+  });
+  const fanoutEdges = new Set([...sharedEndpointRoutes.values()].filter((ids) => ids.length > 1).flat());
+  const fanoutExcluded = new Set(['sa-analysis-ai', 'sa.03.e6', 'ca.08.e13']);
   const assignments = assignEdgePorts(nodes, edges, { sideHints, fixedOffsets });
   return routed.map((edge) => ({
     ...(() => {
       const assignment = assignments.get(edge.id);
       if (!assignment || !edge.points?.length) return edge;
-      if (centerPortEdges.has(edge.id)) return {
+      if (centerPortEdges.has(edge.id) || (complexRouteEdges.has(edge.id)
+        && (!fanoutEdges.has(edge.id) || fanoutExcluded.has(edge.id)))) return {
         ...edge,
         sourcePortAssignment: assignment.source,
         targetPortAssignment: assignment.target,
       };
-      const points = edge.points.map((point) => ({ ...point }));
-      points[0] = assignment.source.point;
-      if (points[1]) {
-        if (assignment.source.side === 'left' || assignment.source.side === 'right') points[1].y = assignment.source.point.y;
-        else points[1].x = assignment.source.point.x;
-      }
-      points[points.length - 1] = assignment.target.point;
-      if (points.length > 1) {
-        const penultimate = points[points.length - 2];
-        if (assignment.target.side === 'left' || assignment.target.side === 'right') penultimate.y = assignment.target.point.y;
-        else penultimate.x = assignment.target.point.x;
-      }
       return {
         ...edge,
-        points,
+        points: attachEdgePorts(edge.points, assignment),
         sourcePortAssignment: assignment.source,
         targetPortAssignment: assignment.target,
       };

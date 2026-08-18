@@ -20,6 +20,12 @@ function isHorizontal(segment: Segment) {
   return segment.from.y === segment.to.y;
 }
 
+function isOrthogonalRoute(edge: PositionedEdge) {
+  return segments(edge.points ?? []).every((segment) => (
+    segment.from.x === segment.to.x || segment.from.y === segment.to.y
+  ));
+}
+
 function overlaps(a: Segment, b: Segment) {
   if (isHorizontal(a) !== isHorizontal(b)) return 0;
   const [aStart, aEnd] = isHorizontal(a)
@@ -62,12 +68,11 @@ function routeScore(candidate: RoutedCandidate, routed: readonly PositionedEdge[
   return [
     candidate.nodeCrossings,
     candidate.labelCrossings,
-    candidate.bendPriority ? maxBends({ id: '', source: '', target: '', points: candidate.points }) : 0,
+    maxBends({ id: '', source: '', target: '', points: candidate.points }),
     perpendicularCrossings(candidate.points, routed),
     coincidentSegments,
     -parallelSegments,
     candidate.length,
-    candidate.bendPriority ? 0 : maxBends({ id: '', source: '', target: '', points: candidate.points }),
   ];
 }
 
@@ -232,6 +237,7 @@ export function parallelizeExistingRoutes(
   }
   for (const [edgeIndex, edgeOffsets] of offsets) {
     const shifted = shiftSegments(routes[edgeIndex], edgeOffsets);
+    if (!isOrthogonalRoute(shifted)) continue;
     if (routes[edgeIndex].overviewVisibility && maxBends(routes[edgeIndex]) <= 3 && maxBends(shifted) > 3) continue;
     if (!obstacles.some((obstacle) => crossesObstacle(shifted, obstacle))) routes[edgeIndex] = shifted;
   }

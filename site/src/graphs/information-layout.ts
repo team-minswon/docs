@@ -1,7 +1,7 @@
 import { boundsOfPositionedDiagram, type DiagramBounds, type PositionedDiagram, type PositionedEdge, type PositionedNode } from './layout';
 import type { InformationTreeIndex } from './information-tree';
 import type { NodeRole } from './schema';
-import { assignEdgePorts } from './edge-ports';
+import { assignEdgePorts, attachEdgePorts } from './edge-ports';
 
 interface Size { width: number; height: number }
 interface LocalNode extends PositionedNode {}
@@ -173,11 +173,7 @@ export function routeInformationEdges(diagram: PositionedDiagram): PositionedEdg
   return routed.map((edge) => {
     const assignment = assignments.get(edge.id);
     if (!assignment || !edge.points?.length) return edge;
-    const points = edge.points.map((point) => ({ ...point }));
-    points[0] = assignment.source.point;
-    points[points.length - 1] = assignment.target.point;
-    if (points[1]) points[1].y = assignment.source.point.y;
-    if (points.length > 1) points[points.length - 2].y = assignment.target.point.y;
+    const points = attachEdgePorts(edge.points, assignment);
     const otherNodes = diagram.nodes.filter((node) => node.id !== edge.source && node.id !== edge.target);
     const shiftedCrossesNode = points.slice(1).some((point, index) => otherNodes.some((node) => (
       segmentHitsNode(points[index], point, node)

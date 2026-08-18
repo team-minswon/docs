@@ -158,6 +158,7 @@ async function inspectGraph(graph) {
     const edgeCanvasClippings = [];
     const overBentEdges = [];
     const uTurnEdges = [];
+    const diagonalEdges = [];
     const firstStubs = [];
     for (const pathElement of shell.querySelectorAll('.react-flow__edge-path')) {
       const length = pathElement.getTotalLength();
@@ -179,6 +180,10 @@ async function inspectGraph(graph) {
           (all[index - 1].x === point.x && point.x === all[index + 1].x)
           || (all[index - 1].y === point.y && point.y === all[index + 1].y)
         ));
+      const diagonalSegments = compact.slice(1).filter((point, index) => (
+        point.x !== compact[index].x && point.y !== compact[index].y
+      )).length;
+      if (diagonalSegments) diagonalEdges.push([edgeId, diagonalSegments]);
       const directions = compact.slice(1).map((point, index) => ({
         axis: point.x === compact[index].x ? 'v' : 'h',
         sign: point.x === compact[index].x ? Math.sign(point.y - compact[index].y) : Math.sign(point.x - compact[index].x),
@@ -266,7 +271,7 @@ async function inspectGraph(graph) {
       nodeOverlaps, boundaryOverlaps, labelNodeOverlaps, edgeNodeCrossings, outside,
       boundaryLabelOverlaps, boundaryLabelNodeOverlaps, boundaryLabelBoundaryOverlaps, boundaryLabelEdgeCrossings,
       endpointGaps, edgeCanvasClippings, labelCanvasClippings, nodeContentOverflows,
-      duplicatePortEndpoints, firstStubOverlaps, overBentEdges, uTurnEdges, sequenceEndpointErrors,
+      duplicatePortEndpoints, firstStubOverlaps, overBentEdges, uTurnEdges, diagonalEdges, sequenceEndpointErrors,
       visibleEdgeIds: [...shell.querySelectorAll('.react-flow__edge')].map((edge) => edge.getAttribute('data-id')),
       leafIds: leaves.map(({ id }) => id), scale, nodeCount: leaves.length,
     };
@@ -334,6 +339,7 @@ async function main() {
     firstStubOverlaps: sum.firstStubOverlaps + result.firstStubOverlaps.length,
     overBentEdges: sum.overBentEdges + result.overBentEdges.length,
     uTurnEdges: sum.uTurnEdges + result.uTurnEdges.length,
+    diagonalEdges: sum.diagonalEdges + result.diagonalEdges.length,
     sequenceEndpointErrors: sum.sequenceEndpointErrors + result.sequenceEndpointErrors.length,
     focusEdgeNodeCrossings: sum.focusEdgeNodeCrossings + (result.focus?.edgeNodeCrossings.length ?? 0),
     focusBoundaryLabelEdgeCrossings: sum.focusBoundaryLabelEdgeCrossings + (result.focus?.boundaryLabelEdgeCrossings.length ?? 0),
@@ -343,7 +349,7 @@ async function main() {
     nodeOverlaps: 0, boundaryOverlaps: 0, labelNodeOverlaps: 0, edgeNodeCrossings: 0, outside: 0,
     boundaryLabelOverlaps: 0, boundaryLabelNodeOverlaps: 0, boundaryLabelBoundaryOverlaps: 0, boundaryLabelEdgeCrossings: 0,
     endpointGaps: 0, edgeCanvasClippings: 0, labelCanvasClippings: 0, nodeContentOverflows: 0,
-    duplicatePortEndpoints: 0, firstStubOverlaps: 0, overBentEdges: 0, uTurnEdges: 0, sequenceEndpointErrors: 0,
+    duplicatePortEndpoints: 0, firstStubOverlaps: 0, overBentEdges: 0, uTurnEdges: 0, diagonalEdges: 0, sequenceEndpointErrors: 0,
     focusEdgeNodeCrossings: 0, focusBoundaryLabelEdgeCrossings: 0, focusEndpointGaps: 0,
   });
   await writeFile(path.join(outputDir, 'audit.json'), `${JSON.stringify({ viewport: '1920x1080', totals, results }, null, 2)}\n`);

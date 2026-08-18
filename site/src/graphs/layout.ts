@@ -3,7 +3,7 @@ import type { DiagramEdge, DiagramNode, StateDiagram, TopologyDiagram } from './
 import type { DiagramView } from './presentation';
 import { compactOverviewLayout, routeOverviewEdges } from './overview-layout';
 import type { ResolvedPort } from './edge-ports';
-import { assignEdgePorts } from './edge-ports';
+import { assignEdgePorts, attachEdgePorts } from './edge-ports';
 import type { PortSide } from './schema';
 
 export interface PositionedNode extends DiagramNode {
@@ -110,21 +110,9 @@ function attachPortsToExistingRoutes(
       sourcePortAssignment: assignment.source,
       targetPortAssignment: assignment.target,
     };
-    const points = edge.points.map((point) => ({ ...point }));
-    points[0] = assignment.source.point;
-    points[points.length - 1] = assignment.target.point;
-    if (points[1]) {
-      if (assignment.source.side === 'left' || assignment.source.side === 'right') points[1].y = assignment.source.point.y;
-      else points[1].x = assignment.source.point.x;
-    }
-    if (points.length > 1) {
-      const penultimate = points[points.length - 2];
-      if (assignment.target.side === 'left' || assignment.target.side === 'right') penultimate.y = assignment.target.point.y;
-      else penultimate.x = assignment.target.point.x;
-    }
     return {
       ...edge,
-      points,
+      points: attachEdgePorts(edge.points, assignment),
       sourcePortAssignment: assignment.source,
       targetPortAssignment: assignment.target,
     };
