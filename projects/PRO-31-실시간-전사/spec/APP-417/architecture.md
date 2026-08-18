@@ -32,7 +32,7 @@ flowchart TD
     class BUF other
 ```
 
-**`AudioBuffer`는 [APP-416](../APP-416/spec.md)의 것이다.** 여기서는 되밀기 때 읽기만 한다.
+**`AudioBuffer`는 [APP-416](../APP-416/spec.md)의 것이다.** 여기서는 안 건드린다 — 되밀기를 철회하면서 이 문서가 그것을 읽을 이유가 사라졌다.
 
 ## 세션 : 스트림 = 1 : N
 
@@ -66,11 +66,11 @@ fun toMeetingAxis(tokenStartMs: Long) = streamOriginMs + tokenStartMs
 
 ```
 스트림 #0:  session.note_offset_ms
-스트림 #N:  session.note_offset_ms + (되밀기 시작 캡처 샘플) × 1000 / sample_rate
+스트림 #N:  session.note_offset_ms + (그 스트림을 연 시점의 캡처 샘플) × 1000 / sample_rate
 ```
 
-되밀기를 하면 **이미 지나온 자리**부터 다시 시작하므로 `streamOriginMs`가 앞으로 돌아간다.
-그래서 중복이 생기고, `lastSavedEndMs`가 그것을 거른다.
+**항상 앞으로만 간다.** 되밀기를 안 하므로 새 스트림은 「지금」부터 듣고,
+`streamOriginMs`가 뒤로 돌아가는 일이 없다 — 중복 토큰도 안 생긴다.
 
 ## 누적기의 상태 전이
 
@@ -156,20 +156,15 @@ UPDATE notes SET recording_seal = ? WHERE id = ? AND recording_seal IS NULL
 **워치독이 닫아도 `COMPLETE`가 될 수 있다.** `stop`을 받았고 조각이 다 왔는데 마지막
 오브젝트 커밋만 늦은 경우다 — 위 흐름도의 `Q4` 대기가 그 자리다.
 
-## 되밀기 — 어디까지 되미나
+## 되밀기를 안 한다 (2026-08-18 철회)
 
-```
-끊긴 시점의 lastSavedEndMs 를 캡처 샘플로 환산
-  ↓
-그 샘플을 품고 있는 오브젝트/버퍼 구간부터 다시 민다
-```
+초안은 끊긴 지점부터 버퍼를 다시 밀어 넣어 그 구간을 메우려 했다.
 
-**정확히 그 샘플부터가 아니라 그 구간의 처음부터** 민다. 문장 중간에서 시작하면 업체가
-앞 문맥 없이 전사해 품질이 떨어진다. 중복은 어차피 걸러진다.
+**되밀리는 동안에도 새 소리는 계속 온다.** 업체가 실시간보다 빠르게 먹지 못하면 영원히 못
+따라잡고, 회의 끝까지 뒤처진 채로 간다. 그 위험을 지던 이유는 「그 구간이 영영 사라진다」
+였는데, [APP-416](../APP-416/spec.md)이 소리를 S3에 남기면서 사라졌다.
 
-**버퍼가 이미 flush됐으면 S3에서 안 읽는다.** 30초 조각 하나를 GET하는 왕복이 실시간
-스트림을 더 밀리게 한다. 그 구간은 포기하고 `lastSavedEndMs` 이후부터 민다 —
-**소리는 남아 있으므로 나중에 다시 전사할 수 있다.**
+그래서 `lastSavedEndMs` 중복 폐기도 같이 없어졌다 — 겹칠 토큰이 안 온다.
 
 ## 설정 키
 

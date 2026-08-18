@@ -146,7 +146,7 @@ capture_span_samples ≥ audio_samples
 ```json
 { "type": "capture_state", "state": "DEGRADED" }
 ```
-`LIVE` · `DEGRADED`(소리는 남고 전사만 끊김) · `LOST`(소리까지 못 받음).
+`LIVE` · `DEGRADED`(소리는 남고 전사만 끊김) 둘. ~~`LOST`~~ 는 **2026-08-18 뺐다** — 조각을 안 보내는 당사자가 그 브라우저라 이미 알고 있고, 정말 네트워크가 끊긴 경우엔 그 말이 닿지도 않는다.
 **`DEGRADED`는 살아 있는 동안만 존재한다** — 회복하면 사라지고 조회 응답에 안 남는다.
 
 `final` 이벤트도 바뀐다.
