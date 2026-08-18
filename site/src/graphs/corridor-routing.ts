@@ -257,6 +257,14 @@ export function parallelizeExistingRoutes(
     if (routes[edgeIndex].overviewVisibility && maxBends(routes[edgeIndex]) <= 3 && maxBends(shifted) > 3) continue;
     if (!obstacles.some((obstacle) => crossesObstacle(shifted, obstacle))) routes[edgeIndex] = shifted;
   }
+  return separateCoincidentRoutes(routes, obstacles);
+}
+
+export function separateCoincidentRoutes(
+  edges: readonly PositionedEdge[],
+  obstacles: readonly RouteObstacle[],
+): PositionedEdge[] {
+  const routes: PositionedEdge[] = edges.map((edge) => ({ ...edge, points: edge.points?.map((point) => ({ ...point })) }));
   for (let edgeIndex = 0; edgeIndex < routes.length; edgeIndex += 1) {
     const previous = routes.slice(0, edgeIndex);
     for (let attempt = 0; attempt < 8; attempt += 1) {

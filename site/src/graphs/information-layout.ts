@@ -2,7 +2,7 @@ import { boundsOfPositionedDiagram, type DiagramBounds, type PositionedDiagram, 
 import type { InformationTreeIndex } from './information-tree';
 import type { NodeRole } from './schema';
 import { assignEdgePorts, type Point } from './edge-ports';
-import { parallelizeExistingRoutes } from './corridor-routing';
+import { separateCoincidentRoutes } from './corridor-routing';
 
 interface Size { width: number; height: number }
 interface LocalNode extends PositionedNode {}
@@ -233,5 +233,6 @@ export function routeInformationEdges(diagram: PositionedDiagram): PositionedEdg
       targetPortAssignment: assignment.target,
     });
   });
-  return parallelizeExistingRoutes(routed, diagram.nodes, 8);
+  const separated = separateCoincidentRoutes(routed, diagram.nodes);
+  return separateCoincidentRoutes([...separated].reverse(), diagram.nodes).reverse();
 }

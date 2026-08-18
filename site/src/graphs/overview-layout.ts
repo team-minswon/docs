@@ -1,6 +1,6 @@
 import type { DiagramEdge, DiagramNode, PortSide, StateDiagram, TopologyDiagram } from './schema';
 import type { PositionedEdge, PositionedGroup, PositionedNode } from './layout';
-import { parallelizeExistingRoutes, selectParallelRoutes, type Point, type RouteObstacle, type RoutedCandidate } from './corridor-routing';
+import { selectParallelRoutes, separateCoincidentRoutes, type Point, type RouteObstacle, type RoutedCandidate } from './corridor-routing';
 import { assignEdgePorts, attachEdgePorts } from './edge-ports';
 
 type Placement = Point & { width?: number; height?: number };
@@ -650,6 +650,7 @@ export function routeOverviewEdges(
   const fixedLaneY = new Map<string, number>([
     ['aa-web-workspace', 152],
     ['aa-web-agentchat', 176],
+    ['sa.01.e19', 173],
   ]);
   const preserveRouteEdges = new Set<string>();
   const assignments = assignEdgePorts(nodes, edges, { sideHints, fixedOffsets });
@@ -713,7 +714,8 @@ export function routeOverviewEdges(
     })(),
     ...(ca08LabelPositions.has(edge.id) ? { labelPosition: ca08LabelPositions.get(edge.id) } : {}),
   }));
-  return parallelizeExistingRoutes(attached, routeObstacles, 8);
+  const separated = separateCoincidentRoutes(attached, routeObstacles);
+  return separateCoincidentRoutes([...separated].reverse(), routeObstacles).reverse();
 }
 
 export function compactOverviewLayout(
