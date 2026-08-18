@@ -2333,13 +2333,35 @@ paths:
                   value:
                     success: true
                     data:
+                      recording:
+                        startedAt: "2026-08-18T10:00:00Z"
+                        seal: "COMPLETE"
+                        durationMs: 1820000
+                        audioRetained: true
+                      diarization:
+                        status: "MAPPED"
+                        speakers:
+                        - label: "A"
+                          speakingMs: 940000
+                          segmentCount: 128
+                          representativeSegmentId: "0HZX2K7M9Q4AH"
+                          assignedUserId: "0HZX2K7M9Q4AC"
+                          assignedName: "홍길동"
+                          confirmed: true
                       segments:
                       - segmentId: "0HZX2K7M9Q4AH"
-                        transcriptionSessionId: "0HZX2K7M9Q4AG"
                         sequence: 1
                         text: "안녕하세요."
                         startedAtMs: 0
                         endedAtMs: 1200
+                        speakerLabel: null
+                      gaps:
+                      - gapId: "p-0HZX2K7M9Q4AG-612000"
+                        kind: "PAUSE"
+                        startedAtMs: 612000
+                        endedAtMs: 612000
+                        startedAt: "2026-08-18T10:10:12Z"
+                        endedAt: "2026-08-18T10:19:41Z"
                     error: null
         "400":
           description: "잘못된 요청"
@@ -3496,6 +3518,11 @@ paths:
                         items: []
                       errorCode: null
                       errorMessage: null
+                      retry:
+                        analysisId: "0K9GVJT2C4Q1Z"
+                        status: "RUNNING"
+                        errorCode: null
+                        errorMessage: null
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -3745,6 +3772,125 @@ paths:
                       code: "BAD_REQUEST"
                       message: "잘못된 요청입니다."
                       details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/notes/{noteId}/speakers/{label}:
+    put:
+      tags:
+      - "Transcription"
+      summary: "화자에 참석자를 연결하거나 「참석자 아님」으로 확정"
+      description: "화자 연결은 노트의 속성이 아니라 화자 라벨의 속성이고 권한도 다르다 — 노트 수정은 멤버가 하지만 화자 연결은\
+        \ 참석자만 한다. 응답은 갱신된 화자 목록 전체다."
+      operationId: "assignNoteSpeaker"
+      parameters:
+      - name: "noteId"
+        in: "path"
+        description: ""
+        required: true
+        schema:
+          type: "string"
+          description: "노트의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AF"
+      - name: "label"
+        in: "path"
+        description: ""
+        required: true
+        schema:
+          type: "string"
+          description: "정규화된 화자 라벨"
+          nullable: false
+          pattern: "^[A-Z0-9]{1,8}$"
+        example: "A"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/v1-notes-noteId-speakers-label-647408416"
+            examples:
+              assignNoteSpeaker_SpeakerLabelNotFoundException:
+                value:
+                  userId: null
+              assignNoteSpeaker_Forbidden:
+                value:
+                  userId: "0HZX2K7M9Q4AC"
+              assignNoteSpeaker_ParticipantNotInNoteException:
+                value:
+                  userId: "0HZX2K7M9Q4AM"
+              assignNoteSpeaker_Success:
+                value:
+                  userId: "0HZX2K7M9Q4AC"
+      responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                SPEAKER_LABEL_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "SPEAKER_LABEL_NOT_FOUND"
+                      message: "그 화자를 찾을 수 없습니다."
+                      details: null
+        "403":
+          description: "권한 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOT_NOTE_PARTICIPANT:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOT_NOTE_PARTICIPANT"
+                      message: "회의 참석자만 화자를 확인할 수 있습니다."
+                      details: null
+        "422":
+          description: "422"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                PARTICIPANT_NOT_IN_NOTE:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "PARTICIPANT_NOT_IN_NOTE"
+                      message: "이 회의의 참석자가 아닙니다."
+                      details: null
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpeakerListResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      speakers:
+                      - label: "A"
+                        speakingMs: 940000
+                        segmentCount: 128
+                        representativeSegmentId: "0HZX2K7M9Q4AH"
+                        assignedUserId: "0HZX2K7M9Q4AC"
+                        assignedName: "홍길동"
+                        confirmed: true
+                    error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -4902,6 +5048,238 @@ components:
           example: "안녕"
           pattern: "[\\s\\S]*\\S[\\s\\S]*"
           minLength: 1
+    TranscriptResponse:
+      title: "TranscriptResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "diarization"
+          - "gaps"
+          - "recording"
+          - "segments"
+          type: "object"
+          properties:
+            recording:
+              required:
+              - "audioRetained"
+              - "durationMs"
+              - "seal"
+              - "startedAt"
+              type: "object"
+              properties:
+                seal:
+                  type: "string"
+                  description: "봉인 판정. OPEN 은 오류가 아니라 아직 판정 전이다"
+                  nullable: false
+                  example: "COMPLETE"
+                startedAt:
+                  type: "string"
+                  description: "회의 축의 원점이 되는 실제 시각"
+                  nullable: false
+                  format: "date-time"
+                audioRetained:
+                  type: "boolean"
+                  description: "false 면 소리가 남지 않아 화자 분리를 못 한다"
+                  nullable: false
+                durationMs:
+                  type: "integer"
+                  description: "회의 축 길이. OPEN 이면 지금까지"
+                  nullable: false
+                  example: 1820000
+                  format: "int64"
+                  minimum: 0
+              description: "회의 축의 원점과 봉인 상태"
+              nullable: false
+            diarization:
+              required:
+              - "speakers"
+              - "status"
+              type: "object"
+              properties:
+                speakers:
+                  type: "array"
+                  description: "MAPPED 이전에는 빈 배열. 말한 양 내림차순"
+                  items:
+                    required:
+                    - "confirmed"
+                    - "label"
+                    - "representativeSegmentId"
+                    - "segmentCount"
+                    - "speakingMs"
+                    - "assignedUserId"
+                    - "assignedName"
+                    type: "object"
+                    properties:
+                      speakingMs:
+                        type: "integer"
+                        description: "이 화자의 turn 길이 합"
+                        nullable: false
+                        example: 940000
+                        format: "int64"
+                        minimum: 0
+                      assignedName:
+                        type: "string"
+                        description: "연결된 참석자 이름"
+                        nullable: true
+                        example: "홍길동"
+                      representativeSegmentId:
+                        type: "string"
+                        description: "가장 긴 발화. 목소리를 기억 못 해도 말투로 짚을 수 있다"
+                        nullable: false
+                        example: "0HZX2K7M9Q4AH"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                        minLength: 13
+                        maxLength: 13
+                      label:
+                        type: "string"
+                        description: "정규화된 화자 라벨"
+                        nullable: false
+                        example: "A"
+                      confirmed:
+                        type: "boolean"
+                        description: "사람이 답했나. null + confirmed 는 「참석자 중에 없다」로 확정한\
+                          \ 것이다"
+                        nullable: false
+                        example: true
+                      assignedUserId:
+                        type: "string"
+                        description: "연결된 참석자의 userId. 저장은 participant_id 지만 계약은 userId\
+                          \ 로 말한다"
+                        nullable: true
+                        example: "0HZX2K7M9Q4AC"
+                      segmentCount:
+                        type: "integer"
+                        description: "이 화자가 붙은 발화 수"
+                        nullable: false
+                        example: 128
+                        format: "int32"
+                        minimum: 0
+                  nullable: false
+                status:
+                  type: "string"
+                  description: "화자 분리 진행 상태"
+                  nullable: false
+                  example: "NOT_REQUESTED"
+              description: "화자 분리 진행 상태와 화자 목록"
+              nullable: false
+            gaps:
+              type: "array"
+              description: "소리가 빈 구간. 겹칠 수 있고 셋 다 유도값이다"
+              items:
+                required:
+                - "endedAtMs"
+                - "gapId"
+                - "kind"
+                - "startedAt"
+                - "startedAtMs"
+                - "endedAt"
+                type: "object"
+                properties:
+                  endedAt:
+                    type: "string"
+                    description: "진행 중이면 null"
+                    nullable: true
+                    format: "date-time"
+                  kind:
+                    type: "string"
+                    description: "PAUSE 는 회의 축에서 점이라 두 좌표가 같다"
+                    nullable: false
+                    example: "PAUSE"
+                  gapId:
+                    type: "string"
+                    description: "유도한 구간에서 결정적으로 만든다. TSID 가 아니다"
+                    nullable: false
+                    example: "p-0HZX2K7M9Q4AB-612000"
+                  startedAt:
+                    type: "string"
+                    description: "벽시계 시작"
+                    nullable: false
+                    format: "date-time"
+                  endedAtMs:
+                    type: "integer"
+                    description: "진행 중이면 지금까지 확인된 끝"
+                    nullable: false
+                    example: 612000
+                    format: "int64"
+                    minimum: 0
+                  startedAtMs:
+                    type: "integer"
+                    description: "회의 축 시작"
+                    nullable: false
+                    example: 612000
+                    format: "int64"
+                    minimum: 0
+              nullable: false
+            segments:
+              type: "array"
+              description: "회의 축 오름차순. 한 행이 발화 하나다"
+              items:
+                required:
+                - "endedAtMs"
+                - "segmentId"
+                - "sequence"
+                - "startedAtMs"
+                - "text"
+                - "speakerLabel"
+                type: "object"
+                properties:
+                  sequence:
+                    type: "integer"
+                    description: "노트 내 구간 순서"
+                    nullable: false
+                    example: 1
+                    format: "int64"
+                    minimum: 0
+                  segmentId:
+                    type: "string"
+                    description: "확정 전사 구간의 13자리 TSID"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AH"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    minLength: 13
+                    maxLength: 13
+                  endedAtMs:
+                    type: "integer"
+                    description: "회의 시작 기준 마지막 토큰 밀리초"
+                    nullable: false
+                    example: 1200
+                    format: "int64"
+                    minimum: 0
+                  text:
+                    type: "string"
+                    description: "확정 전사 텍스트"
+                    nullable: false
+                    example: "안녕하세요."
+                  speakerLabel:
+                    type: "string"
+                    description: "겹침이 0이면 null"
+                    nullable: true
+                    example: "A"
+                  startedAtMs:
+                    type: "integer"
+                    description: "회의 시작 기준 첫 토큰 밀리초"
+                    nullable: false
+                    example: 0
+                    format: "int64"
+                    minimum: 0
+              nullable: false
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
     RefreshTokensResponse:
       title: "RefreshTokensResponse"
       required:
@@ -4920,146 +5298,6 @@ components:
               description: "처리 결과 메시지"
               nullable: false
               example: "토큰이 갱신되었습니다."
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          nullable: true
-          enum:
-          - null
-          description: "성공 시 null인 오류 정보"
-    AnalysisResultResponse:
-      title: "AnalysisResultResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "analysisId"
-          - "noteId"
-          - "sections"
-          - "status"
-          - "errorCode"
-          - "errorMessage"
-          type: "object"
-          properties:
-            errorMessage:
-              type: "string"
-              description: "에러 메시지 (FAILED일 때)"
-              nullable: true
-              example: "분석이 제한 시간을 초과했습니다."
-            errorCode:
-              type: "string"
-              description: "에러 코드 (FAILED일 때)"
-              nullable: true
-              example: "ANALYSIS_TIMEOUT"
-            analysisId:
-              type: "string"
-              description: "분석 잡의 13자리 TSID"
-              nullable: false
-              example: "0K9GVJT2C4Q1Z"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            noteId:
-              type: "string"
-              description: "노트의 13자리 TSID"
-              nullable: false
-              example: "0HZX2K7M9Q4AF"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            sections:
-              type: "array"
-              description: "SUCCEEDED면 OVERVIEW → ACTION_ITEM → DECISION 세 섹션, 그 밖\
-                에는 빈 배열"
-              items:
-                required:
-                - "items"
-                - "kind"
-                type: "object"
-                properties:
-                  kind:
-                    type: "string"
-                    description: "항목 종류"
-                    nullable: false
-                    example: "OVERVIEW"
-                    enum:
-                    - "OVERVIEW"
-                    - "ACTION_ITEM"
-                    - "DECISION"
-                  items:
-                    type: "array"
-                    description: "그 섹션의 항목. 뽑을 것이 없었으면 빈 배열"
-                    items:
-                      required:
-                      - "content"
-                      - "evidence"
-                      - "itemId"
-                      type: "object"
-                      properties:
-                        itemId:
-                          type: "string"
-                          description: "항목의 13자리 TSID"
-                          nullable: false
-                          example: "0HZX2K7M9Q4AN"
-                          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                          minLength: 13
-                          maxLength: 13
-                        evidence:
-                          type: "array"
-                          description: "이 항목이 나온 전사 줄. 최대 3개, 근거를 못 찾았으면 빈 배열"
-                          items:
-                            required:
-                            - "segmentId"
-                            - "startedAtMs"
-                            - "text"
-                            type: "object"
-                            properties:
-                              segmentId:
-                                type: "string"
-                                description: "전사 세그먼트의 13자리 TSID"
-                                nullable: false
-                                example: "0HZX2K7M9Q4AH"
-                                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                                minLength: 13
-                                maxLength: 13
-                              text:
-                                type: "string"
-                                description: "그 세그먼트의 발화. `transcript_segments` join\
-                                  \ 결과이고 저장된 사본이 아니다"
-                                nullable: false
-                                example: "그럼 결제 쪽부터 보죠"
-                              startedAtMs:
-                                type: "number"
-                                description: "전사 세션 시작 기준 offset (ms)"
-                                nullable: false
-                                example: "252000"
-                          nullable: false
-                        content:
-                          type: "string"
-                          description: "항목 본문 한 줄"
-                          nullable: false
-                          example: "결제 실패율이 3%로 올랐다"
-                    nullable: false
-              nullable: false
-            status:
-              type: "string"
-              description: "분석 잡 상태"
-              nullable: false
-              example: "SUCCEEDED"
-              enum:
-              - "PENDING"
-              - "RUNNING"
-              - "SUCCEEDED"
-              - "FAILED"
           description: "성공 응답 데이터"
           nullable: false
         success:
@@ -5164,6 +5402,16 @@ components:
           pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
           minLength: 13
           maxLength: 13
+    v1-notes-noteId-speakers-label-647408416:
+      type: "object"
+      properties:
+        userId:
+          type: "string"
+          description: "연결할 참석자의 userId. null 은 「모르겠다」가 아니라 「참석자 중에 없다」로 확정한 것이다"
+          nullable: true
+          example: "0HZX2K7M9Q4AC"
+      required:
+      - "userId"
     CurrentTranscriptionSessionNullableResponse:
       title: "CurrentTranscriptionSessionNullableResponse"
       required:
@@ -5482,6 +5730,89 @@ components:
               pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
               minLength: 13
               maxLength: 13
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    SpeakerListResponse:
+      title: "SpeakerListResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "speakers"
+          type: "object"
+          properties:
+            speakers:
+              type: "array"
+              description: "갱신된 화자 목록 **전체**. 한 명을 연결하면 다른 화자에게서 그 사람이 떨어진다"
+              items:
+                required:
+                - "confirmed"
+                - "label"
+                - "representativeSegmentId"
+                - "segmentCount"
+                - "speakingMs"
+                - "assignedUserId"
+                - "assignedName"
+                type: "object"
+                properties:
+                  speakingMs:
+                    type: "integer"
+                    description: "이 화자의 turn 길이 합"
+                    nullable: false
+                    example: 940000
+                    format: "int64"
+                    minimum: 0
+                  assignedName:
+                    type: "string"
+                    description: "연결된 참석자 이름"
+                    nullable: true
+                    example: "홍길동"
+                  representativeSegmentId:
+                    type: "string"
+                    description: "가장 긴 발화. 목소리를 기억 못 해도 말투로 짚을 수 있다"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AH"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    minLength: 13
+                    maxLength: 13
+                  label:
+                    type: "string"
+                    description: "정규화된 화자 라벨"
+                    nullable: false
+                    example: "A"
+                  confirmed:
+                    type: "boolean"
+                    description: "사람이 답했나. null + confirmed 는 「참석자 중에 없다」로 확정한 것이다"
+                    nullable: false
+                    example: true
+                  assignedUserId:
+                    type: "string"
+                    description: "연결된 참석자의 userId. 저장은 participant_id 지만 계약은 userId\
+                      \ 로 말한다"
+                    nullable: true
+                    example: "0HZX2K7M9Q4AC"
+                  segmentCount:
+                    type: "integer"
+                    description: "이 화자가 붙은 발화 수"
+                    nullable: false
+                    example: 128
+                    format: "int32"
+                    minimum: 0
+              nullable: false
           description: "성공 응답 데이터"
           nullable: false
         success:
@@ -6206,87 +6537,6 @@ components:
               nullable: false
               example: "2026-07-14T01:02:03Z"
               format: "date-time"
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          nullable: true
-          enum:
-          - null
-          description: "성공 시 null인 오류 정보"
-    TranscriptResponse:
-      title: "TranscriptResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "segments"
-          type: "object"
-          properties:
-            segments:
-              type: "array"
-              description: "시간순 확정 전사 구간 목록"
-              items:
-                required:
-                - "endedAtMs"
-                - "segmentId"
-                - "sequence"
-                - "startedAtMs"
-                - "text"
-                - "transcriptionSessionId"
-                type: "object"
-                properties:
-                  sequence:
-                    type: "integer"
-                    description: "세션 내 구간 순서"
-                    nullable: false
-                    example: 1
-                    format: "int64"
-                    minimum: 0
-                  segmentId:
-                    type: "string"
-                    description: "확정 전사 구간의 13자리 TSID"
-                    nullable: false
-                    example: "0HZX2K7M9Q4AH"
-                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                    minLength: 13
-                    maxLength: 13
-                  endedAtMs:
-                    type: "integer"
-                    description: "세션 시작 기준 PCM 구간 종료 밀리초"
-                    nullable: false
-                    example: 1200
-                    format: "int64"
-                    minimum: 0
-                  text:
-                    type: "string"
-                    description: "확정 전사 텍스트"
-                    nullable: false
-                    example: "안녕하세요."
-                  transcriptionSessionId:
-                    type: "string"
-                    description: "전사 세션의 13자리 TSID"
-                    nullable: false
-                    example: "0HZX2K7M9Q4AG"
-                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                    minLength: 13
-                    maxLength: 13
-                  startedAtMs:
-                    type: "integer"
-                    description: "세션 시작 기준 PCM 구간 시작 밀리초"
-                    nullable: false
-                    example: 0
-                    format: "int64"
-                    minimum: 0
-              nullable: false
           description: "성공 응답 데이터"
           nullable: false
         success:
@@ -7258,6 +7508,183 @@ components:
               pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
               minLength: 13
               maxLength: 13
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    AnalysisResultResponse:
+      title: "AnalysisResultResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "analysisId"
+          - "noteId"
+          - "sections"
+          - "status"
+          - "errorCode"
+          - "errorMessage"
+          type: "object"
+          properties:
+            errorMessage:
+              type: "string"
+              description: "에러 메시지 (FAILED일 때)"
+              nullable: true
+              example: "분석이 제한 시간을 초과했습니다."
+            errorCode:
+              type: "string"
+              description: "에러 코드 (FAILED일 때)"
+              nullable: true
+              example: "ANALYSIS_TIMEOUT"
+            analysisId:
+              type: "string"
+              description: "분석 잡의 13자리 TSID"
+              nullable: false
+              example: "0K9GVJT2C4Q1Z"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            noteId:
+              type: "string"
+              description: "노트의 13자리 TSID"
+              nullable: false
+              example: "0HZX2K7M9Q4AF"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            retry:
+              type: "object"
+              properties:
+                errorMessage:
+                  type: "string"
+                  description: "재요약 에러 메시지 (FAILED일 때)"
+                  nullable: true
+                  example: "분석이 제한 시간을 초과했습니다."
+                errorCode:
+                  type: "string"
+                  description: "재요약 에러 코드 (FAILED일 때)"
+                  nullable: true
+                  example: "ANALYSIS_TIMEOUT"
+                analysisId:
+                  type: "string"
+                  description: "재요약 잡의 13자리 TSID"
+                  nullable: false
+                  example: "0K9GVJT2C4Q1Z"
+                  pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  minLength: 13
+                  maxLength: 13
+                status:
+                  type: "string"
+                  description: "재요약 상태. 성공하면 그것이 요약 본문이 되므로 SUCCEEDED 는 여기 오지 않는다"
+                  nullable: false
+                  example: "RUNNING"
+                  enum:
+                  - "PENDING"
+                  - "RUNNING"
+                  - "FAILED"
+              description: "이 요약보다 나중에 시도된 재요약의 상태. 진행 중이거나 실패했을 때만 온다"
+              nullable: true
+              required:
+              - "analysisId"
+              - "status"
+              - "errorCode"
+              - "errorMessage"
+            sections:
+              type: "array"
+              description: "SUCCEEDED면 OVERVIEW → ACTION_ITEM → DECISION 세 섹션, 그 밖\
+                에는 빈 배열"
+              items:
+                required:
+                - "items"
+                - "kind"
+                type: "object"
+                properties:
+                  kind:
+                    type: "string"
+                    description: "항목 종류"
+                    nullable: false
+                    example: "OVERVIEW"
+                    enum:
+                    - "OVERVIEW"
+                    - "ACTION_ITEM"
+                    - "DECISION"
+                  items:
+                    type: "array"
+                    description: "그 섹션의 항목. 뽑을 것이 없었으면 빈 배열"
+                    items:
+                      required:
+                      - "content"
+                      - "evidence"
+                      - "itemId"
+                      type: "object"
+                      properties:
+                        itemId:
+                          type: "string"
+                          description: "항목의 13자리 TSID"
+                          nullable: false
+                          example: "0HZX2K7M9Q4AN"
+                          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                          minLength: 13
+                          maxLength: 13
+                        evidence:
+                          type: "array"
+                          description: "이 항목이 나온 전사 줄. 최대 3개, 근거를 못 찾았으면 빈 배열"
+                          items:
+                            required:
+                            - "segmentId"
+                            - "startedAtMs"
+                            - "text"
+                            type: "object"
+                            properties:
+                              segmentId:
+                                type: "string"
+                                description: "전사 세그먼트의 13자리 TSID"
+                                nullable: false
+                                example: "0HZX2K7M9Q4AH"
+                                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                                minLength: 13
+                                maxLength: 13
+                              text:
+                                type: "string"
+                                description: "그 세그먼트의 발화. `transcript_segments` join\
+                                  \ 결과이고 저장된 사본이 아니다"
+                                nullable: false
+                                example: "그럼 결제 쪽부터 보죠"
+                              startedAtMs:
+                                type: "number"
+                                description: "전사 세션 시작 기준 offset (ms)"
+                                nullable: false
+                                example: "252000"
+                          nullable: false
+                        content:
+                          type: "string"
+                          description: "항목 본문 한 줄"
+                          nullable: false
+                          example: "결제 실패율이 3%로 올랐다"
+                    nullable: false
+              nullable: false
+            status:
+              type: "string"
+              description: "분석 잡 상태"
+              nullable: false
+              example: "SUCCEEDED"
+              enum:
+              - "PENDING"
+              - "RUNNING"
+              - "SUCCEEDED"
+              - "FAILED"
           description: "성공 응답 데이터"
           nullable: false
         success:

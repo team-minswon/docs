@@ -61,19 +61,24 @@ web은 상태를 로컬 녹음 객체나 경과 시간으로 추론하지 않는
 | 핸드셰이크 | `/ws/transcriptions` (버전 세그먼트 없음) |
 | prefix | 요청 `/app` · 브로커 `/queue` · user `/user` |
 | 이벤트 목적지 | `/user/queue/transcription-sessions/{replyId}/events` |
-| 명령 4종 | connect · audio(PCM 바이너리) · commit · stop |
-| 이벤트 5종 | connected · partial · final · completed · error |
+| 명령 3종 | connect · audio(PCM 바이너리) · stop |
+| 이벤트 7종 | connected · partial · final · **ack** · **capture_state** · completed · error |
 
 경계상 중요한 셋:
 
 - **`{replyId}`는 브라우저가 만든 UUID다.** 서버 발급 id가 아니므로 **SUBSCRIBE가 connect보다 먼저** 등록돼야 한다. 순서가 뒤집히면 이벤트가 갈 곳이 없다.
 - **STOMP session별 queue를 쓴다.** 같은 사용자의 다른 탭 연결과 이벤트가 섞이지 않게 하기 위함이다.
 - **`completed`와 `error`는 terminal이다.** 둘 중 정확히 하나만, 최대 한 번 온다. 받으면 client는 연결을 deactivate한다.
+- **`commit`이 사라졌다 (PRO-31).** 브라우저가 확정 시점을 정하지 않는다 — 업체가 `<end>`를
+  스스로 내고 서버가 그것으로 발화를 가른다. 종료는 `stop` 하나다.
+- **`ack`는 「내구 저장했다」는 뜻이다.** 보낸 것이 아니라 **S3에 올라간** 마지막 `chunkSeq`를
+  돌려준다. 브라우저는 그 번호까지를 재전송 버퍼에서 지운다 — ACK 전에 지우면 유일한 사본이
+  사라진다.
 
 오디오 인코딩 파라미터(샘플레이트·배치 길이·백로그 상한)는 계약이 고정한 값이 아니라 **web 클라이언트가 소유**한다 → [web/README.md](../legacy/develop/MVP1/web/README.md).
 
 노트 멤버 fanout은 `/topic/notes/{noteId}` 한 채널을 쓴다. docs 합본은 전사·노트 토픽
-6채널·6 operation과 채팅 SSE 2채널·2 operation을 합친 **8채널·8 operation**이다.
+5채널·5 operation과 채팅 SSE 2채널·2 operation을 합친 **7채널·7 operation**이다.
 기존 `recording.started`·`recording.stopped` payload에는 `transcriptionSessionId`만 있고
 회의 상태·시간은 없다. 따라서 둘은 **invalidate-only 신호**다. 현재 web은 회의 상태·시간
 동기화 대상으로 **노트 상세 query와 캐시된 프로젝트 노트 목록 query를 invalidate**한다

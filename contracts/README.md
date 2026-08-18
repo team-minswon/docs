@@ -1,6 +1,6 @@
 # 통신 계약 (contracts)
 
-> 갱신 **2026-08-13**
+> 갱신 **2026-08-19**
 
 heymoa-web · heymoa-server · heymoa-ai가 분리 작업하기 위한 **스키마의 단일 출처**다.
 `specs/`의 yml이 계약이고, 나머지 `.md`는 그 계약을 **어떻게 쓰고 어떻게 갱신하는가**를 적는다.
@@ -42,12 +42,12 @@ contracts/
 
 | 파일 | 경계 | owner | source (원본이 어디) | status | 규모 |
 |---|---|---|---|---|---|
-| [specs/openapi3-server.yml](specs/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 구현 반영됨 | 39경로 (public 36 / internal 3) · 51 operation · 50 schema · OpenAPI 3.0.1 · `info.version 1.0.0` |
-| [specs/asyncapi-web-server.yml](specs/asyncapi-web-server.yml) | web ↔ server 비동기 (전사·노트 토픽 STOMP + 채팅 SSE) | **합본 — 구간마다 다름** | 전사·노트 토픽 STOMP = `heymoa-server/asyncapi.yml` 미러 / **채팅 SSE = 이 파일이 원본** | 🟢 구현 반영됨 | 8채널 · 8 operation (STOMP 6 / SSE 2) · 2서버 · AsyncAPI 3.0.0 · `info.version 2.1.0` |
+| [specs/openapi3-server.yml](specs/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 구현 반영됨 | 40경로 (public 37 / internal 3) · 52 operation · 52 schema · OpenAPI 3.0.1 · `info.version 1.0.0` |
+| [specs/asyncapi-web-server.yml](specs/asyncapi-web-server.yml) | web ↔ server 비동기 (전사·노트 토픽 STOMP + 채팅 SSE) | **합본 — 구간마다 다름** | 전사·노트 토픽 STOMP = `heymoa-server/asyncapi.yml` 미러 / **채팅 SSE = 이 파일이 원본** | 🟢 구현 반영됨 | 7채널 · 7 operation (STOMP 5 / SSE 2) · 2서버 · AsyncAPI 3.0.0 · `info.version 2.1.0` |
 | [specs/asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) | server ↔ ai 채팅 SSE | heymoa-ai | **계획 문서** — 이벤트 스키마는 web-server 파일을 `$ref` | 🟢 구현 반영됨 | 1채널 · 1 operation · 이벤트 8종 전부 `$ref` · AsyncAPI 3.0.0 · `info.version 1.1.0` |
 | [specs/openapi3-ai.yml](specs/openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | heymoa-ai | **수기 원본** — 계약이 먼저, 구현이 따라온다 | 🟡 계획 · 구현이 따라옴 | 3경로 · 3 operation + callback 1 · OpenAPI 3.1.0 · `info.version 1.1.0` |
 | [agent-chat-flow.md](agent-chat-flow.md) | web → server → ai 채팅 루프 | 공동 | **수기 서술** — 계약이 아니라 흐름·경계 규칙 요약 | 🟢 구현 반영됨 | 시퀀스 3종 + 경계 규칙 표 |
-| `heymoa-web/openapi3.yml` (구현 레포) | web이 코드 생성에 쓰는 사본 | heymoa-web | **미러** — `openapi3-server.yml`에서 `/internal/**` 제거 | 🟢 구현 반영됨 | 36경로 · 48 operation · 43 schema |
+| `heymoa-web/openapi3.yml` (구현 레포) | web이 코드 생성에 쓰는 사본 | heymoa-web | **미러** — `openapi3-server.yml`에서 `/internal/**` 제거 | 🟢 구현 반영됨 | 37경로 · 49 operation · 45 schema |
 
 **`asyncapi-web-server.yml`이 합본인 것이 여기서 가장 헷갈리는 지점이다.** 같은 파일 안에서
 전사·노트 토픽 STOMP 구간은 **미러**(고치면 덮인다), 채팅 SSE 구간은 **원본**(여기서 고쳐야
@@ -68,7 +68,7 @@ contracts/
 flowchart TB
     SRC1["heymoa-server 코드<br/>ControllerDocsTest"] -->|"./gradlew clean openapi3<br/>+ OpenApi3Normalizer"| GEN1["build/api-spec/openapi3.yml"]
     GEN1 -->|"복사 (수동)"| C1["contracts/specs/openapi3-server.yml"]
-    C1 -->|"복사 + /internal 11개소 수기 삭제"| W1["heymoa-web/openapi3.yml<br/>36경로 · 48 operation · 43 schema"]
+    C1 -->|"복사 + /internal 11개소 수기 삭제"| W1["heymoa-web/openapi3.yml<br/>37경로 · 49 operation · 45 schema"]
     W1 -->|"pnpm orval"| W2["web 생성 클라이언트 · MSW"]
 
     SRC2["heymoa-server/asyncapi.yml<br/>WebSocketDocsTest가 검증"] -->|"STOMP 구간만 복사 (수동)"| C2["contracts/specs/asyncapi-web-server.yml"]
@@ -91,7 +91,7 @@ web 사본 복사 + `/internal` 삭제 → `pnpm orval`)은 사람이 한다.
 
 ⚠️ **생성은 `./gradlew clean openapi3`이다.** `clean`을 빼면 `build/generated-snippets/`의 옛
 스니펫이 섞여 **삭제된 경로가 계약에 되살아난다** — APP-214 작업 중 실제로 `meeting-pause`·
-`meeting-resume`가 부활한 산출물이 나왔다. 복사 전에 경로 수를 센다(현재 39).
+`meeting-resume`가 부활한 산출물이 나왔다. 복사 전에 경로 수를 센다(현재 40).
 
 ---
 

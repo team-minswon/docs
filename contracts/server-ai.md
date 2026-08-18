@@ -126,11 +126,14 @@ sequenceDiagram
 
 1. **인증 비대칭의 의도 여부가 정해지지 않았다** (§4). 계약이 미결로 등재한 상태이고 결정
    주체가 지정돼 있지 않다.
-2. **계약에만 있고 server가 보내지 않는 필드가 넷이다.** `AgentChatMessageRequest.chatKind`,
-   `CreateAnalysisRequest`의 `language`·`participants`, `TranscriptSegment.speaker`. 전부
-   optional이라 실패 신호가 없다. `chatKind`는 **각하된 결정**(`APP-172` Canceled, `APP-290`
-   Duplicate)이므로 계약에서 지우거나 미사용으로 표시할지 정해야 하고, `speaker`는 화자
-   분리가 붙으면 쓰이므로 판단이 갈릴 수 있다.
+2. **계약에만 있고 server가 보내지 않는 필드가 셋이다.** `AgentChatMessageRequest.chatKind`,
+   `CreateAnalysisRequest`의 `language`·`participants`. 전부 optional이라 실패 신호가 없다.
+   `chatKind`는 **각하된 결정**(`APP-172` Canceled, `APP-290` Duplicate)이므로 계약에서
+   지우거나 미사용으로 표시할지 정해야 한다.
+
+   > **`TranscriptSegment.speaker`는 닫혔다 (PRO-32).** server가 실제로 보낸다 —
+   > `CreateAnalysisApiRequest`가 `speakerState`와 함께 싣는다. 무엇이 들어오는지는
+   > `speakerState`가 정한다(`LABELED`면 라벨, `NAMED`면 이름, `NONE`이면 없음).
 3. **`ANALYSIS_WORKERS`와 provider rate limit의 관계가 미측정이다.** 동시 LLM 요청이 이 값의
    3배까지 간다는 것만 코드로 확인됐다.
 4. **운영 base-url·callback-base-url 실제 주입값을 확인하지 못했다.** 저장소에는 로컬 기본값만
