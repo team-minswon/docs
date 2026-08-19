@@ -2,62 +2,147 @@
 
 갱신: 2026-08-19
 
-- 관련 정본: [제품 정의](../../../product/definition/README.md), [공통 품질 원칙](../../../product/definition/quality.md)
-- 영향받는 서비스: server, ai, web
-- 소비자: 공동 Viewer, 후속 Push Agent, 회의 후 분석
+- 제품 경계: [회의 결과 정리](../../../product/definition/domains/회의-결과-정리/README.md), [프로젝트 기억](../../../product/definition/domains/프로젝트-기억/README.md)
+- 기술 결정: [프로젝트 기억의 관계를 PostgreSQL 안에 둔다](../../../adr/0021-graph-in-postgresql.md)
+- 상세 workflow: [`agent-workflow.md`](agent-workflow.md)
 
-## 현재 책임
+## 결론
 
-```mermaid
-flowchart LR
-    RECORD["회의 기록<br/>오디오·전사"] --> VIEWER["실시간 Viewer<br/>전사 전달"]
-    RECORD --> POST["회의 후 분석<br/>요약·근거"]
-    MEMORY["프로젝트 현재 상태"] -.-> USER["참석자가<br/>직접 대조"]
-```
+PRO-33은 회의 안에서 전사가 실시간 줄·전이·근거가 되고, 사람이 확인한 회의 항목으로 넘어가는 지식 층을 만든다. 실시간 화면과 회의 기록은 같은 산출물이 아니다. 실시간 화면은 진행 중인 줄을 보여 주고, 회의 기록은 별도 후처리와 사람 행동을 거친다.
 
-기록·실시간 전달·사후 분석은 있지만, 회의 시작 맥락과 회의 중 사건 형성 이력을 같은 식별자로 이어 주는 책임이 비어 있다.
+회의 간 자동 연결과 풍부한 관계 그래프 생성은 PRO-33에서 확정하지 않는다. 최신 ontology 실험은 자동 관계 신호의 제품 이득을 증명하지 못했고, 회의 간 연결은 별도 프로젝트로 분리했다.
 
-## 바뀐 책임
+## 서비스와 DB 경계
 
 ```mermaid
 flowchart LR
-    RECORD["회의 기록<br/>끝난 전사"] --> SERVER["server<br/>맥락 수명주기·정본 기록"]
-    BRIEF["사용자가 확정한<br/>브리핑 스냅숏"] --> SERVER
-    ATTACH["첨부 자료 참조<br/>후속 프로젝트"] -.-> SERVER
-    SERVER --> AI["ai<br/>잠정 사건·근거 제안"]
-    AI --> SERVER
-    VIEWER["공동 Viewer<br/>사건·안건 정정"] --> SERVER
-    SERVER --> PUSH["후속 Push Agent<br/>읽기 전용"]
-    SERVER --> POST["회의 후 분석<br/>종료 인계"]
-    POST --> REVIEW["최종 검토<br/>전체 분석 결과·계보"]
-    AI -->|"분석 실패"| GAP["실패 범위·재처리 대상"]
-    GAP --> SERVER
+    subgraph SERVER["heymoa-server · heymoa DB"]
+        direction TB
+        SOURCE[("원본<br/>note·session·transcript segment")]
+        LIVE[("실시간 후보<br/>line·transition·evidence")]
+        PUB[("발행 원장<br/>emitted event")]
+        HUMAN[("사람 행동<br/>confirmation")]
+        ITEM[("승인 회의 항목·근거")]
+        REL[("검증된 관계형 그래프")]
+        SOURCE --> LIVE --> PUB
+        LIVE --> HUMAN --> ITEM
+        ITEM -. "관계 실증·사람 확정 뒤" .-> REL
+    end
+
+    subgraph AI["heymoa-ai"]
+        direction TB
+        S3["실시간 S3<br/>상태 delta"]
+        POST["후처리<br/>추가·이름 보정"]
+        SEARCH[("heymoa_ai DB<br/>검색 투영")]
+        S3 --> POST
+    end
+
+    WEB["heymoa-web<br/>Viewer·검토"]
+    PUSH["PRO-34 Push Agent<br/>projection·Notifier"]
+
+    SOURCE -->|"권한·확정 전사·현재 화면"| S3
+    S3 -->|"delta·전이·근거 식별자"| LIVE
+    PUB --> WEB
+    PUB --> PUSH
+    LIVE -->|"회의 종료 입력"| POST
+    POST -->|"추가 줄·kind 보정·경고"| HUMAN
+    WEB -->|"확인·부인·미룸·수정"| HUMAN
+    ITEM -->|"source revision"| SEARCH
+
+    classDef server fill:#dbeafe,stroke:#2563eb,color:#172554,stroke-width:2px
+    classDef ai fill:#f3e8ff,stroke:#9333ea,color:#3b0764,stroke-width:2px
+    classDef web fill:#f3f4f6,stroke:#6b7280,color:#111827,stroke-width:2px
+    class SOURCE,LIVE,PUB,HUMAN,ITEM,REL server
+    class S3,POST,SEARCH ai
+    class WEB,PUSH web
+    style SERVER fill:#eff6ff,stroke:#2563eb,stroke-width:2px
+    style AI fill:#faf5ff,stroke:#9333ea,stroke-width:2px
 ```
 
-server는 맥락 식별자, 확정 브리핑 스냅숏, 끝난 전사 참조, 사건 변화 이력, 사람 정정, 실패 범위와 종료 인계를 소유한다. ai는 이 정본 입력에서 다시 만들 수 있는 사건·근거·관계 제안을 낸다. 공동 Viewer는 사건 정정과 안건 구조 편집의 입력 표면이고, Push Agent는 현재 권한으로 허용된 버전의 노출 강도만 정한다. 회의 후 분석은 종료 인계의 직접 소비자이며 최종 검토는 전체 분석 결과와 원 인계 계보를 함께 읽는다.
+### `heymoa` DB
 
-## 경계와 불변식
+server가 원본, 실시간 후보, 사람 행동, 승인 회의 항목과 검증된 관계를 소유한다.
 
-| 경계 | 책임 주체 | 반드시 지킬 것 |
+- 실시간 정체는 `event_id`이며 `kind`가 아니다.
+- 현재 줄은 전이 이력에서 다시 만들 수 있어야 한다.
+- 후보는 `CANDIDATE` 제약을 유지한다. 사람 확정은 후보 row를 승인 상태로 바꾸지 않고 별도 행위로 남긴다.
+- 승인 항목과 기존 `meeting_items`를 대체할지 합칠지는 구현 전 확정한다. 나란히 두 개의 정본을 만들지 않는다.
+- PostgreSQL 관계 테이블은 저장 위치 결정이다. 자동 관계 품질이 검증됐다는 뜻이 아니다.
+
+### `heymoa_ai` DB
+
+ai DB는 다시 만들 수 있는 검색 투영만 소유한다.
+
+- 현재 근거가 있는 검색 기본안은 `pg_trgm`이다.
+- `pgvector`와 RRF는 사람이 작성한 질의에서 추가 이득을 확인한 뒤 채택한다.
+- 검색 row는 text, scope, 원본 ID, `source_revision`, 삭제 상태를 스스로 가져야 한다.
+- 같은 PostgreSQL 인스턴스를 써도 DB 간 join·FK·분산 트랜잭션을 사용하지 않는다.
+
+## 처리 레인
+
+| 레인 | 주기 | 책임 | 정본 |
+|---|---|---|---|
+| 실시간 S3 | 전사 묶음마다 | 화면 상태 delta를 한 번 호출로 만들고 코드 diff로 전이를 유도 | server에 커밋된 line·transition·evidence |
+| 후처리 | 세션 종료 또는 별도 주기 | 놓친 줄 추가, 이름 보정, 파생 kind, 계약 검사 | ai 결과는 제안. server가 검토 revision을 보존 |
+| 사람 | 사용자 행동마다 | 확인·부인·미룸·수정 | server의 `human_confirmation` |
+| 검색 | 질의마다 | 후보 검색과 근거 반환 | ai 검색 투영. 승인 현재 상태의 정본 아님 |
+
+레인의 주기가 다르므로 한 LangGraph에 묶지 않는다. checkpointer는 실시간·후처리에 붙이지 않고, 복구는 server 원본 전사 재생과 멱등 적용으로 처리한다.
+
+## PRO-33과 PRO-34 경계
+
+| 책임 | PRO-33 | PRO-34 |
 |---|---|---|
-| 전사 저장 → 맥락 분석 | server | 분석 장애가 이미 받은 전사 저장·회의 종료를 막지 않는다 |
-| server ↔ ai | server | ai 결과는 제안이며 원문·사람 수정을 덮지 못한다 |
-| 공동 Viewer → 맥락 | server | 참석자의 사건 정정과 시작자의 안건 구조 변경을 요청마다 재인가한다 |
-| 맥락 → Push Agent | server | 같은 회의·같은 버전·같은 권한 범위의 결과만 낸다 |
-| 맥락 → 회의 후 분석 | server | 성공 범위와 실패 범위, 사람 수정, 관계 후보를 함께 넘긴다 |
-| 회의 후 분석 → 최종 검토 | 회의 후 분석 | 분석 결과와 원 인계 계보를 함께 넘기며 원 인계만으로 승인하지 않는다 |
-| 첨부 자료 → 맥락 | 첨부파일 프로젝트 | 이 프로젝트는 권한 있는 버전 참조·출처·확인 시각·읽기 실패만 소비한다 |
+| 줄·전이·근거 생성과 저장 | 소유 | 읽기만 |
+| 불변 event의 의미·revision·ordered log·snapshot | 소유 | 소유하지 않음 |
+| log에서 파생한 내부 service delivery feed | 생성 계약 소유 | consumer checkpoint와 재생 소유 |
+| Viewer 항목 projection과 접힘·강조 | 발행 가능한 정보를 제공 | 소유 |
+| Notifier on/off·억제·전달 | 이벤트 의미만 제공 | 소유 |
+| 사람의 내용·근거·상태 정정 | 정본 반영 | 입력을 PRO-33에 전달 |
+| 승인 항목·지식 저장·검색 투영 | 소유 | 소유하지 않음 |
 
-## 선택한 이유
+PRO-34가 `open_event`나 지식 그래프를 직접 조회하면 경계 위반이다. PRO-34는 service 권한으로 PRO-33 snapshot과 그 cutoff 다음 event를 전달하는 feed만 소비한다. event log는 DB 저장 원장이고 feed는 그 record를 전달하는 파생 경계다. broker·polling·내부 module 호출 중 전달 방식은 제품 통합 전에 확정한다.
 
-| 대안 | 선택하지 않은 이유 |
+## 실험에서 반영한 결정
+
+| 결론 | 반영 |
 |---|---|
-| ai가 회의 맥락을 정본으로 소유 | 반복 분석이 유형·관계를 바꿀 수 있어 사람 정정과 종료 인계를 안전하게 지키기 어렵다 |
-| 최종 검토가 회의 중 사건을 다시 구성 | 사람 정정과 부분 실패를 잃고 전·중·후 표면이 다른 사건을 보게 된다 |
-| 회의 중에 승인된 프로젝트 기억을 즉시 수정 | 잠정 사건을 확정 사실로 승격하고 사람의 최종 검토 경계를 깨뜨린다 |
+| 모델은 줄 쓰기가 안정적이고 분류 판정은 흔들림 | 모델 출력은 delta, 정체는 event ID, 전이는 코드 diff |
+| 조각 병합은 근거 recall에 필요 | 잘린 segment가 아니라 병합 묶음 전체를 근거로 보존 |
+| persistent LangGraph state가 DB보다 비쌈 | checkpointer 없이 Postgres 지속 상태와 전사 재생 사용 |
+| 실시간 화면과 회의 기록의 목적이 다름 | 후처리가 실시간 과거 줄을 조용히 수정하지 않음 |
+| `kind` 재분류는 이름 품질을 높여도 고정 예산 화면 이득이 없음 | 후처리 rekind 채택을 소비 방식 결정까지 보류 |
+| 회의 안 lane별 검색·관계 확장의 이득 미입증 | 실시간 검색 제거, 자동 kg 관계 생성 금지 |
+| `pg_trgm`이 현재 비교에서 우세 | 검색 기본 후보로 유지, vector·RRF는 보류 |
+| 결과 run 사이 재현이 낮음 | run ID와 prompt hash를 1급 계보로 보존하고 사람 판정 자동 이식 금지 |
+| 사람 확정 경로가 비어 있음 | `CONFIRMED·REJECTED·DEFERRED·EDITED` 행위를 별도 구현 과제로 둠 |
 
-## 영향과 정본 반영
+## 기각·보류를 되살리지 않는 규칙
 
-- server의 회의 수명주기, ai의 분석 입출력, 회의 후 분석 입력, Push Agent 읽기 계약이 영향받는다.
-- 혼합 버전 배포 순서는 [`contract.md`](contract.md)가 정한다.
-- [ ] 합의 뒤 server·ai의 아키텍처 정본에 소유 경계와 장애 격리 원칙을 반영한다.
+- 실시간 이탈 알람은 만들지 않는다. 사후 표시 대안도 사람 검토 전 확정하지 않는다.
+- 자동 회의 간 링크를 만들지 않는다.
+- 모델에게 전역 관계·승인·변화 종류를 직접 판정시키지 않는다.
+- 실시간 입력에 매 발화 검색 결과를 주입하지 않는다.
+- `INSIGHT`를 지금 즉시 삭제하거나 `SPEC·REFERENCE·OPINION`으로 migration하지 않는다. 사람 검토 전에는 열린 가설이다.
+- 관계형 저장소를 택했다는 이유로 `ABOUT`, `SHARES_EVIDENCE`, `SUPERSEDES`를 자동 생성하지 않는다.
+- 실측 전 latency·정확도 목표를 새로 만들지 않는다. 연구 게이트의 미통과와 제품 수용 결정은 구분한다.
+
+## 장애 격리
+
+| 실패 | 계속되어야 하는 것 | 복구 |
+|---|---|---|
+| S3 호출·parse 실패 | 전사 저장·회의 진행·종료 | 원 입력 ID로 재시도, 실패 범위 표시 |
+| 후보 저장 실패 | 원 전사·이전 커밋·사람 행동 | 같은 입력·run·prompt revision으로 원자 재적용 |
+| 발행 실패 | 후보 전이와 근거 | 원자 snapshot cutoff 또는 마지막 적용 meeting event sequence 다음부터 재생 |
+| 후처리 실패 | 실시간 화면과 기존 검토 행동 | 실패 node만 새 run으로 재시도하고 차이 보존 |
+| 사람 반영 실패 | 기존 승인 항목 | 같은 confirmation ID로 전체 반영 재시도 |
+| 검색 투영 지연 | server 현재 상태·권한 조회 | source revision catch-up, 삭제는 즉시 제외 |
+
+## 구현 상태 표기
+
+이 문서는 연구 설계와 제품 목표를 구분한다.
+
+- 연구 구현·시험 있음: S3 4-node 위상, 후처리 graph 계약, 근거 보존·검색 비교 실험
+- 제품 통합 미확인: server↔ai API, RDS schema, Viewer delivery feed, 사람 확인 쓰기 경로
+- 보류: rekind 소비, vector·RRF, 지식 축 세분화
+- 금지 또는 범위 밖: 실시간 이탈 알람, 자동 회의 간 링크, 검증 전 kg 관계 자동 생성

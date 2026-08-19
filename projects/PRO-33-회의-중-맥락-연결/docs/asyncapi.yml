@@ -1,0 +1,219 @@
+asyncapi: 3.1.0
+info:
+  title: PRO-33 Candidate Service Delivery Feed
+  version: 0.2.0
+  description: |
+    server DB의 event log record와 ai 검색 투영 revision을 전달하는 파생 feed 계약이다.
+    event log는 저장 원장이고 이 feed는 전달 경계다. 서버 binding은 미확인이므로 servers를
+    선언하지 않으며 broker·WebSocket·직접 DB 구독을 요구하지 않는다.
+channels:
+  candidateChangeDelivery:
+    address: meeting.context.candidate-change-delivery.v1
+    messages:
+      candidateChangePublished:
+        $ref: '#/components/messages/CandidateChangePublished'
+  searchProjectionRevision:
+    address: meeting.context.search-projection.v1
+    messages:
+      searchProjectionChanged:
+        $ref: '#/components/messages/SearchProjectionChanged'
+operations:
+  publishCandidateChange:
+    action: send
+    channel:
+      $ref: '#/channels/candidateChangeDelivery'
+    messages:
+      - $ref: '#/channels/candidateChangeDelivery/messages/candidateChangePublished'
+  consumeCandidateChange:
+    action: receive
+    channel:
+      $ref: '#/channels/candidateChangeDelivery'
+    messages:
+      - $ref: '#/channels/candidateChangeDelivery/messages/candidateChangePublished'
+  publishSearchProjectionChange:
+    action: send
+    channel:
+      $ref: '#/channels/searchProjectionRevision'
+    messages:
+      - $ref: '#/channels/searchProjectionRevision/messages/searchProjectionChanged'
+  consumeSearchProjectionChange:
+    action: receive
+    channel:
+      $ref: '#/channels/searchProjectionRevision'
+    messages:
+      - $ref: '#/channels/searchProjectionRevision/messages/searchProjectionChanged'
+components:
+  messages:
+    CandidateChangePublished:
+      name: CandidateChangePublished
+      title: 커밋된 후보 변화 또는 invalidation
+      headers:
+        type: object
+        required: [eventVersion, occurredAt]
+        properties:
+          eventVersion:
+            const: '1'
+          occurredAt:
+            type: string
+            format: date-time
+      payload:
+        $ref: '#/components/schemas/CandidateChangePayload'
+    SearchProjectionChanged:
+      name: SearchProjectionChanged
+      title: 검색 투영의 단조 source revision
+      headers:
+        type: object
+        required: [eventVersion, occurredAt]
+        properties:
+          eventVersion:
+            const: '1'
+          occurredAt:
+            type: string
+            format: date-time
+      payload:
+        $ref: '#/components/schemas/SearchProjectionPayload'
+  schemas:
+    CandidateChangePayload:
+      type: object
+      required:
+        - publishId
+        - eventLogScope
+        - meetingId
+        - meetingEventSequence
+        - previousEventSequence
+        - aggregateId
+        - aggregateRevision
+        - eventType
+        - eventClass
+        - compatibility
+        - scope
+      properties:
+        publishId:
+          type: string
+          description: event 식별자. 순서 비교에는 사용하지 않는다
+        eventLogScope:
+          const: MEETING
+        meetingId:
+          type: string
+        meetingEventSequence:
+          type: integer
+          minimum: 1
+        previousEventSequence:
+          type: integer
+          minimum: 0
+        aggregateId:
+          type: string
+        aggregateRevision:
+          type: integer
+          minimum: 0
+        eventType:
+          type: string
+          description: |
+            현재 알려진 값은 LINE_OPENED, LINE_STATE_ADVANCED, LINE_AMENDED,
+            LINE_REAFFIRMED, LINE_WITHDRAWN, POST_LINE_ADDED, POST_KIND_CORRECTED,
+            POST_DERIVED_VALUE_SET, ANALYSIS_FAILED, SOURCE_DELETED, ACCESS_REVOKED,
+            MEETING_ENDED다. 새 MAY_IGNORE type을 허용한다.
+        eventClass:
+          type: string
+          enum: [PROJECTION, INVALIDATION]
+        compatibility:
+          type: string
+          enum: [MAY_IGNORE, MUST_APPLY]
+          description: invalidation과 종료 event는 MUST_APPLY
+        affectedUserId:
+          type: [string, 'null']
+          description: ACCESS_REVOKED일 때 필수
+        severityHint:
+          type: string
+          enum: [LOW, NORMAL, HIGH]
+        suppressedHint:
+          type: boolean
+        scope:
+          type: object
+          required: [teamId, meetingId]
+          properties:
+            teamId:
+              type: string
+            meetingId:
+              type: string
+          additionalProperties: false
+        payload:
+          type: object
+          additionalProperties: true
+      allOf:
+        - if:
+            properties:
+              eventType:
+                enum: [SOURCE_DELETED, ACCESS_REVOKED, MEETING_ENDED]
+          then:
+            properties:
+              eventClass:
+                const: INVALIDATION
+              compatibility:
+                const: MUST_APPLY
+        - if:
+            properties:
+              eventClass:
+                const: INVALIDATION
+          then:
+            properties:
+              compatibility:
+                const: MUST_APPLY
+        - if:
+            properties:
+              eventType:
+                const: ACCESS_REVOKED
+          then:
+            required: [affectedUserId]
+            properties:
+              affectedUserId:
+                type: string
+                minLength: 1
+      additionalProperties: false
+    SearchProjectionPayload:
+      type: object
+      required:
+        - eventId
+        - sourceType
+        - sourceId
+        - sourceRevision
+        - operation
+        - scope
+        - citationIds
+      properties:
+        eventId:
+          type: string
+        sourceType:
+          type: string
+          enum: [TRANSCRIPT, APPROVED_KNOWLEDGE]
+        sourceId:
+          type: string
+        sourceRevision:
+          type: integer
+          minimum: 0
+        operation:
+          type: string
+          enum: [UPSERT, DELETE]
+        text:
+          type: [string, 'null']
+        kind:
+          type: [string, 'null']
+        scope:
+          type: object
+          required: [teamId, projectId]
+          properties:
+            teamId:
+              type: string
+            projectId:
+              type: string
+            meetingId:
+              type: [string, 'null']
+          additionalProperties: false
+        citationIds:
+          type: array
+          items:
+            type: string
+        deletedAt:
+          type: [string, 'null']
+          format: date-time
+      additionalProperties: false
