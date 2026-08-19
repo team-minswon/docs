@@ -4,12 +4,13 @@
 
 `team-minswon/docs`는 **문서 전용** 저장소다. 코드·빌드·테스트가 없다.
 
-지금 최상위는 여섯이다.
+지금 최상위는 일곱이다.
 
 | 폴더 | 무엇 |
 |---|---|
 | `product/` | 제품의 의도 — 비전·로드맵·유저플로우·요구사항·결정 원장 |
-| `architecture/` | IA·AA·SA·CA와 회의 생명주기·AI Agent 실행 구조 |
+| `architecture/` | 무엇이 무엇에 붙나 — IA·AA·SA·CA |
+| `flows/` | 무엇이 어떤 순서로 일어나나 — 회의 처리 흐름·AI Agent 실행 구조 |
 | `adr/` | 설계 결정 기록 — 번호가 곧 식별자다 |
 | `contracts/` | web·server·ai 사이 통신 계약의 단일 출처 |
 | `projects/` | Linear 프로젝트별 기획·이슈 초안 |
@@ -31,6 +32,7 @@
 ```
 product/          무엇을 왜 만드나 (제품 의도의 정본)
 architecture/     지금 무엇이 어떻게 돌아가는가 (구조의 정본)
+flows/            그 구조 위에서 일이 어떤 순서로 일어나는가
 contracts/        repo 사이 스키마의 단일 출처
 각 구현 repo       코드 — 최종 정본
 ```

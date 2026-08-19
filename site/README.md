@@ -1,9 +1,9 @@
 # site — tech.heymoa.app
 
-갱신: 2026-08-17
+갱신: 2026-08-19
 
 저장소 루트의 문서를 [Docusaurus](https://docusaurus.io/)로 내보내는 껍데기다.
-**문서 원본은 여기 없다.** `../architecture` 와 `../adr` 이 원본이고,
+**문서 원본은 여기 없다.** `../architecture`·`../flows`·`../adr` 이 원본이고,
 `scripts/sync-content.mjs` 가 `start`·`build` 앞에서 `site/docs/` 로 복사한다.
 
 싣는 폴더는 `scripts/sync-content.mjs` 의 `DIRS` 한 줄이 정한다. 저장소에는 `product/`·`contracts/`·
@@ -33,6 +33,7 @@ pnpm build
 |---|---|---|
 | `/` (개요) | `src/pages/index.tsx` | 손으로 쓴 홈. 저장소 `README.md` 와는 별개다 |
 | `/architecture/*` | `../architecture/` | `sync-content.mjs` 가 복사 · `README.md` → `index.md` |
+| `/flows/*` | `../flows/` | 같은 방식 |
 | `/adr/0001-…` | `../adr/` | 같은 방식. `adr-template.md` 는 `{…}` 자리표시자가 MDX 를 깨서 건너뛴다 |
 | `/adr/` (색인) | — | `../adr/*.md` 의 제목·상태·작성일을 읽어 표를 생성 |
 | `/diagrams` | — | 현재 문서의 `<ArchitectureGraph>`와 이미지를 훑어 목록을 생성 |

@@ -80,7 +80,8 @@ MVP N 계획     이번 스프린트에 무엇을 하나
 | 전체 사용자 여정과 기능 영역 | `product/definition/README.md` · `product/definition/domains/` |
 | 지표 정의 | `product/definition/metrics.md` |
 | 로드맵과 검증 순서 | `product/roadmap/` |
-| 아키텍처 (IA·AA·SA·CA·흐름) | `architecture/` |
+| 아키텍처 (IA·AA·SA·CA) | `architecture/` |
+| 처리 순서와 상태 변화 | `flows/` |
 | 설계 결정 (ADR) | `adr/` |
 | 통신 계약 | `contracts/` |
 | 저장소 운영 규칙 | `AGENTS.md` |
