@@ -18,7 +18,7 @@ flowchart LR
 
 | 초안 | 제품 결과 | 대상 레포 | 선행 초안 | Linear |
 |---|---|---|---|---|
-| [PRO-36-I01](issues/PRO-36-I01-project-link-contract.md) | 승인된 프로젝트 기억 연결과 수명주기 | heymoa-server | PRO-34-I04 | 미발행 |
-| [PRO-36-I02](issues/PRO-36-I02-bounded-hop-query.md) | 권한·깊이를 강제한 CTE 기반 hop 질의 | heymoa-server | I01 | 미발행 |
-| [PRO-36-I03](issues/PRO-36-I03-link-candidate-workflow.md) | 프로젝트 간 연결 후보와 근거 판정 | heymoa-ai | I01 | 미발행 |
-| [PRO-36-I04](issues/PRO-36-I04-chatbot-context-answer.md) | 연결 경로와 원문 근거가 있는 챗봇 답변 | heymoa-web | I02, I03 | 미발행 |
+| [PRO-36-I01](issues/PRO-36-I01-project-link-contract.md) | 승인된 프로젝트 기억 연결과 수명주기 | heymoa-server | PRO-34-I04 | [APP-441](https://linear.app/minswon/issue/APP-441) |
+| [PRO-36-I02](issues/PRO-36-I02-bounded-hop-query.md) | 권한·깊이를 강제한 CTE 기반 hop 질의 | heymoa-server | I01 | [APP-442](https://linear.app/minswon/issue/APP-442) |
+| [PRO-36-I03](issues/PRO-36-I03-link-candidate-workflow.md) | 프로젝트 간 연결 후보와 근거 판정 | heymoa-ai | I01 | [APP-443](https://linear.app/minswon/issue/APP-443) |
+| [PRO-36-I04](issues/PRO-36-I04-chatbot-context-answer.md) | 연결 경로와 원문 근거가 있는 챗봇 답변 | heymoa-web | I02, I03 | [APP-444](https://linear.app/minswon/issue/APP-444) |
