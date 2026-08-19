@@ -1,22 +1,11 @@
-# PRO-34 프로젝트 문서
+# PRO-34 문서 안내
 
 갱신: 2026-08-19
 
-> 정본: [PRD](../prd.md)
+PRO-34는 PRO-33 후보를 Agent lane에서 비교해 충돌·보완·철회 판정을 event로 남기고 사람이 검토하게 한다.
 
-| 문서 | 내용 |
-|---|---|
-| [erd.md](erd.md) | PRO-33 정본과 PRO-34 projection·전달 상태의 소유 경계 |
-| [contract.md](contract.md) | event 소비, snapshot 복구, Notifier·receipt 규칙 |
-| [openapi3.yml](openapi3.yml) | projection snapshot과 설정·receipt API |
-| [asyncapi.yml](asyncapi.yml) | PRO-33 입력 event와 web 출력 event |
-| [issue-map.md](issue-map.md) | 레포별 구현 초안과 선행 관계 |
+1. [PRD](../prd.md)
+2. [이슈 지도](issue-map.md)
+3. `issues/`의 repo별 구현 초안
 
-## 고정한 경계
-
-- PRO-34는 PRO-33의 커밋된 발행만 소비한다.
-- 원 후보·전이·근거·사람 확인·승인 지식을 복제하지 않는다.
-- projection은 PRO-33 snapshot과 ordered event log에서 재구축할 수 있다.
-- consumer checkpoint·재구축 가능한 projection·delivery feed·outbox·Notifier 설정·receipt·전달 결과는 PRO-34가 소유한다.
-- 검색·임베딩·지식 그래프·recursive CTE는 PRO-34 범위가 아니다.
-- 기존 WebSocket 경로를 우선 재사용하며 새 broker는 만들지 않는다.
+`experiments/previous-push-proposal/`에는 이전 Push projection·Notifier 제안을 보존한다. 현재 범위의 정본으로 사용하지 않는다.
