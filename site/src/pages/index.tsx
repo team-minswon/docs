@@ -11,34 +11,44 @@ import type { ReactNode } from "react";
  * **보여줄 것만 둔다.** 저장소 운영 규칙이나 문서 작성 원칙은 여기 오지 않는다.
  */
 
-/** 이 저장소가 내놓는 문서. 관점별 구조 넷, 처리 흐름 둘, 그 결정 기록. */
-const OUTPUTS = [
+/**
+ * 이 저장소가 내놓는 문서.
+ *
+ * 아키텍처 넷은 **순서가 뜻을 가진다** — IA 에서 CA 로 내려갈수록 구체적이고,
+ * 그 순서가 곧 의존 순서다. 그래서 약칭을 왼쪽에 세워 층으로 읽히게 둔다.
+ * 흐름 둘은 대등하므로 층 표시를 붙이지 않는다.
+ */
+const SECTIONS = [
   {
-    group: "아키텍처",
+    name: "아키텍처",
     href: "/architecture/",
+    note: "내려갈수록 구체적이다. 읽는 순서가 곧 의존 순서다",
     items: [
-      ["정보 구조 (IA)", "/architecture/information-architecture/"],
-      ["애플리케이션 아키텍처 (AA)", "/architecture/application-architecture/"],
-      ["시스템 아키텍처 (SA)", "/architecture/system-architecture/"],
-      ["클라우드 아키텍처 (CA)", "/architecture/cloud-architecture/"],
+      { tag: "IA", label: "정보 구조", href: "/architecture/information-architecture/" },
+      { tag: "AA", label: "애플리케이션 아키텍처", href: "/architecture/application-architecture/" },
+      { tag: "SA", label: "시스템 아키텍처", href: "/architecture/system-architecture/" },
+      { tag: "CA", label: "클라우드 아키텍처", href: "/architecture/cloud-architecture/" },
     ],
   },
   {
-    group: "핵심 흐름",
+    name: "핵심 흐름",
     href: "/flows/",
+    note: "그 구조 위에서 일이 일어나는 순서",
     items: [
-      ["회의 처리 흐름", "/flows/meeting-lifecycle/"],
-      ["AI Agent 실행 구조", "/flows/ai-agent/"],
+      { label: "회의 처리 흐름", href: "/flows/meeting-lifecycle/" },
+      { label: "AI Agent 실행 구조", href: "/flows/ai-agent/" },
     ],
   },
   {
-    group: "설계 결정 (ADR)",
+    name: "설계 결정 (ADR)",
     href: "/adr/",
+    note: "왜 그렇게 정했고 무엇을 대신 버렸나",
     items: [],
   },
   {
-    group: "다이어그램",
+    name: "다이어그램",
     href: "/diagrams",
+    note: "문서에 실린 그림 전체와 마지막 변경일",
     items: [],
   },
 ] as const;
@@ -58,44 +68,33 @@ export default function Home(): ReactNode {
               회의 전 / 중 / 후 맥락을 관리합니다.
             </Heading>
 
-            <div className="margin-vert--lg">
-              <Link
-                className="button button--primary button--lg margin-right--sm"
-                to="/architecture/"
-              >
-                아키텍처 보기
-              </Link>
-              <Link
-                className="button button--secondary button--lg margin-right--sm"
-                to="/adr/"
-              >
-                설계 결정
-              </Link>
-              <Link
-                className="button button--secondary button--lg"
-                href="https://heymoa.app"
-              >
-                heymoa.app
-              </Link>
-            </div>
+            <Heading as="h2" className="margin-top--xl">
+              산출물
+            </Heading>
 
-            <Heading as="h2">산출물</Heading>
-            <ul>
-              {OUTPUTS.map(({ group, href, items }) => (
-                <li key={group}>
-                  {href ? <Link to={href}>{group}</Link> : group}
+            <div className="hm-outputs">
+              {SECTIONS.map(({ name, href, note, items }) => (
+                <section className="hm-output" key={href}>
+                  <Link className="hm-output__head" to={href}>
+                    <span className="hm-output__name">{name}</span>
+                    <span className="hm-output__note">{note}</span>
+                  </Link>
+
                   {items.length > 0 && (
-                    <ul>
-                      {items.map(([name, itemHref]) => (
-                        <li key={itemHref}>
-                          <Link to={itemHref}>{name}</Link>
+                    <ul className="hm-output__list">
+                      {items.map((item) => (
+                        <li key={item.href}>
+                          <Link className="hm-item" to={item.href}>
+                            {"tag" in item && <span className="hm-item__tag">{item.tag}</span>}
+                            <span className="hm-item__label">{item.label}</span>
+                          </Link>
                         </li>
                       ))}
                     </ul>
                   )}
-                </li>
+                </section>
               ))}
-            </ul>
+            </div>
           </div>
         </div>
       </main>

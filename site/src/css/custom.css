@@ -103,3 +103,107 @@
     display: none;
   }
 }
+
+/* ── 4. 홈 산출물 목록 ─────────────────────────────────────
+   중첩 불릿을 걷어내고 섹션 하나 = 카드 하나로 둔다.
+   아키텍처만 왼쪽에 약칭(IA·AA·SA·CA)을 세로로 세우는데, 그 순서가
+   실제 의존 순서라서 층으로 읽히는 편이 목록보다 사실에 가깝다. */
+.hm-outputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  align-items: start;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+/* 하위 문서가 있는 섹션은 두 칸을 쓰지 않는다 — 아키텍처가 넷이라 세로로 길다 */
+.hm-output {
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 10px;
+  padding: 1.1rem 1.25rem 0.9rem;
+  background: var(--ifm-background-surface-color);
+}
+
+.hm-output__head {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.hm-output__head:hover {
+  color: inherit;
+  text-decoration: none;
+}
+
+.hm-output__name {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ifm-color-primary);
+}
+
+.hm-output__head:hover .hm-output__name {
+  text-decoration: underline;
+}
+
+.hm-output__note {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--ifm-color-emphasis-600);
+}
+
+.hm-output__list {
+  list-style: none;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--ifm-color-emphasis-200);
+}
+
+.hm-output__list li + li {
+  border-top: 1px solid var(--ifm-color-emphasis-200);
+}
+
+/* 약칭 · 이름 · 설명 세 칸. 약칭이 없는 섹션은 첫 칸이 비어 이름이 왼쪽으로 붙는다 */
+.hm-item {
+  display: grid;
+  grid-template-columns: 2.2rem 1fr;
+  align-items: baseline;
+  column-gap: 0.6rem;
+  padding: 0.55rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.hm-item:hover {
+  color: inherit;
+  text-decoration: none;
+}
+
+.hm-item__tag {
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.hm-item__label {
+  grid-column: 2;
+  font-weight: 600;
+}
+
+.hm-item:hover .hm-item__label {
+  color: var(--ifm-color-primary);
+  text-decoration: underline;
+}
+
+/* 약칭이 없는 섹션(핵심 흐름)은 빈 칸을 두지 않는다 */
+.hm-item:not(:has(.hm-item__tag)) {
+  grid-template-columns: 1fr;
+}
+
+.hm-item:not(:has(.hm-item__tag)) .hm-item__label {
+  grid-column: 1;
+}
