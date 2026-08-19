@@ -27,7 +27,7 @@ function sectionDoc(
   dir: string,
   name: string,
   label: string,
-  state: "현재" | "목표" = "현재",
+  state: "현재" | "목표",
 ): SidebarItem | null {
   const abs = path.join(DOCS, dir, name);
   if (!existsSync(abs)) return null;
@@ -90,8 +90,8 @@ const sidebars: SidebarsConfig = {
   // 구조가 아니라 순서를 묻는 문서다. 같은 시스템을 다루지만 질문이 달라 따로 뒀다.
   flows: [
     { type: 'doc', id: 'flows/index', label: '개요' },
-    sectionDoc('flows', 'meeting-lifecycle', '회의 처리 흐름'),
-    sectionDoc('flows', 'ai-agent', 'AI Agent 실행 구조'),
+    sectionDoc('flows', 'meeting-lifecycle', '회의 처리 흐름', '목표'),
+    sectionDoc('flows', 'ai-agent', 'AI Agent 실행 구조', '목표'),
   ].filter((item): item is SidebarItem => item !== null),
 
   adr: [
