@@ -56,3 +56,6 @@ site/docs/
 site/.docusaurus/
 site/build/
 site/node_modules/
+
+# Playwright MCP 산출물
+.playwright-mcp/
