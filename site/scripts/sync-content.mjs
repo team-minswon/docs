@@ -144,13 +144,6 @@ function dropDeadLinks(text, dirAbs) {
   });
 }
 
-/** 제목 위에 넣으면 Docusaurus 가 제목을 못 잡는다. */
-function insertAfterH1(text, block) {
-  const i = text.indexOf('\n', text.indexOf('# '));
-  if (i === -1) return block + text;
-  return text.slice(0, i + 1) + '\n' + block + text.slice(i + 1);
-}
-
 function versionHistory(folder, dates, currentDate) {
   if (!dates.length) return '';
   const rows = dates.map((d) => `- [${d}](/${folder}/${d})`).join('\n');
@@ -247,10 +240,6 @@ async function main() {
       // 얼린 판의 "마지막 업데이트"는 커밋한 날이 아니라 그 판의 날짜다.
       changed = { ...changed, date: frozen };
       raw = dropDeadLinks(raw, path.dirname(src));
-      raw = insertAfterH1(
-        raw,
-        `> **${frozen} 기록.** 그 뒤로 내용이 바뀌었을 수 있다. [현재 문서](/${folder}/)를 함께 본다.\n`,
-      );
     } else if (versions && path.basename(relFromRepo) === 'README.md') {
       raw += versionHistory(folder, versions, changed.date);
     }
