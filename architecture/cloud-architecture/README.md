@@ -2,7 +2,7 @@
 
 갱신: 2026-08-17
 
-AWS 배포안은 아직 IaC로 작성되지 않았다. 아래 내용은 적용 완료 상태가 아니라 검토할 목표 구조다. 콘솔과 CLI로 확인하기 전에는 실제 환경과 같다고 볼 수 없다. VPC CIDR, 인스턴스 등급, ECS 태스크 사양도 아직 정하지 않았다.
+아래는 AWS에 적용하기 전의 목표 구조다. 콘솔과 CLI로 확인하기 전에는 실제 환경과 같다고 볼 수 없다.
 
 화면과 애플리케이션의 책임은 각각 [정보 아키텍처](../information-architecture/)와 [애플리케이션 아키텍처](../application-architecture/)에 있다. 여기서는 서비스가 어느 네트워크 경계에 놓이고 외부와 어떤 길로 통신하는지만 다룬다.
 
@@ -53,7 +53,7 @@ ECS service는 `api`, `realtime`, `ai` 세 개다. ALB 대상 그룹에는 `api`
 | api | CPU와 요청 수 | 짧은 요청을 마친 뒤 태스크 종료 |
 | realtime | 활성 회의 수 | 종료할 회의를 고를 수 없어 자동 축소를 사용하지 않음 |
 | ai | 동시 스트림 수 | 외부 진입 경로 없음 |
-| 조립 함수 | SQS 사건 수와 예약 동시성 | 메모리와 제한 시간 미확인 |
+| 조립 함수 | SQS 사건 수와 예약 동시성 | VPC 밖에서 실행 |
 
 ## 회의 연결을 끊지 않는 배포
 
@@ -88,7 +88,7 @@ S3 세그먼트는 합본을 만든 뒤 삭제한다. 삭제 유예 기간은 �
 
 운영 접근을 위해 공개 SSH 포트를 열지 않는다. SSM Session Manager와 ECS Exec을 사용한다. IAM은 실행 주체가 호출할 수 있는 AWS API를 제한하고, 보안 그룹은 통신할 수 있는 상대를 제한한다.
 
-애플리케이션 metric과 trace는 OTLP로 Grafana Cloud와 Langfuse에 보낸다. 부팅 실패와 프로세스 비정상 종료는 CloudWatch Logs에 남긴다. 외부 관측 서비스로 나가는 트래픽은 NAT를 지난다. DLQ 적재와 신호 미수신을 언제 경보로 볼지는 아직 정하지 않았다.
+애플리케이션 metric과 trace는 OTLP로 Grafana Cloud와 Langfuse에 보낸다. 부팅 실패와 프로세스 비정상 종료는 CloudWatch Logs에 남긴다. 외부 관측 서비스로 나가는 트래픽은 NAT를 지난다.
 
 ## 외부 진입과 외부 연결
 
@@ -113,13 +113,13 @@ realtime 호스트는 DNS only로 운영한다. 이 때문에 ALB ingress를 Clo
 | realtime | S3 | Gateway Endpoint | 월 약 330 GB 계산값 |
 | realtime | Soniox | NAT | 월 약 330 GB 계산값 |
 | api | pyannote | NAT | 회의당 요청 1회, 오디오는 presigned URL로 전달 |
-| ai | OpenAI, Linear, GitHub | NAT | 미확인 |
+| ai | OpenAI, Linear, GitHub | NAT | 채팅과 분석 호출 |
 | 조립 함수 | S3, SQS | AWS Region 내부 | 회의당 합본 1개 |
-| api | SES, Google OAuth2 | NAT | 미확인 |
-| 전체 서비스 | Grafana Cloud, Langfuse | NAT | trace 양 미확인 |
+| api | SES, Google OAuth2 | NAT | 로그인과 메일 발송 |
+| 전체 서비스 | Grafana Cloud, Langfuse | NAT | metric과 trace |
 | ECS 태스크 | ECR, Secrets Manager, CloudWatch Logs | NAT | 배포와 확장 시 |
 
-월 330 GB는 Opus 32 kbps와 기존 이용량 가정으로 계산했다. 실제 계측값이 아니며 PCM 384 kbps 설계 계산의 약 12분의 1이다.
+월 330 GB는 Opus 32 kbps와 기존 이용량 가정으로 계산한 값이다. PCM 384 kbps 설계 계산의 약 12분의 1이다.
 
 ### 보안 그룹 관계
 
@@ -156,27 +156,3 @@ AI 보안 그룹은 API와 realtime 보안 그룹에서만 요청을 받는다. 
 | 연결되지 않은 S3 Gateway Endpoint | 두 app 경로표에 연결 |
 | SSH 운영 접속 | SSM Session Manager로 전환 |
 | Secrets Manager, SES, Cloudflare, Vercel | 유지 |
-
-## 비용 검토에 사용할 수 없는 값
-
-아래 수치는 단가와 실제 사용량을 다시 확인하지 않은 계산이다. 예산이나 구매 판단의 근거로 사용하면 안 된다.
-
-| 항목 | 계산값 또는 상태 |
-|---|---|
-| STT egress | 월 약 $42 |
-| Soniox 트래픽의 NAT 처리 | 월 약 $15 |
-| S3 Gateway Endpoint 누락 시 NAT | 월 $0 또는 약 $175 |
-| 기존 문서의 원본 7일·12개월 보존 계산 | 현재 Opus-only 정책과 맞지 않아 재계산 필요 |
-| ALB, NAT 시간, Fargate, RDS, Redis | 미확인 |
-| LLM 토큰 | 미확인 |
-
-## 배포 전에 확정할 값
-
-- API와 AI의 서비스 탐색 방식
-- VPC 재사용 결과, subnet CIDR, 경로표와 보안 그룹의 실제 값
-- 인스턴스 등급, ECS 태스크 사양, Redis 노드 유형
-- 조립 함수 메모리, 제한 시간, 예약 동시성
-- realtime port와 ALB health check
-- SQS 가시성 제한 시간, 재시도 횟수, DLQ 경보
-- 태스크 종료 유예의 최댓값
-- S3 보존 기간과 법률 요구

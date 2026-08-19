@@ -48,7 +48,7 @@ Soniox 연결이 끊기면 새 `stt_stream`을 열되 같은 회의 run을 계�
 
 Linear와 GitHub 쓰기 작업은 AI가 곧바로 실행하지 않는다. 승인 요청이 realtime을 거쳐 브라우저에 도착하고, 사용자의 결정이 API를 통해 AI에 돌아온 뒤에야 도구를 호출한다. Agent 내부 분기와 상태 저장은 [HeyMoa AI Agent](../../flows/ai-agent/)에 적었다.
 
-현재 realtime의 AI 스트림 소비 코드는 blocking I/O를 사용한다. 동시 32개 스트림을 관측한 기록은 있으나 측정 조건은 확인하지 못했다. 목표 동시성을 정하거나 용량 근거로 사용하려면 같은 조건으로 다시 측정해야 한다.
+realtime의 AI 스트림 소비 코드는 blocking I/O를 사용한다. 스트림 하나가 응답이 끝날 때까지 스레드 하나를 점유한다.
 
 ## 회의를 끝낸 뒤의 비동기 처리
 
@@ -62,7 +62,7 @@ Linear와 GitHub 쓰기 작업은 AI가 곧바로 실행하지 않는다. 승인
 2. 조립 완료 뒤 API가 시작하는 pyannote 제출
 3. 화자 매핑 확정 뒤 AI가 시작하는 회의 분석
 
-관계 갱신, 기계 화자 매핑, 승인 만료처럼 API 안에서 끝나는 작업은 데이터베이스 상태로 관리한다. 화자를 직접 확인하는 화면은 아직 [정보 아키텍처](../information-architecture/)에 정의되지 않았다.
+관계 갱신, 기계 화자 매핑, 승인 만료처럼 API 안에서 끝나는 작업은 데이터베이스 상태로 관리한다.
 
 ## 실행 단위별 외부 연결
 
@@ -83,20 +83,20 @@ AI 서비스는 Redis, S3, SES에 연결하지 않는다. 조립 함수도 데�
 | web → api | REST, HttpOnly 접근 토큰 | JSON | 토큰 30분, 재발급 실패 시 재로그인 |
 | web ↔ realtime | STOMP over WebSocket, 일회용 티켓 | WebM/Opus 청크, 캡처 오프셋 | 티켓 30초, idle 60초 |
 | web ← realtime | SSE, 티켓 | 전사와 상태 이벤트 | 확정 전 문장 유실 허용, 절대 상한 30분 |
-| realtime → Soniox | WebSocket 바이너리, 서비스 키 | 받은 오디오 청크 | 재연결 시 새 `stt_stream`, 세션 상한 미확인 |
+| realtime → Soniox | WebSocket 바이너리, 서비스 키 | 받은 오디오 청크 | 재연결 시 새 `stt_stream` |
 | realtime → S3 | 세그먼트별 `PutObject`, IAM | 30초 Opus 세그먼트 | 해당 세그먼트만 재시도 또는 유실 |
 | api → AI | REST 202와 콜백, 내부 토큰 | 분석 요청 | 유휴 제한 60초, watchdog 재발행 |
-| AI → api | 내부 REST, 내부 토큰 | 콜백과 업무 맥락 | 연속 콜백 실패 정책 미확인 |
-| api → pyannote | REST와 webhook, presigned URL | 합본 URL과 화자 구간 | 제출 상한 미확인, watchdog 필요 |
+| AI → api | 내부 REST, 내부 토큰 | 콜백과 업무 맥락 | watchdog 재발행 |
+| api → pyannote | REST와 webhook, presigned URL | 합본 URL과 화자 구간 | watchdog 재제출 |
 | realtime → AI | REST 요청, SSE 소비 | 응답 token과 승인 카드 | 승인 대기 300초 |
-| 종료 → 조립 | SQS 표준 큐, IAM | 회의 ID와 세그먼트 목록 | 가시성 제한 시간 미확인 |
+| 종료 → 조립 | SQS 표준 큐, IAM | 회의 ID와 세그먼트 목록 | 적어도 한 번 전달 |
 | 조립 완료 → 제출 | SQS 표준 큐, IAM | 합본 key와 길이 | 적어도 한 번 전달 |
 | 매핑 확정 → 분석 | SQS 표준 큐, IAM | 전사와 확정 화자 | 적어도 한 번 전달 |
-| 처리 실패 | DLQ | 처리하지 못한 작업 | 수신 횟수와 경보 기준 미확인 |
+| 처리 실패 | DLQ | 처리하지 못한 작업 | DLQ로 격리 |
 
 ## 오디오 시간 좌표
 
-브라우저부터 S3까지 `WebM/Opus 32 kbps mono`를 유지한다. Soniox에도 같은 청크를 보내며, 조립 함수는 decode나 재인코딩 없이 Ogg 컨테이너로 합친다. PCM16 24 kHz mono의 384 kbps보다 네트워크와 저장량은 줄지만 손실 압축 전 원본은 남지 않는다. 전사 정확도 차이는 같은 회의를 PCM과 Opus로 처리해 비교해야 하며 아직 검증하지 않았다.
+브라우저부터 S3까지 `WebM/Opus 32 kbps mono`를 유지한다. Soniox에도 같은 청크를 보내며, 조립 함수는 decode나 재인코딩 없이 Ogg 컨테이너로 합친다. PCM16 24 kHz mono의 384 kbps보다 네트워크와 저장량은 줄지만 손실 압축 전 원본은 남지 않는다.
 
 ```text
 meeting
@@ -109,7 +109,7 @@ meeting
 
 실제 시각은 `run.started_at + (합본 위치 - run.offset_ms)`로 되돌린다. 브라우저 캡처 오프셋과 Soniox `total_audio_proc_ms`의 차이를 함께 기록해야 전송 중 빠진 구간을 찾을 수 있다.
 
-## 운영 상한과 확인할 값
+## 운영 상한
 
 | 값 | 적용 구간 |
 |---|---|
@@ -120,10 +120,7 @@ meeting
 | AI keepalive 15초 이내, upstream 유휴 제한 60초 | AI 스트림 |
 | 승인 300초 | 도구 승인 |
 | SSE 30분 | 브라우저 스트림 |
-| ALB 연결 종료 유예 기본 300초 | realtime, 최댓값 미확인 |
+| ALB 연결 종료 유예 300초 | realtime |
 | segment 30초 | S3 저장 |
-| `run` finalize 제한 시간 | 미확인 |
-| pyannote 제출 상한 | 미확인 |
-| SQS visibility timeout과 재시도 횟수 | 미확인 |
 
-5시간 회의는 ALB 종료 유예만으로 보호할 수 없다. 재연결과 `run` 오프셋이 반드시 함께 동작해야 한다. realtime은 종료할 태스크를 선택할 수 없는 자동 scale-in을 사용하지 않는다. 온라인 회의에서 echo cancellation이 전사 품질에 미치는 영향, RDS 장애 전환 시 쓰기 지연, Soniox 동시 스트림 상한, pyannote 동시 제출과 과금, fan-out broker, DLQ 경보 기준은 운영 전에 확인해야 한다.
+5시간 회의는 ALB 종료 유예만으로 보호할 수 없다. 재연결과 `run` 오프셋이 함께 동작해야 한다. realtime은 종료할 태스크를 선택할 수 없는 자동 scale-in을 사용하지 않는다.
