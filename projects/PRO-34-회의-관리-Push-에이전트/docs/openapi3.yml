@@ -1,399 +1,273 @@
-# PRO-34 변경 제안. 구현 정본이 아니며 server DocsTest 생성물로 교체해야 한다.
-openapi: 3.0.1
+openapi: 3.1.0
 info:
-  title: Heymoa 회의 관리 Push Agent REST 계약 초안
-  version: 0.1.0
-  description: 공동 Viewer 전체 스냅숏과 Notifier 설정·사용자별 receipt 계약 제안
+  title: PRO-34 Push Projection API
+  version: 0.2.0
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+  description: 공동 Viewer snapshot, Notifier policy, 사용자별 receipt 계약 초안
 servers:
-  - url: /
+  - url: https://api.example.invalid
+    description: placeholder
 paths:
-  /v1/notes/{noteId}/meeting-supervision:
+  /v1/meetings/{meetingId}/push-projection:
     get:
-      operationId: getMeetingSupervision
-      summary: 회의 감독 전체 스냅숏 조회
-      description: |
-        Push 최초 연결과 revision 누락 복구에 사용한다. 현재 회의가 없으면 data가 null인 200이다.
-        권한 밖 노트는 존재를 숨기기 위해 404로 응답한다.
+      operationId: getPushProjection
+      summary: 최초 연결과 outbound gap 복구용 snapshot
+      security:
+        - userAuth: []
       parameters:
-        - $ref: '#/components/parameters/NoteId'
+        - $ref: '#/components/parameters/MeetingId'
       responses:
         '200':
-          description: 조회 성공
+          description: 현재 권한에서 보이는 전체 projection과 원자 outbound cutoff
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MeetingSupervisionResponse'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+                $ref: '#/components/schemas/ProjectionSnapshot'
         '404':
-          $ref: '#/components/responses/NoteNotFound'
-      security:
-        - accessCookie: []
-  /v1/notes/{noteId}/meeting-supervision/notifier:
+          $ref: '#/components/responses/NotFound'
+  /v1/meetings/{meetingId}/push-projection/notifier-policy:
     put:
-      operationId: updateMeetingNotifier
+      operationId: updateNotifierPolicy
       summary: 회의 공용 Notifier on/off 변경
-      description: |
-        회의 시작자만 바꾼다. 같은 expectedRevision과 enabled를 재전송하면 같은 결과로 수렴한다.
-        Notifier를 꺼도 분석과 공동 Viewer 갱신은 계속된다.
+      security:
+        - userAuth: []
       parameters:
-        - $ref: '#/components/parameters/NoteId'
+        - $ref: '#/components/parameters/MeetingId'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UpdateNotifierRequest'
+              $ref: '#/components/schemas/NotifierPolicyCommand'
       responses:
         '200':
-          description: 변경 또는 멱등 재적용 성공
+          description: 변경 또는 멱등 재적용
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/NotifierSettingResponse'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+                $ref: '#/components/schemas/NotifierPolicy'
         '403':
-          $ref: '#/components/responses/StarterRequired'
-        '404':
-          $ref: '#/components/responses/NoteNotFound'
+          description: 설정 변경 권한 없음
         '409':
-          $ref: '#/components/responses/SupervisionConflict'
-      security:
-        - accessCookie: []
-  /v1/notes/{noteId}/meeting-supervision/notifications/{notificationId}/receipt:
+          description: expected policy revision 불일치
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StalePolicy'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/meetings/{meetingId}/push-projection/notifications/{notificationId}/receipt:
     put:
-      operationId: putMeetingNotificationReceipt
-      summary: 현재 사용자의 강조 열람·닫기 저장
-      description: |
-        notificationId와 현재 사용자 기준으로 멱등이다. 다른 참석자의 receipt와 공동 Viewer,
-        후보의 검토·승인 상태를 바꾸지 않는다.
+      operationId: putNotificationReceipt
+      summary: 현재 사용자의 알림 열람·닫기
+      security:
+        - userAuth: []
       parameters:
-        - $ref: '#/components/parameters/NoteId'
-        - $ref: '#/components/parameters/NotificationId'
+        - $ref: '#/components/parameters/MeetingId'
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PutNotificationReceiptRequest'
+              $ref: '#/components/schemas/ReceiptCommand'
       responses:
         '200':
-          description: 저장 또는 멱등 재적용 성공
+          description: 사용자별 receipt. 후보 승인 상태는 바뀌지 않는다
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/NotificationReceiptResponse'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
+                $ref: '#/components/schemas/NotificationReceipt'
         '404':
-          $ref: '#/components/responses/NotificationNotFound'
-      security:
-        - accessCookie: []
+          $ref: '#/components/responses/NotFound'
 components:
   securitySchemes:
-    accessCookie:
-      type: apiKey
-      in: cookie
-      name: access_token
+    userAuth:
+      type: http
+      scheme: bearer
   parameters:
-    NoteId:
-      name: noteId
+    MeetingId:
+      name: meetingId
       in: path
       required: true
-      description: 노트 13자리 TSID
       schema:
-        $ref: '#/components/schemas/Tsid'
-    NotificationId:
-      name: notificationId
-      in: path
+        type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
       required: true
-      description: 강조 알림 13자리 TSID
       schema:
-        $ref: '#/components/schemas/Tsid'
+        type: string
+        minLength: 8
   responses:
-    Unauthorized:
-      description: 인증 필요
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/AppErrorResponse'
-    NoteNotFound:
-      description: 노트가 없거나 접근할 수 없음
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/AppErrorResponse'
-          example:
-            success: false
-            data: null
-            error:
-              code: NOTE_NOT_FOUND
-              message: 노트를 찾을 수 없습니다.
-              details: null
-    NotificationNotFound:
-      description: 알림 또는 노트가 없거나 접근할 수 없음
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/AppErrorResponse'
-          example:
-            success: false
-            data: null
-            error:
-              code: NOTIFICATION_NOT_FOUND
-              message: 알림을 찾을 수 없습니다.
-              details: null
-    StarterRequired:
-      description: 회의 시작자만 변경할 수 있음
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/AppErrorResponse'
-          example:
-            success: false
-            data: null
-            error:
-              code: MEETING_STARTER_REQUIRED
-              message: 회의를 시작한 사용자만 알림을 설정할 수 있습니다.
-              details: null
-    SupervisionConflict:
-      description: 회의 종료 또는 revision 충돌
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/AppErrorResponse'
-          examples:
-            revisionConflict:
-              value:
-                success: false
-                data: null
-                error:
-                  code: SUPERVISION_REVISION_CONFLICT
-                  message: 회의 상태가 변경되었습니다. 다시 확인해 주세요.
-                  details:
-                    currentRevision: 24
-            meetingEnded:
-              value:
-                success: false
-                data: null
-                error:
-                  code: MEETING_NOT_ACTIVE
-                  message: 진행 중인 회의가 아닙니다.
-                  details: null
+    NotFound:
+      description: resource가 없거나 접근할 수 없음
   schemas:
-    Tsid:
-      type: string
-      pattern: '^[0-9A-HJKMNP-TV-Z]{13}$'
-      minLength: 13
-      maxLength: 13
-    MeetingSupervisionResponse:
-      type: object
-      required: [success, data, error]
-      properties:
-        success:
-          type: boolean
-          enum: [true]
-        data:
-          type: object
-          allOf:
-            - $ref: '#/components/schemas/MeetingSupervisionSnapshot'
-          nullable: true
-        error:
-          type: object
-          nullable: true
-    MeetingSupervisionSnapshot:
-      type: object
-      required: [supervisionId, noteId, revision, status, notifier, items, notifications, gaps, snapshotAt]
-      properties:
-        supervisionId:
-          $ref: '#/components/schemas/Tsid'
-        noteId:
-          $ref: '#/components/schemas/Tsid'
-        revision:
-          type: integer
-          format: int64
-          minimum: 1
-        status:
-          type: string
-          enum: [ACTIVE, ENDED]
-        notifier:
-          $ref: '#/components/schemas/NotifierSetting'
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/ViewerItem'
-        notifications:
-          type: array
-          items:
-            $ref: '#/components/schemas/EmphasisNotification'
-        gaps:
-          type: array
-          items:
-            $ref: '#/components/schemas/ProcessingGap'
-        snapshotAt:
-          type: string
-          format: date-time
     ViewerItem:
       type: object
-      required: [itemId, kind, state, summary, itemRevision, evidence]
+      required: [itemId, sourceAggregateId, sourceAggregateRevision, displayKind, displayText, status]
       properties:
         itemId:
-          $ref: '#/components/schemas/Tsid'
-        kind:
           type: string
-          enum: [AGENDA, QUESTION, ANSWER, DECISION_CANDIDATE, ACTION_ITEM, ROLLOVER, CHANGE_CONFLICT]
-        state:
+        sourceAggregateId:
           type: string
-          enum: [PROPOSED, IN_DISCUSSION, CANDIDATE, UNRESOLVED]
-        summary:
-          type: string
-        itemRevision:
+        sourceAggregateRevision:
           type: integer
-          format: int64
-          minimum: 1
-        evidence:
-          type: array
-          items:
-            $ref: '#/components/schemas/EvidenceRef'
-    EvidenceRef:
+          minimum: 0
+        displayKind:
+          type: string
+        displayText:
+          type: string
+        status:
+          type: string
+          enum: [VISIBLE, WITHDRAWN]
+      additionalProperties: false
+    NotifierPolicy:
       type: object
-      required: [sourceType, sourceId, sourceRevision]
-      properties:
-        sourceType:
-          type: string
-          enum: [TRANSCRIPT_SEGMENT, PROJECT_MEMORY, ATTACHMENT_PASSAGE]
-        sourceId:
-          type: string
-        sourceRevision:
-          type: string
-    NotifierSetting:
-      type: object
-      required: [enabled, revision, changedBy, changedAt]
+      required: [enabled, policyRevision, changedAt]
       properties:
         enabled:
           type: boolean
-        revision:
+        policyRevision:
           type: integer
-          format: int64
-          minimum: 1
-        changedBy:
-          $ref: '#/components/schemas/Tsid'
+          minimum: 0
         changedAt:
           type: string
           format: date-time
-    EmphasisNotification:
+      additionalProperties: false
+    Notification:
       type: object
-      required: [notificationId, reason, title, itemIds, raisedRevision, raisedAt, receipt]
+      required:
+        - notificationId
+        - sourcePublishId
+        - sourceAggregateId
+        - sourceAggregateRevision
+        - requiredProjectionRevision
+        - policyRevision
+        - title
+        - raisedAt
       properties:
         notificationId:
-          $ref: '#/components/schemas/Tsid'
-        reason:
           type: string
-          enum: [DECISION_CONFLICT, MEETING_END_APPROACHING]
+        sourcePublishId:
+          type: string
+        sourceAggregateId:
+          type: string
+        sourceAggregateRevision:
+          type: integer
+          minimum: 0
+        requiredProjectionRevision:
+          type: integer
+        policyRevision:
+          type: integer
         title:
           type: string
-        itemIds:
-          type: array
-          items:
-            $ref: '#/components/schemas/Tsid'
-        raisedRevision:
-          type: integer
-          format: int64
-          minimum: 1
         raisedAt:
           type: string
           format: date-time
         receipt:
-          type: object
-          allOf:
+          oneOf:
             - $ref: '#/components/schemas/NotificationReceipt'
-          nullable: true
-    NotificationReceipt:
+            - type: 'null'
+      additionalProperties: false
+    ProjectionSnapshot:
       type: object
-      required: [action, actedAt]
+      required:
+        - meetingId
+        - supervisionId
+        - projectionRevision
+        - policyRevision
+        - lastSourceEventSequence
+        - lastSharedDeliverySequence
+        - lastUserNotificationSequence
+        - items
+        - notifierPolicy
+        - notifications
+        - snapshotAt
       properties:
-        action:
+        meetingId:
           type: string
-          enum: [VIEWED, DISMISSED]
-        actedAt:
+        supervisionId:
+          type: string
+        projectionRevision:
+          type: integer
+          minimum: 0
+        policyRevision:
+          type: integer
+          minimum: 0
+        lastSourceEventSequence:
+          type: integer
+          minimum: 0
+        lastSharedDeliverySequence:
+          type: integer
+          minimum: 0
+          description: 공용 Viewer·policy delivery cutoff
+        lastUserNotificationSequence:
+          type: integer
+          minimum: 0
+          description: 현재 사용자에게 할당한 notification sequence high-water mark. 취소된 번호도 포함한다
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ViewerItem'
+        notifierPolicy:
+          $ref: '#/components/schemas/NotifierPolicy'
+        notifications:
+          type: array
+          description: 현재 사용자에게 유효하며 삭제되지 않은 알림만 포함
+          items:
+            $ref: '#/components/schemas/Notification'
+        snapshotAt:
           type: string
           format: date-time
-    ProcessingGap:
+      additionalProperties: false
+    NotifierPolicyCommand:
       type: object
-      required: [gapId, fromRevision, toRevision, status]
-      properties:
-        gapId:
-          $ref: '#/components/schemas/Tsid'
-        fromRevision:
-          type: integer
-          format: int64
-        toRevision:
-          type: integer
-          format: int64
-        status:
-          type: string
-          enum: [OPEN, RECOVERING]
-    UpdateNotifierRequest:
-      type: object
-      required: [enabled, expectedRevision]
+      required: [enabled, expectedPolicyRevision]
       properties:
         enabled:
           type: boolean
-        expectedRevision:
+        expectedPolicyRevision:
           type: integer
-          format: int64
-          minimum: 1
-    NotifierSettingResponse:
-      type: object
-      required: [success, data, error]
-      properties:
-        success:
-          type: boolean
-          enum: [true]
-        data:
-          $ref: '#/components/schemas/NotifierSetting'
-        error:
-          type: object
-          nullable: true
-    PutNotificationReceiptRequest:
+          minimum: 0
+      additionalProperties: false
+    ReceiptCommand:
       type: object
       required: [action]
       properties:
         action:
           type: string
           enum: [VIEWED, DISMISSED]
-    NotificationReceiptResponse:
+      additionalProperties: false
+    NotificationReceipt:
       type: object
-      required: [success, data, error]
+      required: [notificationId, userId, action, actedAt]
       properties:
-        success:
-          type: boolean
-          enum: [true]
-        data:
-          $ref: '#/components/schemas/NotificationReceipt'
-        error:
-          type: object
-          nullable: true
-    AppErrorResponse:
+        notificationId:
+          type: string
+        userId:
+          type: string
+        action:
+          type: string
+          enum: [VIEWED, DISMISSED]
+        actedAt:
+          type: string
+          format: date-time
+      additionalProperties: false
+    StalePolicy:
       type: object
-      required: [success, data, error]
+      required: [code, currentPolicyRevision]
       properties:
-        success:
-          type: boolean
-          enum: [false]
-        data:
-          type: object
-          nullable: true
-        error:
-          type: object
-          required: [code, message, details]
-          properties:
-            code:
-              type: string
-            message:
-              type: string
-            details:
-              type: object
-              nullable: true
-              additionalProperties: true
+        code:
+          const: STALE_POLICY
+        currentPolicyRevision:
+          type: integer
+      additionalProperties: false

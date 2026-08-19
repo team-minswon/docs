@@ -1,112 +1,136 @@
-# PRO-34 회의 관리 Push 에이전트
+# PRO-34 회의 관리 Push Agent
 
 갱신: 2026-08-19
 
-> **무엇을 바꾸는가**: 회의 중 감지된 사건을 각 화면과 후속 분석이 따로 해석한다 → Push Agent가 공동 Viewer 상태와 제한적인 강조 여부를 한 흐름으로 정리한다
+> PRO-33이 저장·발행한 회의 중 변화를 모든 참석자의 공동 화면으로 수렴시키고, 허용된 변화만 방해가 적은 알림으로 전달한다.
 
-- 닿는 곳: `server` · `web` · `ai`
-- 계약 변경: 있음 — 회의 사건 입력, 공동 Viewer 상태, 강조 후보, Notifier on/off·닫기, 회의 후 인계
-- 관련 제품 결정: [회의 감독자는 진행 상태와 이전 프로젝트 맥락을 계속 정리한다](../../product/ledger/decisions.md#push-모델)
+- 영향받는 제품: 회의 지원, 회의 기록
+- 영향받는 서비스: heymoa-server, heymoa-web
+- 입력 의존성: PRO-33의 커밋된 발행 event와 권한 확인 snapshot
+- 관련 결정: [회의 감독자는 진행 상태와 이전 프로젝트 맥락을 계속 정리한다](../../product/ledger/decisions.md#push-모델)
 
-## 왜 지금
+## 사용자 상황과 원하는 결과
 
-제품 정의에는 모든 참석자가 같은 안건·질문·답·결정 후보를 보고, 즉시 확인할 가치가 큰 사건만 작게 강조한다는 원칙이 있다. 그러나 현재 구현 기준선에서는 이 흐름을 찾지 못했고, 어떤 사건이 Viewer에만 남고 어떤 사건이 Notifier가 되는지 프로젝트 단위의 완료 경계도 없다.
+회의 중 줄이 바뀌어도 참가자마다 다른 시점의 화면을 보면 같은 회의를 다르게 이해한다. 모든 변화를 알림으로 올리면 회의를 방해하고, 전달 실패를 분석 실패로 묶으면 기록까지 흔들린다.
 
-연구 자료는 더 좁은 범위를 요구한다. 이탈과 안건 전환은 알림을 내야 하는 시점에 구분되지 않았고, 조사한 결정 쌍에서도 실시간 충돌 알림을 열 만큼 사례와 품질 근거가 쌓이지 않았다. 따라서 Push Agent는 새로운 지식 사건을 만들거나 불확실한 판단을 경고로 포장하지 않는다. 이미 감지·구조화된 사건을 공동 상태로 전달하고, 근거가 검증된 제한적 강조만 허용한다.
+사용자는 다음 결과를 얻어야 한다.
 
-## 시나리오
+- 모든 참가자가 같은 커밋된 최신 화면을 본다.
+- 연결이 끊겨도 snapshot과 발행 순서로 최신 상태에 다시 합류한다.
+- 일반 변화는 화면에서 조용히 갱신되고, 허용된 강조만 한 번 알림으로 본다.
+- 알림을 끄거나 닫아도 분석·공동 화면·회의 기록은 계속된다.
+- 알림을 보거나 닫은 행동이 후보 확인이나 지식 승인으로 오해되지 않는다.
 
-회의가 시작되면 모든 참석자는 같은 안건 진행, 질문, 결정 후보와 빠진 후속 정보를 공동 Viewer에서 본다. 일반 변화는 조용히 갱신되고, 허용된 강조 조건을 충족한 사건만 근거와 함께 한 번 나타난다.
+## 제품 흐름
 
-회의 시작자가 Notifier를 끄거나 참석자가 Viewer를 접어도 분석과 공동 상태 갱신은 계속된다. 전달이 늦거나 일부 화면이 끊겨도 복구 뒤 중복·역순 사건이 사람의 수정이나 이미 처리한 알림을 되돌리지 않는다.
-
-## 흐름
-
-1. `ai`는 발화에서 감지·구조화한 안건·질문·답·결정 후보와 근거를 넘긴다.
-2. `server`는 권한과 회의 상태를 확인하고 사건 순서, 중복, 사람 수정과 Notifier 설정을 반영한다.
-3. Push Agent는 공동 Viewer에 남길 상태와 강조 가능한 후보를 구분한다.
-4. `web`은 모든 참석자에게 같은 공동 상태를 보여 주고, 허용된 강조만 중복 없이 표시한다.
-5. 종료 시 마지막 공동 상태와 실패 범위를 회의 후 분석에 넘기며, Push 실패가 기록과 분석을 막지 않는다.
-
-## 서비스·데이터 소유 경계
-
-```mermaid
+~~~mermaid
 flowchart LR
-    subgraph SERVER["heymoa-server · 정본"]
-        direction TB
-        SDB[("heymoa DB<br/>전사·권한·live 사건·승인 지식")]
-        PUSH["Push Agent<br/>Viewer·Notifier 투영"]
-        REL["관계 조회<br/>PostgreSQL CTE"]
-        SDB --> PUSH
-        SDB --> REL
+    P33["PRO-33<br/>커밋된 발행 event"] --> PROJ["Push projection<br/>순서·중복·snapshot"]
+    PROJ --> VIEW["공동 Viewer<br/>같은 최신 상태"]
+    PROJ --> GATE{"Notifier 허용?"}
+    GATE -->|"아니오"| QUIET["조용한 화면 갱신"]
+    GATE -->|"예"| NOTIFY["한 번 강조"]
+    NOTIFY --> RECEIPT["사용자별 열람·닫기"]
+    RECEIPT -. "승인과 무관" .-> VIEW
+~~~
+
+## 책임 경계
+
+~~~mermaid
+flowchart LR
+    subgraph P33["PRO-33 · 정본"]
+        LEDGER[("후보·전이·근거<br/>발행 원장")]
     end
-
-    subgraph AI["heymoa-ai · 파생 상태"]
-        direction TB
-        EXTRACT["근거가 있는<br/>사건 후보 제안"]
-        ADB[("heymoa_ai DB<br/>재생성 가능한 검색 투영")]
-        RET["Retriever<br/>검색 결합·답변 생성"]
-        ADB --> RET
+    subgraph P34["PRO-34 · server projection"]
+        CHECK["consumer checkpoint"]
+        PROJ[("공동 Viewer projection")]
+        POLICY[("Notifier 설정·정책")]
+        DELIVERY[("알림·receipt·전달 결과")]
+        CHECK --> PROJ
+        PROJ --> POLICY --> DELIVERY
     end
+    WEB["heymoa-web<br/>Viewer·Notifier"]
 
-    WEB["web<br/>공동 Viewer·검토"]
+    LEDGER -->|"snapshot cutoff 다음 meeting event sequence"| CHECK
+    PROJ --> WEB
+    DELIVERY --> WEB
 
-    EXTRACT -->|"후보·근거"| SDB
-    SDB -->|"revision 동기화"| ADB
-    RET -->|"관계 조회 요청"| REL
-    REL -->|"제한된 최신 맥락"| RET
-    PUSH -->|"Viewer·Notifier Push"| WEB
-    WEB -->|"수정·검토·승인"| SDB
-
-    classDef server fill:#dbeafe,stroke:#2563eb,color:#172554,stroke-width:2px
-    classDef ai fill:#f3e8ff,stroke:#9333ea,color:#3b0764,stroke-width:2px
+    classDef source fill:#dbeafe,stroke:#2563eb,color:#172554,stroke-width:2px
+    classDef push fill:#dcfce7,stroke:#16a34a,color:#14532d,stroke-width:2px
     classDef web fill:#f3f4f6,stroke:#6b7280,color:#111827,stroke-width:2px
-    class SDB,PUSH,REL server
-    class EXTRACT,ADB,RET ai
+    class LEDGER source
+    class CHECK,PROJ,POLICY,DELIVERY push
     class WEB web
-    style SERVER fill:#eff6ff,stroke:#2563eb,stroke-width:2px
-    style AI fill:#faf5ff,stroke:#9333ea,stroke-width:2px
-```
+    style P33 fill:#eff6ff,stroke:#2563eb,stroke-width:2px
+    style P34 fill:#f0fdf4,stroke:#16a34a,stroke-width:2px
+~~~
 
-파란색은 server가 소유하는 정본과 Push 투영, 보라색은 ai가 소유하는 재생성 가능한 파생 상태다. 두 DB는 현재 같은 RDS 인스턴스를 쓰지만 외래 키·교차 DB 조인 없이 분리하며, 부하가 확인되면 ai DB만 별도 인스턴스로 옮길 수 있다. 세부 배치와 동기화 규칙은 [데이터 관계 변경 제안](docs/erd.md)에서 다룬다.
+PRO-34는 server의 heymoa DB 안에 재구축 가능한 projection과 사용자 전달 상태를 둔다. heymoa_ai DB, 검색 index, 후보 지식, 관계 그래프를 소유하지 않는다.
 
-## 하는 것
+## 범위
 
-- 안건·질문·답·결정 후보·할 일 누락·이월 맥락을 모든 참석자의 공동 Viewer에 같은 상태로 전달한다.
-- 일반 변화와 낮은 확신의 사건은 Viewer에만 남기고, 강조 허용 조건을 충족한 후보만 Notifier로 보낸다.
-- 같은 회의·근거·내용의 강조를 반복하지 않고, 닫기·on/off 상태와 처리 결과를 보존한다.
-- Notifier를 꺼도 사건 감지와 Viewer 갱신을 계속하며, 꺼진 상태를 모든 참석자에게 알린다.
-- 권한 상실, 중복·역순 전달, 연결 복구 뒤에도 허용되지 않은 근거를 노출하거나 사람 수정을 되돌리지 않는다.
-- Push 일부가 실패해도 회의 기록과 사건 추출을 계속하고, 놓친 범위는 회의 후 분석으로 넘긴다.
-- Viewer 노출 정확성, 중복 강조, 닫기·on/off 보존, 권한 위반과 전달 실패를 본문 없이 관측한다.
+### 공동 Viewer projection
 
-## 안 하는 것
+- PRO-33의 커밋된 event만 meeting event sequence 순서로 재생한다.
+- snapshot의 원자 cutoff 다음 sequence부터 재생하며, 이전 sequence 불일치로 gap을 검출한다.
+- aggregate revision은 aggregate별로 비교하고, 오래된 no-op event도 consumer checkpoint는 안전하게 전진한다.
+- event payload를 화면 표현으로 투영하되 원 후보·근거의 새 정본을 만들지 않는다.
+- 최초 연결과 순서 누락은 권한 확인 snapshot으로 복구한다.
+- PRO-33 source revision과 마지막 적용 meeting event sequence를 보존해 projection을 다시 만들 수 있게 한다.
 
-- Push Agent가 발화에서 지식 사건을 새로 감지·분류하거나 프로젝트 기억을 직접 갱신하지 않는다.
-- 잠정 결정과 충돌 후보를 최종 결정으로 확정하거나 회의를 중단·종료하지 않는다.
-- 사람의 성과·감정·태도와 발언 순서를 평가하지 않는다.
-- 연구에서 구분 가능성이 확인되지 않은 실시간 이탈 알림을 열지 않는다. 이탈은 후속 연구 전까지 Viewer의 안건 변화와 사후 분석으로만 다룬다.
-- 근거와 품질 기준이 없는 충돌·누락·시간 알림의 임계값을 임의로 만들지 않는다.
-- 화면 위치, 시각 표현, 전송 기술과 구현 스키마를 PRD에서 정하지 않는다.
+### Notifier
 
-## 다 됐다고 판단하는 기준
+- 공용 on/off와 사용자별 열람·닫기를 분리한다.
+- off는 새 알림만 막고 event 소비와 Viewer projection을 멈추지 않는다.
+- 알림은 허용 목록, PRO-33 severity hint, 공용 policy와 현재 수신자 권한을 함께 통과한 경우에만 만든다.
+- 같은 source event·policy revision·수신자에 같은 알림을 반복하지 않는다.
+- projection·checkpoint·알림·outbox 생성을 한 transaction에서 처리하고 실제 전달은 commit 뒤에 한다.
+- 품질 근거가 없는 이탈·충돌·시간 임계값을 만들지 않는다.
 
-- [ ] 같은 회의의 모든 참석자가 안건·질문·답·결정 후보와 처리 상태의 동일한 최신 유효본을 본다.
-- [ ] Notifier를 끄거나 Viewer를 접어도 분석·사건 추출·공동 상태 갱신이 멈추지 않고, Notifier 상태가 참석자 사이에서 갈라지지 않는다.
-- [ ] 같은 근거와 내용의 강조가 중복·재연결·재시도 뒤 반복되지 않는다.
-- [ ] 중복·역순 사건과 늦은 자동 결과가 사람의 삭제·병합·이름 변경이나 이미 처리한 강조를 되돌리지 않는다.
-- [ ] 권한 밖 프로젝트·자료·사람의 존재와 내용이 Viewer, Notifier, 오류에 노출되지 않는다.
-- [ ] Push와 Viewer 일부가 실패해도 기록·사건 추출·회의 종료·후속 분석이 계속되고, 실패 범위와 복구 상태를 확인할 수 있다.
-- [ ] 실시간 이탈 알림은 생성되지 않으며, 충돌 등 제한적 강조는 별도 품질 게이트를 통과한 사건에만 적용된다.
-- [ ] Viewer나 Notifier를 확인·닫은 행동만으로 후보가 검토됨·승인됨으로 바뀌지 않는다.
+### 전달과 복구
 
-## 이슈
+- web은 공용 delivery sequence와 사용자별 notification sequence를 각각 이어서 적용한다. projection·policy revision은 각 상태의 동시성 기준으로 따로 쓴다.
+- 어느 sequence든 끊기면 두 feed를 모두 멈추고 후속 message를 buffer한다. 원자 REST snapshot을 적용한 뒤 cutoff 이하를 버리고 초과분을 재생한다.
+- 전달 실패는 projection과 PRO-33 발행 원장을 되돌리지 않는다.
+- 구독과 전송 시점에 현재 meeting 권한을 확인한다. lifecycle hook은 권한 상실이면 해당 사용자 연결을 종료한다. source 삭제는 `ProjectionInvalidated(SOURCE)`로 해당 표시·알림·buffer를 비우고, 회의 종료는 `ProjectionInvalidated(MEETING)`으로 Push 전체를 비운 뒤 구독을 종료한다.
+- 전달 로그에 회의 본문을 복제하지 않는다.
 
-Linear 이슈는 프로젝트 문서와 이슈 초안이 검토된 뒤 연결한다.
+## 범위 밖
+
+- 발화 분류·추출·줄 생성·전이 계산
+- 후보·근거·사람 confirmation·승인 회의 항목 저장
+- heymoa_ai 검색 투영과 Retriever
+- 지식 관계 생성·recursive CTE 조회
+- 실시간 이탈 알림
+- 알림 열람·닫기를 승인으로 변환
+- 새로운 broker 또는 별도 Push 인프라 도입
+
+## 완료 판단
+
+- [ ] 동일 meeting event sequence를 적용한 참가자가 같은 projection revision과 항목을 본다.
+- [ ] 중복·역순·재연결 뒤 projection과 알림이 중복되지 않는다.
+- [ ] source event·공용 delivery·사용자 notification sequence 누락은 feed별 원자 cutoff가 있는 snapshot으로 수렴한다.
+- [ ] Notifier off와 사용자별 닫기가 Viewer·분석·기록·다른 사용자 상태를 바꾸지 않는다.
+- [ ] PRO-34 장애가 PRO-33 저장·전사·회의 종료를 막지 않는다.
+- [ ] 권한 상실과 삭제 뒤 새 Push·snapshot·오류에서 내용과 존재가 노출되지 않는다.
+- [ ] projection commit 직후 process가 중단돼도 outbox 재전달로 마지막 Viewer delta와 알림이 유실되지 않는다.
+- [ ] 알림 처리만으로 후보나 승인 지식 상태가 변하지 않는다.
+- [ ] 허용 gate가 없는 이탈·충돌·시간 알림은 발행되지 않는다.
+
+## 열린 결정
+
+| 질문 | 현재 상태 | 닫는 조건 |
+|---|---|---|
+| 어떤 event type을 Notifier 허용 목록에 넣을까 | 미확인 | 실제 방해 비용과 사용자 행동 자료 |
+| 공용 on/off를 회의 시작자만 바꿀까 | 제품 결정 확인 필요 | 회의 권한 정책과 사용자 검증 |
+| projection 보존 기간은 얼마인가 | 미확인 | 재접속·감사 요구와 삭제 정책 |
+| 기존 노트 WebSocket이 부하를 감당하는가 | 미확인 | 현재 구현의 연결·queue·fan-out 실측 |
 
 ## 프로젝트 문서
 
-- [데이터 관계 변경 제안](docs/erd.md)
-- [계약 변경 제안](docs/contract.md)
-- [AsyncAPI 초안](docs/asyncapi.yml)
-- [OpenAPI 초안](docs/openapi3.yml)
+- [프로젝트 문서 안내](docs/README.md)
+- [ERD](docs/erd.md)
+- [계약](docs/contract.md)
+- [OpenAPI](docs/openapi3.yml)
+- [AsyncAPI](docs/asyncapi.yml)
+- [이슈 지도](docs/issue-map.md)

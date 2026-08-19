@@ -1,135 +1,182 @@
-# 데이터 관계 변경 제안
+# PRO-34 ERD와 데이터 경계
 
 갱신: 2026-08-19
 
-## 다루는 데이터
+## DB 경계
 
-server가 노트의 현재 회의에 속한 `MeetingSupervision`과 공동 Viewer 투영을 소유한다. ai는 근거가 있는 사건 변화만 제안하고 Push Agent의 Viewer·Notifier 저장 상태를 소유하지 않는다. web은 revision이 붙은 Push를 적용하며 누락을 발견하면 REST 스냅숏을 다시 읽는다. Viewer 항목, Notifier 공유 설정, 강조 알림과 사용자별 닫기는 서로 다른 생애를 가진다.
+~~~mermaid
+flowchart LR
+    subgraph HEYMOA["heymoa DB · server"]
+        subgraph P33["PRO-33 정본"]
+            SOURCE["candidate·transition·evidence"]
+            LEDGER["candidate change ledger<br/>meeting event sequence"]
+            SOURCE --> LEDGER
+        end
+        subgraph P34["PRO-34 재구축 가능 projection"]
+            CHECKPOINT["consumer checkpoint"]
+            PROJ["viewer projection"]
+            POLICY["notifier policy"]
+            NOTICE["notification·receipt"]
+            OUTBOX["durable outbound"]
+            CHECKPOINT --> PROJ
+            PROJ --> OUTBOX
+            POLICY --> NOTICE --> OUTBOX
+        end
+    end
+    LEDGER -. "snapshot cutoff 다음 sequence" .-> CHECKPOINT
 
-교차 회의 검색용 전사 투영은 이 ERD의 소유 범위가 아니다. server DB는 전사 원본·권한·삭제의 정본을 유지하고, ai DB는 같은 RDS 인스턴스의 별도 논리 DB에 재생성 가능한 텍스트 스냅숏·검색 인덱스·임베딩을 둘 수 있다. 두 DB는 외래 키나 교차 DB 조인으로 묶지 않고, 노트·청크 식별자와 소스 revision으로만 연결한다. PRO-34는 이 검색 투영을 소유하지 않고, 권한 확인을 마친 근거 식별자만 소비한다.
+    classDef p33 fill:#dbeafe,stroke:#2563eb,color:#172554,stroke-width:2px
+    classDef p34 fill:#dcfce7,stroke:#16a34a,color:#14532d,stroke-width:2px
+    class SOURCE,LEDGER p33
+    class CHECKPOINT,PROJ,POLICY,NOTICE,OUTBOX p34
+    style P33 fill:#eff6ff,stroke:#2563eb,stroke-width:2px
+    style P34 fill:#f0fdf4,stroke:#16a34a,stroke-width:2px
+~~~
 
-## 관계
+PRO-34는 같은 heymoa DB 안에 있지만 PRO-33 후보 정본을 복제하지 않는다. projection row는 source aggregate ID와 revision만 가리키며 snapshot과 ordered event log에서 다시 만들 수 있다.
 
-```mermaid
+## 논리 ERD
+
+~~~mermaid
 erDiagram
-    NOTE ||--o| MEETING_SUPERVISION : "현재 회의 감독"
-    MEETING_SUPERVISION ||--|{ PROJECTION_REVISION : "불변 revision"
-    MEETING_SUPERVISION ||--o{ VIEWER_ITEM : "공동 항목"
-    VIEWER_ITEM ||--|{ VIEWER_ITEM_REVISION : "변화 이력"
-    VIEWER_ITEM ||--o{ ITEM_EVIDENCE : "허용된 근거"
-    MEETING_SUPERVISION ||--|| NOTIFIER_SETTING : "공유 on/off"
-    MEETING_SUPERVISION ||--o{ EMPHASIS_NOTIFICATION : "게이트 통과 강조"
-    EMPHASIS_NOTIFICATION ||--o{ NOTIFICATION_RECEIPT : "사용자별 열람·닫기"
-    EMPHASIS_NOTIFICATION ||--o{ DELIVERY_ATTEMPT : "전달 시도"
-    MEETING_SUPERVISION ||--o{ PROCESSING_GAP : "실패 범위"
+    MEETING_SUPERVISION ||--|| CONSUMER_CHECKPOINT : resumes
+    MEETING_SUPERVISION ||--o{ PROJECTION_REVISION : projects
+    MEETING_SUPERVISION ||--o{ VIEWER_ITEM : contains
+    MEETING_SUPERVISION ||--|| NOTIFIER_POLICY : controls
+    MEETING_SUPERVISION ||--o{ USER_NOTIFICATION_FEED : allocates
+    MEETING_SUPERVISION ||--o{ NOTIFICATION : raises
+    NOTIFICATION ||--o{ NOTIFICATION_RECEIPT : handled_by
+    MEETING_SUPERVISION ||--o{ OUTBOUND_EVENT : delivers
+    OUTBOUND_EVENT ||--o{ DELIVERY_ATTEMPT : attempts
 
     MEETING_SUPERVISION {
-        tsid id PK
-        tsid note_id UK
-        bigint current_revision
-        enum status
+        string id PK
+        string meeting_id UK
+        string status
+        bigint projection_revision
+        bigint shared_delivery_sequence
+    }
+    CONSUMER_CHECKPOINT {
+        string supervision_id PK
+        bigint last_event_sequence
+        string last_publish_id
+        timestamp applied_at
     }
     PROJECTION_REVISION {
-        tsid id PK
-        tsid supervision_id FK
-        bigint revision UK
+        string id PK
+        string supervision_id FK
+        bigint projection_revision UK
+        bigint source_event_sequence UK
         timestamp occurred_at
     }
     VIEWER_ITEM {
-        tsid id PK
-        tsid supervision_id FK
-        enum kind
-        bigint current_revision
-        enum state
+        string id PK
+        string supervision_id FK
+        string source_aggregate_id
+        bigint source_aggregate_revision
+        string display_kind
+        string display_text
+        string status
     }
-    VIEWER_ITEM_REVISION {
-        tsid id PK
-        tsid viewer_item_id FK
-        bigint revision
-        enum change_type
-        enum actor_type
-    }
-    ITEM_EVIDENCE {
-        tsid id PK
-        tsid viewer_item_id FK
-        string source_type
-        string source_id
-        string source_revision
-    }
-    NOTIFIER_SETTING {
-        tsid supervision_id PK
+    NOTIFIER_POLICY {
+        string supervision_id PK
         boolean enabled
-        bigint revision
-        tsid changed_by
+        bigint policy_revision
+        string changed_by
     }
-    EMPHASIS_NOTIFICATION {
-        tsid id PK
-        tsid supervision_id FK
+    USER_NOTIFICATION_FEED {
+        string supervision_id PK
+        string user_id PK
+        bigint last_allocated_sequence
+        timestamp updated_at
+    }
+    NOTIFICATION {
+        string id PK
+        string supervision_id FK
+        string source_publish_id
+        string source_aggregate_id
+        bigint source_aggregate_revision
+        bigint policy_revision
+        string recipient_user_id
         string dedupe_key UK
-        enum reason
-        bigint raised_revision
+        string status
     }
     NOTIFICATION_RECEIPT {
-        tsid notification_id PK
-        tsid user_id PK
-        enum action
+        string notification_id PK
+        string user_id PK
+        string action
         timestamp acted_at
     }
+    OUTBOUND_EVENT {
+        string id PK
+        string supervision_id FK
+        string feed_kind
+        bigint delivery_sequence
+        string event_type
+        bigint required_projection_revision
+        string recipient_user_id
+        string status
+    }
     DELIVERY_ATTEMPT {
-        tsid id PK
-        tsid notification_id FK
-        string connection_id
-        enum result
+        string id PK
+        string outbound_event_id FK
+        string channel
+        string result
+        timestamp attempted_at
     }
-    PROCESSING_GAP {
-        tsid id PK
-        tsid supervision_id FK
-        bigint from_revision
-        bigint to_revision
-        enum status
-    }
-```
+~~~
 
-이 ERD는 구현 테이블을 확정하지 않는다. 논리 엔티티와 불변식의 변경 제안이며, 물리 스키마는 server 구현 이슈에서 현재 모델과 대조한다.
+## 다섯 가지 순서 축
 
-## 개념과 소유권
-
-| 개념 | 역할 | 소유·수명 |
+| 축 | 범위 | 용도 |
 |---|---|---|
-| `MeetingSupervision` | 한 노트의 현재 회의에서 Viewer·Notifier revision을 묶는다 | server 소유. 회의 종료 뒤 후속 분석 인계가 끝날 때까지 읽을 수 있다 |
-| `ProjectionRevision` | web이 순서 누락과 역전을 판정하는 단조 증가 revision | server만 발급하며 한번 발행하면 바꾸지 않는다 |
-| `ViewerItem` | 안건·질문·답·결정 후보·할 일·이월·변화 후보의 현재 투영 | 잠정 상태이며 프로젝트 기억의 승인 지식이 아니다 |
-| `ViewerItemRevision` | ai 제안과 사람 수정이 항목을 바꾼 이력 | 사람 수정과 자동 결과의 작성 주체를 분리한다 |
-| `ItemEvidence` | Viewer 항목이 가리키는 전사·현재 기억·첨부 근거 | 현재 권한을 잃으면 새 투영과 Push에서 본문을 제거한다 |
-| `NotifierSetting` | 회의 시작자가 바꾸는 회의 공용 Notifier on/off | Viewer·분석 상태와 분리하며 참가자 전원이 같은 값을 본다 |
-| `EmphasisNotification` | 품질 게이트를 통과해 한 번 강조할 사건 | Viewer 항목을 참조하며 닫아도 항목과 근거는 남는다 |
-| `NotificationReceipt` | 사용자가 강조를 열거나 닫은 처리 | 사용자별이다. 다른 참석자의 Viewer 상태나 승인 상태를 바꾸지 않는다 |
-| `DeliveryAttempt` | 연결별 전달 성공·실패 관측 | 제품 본문을 저장하지 않고 전송 결과만 남긴다 |
-| `ProcessingGap` | 적용하지 못했거나 순서가 비어 있는 revision 범위 | 스냅숏 복구 또는 회의 후 인계까지 유지한다 |
+| meeting event sequence | 회의별 PRO-33 event log | gap 검출, snapshot cutoff 다음 재생, consumer checkpoint |
+| projection revision | meeting supervision별 Viewer 상태 | source event를 적용한 표시 상태의 낙관적 동시성 |
+| policy revision | meeting supervision별 공용 Notifier 설정 | on/off command 충돌 판정 |
+| shared delivery sequence | meeting supervision별 web 전달 | 모든 참가자가 받는 Viewer·policy message 누락 검출 |
+| user notification sequence | meeting·사용자별 전달 | 해당 사용자만 받는 notification 누락 검출 |
 
-## 불변식
+하나의 revision을 여러 용도로 재사용하지 않는다. notification은 자신이 의존하는 required projection revision과 policy revision을 함께 가진다. 사용자별 notification sequence가 공용 delivery feed에 빈 번호를 만들지 않는다.
 
-| 불변식 | 강제하는 곳 | 위반 감지 |
+`USER_NOTIFICATION_FEED` 행이 회의·사용자별 할당 high-water mark를 소유한다. notification outbox를 만들 때 counter 증가와 `(supervision_id, recipient_user_id, delivery_sequence)` 유일성을 같은 transaction에서 확정한다. 취소된 outbox도 삭제하지 않고 status를 남겨 번호 재사용과 cutoff 후퇴를 막는다.
+
+## 원자성
+
+PRO-33 event 한 건을 처리할 때 다음을 같은 DB transaction에서 처리한다.
+
+1. meeting event sequence와 previous event sequence를 검사한다.
+2. aggregate별 source revision을 비교해 projection을 적용하거나 no-op으로 판정한다.
+3. projection revision을 갱신한다.
+4. 현재 policy와 수신자 권한으로 notification을 평가하고 dedupe row를 만든다.
+5. Viewer delta는 shared delivery로 만든다. notification은 해당 사용자 feed counter를 증가한 뒤 사용자별 delivery event로 만든다.
+6. consumer checkpoint를 해당 meeting event sequence로 전진한다.
+
+오래된 aggregate event가 no-op이어도 유효한 다음 meeting event sequence라면 checkpoint를 전진한다. transaction이 실패하면 어느 단계도 남지 않는다. WebSocket 전달은 commit 뒤 outbox에서 수행한다.
+
+## 권한과 invalidation
+
+- 구독 시점과 outbox 전달 시점에 현재 meeting 권한을 다시 확인한다.
+- user-specific notification은 recipient user ID를 반드시 가진다.
+- SOURCE_DELETED, ACCESS_REVOKED, MEETING_ENDED는 무시할 수 없는 invalidation이다.
+- invalidation은 Viewer item과 notification 본문을 제거하고 대기 outbox를 취소한다.
+- lifecycle hook은 SOURCE_DELETED·MEETING_ENDED에서 projection tombstone과 더 높은 `ProjectionInvalidated` shared delivery를 원자적으로 만든다. source 삭제는 해당 source 표시·알림·buffer를 정리하고, 회의 종료는 Push 전체를 정리한 뒤 구독을 종료한다.
+- ACCESS_REVOKED는 해당 사용자의 구독을 즉시 종료하고 사용자 대상 outbox를 취소한다. 다른 사용자의 feed는 바꾸지 않는다.
+- rebuild snapshot은 현재 권한·삭제 상태와 원자 cutoff를 포함하며 삭제된 본문을 다시 만들지 않는다.
+- MEETING_ENDED는 live Push projection과 알림을 정리한다. 회의 후 기록은 PRO-33 승인 항목 정본에서 읽는다.
+
+## policy command transaction
+
+공용 on/off command는 policy revision 검사, idempotency key·payload hash 기록, policy 갱신, shared delivery sequence 할당과 NotifierPolicyChanged outbox 생성을 한 transaction에서 처리한다. 하나라도 실패하면 policy와 outbox를 모두 적용하지 않는다.
+
+## 재처리
+
+| 경계 | 중복 키 | 재처리 결과 |
 |---|---|---|
-| 노트의 현재 회의에는 활성 `MeetingSupervision`이 최대 하나다 | server | 중복 시작이 같은 식별자와 revision으로 수렴하는지 검증 |
-| revision은 감독 범위에서 1씩 증가하고 한번 발행한 revision은 바뀌지 않는다 | server | web이 `현재+1`이 아닌 Push를 받으면 적용하지 않고 스냅숏 재조회 |
-| Viewer 항목은 같은 감독 범위의 근거만 가리킨다 | server | 다른 note·권한 밖 근거를 저장·직렬화하려 하면 거부 |
-| 사람 수정 뒤 늦은 ai 결과는 현재 항목을 되돌리지 않는다 | server | 기준 revision 불일치를 새 후보 또는 충돌로 분리 |
-| Notifier off는 강조 발행만 막고 Viewer·분석·revision 진행을 막지 않는다 | server | off 상태에서 Viewer revision이 계속 증가하는지 통합 검증 |
-| 강조는 같은 감독 범위·이유·근거 집합의 `dedupeKey`당 하나다 | server | 재시도·재연결 뒤 중복 알림 수를 검증 |
-| 알림 열람·닫기는 후보를 검토됨·승인됨으로 바꾸지 않는다 | server | receipt 저장 전후 Viewer와 프로젝트 기억 상태가 같은지 검증 |
-| 권한 상실 뒤 새 Push·스냅숏·오류는 대상의 존재도 드러내지 않는다 | server | 탈퇴·권한 변경 E2E에서 404와 구독 해제를 검증 |
+| source event | meeting ID·meeting event sequence, publish ID | 같은 event를 두 번 적용하지 않음 |
+| aggregate projection | aggregate ID·aggregate revision | 오래된 event는 no-op, event checkpoint는 전진 |
+| notification | source publish ID·policy revision·recipient user ID | 같은 강조를 두 번 만들지 않음 |
+| shared delivery | supervision ID·shared delivery sequence | Viewer·policy event를 commit 뒤 재전달 |
+| user notification delivery | supervision ID·user ID·notification sequence | 대상 사용자 feed에서 commit 뒤 재전달. 취소 후도 번호를 재사용하지 않음 |
+| receipt | notification ID·user ID·action | 같은 사용자 행동으로 수렴 |
 
-## 생성·변경·삭제
-
-- server가 회의 시작을 확정할 때 감독 범위를 만들고 첫 projection revision을 발행한다. 사용자 안건과 브리핑이 비어 있어도 빈 Viewer는 정상이다.
-- ai의 사건 제안과 사람의 안건 수정은 server가 권한·기준 revision·중복을 확인한 뒤 새 `ProjectionRevision`과 항목 이력으로 남긴다.
-- 회의 시작자가 Notifier를 바꾸면 Viewer 내용과 별개 revision으로 공유 설정을 갱신한다. 같은 값을 다시 요청하면 새 의미 변화로 세지 않는다.
-- 품질 게이트를 통과한 사건만 `EmphasisNotification`을 만든다. 이탈 알림은 만들지 않고, 충돌·종료 임박도 게이트가 미확인인 동안 발행하지 않는다.
-- 사용자가 강조를 닫으면 개인 receipt만 바뀐다. 공용 Viewer 항목과 다른 참석자의 receipt는 그대로다.
-- 회의 종료 뒤 새 실시간 강조를 만들지 않는다. 마지막 revision, 실패 범위와 미전달 항목을 회의 후 분석에 인계한다.
-- 노트가 삭제되면 감독 투영·근거·알림·receipt가 새 조회와 재연결에서 다시 나타나지 않게 한다. 감사 보존 기간과 물리 삭제 방식은 미확인이다.
-
-## 기존 데이터
-
-기존 종료 회의를 소급해 Viewer·알림 이력으로 만들지 않는다. 진행 중 회의에 기능을 켤 때 첫 REST 스냅숏을 기준 revision으로 삼을지는 rollout 설계에서 결정한다. 물리 마이그레이션은 server의 현재 노트·회의 모델을 대조한 뒤 별도 문서가 필요할 때만 작성한다.
+delivery attempt는 재시도마다 남을 수 있지만 제품 notification과 outbound event는 하나다.

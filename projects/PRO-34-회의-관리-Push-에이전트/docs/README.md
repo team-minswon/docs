@@ -2,30 +2,21 @@
 
 갱신: 2026-08-19
 
-> PRD: [`../prd.md`](../prd.md)
+> 정본: [PRD](../prd.md)
 
-## 문서
-
-| 문서 | 답하는 질문 |
+| 문서 | 내용 |
 |---|---|
-| [`erd.md`](erd.md) | 공동 Viewer와 Notifier의 상태·이력·사용자 처리를 누가 소유하는가 |
-| [`contract.md`](contract.md) | server·ai·web이 어떤 순서·멱등성·복구 약속을 지키는가 |
-| [`asyncapi.yml`](asyncapi.yml) | 기존 노트 STOMP 토픽에 어떤 Push 이벤트를 추가하는가 |
-| [`openapi3.yml`](openapi3.yml) | 스냅숏 조회와 Notifier 설정·닫기를 어떤 HTTP 계약으로 제공하는가 |
+| [erd.md](erd.md) | PRO-33 정본과 PRO-34 projection·전달 상태의 소유 경계 |
+| [contract.md](contract.md) | event 소비, snapshot 복구, Notifier·receipt 규칙 |
+| [openapi3.yml](openapi3.yml) | projection snapshot과 설정·receipt API |
+| [asyncapi.yml](asyncapi.yml) | PRO-33 입력 event와 web 출력 event |
+| [issue-map.md](issue-map.md) | 레포별 구현 초안과 선행 관계 |
 
-## 관계
+## 고정한 경계
 
-```mermaid
-flowchart LR
-    PRD["PRD · 제품 범위"] --> ERD["ERD · 상태 소유권"]
-    ERD --> CONTRACT["계약 · 순서와 복구"]
-    CONTRACT --> ASYNC["AsyncAPI · 실시간 변화"]
-    CONTRACT --> HTTP["OpenAPI · 스냅숏과 명령"]
-    ASYNC --> ISSUES["이슈 지도 · 구현 순서"]
-    HTTP --> ISSUES
-```
-
-## 아직 정하지 않은 것
-
-- `결정 충돌`과 `종료 임박`을 실제 Notifier로 여는 품질 게이트와 임계값은 미확인이다. 계약은 이벤트 형태만 고정하고 게이트를 통과하기 전에는 발행하지 않는다.
-- 기존 노트 토픽의 구독 상한과 outbound queue가 공동 Viewer 갱신량을 감당하는지는 미확인이다. 구현 전 부하 대조가 필요하다.
+- PRO-34는 PRO-33의 커밋된 발행만 소비한다.
+- 원 후보·전이·근거·사람 확인·승인 지식을 복제하지 않는다.
+- projection은 PRO-33 snapshot과 ordered event log에서 재구축할 수 있다.
+- consumer checkpoint·재구축 가능한 projection·delivery feed·outbox·Notifier 설정·receipt·전달 결과는 PRO-34가 소유한다.
+- 검색·임베딩·지식 그래프·recursive CTE는 PRO-34 범위가 아니다.
+- 기존 WebSocket 경로를 우선 재사용하며 새 broker는 만들지 않는다.
