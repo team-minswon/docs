@@ -22,7 +22,6 @@ const SECTIONS = [
   {
     name: "아키텍처",
     href: "/architecture/",
-    note: "내려갈수록 구체적이다. 읽는 순서가 곧 의존 순서다",
     items: [
       { tag: "IA", label: "정보 구조", href: "/architecture/information-architecture/" },
       { tag: "AA", label: "애플리케이션 아키텍처", href: "/architecture/application-architecture/" },
@@ -33,7 +32,6 @@ const SECTIONS = [
   {
     name: "핵심 흐름",
     href: "/flows/",
-    note: "그 구조 위에서 일이 일어나는 순서",
     items: [
       { label: "회의 처리 흐름", href: "/flows/meeting-lifecycle/" },
       { label: "AI Agent 실행 구조", href: "/flows/ai-agent/" },
@@ -42,13 +40,11 @@ const SECTIONS = [
   {
     name: "설계 결정 (ADR)",
     href: "/adr/",
-    note: "왜 그렇게 정했고 무엇을 대신 버렸나",
     items: [],
   },
   {
     name: "다이어그램",
     href: "/diagrams",
-    note: "문서에 실린 그림 전체와 마지막 변경일",
     items: [],
   },
 ] as const;
@@ -73,11 +69,10 @@ export default function Home(): ReactNode {
             </Heading>
 
             <div className="hm-outputs">
-              {SECTIONS.map(({ name, href, note, items }) => (
+              {SECTIONS.map(({ name, href, items }) => (
                 <section className="hm-output" key={href}>
                   <Link className="hm-output__head" to={href}>
-                    <span className="hm-output__name">{name}</span>
-                    <span className="hm-output__note">{note}</span>
+                    {name}
                   </Link>
 
                   {items.length > 0 && (
