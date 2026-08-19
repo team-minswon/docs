@@ -5,7 +5,7 @@ import {
   indexInformationTree,
   visibleInformationGraph,
 } from './information-tree';
-import { centeredInformationBounds, informationNodeSize, layoutInformationTree, routeInformationEdges } from './information-layout';
+import { informationBounds, informationNodeSize, layoutInformationTree, routeInformationEdges } from './information-layout';
 import { isNodeDiagram, type DiagramEdge, type DiagramNode } from './schema';
 
 const nodes: DiagramNode[] = [
@@ -58,22 +58,22 @@ describe('information layout', () => {
     expect(informationNodeSize('component').height).toBeGreaterThan(informationNodeSize('function').height);
   });
 
-  it('Heymoa를 최좌단에 두고 모든 연결을 왼쪽에서 오른쪽으로 보낸다', () => {
+  it('Heymoa를 왼쪽 맨 위에 두고 모든 연결을 왼쪽에서 오른쪽으로 보낸다', () => {
     const index = indexInformationTree(nodes, edges);
     const visible = visibleInformationGraph(index, defaultExpandedNodeIds(index));
     const result = layoutInformationTree(index, new Set(visible.nodes.map((node) => node.id)));
     const root = result.nodes.find((node) => node.id === 'root')!;
 
     expect(root.position.x).toBe(0);
-    expect(root.position.y + root.height / 2).toBe(0);
+    expect(root.position.y).toBe(Math.min(...result.nodes.map((node) => node.position.y)));
     expect(result.nodes.filter((node) => node.id !== root.id).every((node) => node.position.x > root.position.x)).toBe(true);
     const nodeById = new Map(result.nodes.map((node) => [node.id, node]));
     expect(result.edges.every((edge) => (
       nodeById.get(edge.target)!.position.x > nodeById.get(edge.source)!.position.x
     ))).toBe(true);
-    const bounds = centeredInformationBounds(result, 'root');
+    const bounds = informationBounds(result);
     expect(bounds.x).toBe(0);
-    expect(bounds.y + bounds.height / 2).toBe(0);
+    expect(bounds.y).toBe(root.position.y);
   });
 
   it('area 없이 페이지와 컴포넌트를 다른 열에 두고 기능을 컴포넌트 오른쪽에 잇는다', () => {
@@ -90,43 +90,42 @@ describe('information layout', () => {
     expect(action.position.x).toBeGreaterThan(component.position.x);
   });
 
-  it('실제 IA를 역할이 섞이지 않는 단방향 열로 배치한다', () => {
+  it('실제 IA를 큰 덩어리로 접어 가로가 세로보다 길게 배치한다', () => {
     const diagram = getDiagram('ia.01');
     expect(diagram && isNodeDiagram(diagram)).toBe(true);
     if (!diagram || !isNodeDiagram(diagram)) return;
     const index = indexInformationTree(diagram.nodes, diagram.edges);
     const result = layoutInformationTree(index, new Set(diagram.nodes.map((node) => node.id)));
-    const left = Math.min(...result.nodes.map((node) => node.position.x));
-    const right = Math.max(...result.nodes.map((node) => node.position.x + node.width));
-    const top = Math.min(...result.nodes.map((node) => node.position.y));
-    const bottom = Math.max(...result.nodes.map((node) => node.position.y + node.height));
+    const nodeById = new Map(result.nodes.map((node) => [node.id, node]));
 
     expect(result.nodes).toHaveLength(diagram.nodes.length);
     expect(result.groups).toEqual([]);
     expect(result.nodes.every((node) => node.boundary === undefined)).toBe(true);
-    const pageXs = new Set(result.nodes.filter((node) => node.role === 'page').map((node) => node.position.x));
-    const componentXs = new Set(result.nodes.filter((node) => node.role === 'component').map((node) => node.position.x));
-    expect([...pageXs].some((x) => componentXs.has(x))).toBe(false);
-    const nodeById = new Map(result.nodes.map((node) => [node.id, node]));
+
+    // 부모는 언제나 왼쪽에 온다
     expect(result.edges.every((edge) => (
       nodeById.get(edge.target)!.position.x > nodeById.get(edge.source)!.position.x
     ))).toBe(true);
-    expect(right - left).toBeLessThanOrEqual(4500);
-    expect(bottom - top).toBeLessThanOrEqual(1600);
-    expect((right - left) / (bottom - top)).toBeGreaterThanOrEqual(1.35);
-    expect((right - left) / (bottom - top)).toBeLessThanOrEqual(4.5);
+
+    // 한 줄기로 펴면 세로 3,000px 을 넘는다. 덩어리로 접어 가로가 더 길어야 한다.
+    const width = Math.max(...result.nodes.map((node) => node.position.x + node.width));
+    const height = Math.max(...result.nodes.map((node) => node.position.y + node.height));
+    expect(height).toBeLessThan(2200);
+    expect(width / height).toBeGreaterThan(1);
+
     for (let a = 0; a < result.nodes.length; a += 1) {
       for (let b = a + 1; b < result.nodes.length; b += 1) {
         expect(overlaps(result.nodes[a], result.nodes[b]), `${result.nodes[a].id} overlaps ${result.nodes[b].id}`).toBe(false);
       }
     }
-    expect(routeInformationEdges(result).every((edge) => (edge.points?.length ?? 0) >= 2)).toBe(true);
+
     const routed = routeInformationEdges(result);
     for (const edge of routed) {
+      expect((edge.points?.length ?? 0) >= 2).toBe(true);
       expect(edge.points?.slice(1).every((point, index) => {
         const from = edge.points![index];
         return from.x === point.x || from.y === point.y;
-      }), `${edge.id} has a diagonal segment: ${JSON.stringify(edge.points)}`).toBe(true);
+      }), `${edge.id} has a diagonal segment`).toBe(true);
       expect(edge.points?.slice(1).every((point, index) => {
         const from = edge.points![index];
         return from.y !== point.y || point.x >= from.x;
@@ -135,12 +134,5 @@ describe('information layout', () => {
         && edgeCrossesNode(edge.points ?? [], node));
       expect(crossings.map((node) => node.id), `${edge.id} crosses nodes`).toEqual([]);
     }
-    const routedBounds = centeredInformationBounds({ ...result, edges: routed }, 'root');
-    expect(routed.flatMap((edge) => edge.points ?? []).every((point) => (
-      point.x >= routedBounds.x
-      && point.x <= routedBounds.x + routedBounds.width
-      && point.y >= routedBounds.y
-      && point.y <= routedBounds.y + routedBounds.height
-    ))).toBe(true);
   });
 });

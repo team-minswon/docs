@@ -128,6 +128,15 @@ export default function ArchitectureGraph({ id }: { id: string }) {
               setFitSignal((value) => value + 1);
             }}
           >전체 보기</button>
+          <button
+            type="button"
+            aria-label="전체화면"
+            onClick={() => {
+              if (document.fullscreenElement) void document.exitFullscreen();
+              else void shellRef.current?.requestFullscreen?.();
+              setFitSignal((value) => value + 1);
+            }}
+          >전체화면</button>
           {presentation.capabilities.includes('collapse') ? (
             <button type="button" aria-label="모두 펼치기" onClick={() => setExpandAllSignal((value) => value + 1)}>모두 펼치기</button>
           ) : null}

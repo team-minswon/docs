@@ -6,12 +6,10 @@ import { assignEdgePorts, type Point } from './edge-ports';
 interface Size { width: number; height: number }
 interface LocalNode extends PositionedNode {}
 
-const CHILD_GAP = 16;
-const COLUMN_GAP = 44;
-const LEVEL_GAP = 52;
-const COLUMN_HEIGHT = 900;
-const ROLE_GAP = 72;
-const OWNER_GAP = 34;
+const CHILD_GAP = 14;
+const LEVEL_GAP = 64;
+const BRANCH_GAP = 40;
+const TRUNK_GAP = 22;
 
 export function informationNodeSize(role: NodeRole, label?: string): Size {
   if (label === 'Heymoa') return { width: 190, height: 52 };
@@ -21,37 +19,31 @@ export function informationNodeSize(role: NodeRole, label?: string): Size {
   return { width: 156, height: 40 };
 }
 
-export function centeredInformationBounds(
-  diagram: PositionedDiagram,
-  rootId: string,
-): DiagramBounds {
+/** 노드와 엣지 꺾임점을 모두 감싸는 범위. 루트가 맨 위에 있으므로 따로 중심을 맞추지 않는다. */
+export function informationBounds(diagram: PositionedDiagram): DiagramBounds {
   const nodeBounds = boundsOfPositionedDiagram(diagram);
   const edgePoints = diagram.edges.flatMap((edge) => edge.points ?? []);
-  const bounds = edgePoints.length ? {
-    x: Math.min(nodeBounds.x, ...edgePoints.map(({ x }) => x)),
-    y: Math.min(nodeBounds.y, ...edgePoints.map(({ y }) => y)),
-    width: 0,
-    height: 0,
-  } : nodeBounds;
-  if (edgePoints.length) {
-    const right = Math.max(nodeBounds.x + nodeBounds.width, ...edgePoints.map(({ x }) => x));
-    const bottom = Math.max(nodeBounds.y + nodeBounds.height, ...edgePoints.map(({ y }) => y));
-    bounds.width = right - bounds.x;
-    bounds.height = bottom - bounds.y;
-  }
-  const root = diagram.nodes.find((node) => node.id === rootId);
-  if (!root) return bounds;
-  const centerX = root.position.x + root.width / 2;
-  const centerY = root.position.y + root.height / 2;
-  const verticalRadius = Math.max(centerY - bounds.y, bounds.y + bounds.height - centerY);
-  return {
-    x: bounds.x,
-    y: centerY - verticalRadius,
-    width: bounds.width,
-    height: verticalRadius * 2,
-  };
+  if (!edgePoints.length) return nodeBounds;
+  const x = Math.min(nodeBounds.x, ...edgePoints.map((point) => point.x));
+  const y = Math.min(nodeBounds.y, ...edgePoints.map((point) => point.y));
+  const right = Math.max(nodeBounds.x + nodeBounds.width, ...edgePoints.map((point) => point.x));
+  const bottom = Math.max(nodeBounds.y + nodeBounds.height, ...edgePoints.map((point) => point.y));
+  return { x, y, width: right - x, height: bottom - y };
 }
 
+/** 이만큼 큰 가지는 따로 떼어 한 덩어리로 둔다. */
+const CONTAINER_MIN_NODES = 4;
+/** 덩어리를 몇 단으로 접을지. 세로가 이 값을 넘으면 다음 단으로 넘긴다. */
+const STACK_HEIGHT = 1500;
+
+/**
+ * IA 는 트리다 — 노드마다 부모가 하나뿐이고 순환이 없다.
+ * 그래서 **깊이로 x 를, 첫 자식과 같은 높이로 y 를** 정하면 선이 교차하지 않는다.
+ * 역할(page·component·function)은 색만 정하고 배치에는 관여하지 않는다.
+ *
+ * 다만 한 줄기로 펴면 세로로 3,000px 을 넘어 한눈에 안 들어온다.
+ * 그래서 **큰 가지를 덩어리로 떼어 좌우로 접는다** — 덩어리 안은 그대로 트리다.
+ */
 export function layoutInformationTree(
   index: InformationTreeIndex,
   visibleIds: ReadonlySet<string>,
@@ -59,185 +51,167 @@ export function layoutInformationTree(
   const visibleNodes = index.nodes.filter((node) => visibleIds.has(node.id));
   if (!visibleNodes.length) return { nodes: [], edges: [], groups: [] };
 
-  const depthById = new Map<string, number>();
-  const depthOf = (nodeId: string, visiting = new Set<string>()): number => {
-    const known = depthById.get(nodeId);
-    if (known !== undefined) return known;
-    const parentId = index.parentById.get(nodeId);
-    if (!parentId || visiting.has(nodeId)) return 0;
-    const depth = depthOf(parentId, new Set(visiting).add(nodeId)) + 1;
-    depthById.set(nodeId, depth);
-    return depth;
-  };
-  const levels = new Map<number, typeof visibleNodes>();
-  for (const node of visibleNodes) {
-    const depth = depthOf(node.id);
-    levels.set(depth, [...(levels.get(depth) ?? []), node]);
-  }
+  const sizeOf = (node: { role: NodeRole; label?: string }) => informationNodeSize(node.role, node.label);
+  const childrenOf = (nodeId: string) => (index.childrenById.get(nodeId) ?? []).filter((id) => visibleIds.has(id));
+  const roots = visibleNodes
+    .filter((node) => {
+      const parentId = index.parentById.get(node.id);
+      return !parentId || !visibleIds.has(parentId);
+    })
+    .map((node) => node.id);
 
-  const positions = new Map<string, LocalNode>();
-  const roleOrder: NodeRole[] = ['page', 'component', 'function', 'unknown'];
-  let levelX = 0;
-  for (const depth of [...levels.keys()].sort((left, right) => left - right)) {
-    const levelNodes = levels.get(depth) ?? [];
-    const roles = roleOrder.filter((role) => levelNodes.some((node) => node.role === role));
-    let roleX = levelX;
-    for (const role of roles) {
-      const roleNodes = levelNodes.filter((node) => node.role === role).sort((left, right) => {
-        const leftParent = positions.get(index.parentById.get(left.id) ?? '');
-        const rightParent = positions.get(index.parentById.get(right.id) ?? '');
-        const leftY = leftParent ? leftParent.position.y + leftParent.height / 2 : 0;
-        const rightY = rightParent ? rightParent.position.y + rightParent.height / 2 : 0;
-        return leftY - rightY;
-      });
-      const ownerGroups = roleNodes.reduce<typeof roleNodes[]>((groups, node) => {
-        const parentId = index.parentById.get(node.id) ?? '';
-        const last = groups.at(-1);
-        if (last && (index.parentById.get(last[0].id) ?? '') === parentId) last.push(node);
-        else groups.push([node]);
-        return groups;
-      }, []);
-      const columns: Array<{ width: number; height: number; nodes: typeof roleNodes }> = [];
-      for (const siblings of ownerGroups) {
-        const groupHeight = siblings.reduce((sum, node) => sum + informationNodeSize(node.role, node.label).height, 0)
-          + Math.max(0, siblings.length - 1) * CHILD_GAP;
-        let column = columns.at(-1);
-        const nextHeight = column ? column.height + OWNER_GAP + groupHeight : groupHeight;
-        if (!column || (nextHeight > COLUMN_HEIGHT && column.nodes.length)) {
-          column = { width: 0, height: 0, nodes: [] };
-          columns.push(column);
-        }
-        for (const node of siblings) {
-          const size = informationNodeSize(node.role, node.label);
-          const parentChanged = column.nodes.length > 0
-            && index.parentById.get(column.nodes.at(-1)!.id) !== index.parentById.get(node.id);
-          column.nodes.push(node);
-          column.width = Math.max(column.width, size.width);
-          column.height += (parentChanged ? OWNER_GAP : column.nodes.length > 1 ? CHILD_GAP : 0) + size.height;
-        }
+  const subtreeSize = (nodeId: string): number => 1 + childrenOf(nodeId)
+    .reduce((total, childId) => total + subtreeSize(childId), 0);
+
+  // 덩어리로 뗄 가지 — 루트의 손자 중 큰 것.
+  const containerRoots = roots
+    .flatMap((rootId) => childrenOf(rootId))
+    .flatMap((childId) => childrenOf(childId))
+    .filter((nodeId) => subtreeSize(nodeId) >= CONTAINER_MIN_NODES);
+
+  /** 한 갈래를 트리로 배치한다. 좌표는 (0,0) 기준이고 옮기는 것은 바깥이 한다. */
+  const layoutBranch = (branchRoots: readonly string[], stopAt: ReadonlySet<string>) => {
+    const included: string[] = [];
+    const depthById = new Map<string, number>();
+    const walk = (nodeId: string, depth: number, seen: Set<string>) => {
+      if (seen.has(nodeId)) return;
+      included.push(nodeId);
+      depthById.set(nodeId, depth);
+      for (const childId of childrenOf(nodeId)) {
+        if (stopAt.has(childId)) continue;
+        walk(childId, depth + 1, new Set(seen).add(nodeId));
       }
-      for (const column of columns) {
-        let nodeY = -column.height / 2;
-        let previousParent: string | undefined;
-        for (const node of column.nodes) {
-          const parentId = index.parentById.get(node.id);
-          if (previousParent !== undefined && parentId !== previousParent) nodeY += OWNER_GAP;
-          const size = informationNodeSize(node.role, node.label);
-          positions.set(node.id, { ...node, position: { x: roleX, y: nodeY }, ...size });
-          nodeY += size.height + CHILD_GAP;
-          previousParent = parentId;
-        }
-        roleX += column.width + COLUMN_GAP;
-      }
-      roleX += ROLE_GAP - COLUMN_GAP;
+    };
+    for (const rootId of branchRoots) walk(rootId, 0, new Set());
+    if (!included.length) return { nodes: [], width: 0, height: 0 };
+
+    const maxDepth = Math.max(...depthById.values());
+    const widestAt = (depth: number) => Math.max(0, ...included
+      .filter((nodeId) => depthById.get(nodeId) === depth)
+      .map((nodeId) => sizeOf(index.nodeById.get(nodeId)!).width));
+    const columnX = [0];
+    for (let depth = 1; depth <= maxDepth; depth += 1) {
+      columnX[depth] = columnX[depth - 1] + widestAt(depth - 1) + LEVEL_GAP;
     }
-    levelX = roleX - ROLE_GAP + LEVEL_GAP;
-  }
+
+    const topById = new Map<string, number>();
+    let cursor = 0;
+    const place = (nodeId: string, seen: Set<string>): number => {
+      const node = index.nodeById.get(nodeId)!;
+      const height = sizeOf(node).height;
+      const children = seen.has(nodeId) ? [] : childrenOf(nodeId).filter((id) => !stopAt.has(id));
+      if (!children.length) {
+        topById.set(nodeId, cursor);
+        cursor += height + CHILD_GAP;
+        return cursor - CHILD_GAP - height / 2;
+      }
+      const nextSeen = new Set(seen).add(nodeId);
+      // 부모는 자식 구간의 한가운데가 아니라 **첫 자식과 같은 높이**에 둔다.
+      const centers = children.map((childId) => place(childId, nextSeen));
+      topById.set(nodeId, centers[0] - height / 2);
+      return centers[0];
+    };
+    for (const rootId of branchRoots) {
+      place(rootId, new Set());
+      cursor += BRANCH_GAP;
+    }
+
+    const nodes = included.map((nodeId) => {
+      const node = index.nodeById.get(nodeId)!;
+      return {
+        ...node,
+        position: { x: columnX[depthById.get(nodeId)!], y: topById.get(nodeId)! },
+        ...sizeOf(node),
+      };
+    });
+    const width = Math.max(...nodes.map((node) => node.position.x + node.width));
+    const height = Math.max(...nodes.map((node) => node.position.y + node.height));
+    return { nodes, width, height };
+  };
+
+  const containerSet = new Set(containerRoots);
+  const spine = layoutBranch(roots, containerSet);
+  const containers = containerRoots.map((rootId) => ({ rootId, ...layoutBranch([rootId], new Set<string>()) }));
+
+  // 덩어리를 단으로 채운다. 한 단이 STACK_HEIGHT 를 넘으면 오른쪽 다음 단으로.
+  let stackX = spine.width + LEVEL_GAP * 2;
+  let stackY = 0;
+  let stackWidth = 0;
+  const placed = containers.map((container) => {
+    if (stackY > 0 && stackY + container.height > STACK_HEIGHT) {
+      stackX += stackWidth + LEVEL_GAP * 2;
+      stackY = 0;
+      stackWidth = 0;
+    }
+    const offset = { x: stackX, y: stackY };
+    stackY += container.height + BRANCH_GAP * 2;
+    stackWidth = Math.max(stackWidth, container.width);
+    return { ...container, offset };
+  });
+
+  const positioned = [
+    ...spine.nodes,
+    ...placed.flatMap((container) => container.nodes.map((node) => ({
+      ...node,
+      position: { x: node.position.x + container.offset.x, y: node.position.y + container.offset.y },
+    }))),
+  ];
 
   return {
-    nodes: visibleNodes.map((node) => positions.get(node.id)!),
+    nodes: positioned,
     edges: index.edges.filter((edge) => visibleIds.has(edge.source) && visibleIds.has(edge.target)),
     groups: [],
   };
 }
 
-function segmentHitsNode(
-  from: { x: number; y: number },
-  to: { x: number; y: number },
-  node: PositionedNode,
-) {
-  const left = node.position.x + 3;
-  const right = node.position.x + node.width - 3;
-  const top = node.position.y + 3;
-  const bottom = node.position.y + node.height - 3;
-  if (from.x === to.x) return from.x > left && from.x < right && Math.max(from.y, to.y) > top && Math.min(from.y, to.y) < bottom;
-  if (from.y === to.y) return from.y > top && from.y < bottom && Math.max(from.x, to.x) > left && Math.min(from.x, to.x) < right;
-  return false;
-}
-
+/**
+ * 트리라서 부모는 왼쪽, 자식은 오른쪽에만 온다.
+ *
+ * **꺾이는 x 를 부모마다 하나로 고정한다.** 엣지마다 중간점을 따로 잡으면
+ * 같은 부모에서 나온 선이 제각각 꺾여 빗살처럼 보인다. 줄기를 하나로 묶으면
+ * 부모에서 한 번 내려와 자식마다 가로로 갈라지는 트리 모양이 된다.
+ */
 export function routeInformationEdges(diagram: PositionedDiagram): PositionedEdge[] {
   const nodeById = new Map(diagram.nodes.map((node) => [node.id, node]));
-  const topLane = Math.min(...diagram.nodes.map((node) => node.position.y)) - 28;
-  const bottomLane = Math.max(...diagram.nodes.map((node) => node.position.y + node.height)) + 28;
+  // 덩어리로 떼어 낸 가지로 가는 선은 그림을 가로지른다. 노드를 뚫지 않도록
+  // 맨 위 빈 줄로 올려 보낸다 — 몇 개뿐이라 줄기처럼 읽힌다.
+  const topLane = Math.min(...diagram.nodes.map((node) => node.position.y)) - 34;
+  const detourEdges = diagram.edges.filter((edge) => {
+    const source = nodeById.get(edge.source);
+    const target = nodeById.get(edge.target);
+    return source && target && target.position.x - (source.position.x + source.width) > LEVEL_GAP * 3;
+  });
+  const detourLane = new Map(detourEdges.map((edge, index) => [edge.id, topLane - index * 14]));
   const sideHints = new Map(diagram.edges.map((edge) => [edge.id, {
     source: 'right' as const,
     target: 'left' as const,
   }]));
   const assignments = assignEdgePorts(diagram.nodes, diagram.edges, { sideHints });
-  const routed: PositionedEdge[] = [];
-  const segmentOverlap = (from: Point, to: Point, candidate: PositionedEdge) => candidate.points?.slice(1)
-    .reduce((total, point, index) => {
-      const existingFrom = candidate.points![index];
-      if (from.y === to.y && existingFrom.y === point.y && from.y === existingFrom.y) {
-        return total + Math.max(0, Math.min(Math.max(from.x, to.x), Math.max(existingFrom.x, point.x))
-          - Math.max(Math.min(from.x, to.x), Math.min(existingFrom.x, point.x)));
-      }
-      if (from.x === to.x && existingFrom.x === point.x && from.x === existingFrom.x) {
-        return total + Math.max(0, Math.min(Math.max(from.y, to.y), Math.max(existingFrom.y, point.y))
-          - Math.max(Math.min(from.y, to.y), Math.min(existingFrom.y, point.y)));
-      }
-      return total;
-    }, 0) ?? 0;
-  const routeScore = (points: Point[], sourceId: string, targetId: string) => {
-    const otherNodes = diagram.nodes.filter((node) => node.id !== sourceId && node.id !== targetId);
-    const crossings = points.slice(1).reduce((count, point, index) => count + otherNodes
-      .filter((node) => segmentHitsNode(points[index], point, node)).length, 0);
-    const overlap = points.slice(1).reduce((total, point, index) => total + routed
-      .reduce((sum, edge) => sum + segmentOverlap(points[index], point, edge), 0), 0);
-    const distance = points.slice(1).reduce((sum, point, index) => (
-      sum + Math.abs(point.x - points[index].x) + Math.abs(point.y - points[index].y)
-    ), 0);
-    return [crossings, overlap, points.length, distance];
-  };
-  const compare = (left: number[], right: number[]) => {
-    for (let index = 0; index < left.length; index += 1) {
-      if (left[index] !== right[index]) return left[index] - right[index];
-    }
-    return 0;
-  };
 
-  diagram.edges.forEach((edge, edgeIndex) => {
+  return diagram.edges.map((edge) => {
     const source = nodeById.get(edge.source);
     const target = nodeById.get(edge.target);
     const assignment = assignments.get(edge.id);
-    if (!source || !target || !assignment) {
-      routed.push(edge);
-      return;
-    }
-    const start = assignment.source.point;
-    const end = assignment.target.point;
-    const direction = end.x >= start.x ? 1 : -1;
-    const low = Math.min(start.x, end.x) + 18;
-    const high = Math.max(start.x, end.x) - 18;
-    const busXs = new Set<number>([
-      start.x + direction * 18,
-      end.x - direction * 18,
-      (start.x + end.x) / 2,
-    ]);
-    for (let x = low; x <= high; x += 16) busXs.add(x);
-    const localCandidates = [...busXs]
-      .filter((x) => direction > 0 ? x > start.x && x < end.x : x < start.x && x > end.x)
-      .map((x) => [start, { x, y: start.y }, { x, y: end.y }, end]);
-    const laneOffset = 8 * (edgeIndex % 8);
-    const detourCandidates = [topLane - laneOffset, bottomLane + laneOffset].map((laneY) => [
-      start,
-      { x: start.x + direction * 18, y: start.y },
-      { x: start.x + direction * 18, y: laneY },
-      { x: end.x - direction * 18, y: laneY },
-      { x: end.x - direction * 18, y: end.y },
-      end,
-    ]);
-    const points = [...localCandidates, ...detourCandidates]
-      .sort((left, right) => compare(
-        routeScore(left, edge.source, edge.target),
-        routeScore(right, edge.source, edge.target),
-      ))[0] ?? [start, end];
-    routed.push({
+    if (!source || !target || !assignment) return edge;
+
+    // 한 부모에서 나가는 선은 **한 점에서** 출발한다. 포트를 변마다 흩어 놓으면
+    // 짧은 가로 토막이 빗살처럼 늘어서 선이 겹쳐 보인다.
+    const start = { x: source.position.x + source.width, y: source.position.y + source.height / 2 };
+    const end = { x: target.position.x, y: target.position.y + target.height / 2 };
+    const lane = detourLane.get(edge.id);
+    const turn = source.position.x + source.width + TRUNK_GAP;
+    const entry = target.position.x - TRUNK_GAP;
+    const points: Point[] = lane !== undefined
+      ? [start, { x: turn, y: start.y }, { x: turn, y: lane }, { x: entry, y: lane }, { x: entry, y: end.y }, end]
+      : start.y === end.y
+        ? [start, end]
+        : [start, { x: turn, y: start.y }, { x: turn, y: end.y }, end];
+
+    return {
       ...edge,
       points,
-      sourcePortAssignment: assignment.source,
-      targetPortAssignment: assignment.target,
-    });
+      sourcePortAssignment: { ...assignment.source, side: 'right', offset: 0.5, point: start, stub: start },
+      targetPortAssignment: { ...assignment.target, side: 'left', offset: 0.5, point: end, stub: end },
+    };
   });
-  return routed;
 }

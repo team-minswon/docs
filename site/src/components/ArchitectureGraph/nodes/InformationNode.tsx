@@ -1,4 +1,3 @@
-import { iconForNode } from '../icons/registry';
 import NodeFrame from './NodeFrame';
 import type { ArchitectureNodeFaceProps } from './types';
 import styles from '../styles.module.css';
@@ -35,5 +34,6 @@ export default function InformationNode(props: InformationNodeProps) {
       {!props.expanded && props.hiddenCount ? <small>{props.hiddenCount}</small> : null}
     </button>
   ) : undefined;
-  return <NodeFrame {...props} marker={marker} shape={shape} icon={iconForNode(props.node, 'information')} iconLabel={label} />;
+  // 아이콘은 종류를 두 번 말한다 — 색과 모양이 이미 구분한다.
+  return <NodeFrame {...props} marker={marker} shape={shape} iconLabel={label} />;
 }

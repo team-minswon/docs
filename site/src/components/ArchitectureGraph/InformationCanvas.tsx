@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Background,
   BackgroundVariant,
@@ -11,12 +11,14 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import {
-  centeredInformationBounds,
+  informationBounds,
   layoutInformationTree,
   routeInformationEdges,
 } from '../../graphs/information-layout';
 import {
+  hiddenDescendantCount,
   indexInformationTree,
+  visibleInformationGraph,
 } from '../../graphs/information-tree';
 import { isNodeDiagram } from '../../graphs/schema';
 import { trace } from '../../graphs/traverse';
@@ -49,9 +51,17 @@ function Flow({
     () => indexInformationTree(filteredDiagram.nodes, filteredDiagram.edges),
     [filteredDiagram],
   );
+  // 기본은 전부 펼친 상태다. 노드의 − 단추로 가지마다 접는다.
+  const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(() => new Set<string>());
+  useEffect(() => setExpandedIds(new Set(index.nodes.map((node) => node.id))), [index]);
+  const toggle = useCallback((nodeId: string) => setExpandedIds((current) => {
+    const next = new Set(current);
+    if (!next.delete(nodeId)) next.add(nodeId);
+    return next;
+  }), []);
   const visibleIds = useMemo(
-    () => new Set(filteredDiagram.nodes.map((node) => node.id)),
-    [filteredDiagram.nodes],
+    () => new Set(visibleInformationGraph(index, expandedIds).nodes.map((node) => node.id)),
+    [index, expandedIds],
   );
   const positioned = useMemo(
     () => layoutInformationTree(index, visibleIds),
@@ -78,10 +88,7 @@ function Flow({
     if (fitted.current && previousFitSignal.current === fitSignal) return;
     fitted.current = true;
     previousFitSignal.current = fitSignal;
-    const rootId = index.roots.find((id) => index.nodeById.get(id)?.label === 'Heymoa')
-      ?? index.roots[0]
-      ?? positioned.nodes[0].id;
-    const bounds = centeredInformationBounds({ ...positioned, edges: routedEdges }, rootId);
+    const bounds = informationBounds({ ...positioned, edges: routedEdges });
     requestAnimationFrame(() => {
       void flow.fitBounds(bounds, { padding: 0.08, duration: 320 }).then(() => {
         if (flow.getViewport().zoom > 1.15) void flow.zoomTo(1.15, { duration: 120 });
@@ -108,11 +115,11 @@ function Flow({
         role: node.role,
         selected: state.selectedNodeId === node.id,
         dimmed: Boolean(traced && !traced.nodeIds.has(node.id)),
-        expandable: false,
-        expanded: true,
-        hiddenCount: 0,
-        descendantCount: 0,
-        onToggle: () => undefined,
+        expandable: (index.childrenById.get(node.id) ?? []).length > 0,
+        expanded: !hiddenDescendantCount(index, node.id, visibleIds),
+        hiddenCount: hiddenDescendantCount(index, node.id, visibleIds),
+        descendantCount: (index.childrenById.get(node.id) ?? []).length,
+        onToggle: toggle,
         ports: routedEdges.flatMap((edge) => [edge.sourcePortAssignment, edge.targetPortAssignment]
           .flatMap((port) => port?.nodeId === node.id ? [port] : [])),
       },

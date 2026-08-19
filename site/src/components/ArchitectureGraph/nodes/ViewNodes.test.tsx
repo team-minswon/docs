@@ -13,10 +13,10 @@ import DiagramNode from '../DiagramNode';
 afterEach(cleanup);
 
 describe('관점별 노드', () => {
-  it('IA 페이지를 화면 창으로 표시한다', () => {
+  it('IA 페이지를 아이콘 없이 화면 종류로만 표시한다', () => {
     const { container } = render(<InformationNode node={{ id: 'PAGE', label: '프로젝트', role: 'page' }} />);
     expect(container.firstChild).toHaveAttribute('data-node-shape', 'screen');
-    expect(screen.getByRole('img', { name: '페이지' })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: '페이지' })).not.toBeInTheDocument();
   });
 
   it('Heymoa 루트를 IA 허브로 표시한다', () => {

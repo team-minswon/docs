@@ -16,7 +16,7 @@ export default function NodeFrame({
   marker,
 }: ArchitectureNodeFaceProps & {
   shape: string;
-  icon: IconName;
+  icon?: IconName;
   iconLabel: string;
   marker?: ReactNode;
 }) {
@@ -28,7 +28,7 @@ export default function NodeFrame({
       data-node-shape={shape}
     >
       {marker}
-      <ArchitectureIcon name={icon} label={iconLabel} />
+      {icon ? <ArchitectureIcon name={icon} label={iconLabel} /> : null}
       <span className={styles.viewNodeCopy}>
         <strong>{copy.title}</strong>
         {technologies.length ? (
