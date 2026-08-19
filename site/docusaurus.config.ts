@@ -52,8 +52,6 @@ const config: Config = {
       '@docusaurus/plugin-client-redirects',
       {
         redirects: [
-          { from: '/architecture/agent-chat/', to: '/flows/ai-agent/' },
-          { from: '/architecture/in-meeting-agent/', to: '/flows/ai-agent/' },
           { from: '/architecture/ai-agent/', to: '/flows/ai-agent/' },
           { from: '/architecture/meeting-lifecycle/', to: '/flows/meeting-lifecycle/' },
         ],

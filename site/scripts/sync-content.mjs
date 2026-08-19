@@ -26,10 +26,6 @@ const SKIP_FILES = new Set(['.DS_Store', 'adr-template.md']);
 
 /** `YYYY-MM-DD.md` 만 판으로 센다. 그 외 파일명은 평범한 하위 문서다. */
 const VERSION_FILE = /^(\d{4}-\d{2}-\d{2})\.md$/;
-const MOVED_CURRENT = new Map([
-  ['flows/agent-chat', '/flows/ai-agent/'],
-  ['flows/in-meeting-agent', '/flows/ai-agent/'],
-]);
 
 /** 버전 폴더 경로 → 이전 기록 날짜(최신순). */
 let VERSIONS = new Map();
@@ -115,7 +111,7 @@ function scanDiagrams(text) {
   return found;
 }
 
-/** 하위 폴더 → 이전 기록 날짜 목록(최신순). 현재 문서가 redirect로 옮겨진 폴더도 포함한다. */
+/** 하위 폴더 → 이전 기록 날짜 목록(최신순). */
 async function scanVersionFolders() {
   const map = new Map();
   for (const d of DIRS) {
@@ -251,10 +247,9 @@ async function main() {
       // 얼린 판의 "마지막 업데이트"는 커밋한 날이 아니라 그 판의 날짜다.
       changed = { ...changed, date: frozen };
       raw = dropDeadLinks(raw, path.dirname(src));
-      const currentRoute = MOVED_CURRENT.get(folder) ?? `/${folder}/`;
       raw = insertAfterH1(
         raw,
-        `> **${frozen} 기록.** 그 뒤로 내용이 바뀌었을 수 있다. [현재 문서](${currentRoute})를 함께 본다.\n`,
+        `> **${frozen} 기록.** 그 뒤로 내용이 바뀌었을 수 있다. [현재 문서](/${folder}/)를 함께 본다.\n`,
       );
     } else if (versions && path.basename(relFromRepo) === 'README.md') {
       raw += versionHistory(folder, versions, changed.date);
