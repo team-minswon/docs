@@ -15,7 +15,7 @@ AI 결과를 server 정본의 후보·전이·근거로 원자 저장하고, 커
 
 ## 범위
 
-- [ ] AnalysisRun, LiveLine, LineTransition, LineEvidence, EmittedEvent를 heymoa DB에 저장한다.
+- [ ] `CONTEXT_ANALYSIS_RUN`, `CONTEXT_LINE`, `CONTEXT_LINE_TRANSITION`, `CONTEXT_LINE_EVIDENCE`, `CONTEXT_PERSON_MENTION`, `MEETING_EVENT_LOG`를 ERD 전체 컬럼·제약으로 저장한다.
 - [ ] input·run·prompt·target revision으로 중복과 역순 결과를 제어한다.
 - [ ] 사람 수정 이후의 늦은 AI 결과는 덮지 않고 차이로 남긴다.
 - [ ] 저장 transaction과 발행 원장을 함께 커밋한다.
@@ -23,6 +23,8 @@ AI 결과를 server 정본의 후보·전이·근거로 원자 저장하고, 커
 - [ ] DB event log와 PRO-34 service delivery feed를 구분하고, meeting-global sequence는 service consumer에만 노출한다.
 - [ ] MAY_IGNORE event는 projection을 바꾸지 않아도 cursor를 전진한다.
 - [ ] severity와 suppression 힌트를 계산하되 실제 노출 정책은 PRO-34에 맡긴다.
+- [ ] projection payload·로그·평가 artifact에 전사 본문의 민감 패턴이 섞이지 않도록 trust-boundary 필터를 적용한다.
+- [ ] model `extra`는 저장 전에 credential 패턴과 현재 scope 밖 ID를 거부·격리한다.
 
 ## 제외
 

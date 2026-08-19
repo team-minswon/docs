@@ -21,7 +21,7 @@ dependsOn: [PRO-33-I02]
 - [ ] derive는 국소 mention에서 계산 가능한 값만 만든다.
 - [ ] check는 실행·생략 node와 계약 위반을 typed result로 남긴다.
 - [ ] 원 실시간 run과 후처리 차이를 보존한다.
-- [ ] 채택한 addition·kind·derived diff를 저장과 같은 transaction의 POST_* meeting event로 기록한다.
+- [ ] `postRunId + sourceSnapshotRevision + diffOrdinal`로 server가 멱등 저장할 안정 차이를 반환한다.
 
 ## 제외
 
@@ -33,4 +33,5 @@ dependsOn: [PRO-33-I02]
 
 - [ ] 기존 줄 수정과 rekind의 비-kind 수정이 실패한다.
 - [ ] 생략 node가 정상 실행으로 표시되지 않는다.
+- [ ] 같은 post run 재전송과 다른 run 역순 도착에서 중복 addition·proposal을 만들지 않는다.
 - [ ] regress·rekind 제품 활성화는 각각 증분 효과 근거가 있을 때만 열린다.

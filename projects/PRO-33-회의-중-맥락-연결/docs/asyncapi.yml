@@ -1,9 +1,9 @@
 asyncapi: 3.1.0
 info:
-  title: PRO-33 Candidate Service Delivery Feed
+  title: PRO-33 Context and Knowledge Revision Feed
   version: 0.2.0
   description: |
-    server DB의 event log record와 ai 검색 투영 revision을 전달하는 파생 feed 계약이다.
+    server DB의 후보 event log record와 승인 지식·전사 검색 projection revision을 전달하는 파생 feed 계약이다.
     event log는 저장 원장이고 이 feed는 전달 경계다. 서버 binding은 미확인이므로 servers를
     선언하지 않으며 broker·WebSocket·직접 DB 구독을 요구하지 않는다.
 channels:
@@ -130,9 +130,9 @@ components:
           type: boolean
         scope:
           type: object
-          required: [teamId, meetingId]
+          required: [workspaceId, meetingId]
           properties:
-            teamId:
+            workspaceId:
               type: string
             meetingId:
               type: string
@@ -177,9 +177,14 @@ components:
         - sourceType
         - sourceId
         - sourceRevision
+        - payloadHash
         - operation
         - scope
         - citationIds
+        - title
+        - occurredAt
+        - sourceUpdatedAt
+        - deletionState
       properties:
         eventId:
           type: string
@@ -191,18 +196,24 @@ components:
         sourceRevision:
           type: integer
           minimum: 0
+        payloadHash:
+          type: string
+          pattern: '^sha256:[0-9a-f]{64}$'
+          description: producer가 RFC 8785 JSON canonical form의 UTF-8 bytes에서 계산한 SHA-256
         operation:
           type: string
           enum: [UPSERT, DELETE]
         text:
           type: [string, 'null']
+        title:
+          type: [string, 'null']
         kind:
           type: [string, 'null']
         scope:
           type: object
-          required: [teamId, projectId]
+          required: [workspaceId, projectId]
           properties:
-            teamId:
+            workspaceId:
               type: string
             projectId:
               type: string
@@ -216,4 +227,40 @@ components:
         deletedAt:
           type: [string, 'null']
           format: date-time
+        occurredAt:
+          type: [string, 'null']
+          format: date-time
+        sourceUpdatedAt:
+          type: string
+          format: date-time
+        deletionState:
+          type: string
+          enum: [ACTIVE, DELETED]
+      allOf:
+        - if:
+            properties:
+              operation:
+                const: UPSERT
+          then:
+            required: [text]
+            properties:
+              text:
+                type: string
+                minLength: 1
+              deletionState:
+                const: ACTIVE
+              deletedAt:
+                type: 'null'
+        - if:
+            properties:
+              operation:
+                const: DELETE
+          then:
+            required: [deletedAt]
+            properties:
+              deletionState:
+                const: DELETED
+              deletedAt:
+                type: string
+                format: date-time
       additionalProperties: false

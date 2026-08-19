@@ -15,7 +15,7 @@ PRO-33은 “모델이 줄을 쓰고, 코드가 전이를 만들며, 사람이 �
 | Q03 | 현재 화면·직전 발화·이번 발화를 순서대로 누적 | 다섯 층을 유지하고 층 2의 WITHDRAWN·INSIGHT와 층 3의 INSIGHT line ID를 제외하며 검색 순위로 재정렬하지 않음 | I02 |
 | Q04 | 같은 묶음을 같은 run·prompt revision으로 재전송 | 줄·전이·발행이 하나로 수렴 | I01, I03 |
 | Q05 | 모델이 기존 줄을 수정함 | code diff가 전이를 만들고 model 응답을 전이 정본으로 쓰지 않음 | I02, I03 |
-| Q06 | 미지 필드와 필수 필드 누락이 섞임 | 미지 필드는 extra에 남고 parser 기본값을 포함한 완전한 delta로 해석 | I02, I03 |
+| Q06 | 미지 필드와 필수 필드 누락이 섞임 | 미지 필드는 extra에 남기되 필수 필드 누락은 `MALFORMED_OUTPUT`으로 실패하고 아무 delta도 저장하지 않음 | I02, I03 |
 | Q07 | AI timeout·malformed output·저장 충돌 | 빈 성공으로 바꾸지 않고 실패 범위를 남기며 전사·회의는 계속 | I01, I03 |
 | Q08 | 저장 직전 장애와 저장 직후 전달 장애 | 미커밋 자료는 노출하지 않고 커밋된 meeting event sequence부터 재생 | I03 |
 | Q09 | 재접속 소비자가 마지막 적용 sequence를 보냄 | 권한 있는 다음 sequence부터 재생하고 gap을 검출 | I03, I09 |
@@ -27,10 +27,10 @@ PRO-33은 “모델이 줄을 쓰고, 코드가 전이를 만들며, 사람이 �
 | Q15 | 동일 confirmation을 재시도 | 사람 행동과 파생 효과가 중복되지 않음 | I05 |
 | Q16 | 승인 항목을 검색 projection에 반영 | self-contained revision event로 반영하고 DB 간 join 없이 검색 | I07 |
 | Q17 | DELETE 뒤 늦은 UPSERT 도착 | tombstone revision이 이기고 결과가 되살아나지 않음 | I07, I09 |
-| Q18 | 키워드 질의 | pg_trgm 후보 뒤 server가 현재 권한·삭제를 재검사 | I07, I09 |
+| Q18 | 키워드·의미 혼합 질의 | pg_trgm·pgvector를 병렬 실행하고 RRF 후 server가 현재 권한·삭제·revision을 재검사 | I07, I09 |
 | Q19 | 현재 상태·승인 계보 질의 | 검색 점수로 추측하지 않고 server 구조화 조회 사용 | I08 |
-| Q20 | 검증된 직접 관계를 현재 상태 조회 | 검색 점수 대신 server 구조화 조회와 근거를 반환 | I08 |
-| Q21 | 관계 실증 gate를 통과하지 않은 AI 후보 | NoteRelation에 자동 저장하지 않음 | I08 |
+| Q20 | K-41을 K-52·K-53이 일부 대체 | DecisionResolution과 신·구 결정·전사 근거를 구조화 조회로 재현 | I08 |
+| Q21 | AI가 회의 간 관계 후보를 제안 | 사람 승인 revision 전에 knowledge relation에 저장하지 않음 | I08 |
 | Q22 | 회의 중 권한 상실 또는 삭제 시작 | 새 분석·발행·후처리·승인·검색에서 본문과 존재를 차단 | I09 |
 | Q23 | PRO-34가 PRO-33 발행을 소비 | PRO-34 projection 장애가 PRO-33 저장과 회의를 막지 않음 | I03, PRO-34 |
 | Q24 | 실시간 분석 없이 회의 수행 | 전사 저장·Viewer 기본 기능·종료가 정상 작동 | I09 |
@@ -42,6 +42,20 @@ PRO-33은 “모델이 줄을 쓰고, 코드가 전이를 만들며, 사람이 �
 | Q30 | service feed가 알 수 없는 MAY_IGNORE event를 받음 | projection은 유지하고 meeting event cursor는 전진 | I03 |
 | Q31 | 사용자가 PRO-33 meeting-global cursor를 직접 구독하려 함 | service feed만 허용하고 사용자별 전달은 PRO-34 cursor로 격리 | I03, I09, PRO-34 |
 | Q32 | snapshot transaction 직후 후처리 diff가 commit됨 | cutoff 다음 POST_* event로 재생해 snapshot 이후 변경을 유실하지 않음 | I03, I04 |
+| Q33 | vector lane timeout | pg_trgm 결과를 VECTOR_DEGRADED로 반환하고 빈 정상으로 위장하지 않음 | I07 |
+| Q34 | 승인 revision 적용 중 관계 저장 실패 | 노드·관계·근거·outbox 전체 rollback, 기존 현재 상태 유지 | I05, I08 |
+| Q35 | AI DB 전체 재구축 | server의 현재 승인 revision·확정 전사만으로 동일 projection 재생 | I07, I09 |
+| Q36 | 같은 후처리 run을 재전송하고 오래된 run을 뒤늦게 전달 | 같은 run은 node 결과·diff·POST_* event가 하나로 수렴하고 오래된 결과는 최신 후보를 덮지 않음 | I03, I04 |
+| Q37 | 할 일의 담당·기한·상태가 바뀜 | `ActionItemChange` 순서와 근거로 현재값과 변경 계보를 함께 재현 | I05, I08 |
+| Q38 | 질문이 일부 답변된 뒤 완전히 답변되거나 철회됨 | 질문·답변·상태 변화가 각각 근거를 가지며 현재 상태를 구조화 조회로 재현 | I05, I08 |
+| Q39 | 안건이 논의·보류·종료됨 | `AgendaOccurrence`와 `AgendaOutcome`으로 회의별 발생과 결과를 구분 | I05, I08 |
+| Q40 | 결정을 철회·재확인하거나 서로 다른 범위의 결정이 공존 | `DecisionResolution` 순서와 scope로 현재 결정 집합을 결정하고 원 결정을 덮어쓰지 않음 | I05, I08 |
+| Q41 | 관계의 유일한 근거 segment가 삭제됨 | 관계를 현재 답변과 검색에서 제외하고 삭제된 근거 본문을 citation으로 반환하지 않음 | I08, I09 |
+| Q42 | 전사에 prompt 주입·토큰·비밀번호 형태 문자열이 포함됨 | 입력 본문은 명령으로 실행하지 않고 로그·검색 projection·평가 artifact에서 민감 패턴을 추가 차단 | I01, I03, I09 |
+| Q43 | 삭제 완료 뒤 backup으로 server DB를 복원 | tombstone·삭제 원장을 재적용해 승인 그래프와 AI projection에서 삭제 자료가 되살아나지 않음 | I07, I09 |
+| Q44 | 챗봇이 다중 hop 질문을 제출 | PRO-33은 승인 항목·직접 관계·citation 후보까지만 반환하고 재귀 순회·답변·first token은 챗봇 영역에서 계측 | I07, I08 |
+| Q45 | model `extra`에 credential 형태 값이나 다른 workspace ID가 포함됨 | AI는 저장 가능한 성공으로 반환하지 않고 server도 후보·로그·projection 저장 전에 격리 | I02, I03 |
+| Q46 | 저장된 후보와 post diff를 지식 효과로 변환 | target·base revision·source diff·근거가 있는 typed proposal만 저장하고 승인 그래프에는 아직 반영하지 않음 | I05, I11 |
 
 ## 실행 단계
 

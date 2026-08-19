@@ -6,7 +6,7 @@ info:
     name: Proprietary
     identifier: LicenseRef-Proprietary
   description: |
-    S3 실시간 분석, 후처리, 후보 검토와 구조화 현재 상태 조회의 계약 초안이다.
+    상태 델타 실시간 분석, 후처리, 후보 검토, 승인 지식 조회와 RRF retrieval 계약 초안이다.
     ai는 계산 결과만 반환하며 server가 권한, ID 대응, 저장과 발행을 소유한다.
 servers:
   - url: https://api.example.invalid
@@ -23,7 +23,7 @@ paths:
     post:
       tags: [AI internal]
       operationId: runLiveContextAnalysis
-      summary: 확정 전사 묶음을 S3 4-node workflow로 분석한다
+      summary: 확정 전사 묶음을 4-node 상태 델타 workflow로 분석한다
       security:
         - serviceAuth: []
       parameters:
@@ -65,6 +65,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PostRunResult'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /internal/v1/meeting-context/knowledge-proposal-runs:
+    post:
+      tags: [AI internal]
+      operationId: proposeKnowledgeEffects
+      summary: 저장된 review revision을 typed 지식 효과 제안으로 변환한다
+      security:
+        - serviceAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnowledgeProposalRunRequest'
+      responses:
+        '200':
+          description: 승인 전 지식 효과 제안 또는 typed failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgeProposalRunResult'
         '403':
           $ref: '#/components/responses/Forbidden'
   /internal/v1/meetings/{meetingId}/context-snapshot:
@@ -156,6 +180,30 @@ paths:
                 $ref: '#/components/schemas/CurrentKnowledge'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /internal/v1/knowledge-retrieval/search:
+    post:
+      tags: [AI internal]
+      operationId: searchApprovedKnowledge
+      summary: pg_trgm과 pgvector 후보를 RRF로 합친다
+      security:
+        - serviceAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HybridSearchRequest'
+      responses:
+        '200':
+          description: server 재검사 전의 retrieval 후보
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HybridSearchResult'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: keyword·vector lane 모두 실패
 components:
   securitySchemes:
     userAuth:
@@ -182,6 +230,70 @@ components:
     Forbidden:
       description: 권한 밖 resource의 상세를 반환하지 않는다
   schemas:
+    HybridSearchRequest:
+      type: object
+      required: [queryId, query, workspaceId, projectId, sourceTypes, candidateBudget]
+      properties:
+        queryId:
+          type: string
+        query:
+          type: string
+          minLength: 1
+        workspaceId:
+          type: string
+        projectId:
+          type: string
+        sourceTypes:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            enum: [APPROVED_KNOWLEDGE, TRANSCRIPT]
+        candidateBudget:
+          type: integer
+          minimum: 1
+      additionalProperties: false
+    HybridSearchCandidate:
+      type: object
+      required: [sourceType, sourceId, sourceRevision, rrfScore, citationIds]
+      properties:
+        sourceType:
+          type: string
+          enum: [APPROVED_KNOWLEDGE, TRANSCRIPT]
+        sourceId:
+          type: string
+        sourceRevision:
+          type: integer
+          minimum: 0
+        keywordRank:
+          type: [integer, 'null']
+          minimum: 1
+        vectorRank:
+          type: [integer, 'null']
+          minimum: 1
+        rrfScore:
+          type: number
+          minimum: 0
+        citationIds:
+          type: array
+          items:
+            type: string
+      additionalProperties: false
+    HybridSearchResult:
+      type: object
+      required: [queryId, status, candidates]
+      properties:
+        queryId:
+          type: string
+        status:
+          type: string
+          enum: [COMPLETE, KEYWORD_DEGRADED, VECTOR_DEGRADED]
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/HybridSearchCandidate'
+      additionalProperties: false
     SegmentRef:
       type: object
       required: [segmentId, sequence, text]
@@ -223,11 +335,9 @@ components:
       additionalProperties: false
     StoredLine:
       type: object
-      required: [lineId, eventId, revision, kind, content, state]
+      required: [lineId, revision, kind, content, state]
       properties:
         lineId:
-          type: string
-        eventId:
           type: string
         revision:
           type: integer
@@ -300,8 +410,11 @@ components:
       additionalProperties: false
     Delta:
       type: object
-      required: [kind, content, state, evidenceRole]
+      required: [deltaOrdinal, kind, content, state, evidenceRole, sourceSegmentIds]
       properties:
+        deltaOrdinal:
+          type: integer
+          minimum: 0
         lineId:
           type: [string, 'null']
           description: null 또는 new이면 새 줄
@@ -314,6 +427,12 @@ components:
           enum: [PROPOSED, CONDITIONED, AGREED, WITHDRAWN]
         evidenceRole:
           type: string
+        sourceSegmentIds:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
         value:
           type: [string, 'null']
         mention:
@@ -326,8 +445,11 @@ components:
       additionalProperties: false
     Transition:
       type: object
-      required: [sequence, applied]
+      required: [deltaOrdinal, sequence, applied]
       properties:
+        deltaOrdinal:
+          type: integer
+          minimum: 0
         sequence:
           type: integer
           minimum: 0
@@ -422,27 +544,30 @@ components:
         - $ref: '#/components/schemas/LiveRunFailure'
     EvidenceRef:
       type: object
-      required: [evidenceId, eventId, sourceType, sourceId, role]
+      required: [evidenceId, lineId, sourceType, sourceId, sourceRevision, role]
       properties:
         evidenceId:
           type: string
-        eventId:
+        lineId:
           type: string
+        transitionId:
+          type: [string, 'null']
         sourceType:
           type: string
           enum: [TRANSCRIPT_SEGMENT, ATTACHMENT_PASSAGE]
         sourceId:
           type: string
+        sourceRevision:
+          type: integer
+          minimum: 0
         role:
           type: string
       additionalProperties: false
     StoredTransition:
       type: object
-      required: [transitionId, eventId, revision, sequence, applied, sourceSegmentIds]
+      required: [transitionId, revision, sequence, applied, sourceSegmentIds]
       properties:
         transitionId:
-          type: string
-        eventId:
           type: string
         revision:
           type: integer
@@ -475,14 +600,17 @@ components:
       additionalProperties: false
     PostprocessDiff:
       type: object
-      required: [postRunId, sourceRunId, eventId, changeScope]
+      required: [postprocessDiffId, postRunId, sourceRunId, diffOrdinal, changeScope]
       properties:
+        postprocessDiffId:
+          type: string
         postRunId:
           type: string
         sourceRunId:
           type: string
-        eventId:
-          type: string
+        diffOrdinal:
+          type: integer
+          minimum: 0
         changeScope:
           type: string
           enum: [ADDITION, KIND_ONLY, DERIVED_VALUE]
@@ -541,6 +669,7 @@ components:
         - transitions
         - evidence
         - postprocessDiffs
+        - proposedEffects
       properties:
         meetingId:
           type: string
@@ -564,6 +693,36 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PostprocessDiff'
+        proposedEffects:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProposedEffect'
+      additionalProperties: false
+    ProposedEffect:
+      type: object
+      required: [proposalId, targetType, targetId, baseRevision, effectType, proposedValue, evidenceIds]
+      properties:
+        proposalId:
+          type: string
+        targetType:
+          type: string
+          enum: [CONTEXT_LINE, LINE_TRANSITION]
+        targetId:
+          type: string
+        baseRevision:
+          type: integer
+          minimum: 0
+        effectType:
+          type: string
+          enum: [UPSERT_ITEM, UPSERT_RELATION, CREATE_DECISION_RESOLUTION, CREATE_ACTION_CHANGE, ADD_EVIDENCE]
+        proposedValue:
+          type: object
+          additionalProperties: true
+        evidenceIds:
+          type: array
+          minItems: 1
+          items:
+            type: string
       additionalProperties: false
     FailureRange:
       type: object
@@ -680,8 +839,11 @@ components:
       additionalProperties: false
     LineDiff:
       type: object
-      required: [changeScope, before, after]
+      required: [diffOrdinal, changeScope, before, after]
       properties:
+        diffOrdinal:
+          type: integer
+          minimum: 0
         lineId:
           type: [string, 'null']
         changeScope:
@@ -729,13 +891,118 @@ components:
           items:
             $ref: '#/components/schemas/LineDiff'
       additionalProperties: false
+    KnowledgeProposalRunRequest:
+      type: object
+      required: [meetingId, proposalRunId, reviewRevision, promptHash, modelRevision, workflowRevision, lines, transitions, evidence, postprocessDiffs, approvedContextIds]
+      properties:
+        meetingId:
+          type: string
+        proposalRunId:
+          type: string
+        reviewRevision:
+          type: integer
+          minimum: 0
+        promptHash:
+          type: string
+        modelRevision:
+          type: string
+        workflowRevision:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoredLine'
+        transitions:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoredTransition'
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvidenceRef'
+        postprocessDiffs:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostprocessDiff'
+        approvedContextIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+      additionalProperties: false
+    KnowledgeEffectProposalDraft:
+      type: object
+      required: [proposalOrdinal, targetType, targetId, baseRevision, effectType, proposedValue, sourceEvidenceIds]
+      properties:
+        proposalOrdinal:
+          type: integer
+          minimum: 0
+        targetType:
+          type: string
+          enum: [CONTEXT_LINE, LINE_TRANSITION]
+        targetId:
+          type: string
+        baseRevision:
+          type: integer
+          minimum: 0
+        sourcePostprocessDiffId:
+          type: [string, 'null']
+        effectType:
+          type: string
+          enum: [UPSERT_ITEM, UPSERT_RELATION, CREATE_DECISION_RESOLUTION, CREATE_ACTION_CHANGE, ADD_EVIDENCE]
+        proposedValue:
+          type: object
+          additionalProperties: true
+        sourceEvidenceIds:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+      additionalProperties: false
+    KnowledgeProposalFailure:
+      type: object
+      required: [code, retryable]
+      properties:
+        code:
+          type: string
+          enum: [MODEL_TIMEOUT, MALFORMED_OUTPUT, CONTRACT_VIOLATION, STALE_REVIEW_REVISION]
+        retryable:
+          type: boolean
+      additionalProperties: false
+    KnowledgeProposalRunResult:
+      type: object
+      required: [proposalRunId, reviewRevision, promptHash, modelRevision, workflowRevision, status, proposals]
+      properties:
+        proposalRunId:
+          type: string
+        reviewRevision:
+          type: integer
+        promptHash:
+          type: string
+        modelRevision:
+          type: string
+        workflowRevision:
+          type: string
+        status:
+          type: string
+          enum: [SUCCEEDED, FAILED]
+        proposals:
+          type: array
+          items:
+            $ref: '#/components/schemas/KnowledgeEffectProposalDraft'
+        failure:
+          oneOf:
+            - $ref: '#/components/schemas/KnowledgeProposalFailure'
+            - type: 'null'
+      additionalProperties: false
     ConfirmationRequest:
       type: object
-      required: [targetType, targetId, baseRevision, verdict]
+      required: [targetType, targetId, baseRevision, verdict, proposalSelections]
       properties:
         targetType:
           type: string
-          enum: [OPEN_EVENT, EVENT_TRANSITION]
+          enum: [CONTEXT_LINE, LINE_TRANSITION]
         targetId:
           type: string
         baseRevision:
@@ -751,10 +1018,33 @@ components:
           type: array
           items:
             type: string
+        proposalSelections:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProposalSelection'
+      allOf:
+        - if:
+            properties:
+              verdict:
+                enum: [CONFIRMED, EDITED]
+          then:
+            properties:
+              proposalSelections:
+                minItems: 1
+      additionalProperties: false
+    ProposalSelection:
+      type: object
+      required: [proposalId]
+      properties:
+        proposalId:
+          type: string
+        editedValue:
+          type: [object, 'null']
+          additionalProperties: true
       additionalProperties: false
     ConfirmationResult:
       type: object
-      required: [confirmationId, verdict, targetRevision, affectedItemIds]
+      required: [confirmationId, verdict, targetRevision, processingState, affectedGraphIds]
       properties:
         confirmationId:
           type: string
@@ -763,8 +1053,18 @@ components:
           enum: [CONFIRMED, REJECTED, DEFERRED, EDITED]
         targetRevision:
           type: integer
-        affectedItemIds:
+        processingState:
+          type: string
+          enum: [PENDING, APPLIED, FAILED]
+        approvalRevisionId:
+          type: [string, 'null']
+          description: APPLIED일 때만 존재한다
+        failureCode:
+          type: [string, 'null']
+          description: FAILED일 때만 존재한다
+        affectedGraphIds:
           type: array
+          description: 적용한 item·relation·resolution·action change ID. 미적용이면 빈 배열
           items:
             type: string
       additionalProperties: false
@@ -782,26 +1082,94 @@ components:
       additionalProperties: false
     CurrentKnowledgeItem:
       type: object
-      required: [itemId, revision, kind, content, evidenceIds]
+      description: itemType이 DECISION·ACTION_ITEM·QUESTION·ANSWER면 대응 detail 하나만 non-null이어야 한다
+      required: [itemId, logicalId, revision, approvalRevisionId, itemType, title, content, currency, evidenceIds, decision, actionItem, question, answer]
       properties:
         itemId:
           type: string
+        logicalId:
+          type: string
         revision:
           type: integer
-        kind:
+        approvalRevisionId:
+          type: string
+        itemType:
+          type: string
+          enum: [DECISION, ACTION_ITEM, QUESTION, ANSWER, STATUS_REPORT, INSIGHT]
+        title:
           type: string
         content:
           type: string
+        currency:
+          type: string
+          enum: [CURRENT, SUPERSEDED, RETRACTED]
         evidenceIds:
           type: array
           items:
             type: string
+        decision:
+          oneOf:
+            - $ref: '#/components/schemas/CurrentDecisionDetail'
+            - type: 'null'
+        actionItem:
+          oneOf:
+            - $ref: '#/components/schemas/CurrentActionItemDetail'
+            - type: 'null'
+        question:
+          oneOf:
+            - $ref: '#/components/schemas/CurrentQuestionDetail'
+            - type: 'null'
+        answer:
+          oneOf:
+            - $ref: '#/components/schemas/CurrentAnswerDetail'
+            - type: 'null'
+      additionalProperties: false
+    CurrentDecisionDetail:
+      type: object
+      required: [subjectId, predicate, scopeKey, qualifiers, decidedValue]
+      properties:
+        subjectId: {type: string}
+        predicate: {type: string}
+        scopeKey: {type: string}
+        qualifiers: {type: object, additionalProperties: true}
+        decidedValue: {type: string}
+        validFrom: {type: [string, 'null'], format: date-time}
+        validTo: {type: [string, 'null'], format: date-time}
+      additionalProperties: false
+    CurrentActionItemDetail:
+      type: object
+      required: [actionState]
+      properties:
+        actionState: {type: string}
+        assigneePersonId: {type: [string, 'null']}
+        dueAt: {type: [string, 'null'], format: date-time}
+        completedAt: {type: [string, 'null'], format: date-time}
+      additionalProperties: false
+    CurrentQuestionDetail:
+      type: object
+      required: [questionState]
+      properties:
+        questionState:
+          type: string
+          enum: [UNANSWERED, PARTIALLY_ANSWERED, ANSWERED, CLOSED]
+        answeredAt: {type: [string, 'null'], format: date-time}
+      additionalProperties: false
+    CurrentAnswerDetail:
+      type: object
+      required: [questionItemId]
+      properties:
+        questionItemId: {type: string}
+        answeredByPersonId: {type: [string, 'null']}
       additionalProperties: false
     ValidatedRelation:
       type: object
-      required: [relationId, fromItemId, toItemId, relationType, evidenceIds, confirmedBy]
+      required: [relationId, revision, approvalRevisionId, fromItemId, toItemId, relationType, evidenceIds]
       properties:
         relationId:
+          type: string
+        revision:
+          type: integer
+        approvalRevisionId:
           type: string
         fromItemId:
           type: string
@@ -813,12 +1181,61 @@ components:
           type: array
           items:
             type: string
-        confirmedBy:
+      additionalProperties: false
+    DecisionResolutionChange:
+      type: object
+      required: [resolutionId, resolutionType, scopeExpression, reason, approvalRevisionId, links, evidenceIds, occurredAt]
+      properties:
+        resolutionId:
           type: string
+        resolutionType:
+          type: string
+          enum: [SUPERSEDES, PARTIALLY_SUPERSEDES, COEXISTS, RETRACTS, REAFFIRMS]
+        scopeExpression: {type: string}
+        reason: {type: string}
+        approvalRevisionId:
+          type: string
+        links:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [decisionItemId, linkRole, ordinal]
+            properties:
+              decisionItemId: {type: string}
+              linkRole: {type: string, enum: [NEW_DECISION, AFFECTS_PREVIOUS]}
+              ordinal: {type: integer, minimum: 0}
+            additionalProperties: false
+        evidenceIds:
+          type: array
+          minItems: 1
+          items:
+            type: string
+        occurredAt:
+          type: string
+          format: date-time
+      additionalProperties: false
+    ActionItemChange:
+      type: object
+      required: [changeId, actionItemId, changeType, approvalRevisionId, evidenceIds, occurredAt]
+      properties:
+        changeId: {type: string}
+        actionItemId: {type: string}
+        changeType:
+          type: string
+          enum: [CREATED, CONTENT_CHANGED, ASSIGNEE_CHANGED, DUE_CHANGED, STATE_CHANGED, CANCELLED, EXTERNAL_SIGNAL]
+        approvalRevisionId: {type: string}
+        beforeValue: {type: [object, 'null'], additionalProperties: true}
+        afterValue: {type: [object, 'null'], additionalProperties: true}
+        evidenceIds:
+          type: array
+          minItems: 1
+          items: {type: string}
+        occurredAt: {type: string, format: date-time}
       additionalProperties: false
     CurrentKnowledge:
       type: object
-      required: [projectId, sourceRevision, items, relations]
+      required: [projectId, sourceRevision, items, relations, changes]
       properties:
         projectId:
           type: string
@@ -833,4 +1250,10 @@ components:
           description: 검증된 관계 종류가 없으면 빈 배열
           items:
             $ref: '#/components/schemas/ValidatedRelation'
+        changes:
+          type: array
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/DecisionResolutionChange'
+              - $ref: '#/components/schemas/ActionItemChange'
       additionalProperties: false

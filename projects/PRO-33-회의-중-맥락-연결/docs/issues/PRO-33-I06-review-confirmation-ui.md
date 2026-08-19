@@ -18,6 +18,7 @@ dependsOn: [PRO-33-I03, PRO-33-I05]
 - [ ] 줄에서 원 전사 구간과 근거 역할로 이동한다.
 - [ ] 줄과 전이를 별도 대상으로 검토한다.
 - [ ] 원 AI 값, 후처리 제안, 사람 수정, base revision을 구분해 보여 준다.
+- [ ] 지식 항목·관계·변경 사건 proposed effect와 각 근거를 보이고 적용할 proposal을 선택·수정한다.
 - [ ] stale·권한 거부·삭제 응답 뒤 낙관적 성공을 되돌린다.
 - [ ] 재접속 뒤 userAuth로 권한 필터된 context review projection과 review revision을 다시 읽어 수렴한다.
 - [ ] meeting-global event sequence를 읽거나 PRO-33 service feed를 직접 구독하지 않는다.

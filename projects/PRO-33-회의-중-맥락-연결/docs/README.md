@@ -4,46 +4,38 @@
 
 > 정본: [PRD](../prd.md)
 
-| 문서 | 내용 |
+## 읽는 순서
+
+1. [PRD](../prd.md): 사용자 문제와 전체 결과
+2. [context-delta.md](context-delta.md): final 전사가 후보 줄·전이·근거가 되는 과정
+3. [knowledge-graph-retrieval.md](knowledge-graph-retrieval.md): 사람 승인, 이전 결정 연결, RRF, 챗봇 인용
+4. [architecture.md](architecture.md): 서비스·DB 소유 경계
+5. [data-flow.md](data-flow.md), [agent-workflow.md](agent-workflow.md), [state.md](state.md): 실시간·후처리·승인·조회 흐름
+6. [erd.md](erd.md): 모든 엔터티와 전체 컬럼·키·제약·인덱스
+7. [contract.md](contract.md), [openapi3.yml](openapi3.yml), [asyncapi.yml](asyncapi.yml): 서비스 경계
+8. [security.md](security.md), [qa.md](qa.md), [ai-rubric.md](ai-rubric.md): 보안·통합·AI 판정
+9. [issue-map.md](issue-map.md): 구현 순서와 레포별 이슈
+
+## 용어
+
+| 용어 | 정의 |
 |---|---|
-| [architecture.md](architecture.md) | server·ai·web·PRO-34의 책임과 DB 경계 |
-| [agent-workflow.md](agent-workflow.md) | 실시간 S3, 후처리, 사람 확인, 검색 workflow |
-| [erd.md](erd.md) | 후보·전이·근거·발행·승인 항목·검색 투영 |
-| [contract.md](contract.md) | 서비스 간 의미 계약과 멱등·오류 규칙 |
-| [openapi3.yml](openapi3.yml) | 동기 API 초안 |
-| [asyncapi.yml](asyncapi.yml) | 발행·검색 투영 event 초안 |
-| [state.md](state.md) | run·줄·사람 행동·검색 투영 상태 |
-| [data-flow.md](data-flow.md) | 실시간·후처리·확인·삭제 흐름 |
-| [security.md](security.md) | 권한·원문·로그·삭제 경계 |
-| [qa.md](qa.md) | 프로젝트 통합 검증 |
-| [ai-rubric.md](ai-rubric.md) | AI workflow 평가 루브릭 |
-| [issue-map.md](issue-map.md) | 레포별 구현 이슈와 의존성 |
-
-## 문서 읽는 순서
-
-~~~mermaid
-flowchart LR
-    PRD["PRD"] --> ARCH["architecture"]
-    ARCH --> FLOW["agent workflow"]
-    FLOW --> DATA["ERD·state·data flow"]
-    DATA --> CONTRACT["contract·OpenAPI·AsyncAPI"]
-    CONTRACT --> QA["QA·AI rubric"]
-    QA --> ISSUE["issue map"]
-~~~
+| final segment | STT `<end>`로 확정된 한 발화 원본 |
+| context line | 여러 발화에 걸쳐 갱신되는 승인 전 논의 줄 |
+| delta | AI가 제안한 줄의 완전한 현재값 |
+| transition | 코드가 before/after diff로 만든 줄 변경 |
+| event log | server DB의 커밋된 불변 사건 원장 |
+| service delivery feed | event log를 PRO-34에 순서대로 전달하는 파생 경계 |
+| approval revision | 사람 행동을 승인 항목·관계·근거에 원자적으로 적용한 버전 |
+| knowledge graph | server DB가 소유하는 승인 노드·관계·변경 사건·근거 |
+| search projection | AI DB에 복제한 재구축 가능한 검색 행 |
+| RRF | `pg_trgm`과 `pgvector`의 순위를 조합하는 reciprocal rank fusion |
 
 ## 확정한 경계
 
-- heymoa와 heymoa_ai는 같은 PostgreSQL 인스턴스의 별도 논리 DB다.
-- server는 원본·후보·전이·근거·발행·사람 행동·승인 항목·권한·삭제를 소유한다.
-- ai는 실시간·후처리 계산과 재구축 가능한 검색 투영을 소유한다.
+- `heymoa`와 `heymoa_ai`는 같은 PostgreSQL 18 인스턴스의 별도 논리 DB다.
+- server는 원본·후보·사람 행동·승인 그래프·권한·삭제를 소유한다.
+- ai는 분류·추출·후처리·embedding·RRF와 검색 projection을 소유한다.
 - 두 DB 사이에 FK, view, cross-database join, 분산 transaction을 만들지 않는다.
-- PRO-34는 PRO-33의 발행 event를 소비해 projection과 알림을 만든다. 후보와 지식은 소유하지 않는다.
-- 자동 회의 간 링크, 실시간 검색 주입, 검증되지 않은 관계 자동 생성은 범위 밖이다.
-
-## 구현 전에 닫을 것
-
-- 기존 meeting_items와 승인 항목의 단일 정본 통합 위치
-- 실제 사용자 자료로 정할 사람 화면 줄 예산
-- 원문 회귀와 이름 보정 후처리의 활성화 조건
-- 사람이 쓴 질의에서 pg_trgm보다 나은 경우에만 추가할 pgvector·RRF
-- 실제 제품 질의와 사람 관계 자료로 검증한 관계 종류
+- PRO-34는 PRO-33 event로 Viewer projection·알림을 만들며 후보·지식·검색을 소유하지 않는다.
+- `pg_trgm + pgvector → RRF`는 채택한 검색 경로다. BM25는 포함하지 않는다.

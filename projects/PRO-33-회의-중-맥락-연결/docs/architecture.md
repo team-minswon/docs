@@ -10,7 +10,7 @@
 
 PRO-33은 회의 안에서 전사가 실시간 줄·전이·근거가 되고, 사람이 확인한 회의 항목으로 넘어가는 지식 층을 만든다. 실시간 화면과 회의 기록은 같은 산출물이 아니다. 실시간 화면은 진행 중인 줄을 보여 주고, 회의 기록은 별도 후처리와 사람 행동을 거친다.
 
-회의 간 자동 연결과 풍부한 관계 그래프 생성은 PRO-33에서 확정하지 않는다. 최신 ontology 실험은 자동 관계 신호의 제품 이득을 증명하지 못했고, 회의 간 연결은 별도 프로젝트로 분리했다.
+승인 지식 그래프는 PRO-33의 필수 범위다. 다만 AI 유사도만으로 회의 간 관계를 확정하지 않는다. 현재 그래프에는 사람이 승인한 항목·관계·변경 사건·근거만 들어간다.
 
 ## 서비스와 DB 경계
 
@@ -21,39 +21,43 @@ flowchart LR
         SOURCE[("원본<br/>note·session·transcript segment")]
         LIVE[("실시간 후보<br/>line·transition·evidence")]
         PUB[("발행 원장<br/>emitted event")]
+        PROPOSAL[("검토 제안<br/>typed graph effect")]
         HUMAN[("사람 행동<br/>confirmation")]
         ITEM[("승인 회의 항목·근거")]
         REL[("검증된 관계형 그래프")]
         SOURCE --> LIVE --> PUB
-        LIVE --> HUMAN --> ITEM
-        ITEM -. "관계 실증·사람 확정 뒤" .-> REL
+        LIVE --> PROPOSAL --> HUMAN --> ITEM
+        ITEM --> REL
     end
 
     subgraph AI["heymoa-ai"]
         direction TB
-        S3["실시간 S3<br/>상태 delta"]
+        S3["상태 델타 추출<br/>S3는 연구 코드명"]
         POST["후처리<br/>추가·이름 보정"]
+        PUT["분류·추출·지식 효과 제안"]
         SEARCH[("heymoa_ai DB<br/>검색 투영")]
-        S3 --> POST
     end
 
     WEB["heymoa-web<br/>Viewer·검토"]
     PUSH["PRO-34 Push Agent<br/>projection·Notifier"]
 
     SOURCE -->|"권한·확정 전사·현재 화면"| S3
-    S3 -->|"delta·전이·근거 식별자"| LIVE
+    S3 -->|"delta ordinal·code diff·source ref"| LIVE
     PUB --> WEB
     PUB --> PUSH
     LIVE -->|"회의 종료 입력"| POST
-    POST -->|"추가 줄·kind 보정·경고"| HUMAN
+    POST -->|"추가 줄·kind 보정·경고"| LIVE
+    LIVE -->|"고정 review revision"| PUT
+    PUT -->|"typed effect·근거"| PROPOSAL
+    PROPOSAL -->|"검토 projection"| WEB
     WEB -->|"확인·부인·미룸·수정"| HUMAN
     ITEM -->|"source revision"| SEARCH
 
     classDef server fill:#dbeafe,stroke:#2563eb,color:#172554,stroke-width:2px
     classDef ai fill:#f3e8ff,stroke:#9333ea,color:#3b0764,stroke-width:2px
     classDef web fill:#f3f4f6,stroke:#6b7280,color:#111827,stroke-width:2px
-    class SOURCE,LIVE,PUB,HUMAN,ITEM,REL server
-    class S3,POST,SEARCH ai
+    class SOURCE,LIVE,PUB,PROPOSAL,HUMAN,ITEM,REL server
+    class S3,POST,PUT,SEARCH ai
     class WEB,PUSH web
     style SERVER fill:#eff6ff,stroke:#2563eb,stroke-width:2px
     style AI fill:#faf5ff,stroke:#9333ea,stroke-width:2px
@@ -66,15 +70,15 @@ server가 원본, 실시간 후보, 사람 행동, 승인 회의 항목과 검�
 - 실시간 정체는 `event_id`이며 `kind`가 아니다.
 - 현재 줄은 전이 이력에서 다시 만들 수 있어야 한다.
 - 후보는 `CANDIDATE` 제약을 유지한다. 사람 확정은 후보 row를 승인 상태로 바꾸지 않고 별도 행위로 남긴다.
-- 승인 항목과 기존 `meeting_items`를 대체할지 합칠지는 구현 전 확정한다. 나란히 두 개의 정본을 만들지 않는다.
-- PostgreSQL 관계 테이블은 저장 위치 결정이다. 자동 관계 품질이 검증됐다는 뜻이 아니다.
+- 승인 지식 그래프를 회의 항목·현재 프로젝트 상태의 단일 정본으로 삼고 기존 읽기 경로를 migration한다. 병렬 정본을 만들지 않는다.
+- PostgreSQL에 노드·관계·변경 사건·근거를 관계형으로 저장한다. AI 제안은 사람 승인 revision 전에 현재 그래프가 되지 않는다.
 
 ### `heymoa_ai` DB
 
 ai DB는 다시 만들 수 있는 검색 투영만 소유한다.
 
-- 현재 근거가 있는 검색 기본안은 `pg_trgm`이다.
-- `pgvector`와 RRF는 사람이 작성한 질의에서 추가 이득을 확인한 뒤 채택한다.
+- 키워드 `pg_trgm`과 의미 `pgvector`를 병렬 실행하고 RRF로 순위를 합친다. BM25는 사용하지 않는다.
+- RRF 결과는 후보일 뿐이며 server가 현재 권한·삭제·승인 revision을 재검사한다.
 - 검색 row는 text, scope, 원본 ID, `source_revision`, 삭제 상태를 스스로 가져야 한다.
 - 같은 PostgreSQL 인스턴스를 써도 DB 간 join·FK·분산 트랜잭션을 사용하지 않는다.
 
@@ -82,8 +86,8 @@ ai DB는 다시 만들 수 있는 검색 투영만 소유한다.
 
 | 레인 | 주기 | 책임 | 정본 |
 |---|---|---|---|
-| 실시간 S3 | 전사 묶음마다 | 화면 상태 delta를 한 번 호출로 만들고 코드 diff로 전이를 유도 | server에 커밋된 line·transition·evidence |
-| 후처리 | 세션 종료 또는 별도 주기 | 놓친 줄 추가, 이름 보정, 파생 kind, 계약 검사 | ai 결과는 제안. server가 검토 revision을 보존 |
+| 실시간 상태 델타 | 전사 묶음마다 | 화면 상태 delta를 한 번 호출로 만들고 코드 diff로 전이를 유도 | server에 커밋된 line·transition·evidence |
+| 후처리 | 세션 종료 또는 별도 주기 | 놓친 줄 추가, 이름 보정, 파생 kind, 계약 검사 | 실시간과 독립 진입점. server가 검토 revision을 보존 |
 | 사람 | 사용자 행동마다 | 확인·부인·미룸·수정 | server의 `human_confirmation` |
 | 검색 | 질의마다 | 후보 검색과 근거 반환 | ai 검색 투영. 승인 현재 상태의 정본 아님 |
 
@@ -101,7 +105,7 @@ ai DB는 다시 만들 수 있는 검색 투영만 소유한다.
 | 사람의 내용·근거·상태 정정 | 정본 반영 | 입력을 PRO-33에 전달 |
 | 승인 항목·지식 저장·검색 투영 | 소유 | 소유하지 않음 |
 
-PRO-34가 `open_event`나 지식 그래프를 직접 조회하면 경계 위반이다. PRO-34는 service 권한으로 PRO-33 snapshot과 그 cutoff 다음 event를 전달하는 feed만 소비한다. event log는 DB 저장 원장이고 feed는 그 record를 전달하는 파생 경계다. broker·polling·내부 module 호출 중 전달 방식은 제품 통합 전에 확정한다.
+PRO-34가 `CONTEXT_LINE`이나 지식 그래프를 직접 조회하면 경계 위반이다. PRO-34는 service 권한으로 PRO-33 snapshot과 그 cutoff 다음 event를 전달하는 feed만 소비한다. event log는 DB 저장 원장이고 feed는 그 record를 전달하는 파생 경계다. broker·polling·내부 module 호출 중 전달 방식은 제품 통합 전에 확정한다.
 
 ## 실험에서 반영한 결정
 
@@ -112,8 +116,8 @@ PRO-34가 `open_event`나 지식 그래프를 직접 조회하면 경계 위반�
 | persistent LangGraph state가 DB보다 비쌈 | checkpointer 없이 Postgres 지속 상태와 전사 재생 사용 |
 | 실시간 화면과 회의 기록의 목적이 다름 | 후처리가 실시간 과거 줄을 조용히 수정하지 않음 |
 | `kind` 재분류는 이름 품질을 높여도 고정 예산 화면 이득이 없음 | 후처리 rekind 채택을 소비 방식 결정까지 보류 |
-| 회의 안 lane별 검색·관계 확장의 이득 미입증 | 실시간 검색 제거, 자동 kg 관계 생성 금지 |
-| `pg_trgm`이 현재 비교에서 우세 | 검색 기본 후보로 유지, vector·RRF는 보류 |
+| 회의 안 lane별 검색·관계 확장의 이득 미입증 | 매 발화 실시간 검색은 제거하고, 승인 후 retrieval에만 RRF 사용 |
+| 키워드와 의미 질의의 장점이 다름 | `pg_trgm + pgvector → RRF`를 채택하고 lane별 품질·지연 계측 |
 | 결과 run 사이 재현이 낮음 | run ID와 prompt hash를 1급 계보로 보존하고 사람 판정 자동 이식 금지 |
 | 사람 확정 경로가 비어 있음 | `CONFIRMED·REJECTED·DEFERRED·EDITED` 행위를 별도 구현 과제로 둠 |
 
@@ -144,5 +148,6 @@ PRO-34가 `open_event`나 지식 그래프를 직접 조회하면 경계 위반�
 
 - 연구 구현·시험 있음: S3 4-node 위상, 후처리 graph 계약, 근거 보존·검색 비교 실험
 - 제품 통합 미확인: server↔ai API, RDS schema, Viewer delivery feed, 사람 확인 쓰기 경로
-- 보류: rekind 소비, vector·RRF, 지식 축 세분화
-- 금지 또는 범위 밖: 실시간 이탈 알람, 자동 회의 간 링크, 검증 전 kg 관계 자동 생성
+- 채택: PostgreSQL 승인 지식 그래프, `pg_trgm + pgvector → RRF`, server 최종 재검사
+- 보류: rekind 소비, 지식 축 세분화, 후보 예산·RRF k
+- 금지 또는 범위 밖: 실시간 이탈 알람, AI 유사도만으로 회의 간 관계 확정

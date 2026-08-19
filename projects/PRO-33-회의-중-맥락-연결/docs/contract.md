@@ -8,7 +8,7 @@
 
 | 방향 | 계약 | 필수 의미 |
 |---|---|---|
-| server → ai | 실시간 S3 분석 | input·run·prompt revision, 다섯 맥락 층, 병합 segment IDs, 현재 화면, 권한 scope |
+| server → ai | 실시간 상태 델타 분석 | input·run·prompt revision, 다섯 맥락 층, 병합 segment IDs, 현재 화면, 권한 scope |
 | ai → server | 상태 delta 결과 | line ID hint, kind·content·state·근거 role, 선택 value·mention, 미지 extra, parse·model 오류 |
 | server → PRO-34 service | candidate delivery feed | event ID, meeting event sequence, aggregate revision, publish ID, type, payload, 권한 scope |
 | web → server | 사람 confirmation | target ID·base revision, 확인·기각·미룸·수정, 선택 근거와 idempotency key |
@@ -50,6 +50,7 @@ sequenceDiagram
 
 - final segment는 input ID와 session 안의 sequence를 가진다. sequence 빈자리를 곧바로 유실로 해석하지 않는다.
 - 조각 병합 결과는 모든 source segment ID를 가진다.
+- 성공 응답의 `deltaOrdinal`은 run 안에서 유일하고 transition은 같은 ordinal 하나를 참조한다. `sourceSegmentIds`는 요청에 있던 ID만 허용하며 AI가 새 ID를 만들지 않는다.
 - prompt hash와 workflow revision을 run ID와 함께 보낸다.
 - actor credential이나 server DB handle을 ai state에 넣지 않는다.
 - 권한 밖 제목·개수·빈자리·오류를 분석 입력에 포함하지 않는다.
@@ -114,7 +115,7 @@ sequenceDiagram
 | 승인 항목 | confirmation ID·effect type | 같은 effect 재확인 | 기존 승인 현재 상태 |
 | 검색 투영 | source ID·source revision | 높은 revision UPSERT·DELETE | 더 높은 tombstone |
 
-모든 외부 요청은 정규화한 payload hash를 중복 키와 함께 저장한다. 같은 키·같은 hash는 기존 결과를 반환하고, 같은 키·다른 hash는 `IDEMPOTENCY_CONFLICT`로 거부한다. 같은 입력을 다른 prompt나 model revision으로 다시 실행한 결과는 중복이 아니라 새 run이다. 새 run을 현재값에 적용할지는 server가 base revision과 사람 수정 여부를 검사해 결정한다.
+상태를 바꾸거나 AI run을 생성하는 요청은 정규화한 payload hash를 중복 키와 함께 저장한다. 같은 키·같은 hash는 기존 결과를 반환하고, 같은 키·다른 hash는 `IDEMPOTENCY_CONFLICT`로 거부한다. 순수 retrieval 조회는 query ID로 관측하지만 멱등 쓰기 원장을 만들지 않는다. 같은 입력을 다른 prompt나 model revision으로 다시 실행한 결과는 새 run이며, server가 base revision과 사람 수정 여부를 검사해 적용한다.
 
 ## 후처리 계약
 
@@ -137,6 +138,7 @@ sequenceDiagram
 - derive는 rekind 뒤에 실행한다.
 - check 경고가 있는 run은 정상 완료로 표시하지 않는다.
 - 결과는 line별 before/after diff와 네 node 각각의 `APPLIED`·`SKIPPED`·`FAILED`를 한 번씩 포함한다. 전체 계약 위반은 저장 가능한 정상 결과와 구분한다.
+- `diffOrdinal`은 한 post run 안에서 유일하다. 지식 효과 제안은 저장된 post diff ID를 선택적으로 참조하고 별도 proposal run의 `proposalOrdinal`로 안정적으로 연결한다. AI는 server proposal ID를 만들지 않는다.
 - 후처리 결과를 과거 실시간 화면에 소급 반영하지 않는다.
 - 채택한 후처리 diff는 `POST_LINE_ADDED`·`POST_KIND_CORRECTED`·`POST_DERIVED_VALUE_SET` event로 같은 transaction의 meeting event log에 기록한다. snapshot의 postprocessDiffs와 cutoff가 같은 상태를 덩는다.
 - 미구현·보류 node가 있으면 실행한 단계와 생략한 단계를 응답에 명시한다.
@@ -154,7 +156,7 @@ sequenceDiagram
     Server->>Server: actor 권한·최신 revision 확인
     Server->>DB: human confirmation 기록
     alt 승인 항목 반영 가능
-        Server->>DB: 기존 meeting item 정본에 원자 반영
+        Server->>DB: 승인 지식 그래프에 원자 반영
         Server-->>AI: projection UPSERT revision
     else 충돌·부분 실패
         Server-->>Web: 충돌 또는 재시도 가능 실패
@@ -165,7 +167,7 @@ sequenceDiagram
 - base revision이 낡으면 자동 merge하지 않고 최신 값과 차이를 반환한다.
 - approval 효과가 일부 실패하면 기존 승인 현재 상태를 유지한다.
 - 같은 confirmation ID 재시도는 이미 적용된 결과를 반환한다.
-- 기존 meeting_items와 통합 방식이 정해지기 전에는 새 승인 정본을 병렬로 만들지 않는다.
+- 승인 지식 그래프가 승인 회의 지식의 단일 정본이다. 기존 `meeting_items` 읽기 경로는 별도 정본을 유지하지 않고 이 그래프를 소비하도록 이관한다.
 
 ## 검색 projection 계약
 
@@ -175,6 +177,10 @@ sequenceDiagram
 - 늦은 UPSERT가 DELETE revision을 되돌리지 못한다.
 - projection lag이 있어도 server 구조화 현재 상태가 우선한다.
 - ai 검색 후보 반환 뒤 server가 현재 권한과 삭제 상태를 다시 확인한다.
+- ai는 `pg_trgm`과 `pgvector`를 병렬 실행하고 `source_id`별 `keyword_rank?`, `vector_rank?`, `rrf_score`를 반환한다.
+- RRF는 `1 / (k + rank)`의 lane별 합으로 계산하며 서로 다른 점수 척도를 직접 합산하지 않는다.
+- 한 lane이 실패하면 나머지 lane 결과와 `KEYWORD_DEGRADED` 또는 `VECTOR_DEGRADED`를 반환한다. 두 lane 모두 실패하면 빈 정상 결과가 아니라 오류다.
+- 승인 계보·현재 결정·할 일 상태는 RRF로 판정하지 않고 server 구조화 조회로 답한다.
 
 ## 오류 분류
 

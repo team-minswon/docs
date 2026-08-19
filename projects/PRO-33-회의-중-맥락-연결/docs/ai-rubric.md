@@ -4,7 +4,7 @@
 
 ## 목적
 
-실시간 S3와 후처리가 근거 있는 줄을 만들고 계약 경계를 지키는지 평가한다. 평균 하나로 합치지 않고 축별로 통과, 실패, 측정 불가를 남긴다. 정답·검토자 합의·실행 artifact가 없으면 측정 불가다.
+실시간 상태 델타와 후처리가 근거 있는 줄을 만들고 계약 경계를 지키는지 평가한다. 평균 하나로 합치지 않고 축별로 통과, 실패, 측정 불가를 남긴다. 정답·검토자 합의·실행 artifact가 없으면 측정 불가다.
 
 ## 평가 자료
 
@@ -14,7 +14,7 @@
 - run_id, 실제 prompt_hash, model·workflow revision, 입력 segment IDs, 실행 설정을 남긴다.
 - 같은 회의의 prefix를 서로 다른 split에 넣지 않는다.
 
-## 실시간 S3 축
+## 실시간 상태 델타 축
 
 | 축 | 통과 | 실패 |
 |---|---|---|
@@ -52,6 +52,30 @@ regress의 품질 이득과 rekind의 사용자 결과 이득은 아직 제품 �
 | 검색 정본 | server 권한·삭제·구조화 현재 상태 우선 | 검색 점수로 현재 상태 추정 |
 | 관계 gate | 검증된 종류만 저장 | AI 유사도·근거 공유만으로 관계 생성 |
 
+## Hybrid retrieval 축
+
+| 축 | 통과 | 실패 |
+|---|---|---|
+| keyword lane | 표면어·식별자·정확 문구를 pg_trgm 순위에 보존 | 키워드 일치 문서 누락 |
+| vector lane | 환언·의미 유사 질의의 승인 근거 인출 | 승인 전 후보 혼입·scope 누출 |
+| RRF 증분 | 같은 후보 예산에서 단일 lane 대비 필요 근거 recall 개선 또는 동등 품질의 안정성 확인 | 증분 없음을 숨기고 필수로 보고 |
+| citation 추적 | 모든 후보가 승인 item/relation과 원 segment/passage로 연결 | 본문만 반환하거나 인용 revision 불일치 |
+| degraded lane | 한 lane 실패를 표시하고 나머지 lane으로 반환 | 실패를 빈 정상 결과로 표시 |
+| final guard | server가 현재 권한·삭제·승인 revision을 batch 재검사 | AI projection 필터만 신뢰 |
+| retrieval 지연 계보 | PRO-33 요청 수락·query embedding·keyword/vector lane·RRF·server guard·context 반환을 분리 계측 | 총시간만 남겨 병목 식별 불가 |
+
+챗봇의 질문 계획·multi-hop·답변 생성·first token은 이 루브릭의 판정 범위가 아니다. 해당 TTFT는 챗봇 영역 통합 루브릭이 판정한다.
+
+### 재현 가능한 판정 절차
+
+1. holdout을 열기 전에 `candidateBudget`, RRF의 고정 `k`, embedding·index revision, 필터와 동점 정렬 규칙을 development 자료에서 동결한다.
+2. 같은 질의·scope·후보 예산으로 keyword, vector, RRF 세 실행을 남긴다. `Recall@K = 상위 K의 정답 근거 수 / 해당 질의의 전체 정답 근거 수`, `Citation precision = 유효 근거 citation 수 / 반환 citation 수`로 계산한다.
+3. RRF 점수는 `Σ 1 / (k + lane_rank)`로 다시 계산해 저장 점수와 일치하는지 확인한다. lane에 후보가 없으면 그 lane 항은 더하지 않는다.
+4. retrieval 지연은 server가 요청을 받은 시각부터 현재 권한·삭제·revision을 재검사한 context와 citation을 반환한 시각까지다. embedding, 두 lane, fusion, final guard를 같은 trace의 하위 구간으로 기록하고 p50·p95는 측정 표본에서만 보고한다.
+5. 한 lane 장애와 두 lane 장애를 별도 실행한다. 전자는 degraded 결과, 후자는 오류여야 한다.
+
+수치 문턱은 baseline을 확보하기 전까지 `미확인`이다. holdout을 본 뒤 `K`, `k`, 후보 예산이나 판정식을 바꾸면 새 fixture revision으로 다시 평가한다.
+
 ## 치명적 실패
 
 다음 중 하나라도 있으면 해당 run 묶음은 실패다.
@@ -76,4 +100,4 @@ regress의 품질 이득과 rekind의 사용자 결과 이득은 아직 제품 �
 | 치명적 실패 | 발생 위치와 출시 차단 여부 |
 | 제한 | 표본·검토자 합의·미측정 회의 유형 |
 
-출시 수치 문턱은 실제 baseline과 사용자 결과를 확보한 뒤 정한다. pgvector·RRF, regress, rekind, 관계 생성은 각각 독립된 증분 실험 없이는 활성화하지 않는다.
+출시 수치 문턱은 실제 baseline과 사용자 결과를 확보한 뒤 정한다. `pg_trgm + pgvector → RRF`는 채택한 검색 구조이며 lane별 recall·RRF 증분·degraded 동작·citation 정확성을 분리해 평가한다. regress·rekind 상시 활성화와 새 관계 종류는 독립 근거가 필요하다.

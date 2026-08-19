@@ -17,6 +17,7 @@ dependsOn: []
 
 - [ ] 회의 시작 맥락을 한 번 고정하고 선택 입력이 없어도 시작한다.
 - [ ] final segment만 받아 input ID·session sequence로 멱등하게 병합한다.
+- [ ] `CONTEXT_INPUT_BATCH`, `CONTEXT_INPUT_SEGMENT`를 ERD 전체 컬럼·UK·hash 제약으로 저장한다.
 - [ ] 다섯 층 가운데 server 소유인 세션 머리·현재 화면·직전 발화·이번 묶음을 조립한다.
 - [ ] 현재 권한과 삭제 상태를 검사한 뒤 self-contained 요청을 보낸다.
 - [ ] AI timeout과 실패가 전사 저장·회의 진행·종료를 막지 않게 한다.

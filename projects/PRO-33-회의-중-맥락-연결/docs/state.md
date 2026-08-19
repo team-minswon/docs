@@ -84,3 +84,24 @@ stateDiagram-v2
 | FAILED | 원인과 마지막 정상 revision 기록 |
 
 늦은 UPSERT는 더 높은 DELETE revision을 되돌리지 못한다. LAGGING일 때 server 구조화 현재 상태가 우선한다.
+
+## 승인 revision과 지식 현재성
+
+~~~mermaid
+stateDiagram-v2
+    [*] --> PENDING: confirmation 저장
+    PENDING --> APPLIED: revision·노드·관계·근거·outbox 전체 commit
+    PENDING --> FAILED: graph transaction rollback 후 실패 기록
+    FAILED --> APPLIED: 같은 confirmation으로 멱등 재시도
+~~~
+
+`PENDING·FAILED·APPLIED`는 confirmation의 `processing_state`다. `APPROVAL_REVISION`은 graph transaction이 완료된 행만 존재한다. `FAILED`는 일부 노드를 남기지 않고 이전 승인 revision을 유지한다. 개별 지식 항목은 `CURRENT`, `SUPERSEDED`, `RETRACTED`를 가지며 결정의 현재성은 `DecisionResolution`을 fold해 구한다.
+
+## retrieval 실행 상태
+
+| 상태 | 의미 |
+|---|---|
+| `COMPLETE` | keyword·vector lane 모두 성공하고 RRF 완료 |
+| `KEYWORD_DEGRADED` | keyword lane 실패, vector 결과로 축소 반환 |
+| `VECTOR_DEGRADED` | vector lane 실패, keyword 결과로 축소 반환 |
+| `FAILED` | 두 lane 모두 실패. 빈 정상 결과로 표시하지 않음 |
