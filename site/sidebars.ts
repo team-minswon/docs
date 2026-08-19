@@ -39,8 +39,6 @@ function sectionDoc(
     .sort()
     .reverse();
 
-  if (!dates.length) return { type: "doc", id, label };
-
   return {
     type: "category",
     label,
@@ -50,7 +48,7 @@ function sectionDoc(
       ...dates.map((d) => ({
         type: "doc" as const,
         id: `${dir}/${name}/${d}`,
-        label: `(이전) ${d}`,
+        label: `${d} 기록`,
       })),
     ],
   };
