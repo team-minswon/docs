@@ -81,9 +81,9 @@ const sidebars: SidebarsConfig = {
   architecture: [
     { type: 'doc', id: 'architecture/index', label: '개요' },
     // 추상적인 것부터 구체적인 것으로. 읽는 순서가 곧 의존 순서다.
-    sectionDoc('architecture', 'information-architecture', '정보 구조 (IA)'),
-    sectionDoc('architecture', 'application-architecture', '애플리케이션 아키텍처 (AA)'),
-    sectionDoc('architecture', 'system-architecture', '시스템 아키텍처 (SA)'),
+    sectionDoc('architecture', 'information-architecture', '정보 구조 (IA)', '목표'),
+    sectionDoc('architecture', 'application-architecture', '애플리케이션 아키텍처 (AA)', '목표'),
+    sectionDoc('architecture', 'system-architecture', '시스템 아키텍처 (SA)', '목표'),
     sectionDoc('architecture', 'cloud-architecture', '클라우드 아키텍처 (CA)', '목표'),
   ].filter((item): item is SidebarItem => item !== null),
 
