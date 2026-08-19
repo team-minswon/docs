@@ -24,7 +24,7 @@ const OUTPUTS = [
     ],
   },
   {
-    group: "핵심 흐름도",
+    group: "핵심 흐름",
     href: "/flows/",
     items: [
       ["회의 처리 흐름", "/flows/meeting-lifecycle/"],

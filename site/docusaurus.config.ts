@@ -113,7 +113,7 @@ const config: Config = {
       title: 'HeyMoa',
       items: [
         { to: '/architecture/', label: '아키텍처', position: 'left' },
-        { to: '/flows/', label: '핵심 흐름도', position: 'left' },
+        { to: '/flows/', label: '핵심 흐름', position: 'left' },
         { to: '/adr/', label: '설계 결정', position: 'left' },
         { to: '/diagrams', label: '다이어그램', position: 'left' },
         { href: 'https://heymoa.app', label: 'heymoa.app', position: 'right' },
@@ -127,7 +127,7 @@ const config: Config = {
           title: '구조',
           items: [
             { label: '아키텍처', to: '/architecture/' },
-            { label: '핵심 흐름도', to: '/flows/' },
+            { label: '핵심 흐름', to: '/flows/' },
             { label: '다이어그램', to: '/diagrams' },
           ],
         },
