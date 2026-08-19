@@ -1,0 +1,29 @@
+# PRO-34 이슈 지도
+
+> 상태·담당·일정은 Linear에서 관리한다. 여기서는 검토할 초안 ID와 구현 순서만 다룬다.
+
+```mermaid
+flowchart LR
+    I01["I01 server 업로드·수명주기"] --> I02["I02 web 추가·상태"]
+    I01 --> I03["I03 ai 구간·근거"]
+    I02 --> I04["I04 web 근거 열기"]
+    I03 --> I04
+    P33["PRO-33 후보·검토 계약"] -.-> I03
+    P33 -.-> I04
+```
+
+| 초안 | 제품 결과 | 대상 레포 | 선행 초안 | Linear |
+|---|---|---|---|---|
+| [`PRO-34-I01`](issues/PRO-34-I01-attachment-lifecycle.md) | 권한 있는 파일을 버전·상태·삭제 규칙으로 관리 | `heymoa-server` | 없음 | 미발행 |
+| [`PRO-34-I02`](issues/PRO-34-I02-attachment-input-ui.md) | 회의 준비에서 파일을 추가·제거하고 처리 상태 확인 | `heymoa-web` | I01 | 미발행 |
+| [`PRO-34-I03`](issues/PRO-34-I03-passage-evidence.md) | 권한 있는 버전을 구간화해 AI 근거로 연결 | `heymoa-ai` | I01, PRO-33 계약 | 미발행 |
+| [`PRO-34-I04`](issues/PRO-34-I04-evidence-review-ui.md) | 검토 중 파일·버전·위치 근거 열기 | `heymoa-web` | I02, I03, PRO-33 검토 UI | 미발행 |
+
+## 착수 조건
+
+| 초안 | 먼저 닫아야 할 결정·검증 |
+|---|---|
+| I01 | 현재 파일 처리 경로와 저장·복구 소유권 확인 |
+| I03 | 지원 파일 형식·크기와 PRO-33 근거 계약 확정 |
+
+저장소 종류만을 위한 `infra` 이슈는 만들지 않는다. 현재 경로로 충족할 수 없는 운영 변경이 확인될 때만 분리한다.
