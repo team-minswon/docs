@@ -23,7 +23,12 @@ const DOCS = path.join(__dirname, 'docs');
  * **없는 폴더는 건너뛴다.** 아키텍처 본문을 다시 쓰는 중이라 폴더가 들락거린다.
  * 여기서 터뜨리면 문서 한 장 때문에 사이트 전체가 안 뜬다.
  */
-function sectionDoc(dir: string, name: string, label: string): SidebarItem | null {
+function sectionDoc(
+  dir: string,
+  name: string,
+  label: string,
+  state: "현재" | "목표" = "현재",
+): SidebarItem | null {
   const abs = path.join(DOCS, dir, name);
   if (!existsSync(abs)) return null;
 
@@ -34,16 +39,19 @@ function sectionDoc(dir: string, name: string, label: string): SidebarItem | nul
     .sort()
     .reverse();
 
-  if (!dates.length) return { type: 'doc', id, label };
+  if (!dates.length) return { type: "doc", id, label };
 
   return {
-    type: 'category',
+    type: "category",
     label,
     collapsed: true,
-    link: { type: 'doc', id },
     items: [
-      { type: 'html', value: '이전 기록', className: 'sidebar-caption', defaultStyle: true },
-      ...dates.map((d) => ({ type: 'doc' as const, id: `${dir}/${name}/${d}`, label: d })),
+      { type: "doc", id, label: state },
+      ...dates.map((d) => ({
+        type: "doc" as const,
+        id: `${dir}/${name}/${d}`,
+        label: `(이전) ${d}`,
+      })),
     ],
   };
 }
@@ -78,7 +86,7 @@ const sidebars: SidebarsConfig = {
     sectionDoc('architecture', 'information-architecture', '정보 구조 (IA)'),
     sectionDoc('architecture', 'application-architecture', '애플리케이션 아키텍처 (AA)'),
     sectionDoc('architecture', 'system-architecture', '시스템 아키텍처 (SA)'),
-    sectionDoc('architecture', 'cloud-architecture', '클라우드 아키텍처 (CA)'),
+    sectionDoc('architecture', 'cloud-architecture', '클라우드 아키텍처 (CA)', '목표'),
   ].filter((item): item is SidebarItem => item !== null),
 
   // 구조가 아니라 순서를 묻는 문서다. 같은 시스템을 다루지만 질문이 달라 따로 뒀다.

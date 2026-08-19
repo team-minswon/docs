@@ -165,12 +165,6 @@ function dropDeadLinks(text, dirAbs) {
   );
 }
 
-function versionHistory(folder, dates, currentDate) {
-  if (!dates.length) return "";
-  const rows = dates.map((d) => `- [${d}](/${folder}/${d})`).join("\n");
-  return `\n\n## 이전 기록\n\n현재 문서는 ${currentDate}에 갱신했다. 아래 문서는 당시 상태를 보존한 기록이다.\n\n${rows}\n`;
-}
-
 async function walk(dir) {
   if (!existsSync(dir)) return [];
   const out = [];
@@ -262,8 +256,6 @@ async function main() {
       // 얼린 판의 "마지막 업데이트"는 커밋한 날이 아니라 그 판의 날짜다.
       changed = { ...changed, date: frozen };
       raw = dropDeadLinks(raw, path.dirname(src));
-    } else if (versions && path.basename(relFromRepo) === "README.md") {
-      raw += versionHistory(folder, versions, changed.date);
     }
 
     // 색인은 현재 문서의 그림만 담는다. 이전 기록은 세지 않는다.
