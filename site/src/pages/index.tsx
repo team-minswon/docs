@@ -24,16 +24,21 @@ const OUTPUTS = [
     ],
   },
   {
-    group: "핵심 흐름",
-    href: undefined,
+    group: "핵심 흐름도",
+    href: "/flows/",
     items: [
-      ["회의 생명주기", "/architecture/meeting-lifecycle/"],
-      ["AI Agent 실행 구조", "/architecture/ai-agent/"],
+      ["회의 처리 흐름", "/flows/meeting-lifecycle/"],
+      ["AI Agent 실행 구조", "/flows/ai-agent/"],
     ],
   },
   {
     group: "설계 결정 (ADR)",
     href: "/adr/",
+    items: [],
+  },
+  {
+    group: "다이어그램",
+    href: "/diagrams",
     items: [],
   },
 ] as const;

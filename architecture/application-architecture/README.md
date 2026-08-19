@@ -54,7 +54,7 @@ SQS는 데이터를 보관하는 저장소가 아니라 애플리케이션 사�
 
 `heymoa-ai`는 채팅, 직접 들어온 분석 요청, 큐에서 받은 분석 요청을 처리한다. 채팅 상태와 분석 결과, 임베딩은 AI 서비스가 소유한 `heymoa_ai` 데이터베이스에 저장한다. 회의록과 사용자 권한 같은 업무 데이터는 `heymoa` 데이터베이스에 남는다.
 
-현재 코드에서 확인한 외부 연동은 OpenAI, Linear, GitHub다. Redis, S3, SES는 AI 서비스가 직접 사용하지 않는다. Linear와 GitHub의 쓰기 작업은 사용자가 승인한 뒤 실행한다. Agent 내부 상태와 승인 재개 과정은 [HeyMoa AI Agent](../ai-agent/)에 코드 기준으로 정리했다.
+현재 코드에서 확인한 외부 연동은 OpenAI, Linear, GitHub다. Redis, S3, SES는 AI 서비스가 직접 사용하지 않는다. Linear와 GitHub의 쓰기 작업은 사용자가 승인한 뒤 실행한다. Agent 내부 상태와 승인 재개 과정은 [HeyMoa AI Agent](../../flows/ai-agent/)에 코드 기준으로 정리했다.
 
 ## 데이터 소유권과 의존 방향
 
@@ -78,7 +78,7 @@ PostgreSQL 인스턴스는 하나지만 `heymoa`와 `heymoa_ai`는 소유자가 
 
 | 기능 | 남은 결정 |
 |---|---|
-| 회의 중 자동 개입 | 실행 시점과 결과 저장 위치. 확인된 Agent 경계는 [HeyMoa AI Agent](../ai-agent/) 참조 |
+| 회의 중 자동 개입 | 실행 시점과 결과 저장 위치. 확인된 Agent 경계는 [HeyMoa AI Agent](../../flows/ai-agent/) 참조 |
 | 프로젝트 타임라인과 회의록 관계 | 관계 유형과 소유 모듈 |
 | 화자 확인 | [정보 아키텍처](../information-architecture/)의 화면과 `analysis`의 완료 조건 |
 | 요약 완료 알림 | `analysis`가 `notification`에 넘길 사건과 재시도 책임 |

@@ -16,19 +16,19 @@ type SidebarItem = Extract<SidebarsConfig[string], readonly unknown[]>[number];
 const DOCS = path.join(__dirname, 'docs');
 
 /**
- * 아키텍처 문서 하나 = 항목 하나.
+ * 섹션 문서 하나 = 항목 하나.
  * 날짜별 기록(`YYYY-MM-DD.md`)이 있으면 그 아래로 접어 넣는다. 없으면 문서 하나만 표시한다.
  * 목록은 동기화된 `docs/`를 그대로 읽으므로 기록이 늘어나도 이 파일은 수정하지 않는다.
  *
  * **없는 폴더는 건너뛴다.** 아키텍처 본문을 다시 쓰는 중이라 폴더가 들락거린다.
  * 여기서 터뜨리면 문서 한 장 때문에 사이트 전체가 안 뜬다.
  */
-function archDoc(name: string, label: string): SidebarItem | null {
-  const dir = path.join(DOCS, 'architecture', name);
-  if (!existsSync(dir)) return null;
+function sectionDoc(dir: string, name: string, label: string): SidebarItem | null {
+  const abs = path.join(DOCS, dir, name);
+  if (!existsSync(abs)) return null;
 
-  const id = `architecture/${name}/index`;
-  const dates = readdirSync(dir)
+  const id = `${dir}/${name}/index`;
+  const dates = readdirSync(abs)
     .map((f) => f.match(/^(\d{4}-\d{2}-\d{2})\.md$/)?.[1])
     .filter((d): d is string => Boolean(d))
     .sort()
@@ -43,7 +43,7 @@ function archDoc(name: string, label: string): SidebarItem | null {
     link: { type: 'doc', id },
     items: [
       { type: 'html', value: '이전 기록', className: 'sidebar-caption', defaultStyle: true },
-      ...dates.map((d) => ({ type: 'doc' as const, id: `architecture/${name}/${d}`, label: d })),
+      ...dates.map((d) => ({ type: 'doc' as const, id: `${dir}/${name}/${d}`, label: d })),
     ],
   };
 }
@@ -74,31 +74,19 @@ function adrDocs(): SidebarItem[] {
 const sidebars: SidebarsConfig = {
   architecture: [
     { type: 'doc', id: 'architecture/index', label: '개요' },
-    {
-      // 층은 구조를 진다. 추상적인 것부터 구체적인 것으로 — 읽는 순서가 곧 의존 순서다.
-      type: 'category',
-      label: '아키텍처',
-      collapsed: false,
-      items: [
-        archDoc('information-architecture', '정보 구조 (IA)'),
-        archDoc('application-architecture', '애플리케이션 아키텍처 (AA)'),
-        archDoc('system-architecture', '시스템 아키텍처 (SA)'),
-        archDoc('cloud-architecture', '클라우드 아키텍처 (CA)'),
-      ].filter((item): item is SidebarItem => item !== null),
-    },
-    {
-      // 흐름은 순서를 진다. 같은 시스템인데 묻는 것이 달라 따로 묶는다.
-      type: 'category',
-      label: '핵심 흐름도',
-      collapsed: false,
-      items: [
-        archDoc('meeting-lifecycle', '회의 생명주기'),
-        archDoc('ai-agent', 'AI Agent 실행 구조'),
-      ].filter((item): item is SidebarItem => item !== null),
-    },
-    // 상단 네비게이션에는 없다. 아키텍처 문서에 실린 그림의 색인이라 여기에 둔다.
-    { type: 'doc', id: 'diagrams', label: '다이어그램 색인' },
-  ],
+    // 추상적인 것부터 구체적인 것으로. 읽는 순서가 곧 의존 순서다.
+    sectionDoc('architecture', 'information-architecture', '정보 구조 (IA)'),
+    sectionDoc('architecture', 'application-architecture', '애플리케이션 아키텍처 (AA)'),
+    sectionDoc('architecture', 'system-architecture', '시스템 아키텍처 (SA)'),
+    sectionDoc('architecture', 'cloud-architecture', '클라우드 아키텍처 (CA)'),
+  ].filter((item): item is SidebarItem => item !== null),
+
+  // 구조가 아니라 순서를 묻는 문서다. 같은 시스템을 다루지만 질문이 달라 따로 뒀다.
+  flows: [
+    { type: 'doc', id: 'flows/index', label: '개요' },
+    sectionDoc('flows', 'meeting-lifecycle', '회의 처리 흐름'),
+    sectionDoc('flows', 'ai-agent', 'AI Agent 실행 구조'),
+  ].filter((item): item is SidebarItem => item !== null),
 
   adr: [
     {

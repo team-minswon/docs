@@ -13,7 +13,7 @@ describe('architecture geometry audit', () => {
     expect(AUDIT_ROUTES['/architecture/application-architecture/'][0]).toBe('aa.overview');
     expect(AUDIT_ROUTES['/architecture/system-architecture/'][0]).toBe('sa.overview');
     expect(AUDIT_ROUTES['/architecture/cloud-architecture/'][0]).toBe('ca.overview');
-    expect(AUDIT_ROUTES['/architecture/ai-agent/'][0]).toBe('agent.overview');
+    expect(AUDIT_ROUTES['/flows/ai-agent/'][0]).toBe('agent.overview');
     expect(Object.values(AUDIT_ROUTES).flat()).toHaveLength(34);
     expect([...FOCUS_AUDIT_IDS]).toEqual(['aa.overview', 'sa.overview', 'ca.overview', 'agent.overview']);
   });

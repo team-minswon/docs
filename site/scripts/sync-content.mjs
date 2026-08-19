@@ -19,7 +19,7 @@ const REPO = path.dirname(SITE);
 const OUT_DOCS = path.join(SITE, 'docs');
 
 /** 사이트에 싣는 것만 명시한다. 새 섹션은 여기에 추가한다. */
-const DIRS = ['architecture', 'adr'];
+const DIRS = ['architecture', 'flows', 'adr'];
 
 /** `adr-template.md` 의 `{…}` 자리표시자는 MDX 가 JSX 표현식으로 읽어 빌드를 깬다. */
 const SKIP_FILES = new Set(['.DS_Store', 'adr-template.md']);
@@ -27,8 +27,8 @@ const SKIP_FILES = new Set(['.DS_Store', 'adr-template.md']);
 /** `YYYY-MM-DD.md` 만 판으로 센다. 그 외 파일명은 평범한 하위 문서다. */
 const VERSION_FILE = /^(\d{4}-\d{2}-\d{2})\.md$/;
 const MOVED_CURRENT = new Map([
-  ['architecture/agent-chat', '/architecture/ai-agent/'],
-  ['architecture/in-meeting-agent', '/architecture/ai-agent/'],
+  ['flows/agent-chat', '/flows/ai-agent/'],
+  ['flows/in-meeting-agent', '/flows/ai-agent/'],
 ]);
 
 /** 버전 폴더 경로 → 이전 기록 날짜(최신순). */

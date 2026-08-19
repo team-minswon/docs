@@ -32,8 +32,15 @@ export function validateGraphReferences(files, catalogIds) {
 async function main() {
   const site = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
   const repo = path.dirname(site);
-  const docs = ['information-architecture', 'application-architecture', 'system-architecture', 'cloud-architecture', 'meeting-lifecycle', 'ai-agent'];
-  const files = await Promise.all(docs.map(async (name) => ({ path: `architecture/${name}/README.md`, content: await readFile(path.join(repo, 'architecture', name, 'README.md'), 'utf8') })));
+  const docs = [
+    'architecture/information-architecture',
+    'architecture/application-architecture',
+    'architecture/system-architecture',
+    'architecture/cloud-architecture',
+    'flows/meeting-lifecycle',
+    'flows/ai-agent',
+  ];
+  const files = await Promise.all(docs.map(async (name) => ({ path: `${name}/README.md`, content: await readFile(path.join(repo, name, 'README.md'), 'utf8') })));
   const catalogText = (await Promise.all(CATALOG_FILES.map((file) => (
     readFile(path.join(site, 'src/graphs/catalog', file), 'utf8')
   )))).join('\n');

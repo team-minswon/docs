@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const report = readFileSync(new URL('../../architecture/ai-agent/README.md', import.meta.url), 'utf8');
+const report = readFileSync(new URL('../../flows/ai-agent/README.md', import.meta.url), 'utf8');
 const headings = [...report.matchAll(/^## (.+)$/gm)].map((match) => match[1]);
 
 describe('AI 실행 구조 기술 검토 보고서', () => {

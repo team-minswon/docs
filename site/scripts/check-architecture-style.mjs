@@ -56,11 +56,19 @@ export function findOverviewIssues(name, markdown) {
 async function main() {
   const site = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
   const repo = path.dirname(site);
-  const docs = ['information-architecture', 'application-architecture', 'system-architecture', 'cloud-architecture', 'meeting-lifecycle', 'ai-agent'];
+  const docs = [
+    'architecture/information-architecture',
+    'architecture/application-architecture',
+    'architecture/system-architecture',
+    'architecture/cloud-architecture',
+    'flows/meeting-lifecycle',
+    'flows/ai-agent',
+  ];
   const results = [];
-  for (const name of docs) {
-    const relative = `architecture/${name}/README.md`;
+  for (const dir of docs) {
+    const relative = `${dir}/README.md`;
     const markdown = await readFile(path.join(repo, relative), 'utf8');
+    const name = path.basename(dir);
     results.push(...findStyleIssues(markdown).map((issue) => ({ ...issue, path: relative })));
     results.push(...findOverviewIssues(name, markdown).map((issue) => ({ ...issue, path: relative })));
   }
@@ -69,7 +77,7 @@ async function main() {
     process.exitCode = 1;
     return;
   }
-  console.log(`문체 검사 — 아키텍처 현재 문서 ${docs.length}개`);
+  console.log(`문체 검사 — 현재 문서 ${docs.length}개`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

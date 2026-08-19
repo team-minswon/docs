@@ -45,8 +45,8 @@ export const AUDIT_ROUTES = {
   '/architecture/application-architecture/': ['aa.overview', 'aa.01', 'aa.02', 'aa.03', 'aa.04'],
   '/architecture/system-architecture/': ['sa.overview', 'sa.01', 'sa.02', 'sa.03', 'sa.04'],
   '/architecture/cloud-architecture/': ['ca.overview', 'ca.01', 'ca.02', 'ca.03', 'ca.04', 'ca.05', 'ca.06', 'ca.07', 'ca.08'],
-  '/architecture/meeting-lifecycle/': ['meeting.01', 'meeting.02', 'meeting.03', 'meeting.04', 'meeting.05'],
-  '/architecture/ai-agent/': ['agent.overview', 'agent.01', 'agent.02', 'agent.03', 'agent.04', 'agent.05', 'agent.06', 'agent.07'],
+  '/flows/meeting-lifecycle/': ['meeting.01', 'meeting.02', 'meeting.03', 'meeting.04', 'meeting.05'],
+  '/flows/ai-agent/': ['agent.overview', 'agent.01', 'agent.02', 'agent.03', 'agent.04', 'agent.05', 'agent.06', 'agent.07'],
 };
 
 function option(name, fallback) {

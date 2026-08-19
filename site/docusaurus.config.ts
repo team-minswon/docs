@@ -52,8 +52,10 @@ const config: Config = {
       '@docusaurus/plugin-client-redirects',
       {
         redirects: [
-          { from: '/architecture/agent-chat/', to: '/architecture/ai-agent/' },
-          { from: '/architecture/in-meeting-agent/', to: '/architecture/ai-agent/' },
+          { from: '/architecture/agent-chat/', to: '/flows/ai-agent/' },
+          { from: '/architecture/in-meeting-agent/', to: '/flows/ai-agent/' },
+          { from: '/architecture/ai-agent/', to: '/flows/ai-agent/' },
+          { from: '/architecture/meeting-lifecycle/', to: '/flows/meeting-lifecycle/' },
         ],
       },
     ],
@@ -112,9 +114,10 @@ const config: Config = {
     navbar: {
       title: 'HeyMoa',
       items: [
-        { to: '/', label: '개요', position: 'left', activeBaseRegex: '^/$' },
         { to: '/architecture/', label: '아키텍처', position: 'left' },
+        { to: '/flows/', label: '핵심 흐름도', position: 'left' },
         { to: '/adr/', label: '설계 결정', position: 'left' },
+        { to: '/diagrams', label: '다이어그램', position: 'left' },
         { href: 'https://heymoa.app', label: 'heymoa.app', position: 'right' },
       ],
     },
@@ -123,11 +126,11 @@ const config: Config = {
       style: 'dark',
       links: [
         {
-          title: '아키텍처',
+          title: '구조',
           items: [
-            { label: '개요', to: '/' },
-            { label: '아키텍처 인덱스', to: '/architecture/' },
-            { label: '다이어그램 색인', to: '/diagrams' },
+            { label: '아키텍처', to: '/architecture/' },
+            { label: '핵심 흐름도', to: '/flows/' },
+            { label: '다이어그램', to: '/diagrams' },
           ],
         },
         {
