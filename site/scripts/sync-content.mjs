@@ -8,21 +8,29 @@
  * **바뀐 것만 쓴다.** 통째로 지우고 다시 쓰면 `pnpm start` 의 HMR 이 매번 전 페이지를
  * 새로 뜯는다. 내용이 같으면 건드리지 않고, 원본에서 없어진 것만 지운다.
  */
-import { mkdir, readdir, readFile, rmdir, stat, unlink, writeFile } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import {
+  mkdir,
+  readdir,
+  readFile,
+  rmdir,
+  stat,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const SITE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const REPO = path.dirname(SITE);
-const OUT_DOCS = path.join(SITE, 'docs');
+const OUT_DOCS = path.join(SITE, "docs");
 
 /** 사이트에 싣는 것만 명시한다. 새 섹션은 여기에 추가한다. */
-const DIRS = ['architecture', 'flows', 'adr'];
+const DIRS = ["architecture", "flows", "adr"];
 
 /** `adr-template.md` 의 `{…}` 자리표시자는 MDX 가 JSX 표현식으로 읽어 빌드를 깬다. */
-const SKIP_FILES = new Set(['.DS_Store', 'adr-template.md']);
+const SKIP_FILES = new Set([".DS_Store", "adr-template.md"]);
 
 /** `YYYY-MM-DD.md` 만 판으로 센다. 그 외 파일명은 평범한 하위 문서다. */
 const VERSION_FILE = /^(\d{4}-\d{2}-\d{2})\.md$/;
@@ -34,12 +42,12 @@ let VERSIONS = new Map();
 function lastChange(srcAbs) {
   try {
     const out = execFileSync(
-      'git',
-      ['log', '-1', '--format=%as%x1f%an', '--', srcAbs],
-      { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
+      "git",
+      ["log", "-1", "--format=%as%x1f%an", "--", srcAbs],
+      { cwd: REPO, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
     ).trim();
     if (out) {
-      const [date, author] = out.split('\x1f');
+      const [date, author] = out.split("\x1f");
       return { date, author, tracked: true };
     }
   } catch {
@@ -52,7 +60,11 @@ async function lastChangeOrMtime(srcAbs) {
   const g = lastChange(srcAbs);
   if (g) return g;
   const s = await stat(srcAbs);
-  return { date: s.mtime.toISOString().slice(0, 10), author: null, tracked: false };
+  return {
+    date: s.mtime.toISOString().slice(0, 10),
+    author: null,
+    tracked: false,
+  };
 }
 
 function injectLastUpdate(text, { date, author }) {
@@ -60,11 +72,11 @@ function injectLastUpdate(text, { date, author }) {
     ? `last_update:\n  date: ${date}\n  author: ${author}\n`
     : `last_update:\n  date: ${date}\n`;
 
-  if (text.startsWith('---\n')) {
-    const end = text.indexOf('\n---\n', 4);
+  if (text.startsWith("---\n")) {
+    const end = text.indexOf("\n---\n", 4);
     if (end !== -1) {
       const fm = text.slice(4, end + 1);
-      if (fm.includes('last_update:')) return text;
+      if (fm.includes("last_update:")) return text;
       return `---\n${fm}${block}---\n` + text.slice(end + 5);
     }
   }
@@ -79,15 +91,17 @@ function scanDiagrams(text) {
   let fenceKind = null;
   let firstLine = null;
 
-  for (const raw of text.split('\n')) {
+  for (const raw of text.split("\n")) {
     const line = raw.trimEnd();
     if (!inFence && /^#{1,4}\s/.test(line)) {
-      heading = line.replace(/^#+\s*/, '').trim();
+      heading = line.replace(/^#+\s*/, "").trim();
       continue;
     }
     if (!inFence) {
-      const graph = line.match(/<ArchitectureGraph\s+id=["']([^"']+)["']\s*\/>/);
-      if (graph) found.push({ heading, kind: 'interactive', id: graph[1] });
+      const graph = line.match(
+        /<ArchitectureGraph\s+id=["']([^"']+)["']\s*\/>/,
+      );
+      if (graph) found.push({ heading, kind: "interactive", id: graph[1] });
     }
     if (!inFence && /^```\s*mermaid\s*$/.test(line)) {
       inFence = true;
@@ -96,7 +110,7 @@ function scanDiagrams(text) {
     }
     if (inFence) {
       if (/^```\s*$/.test(line)) {
-        found.push({ heading, kind: fenceKind ?? 'diagram' });
+        found.push({ heading, kind: fenceKind ?? "diagram" });
         inFence = false;
         fenceKind = null;
         continue;
@@ -104,7 +118,9 @@ function scanDiagrams(text) {
       if (firstLine === null && line.trim()) {
         firstLine = line.trim();
         // 숫자를 빼면 `stateDiagram-v2` 가 `stateDiagram-v` 로 잘린다.
-        fenceKind = (firstLine.match(/^[A-Za-z][A-Za-z0-9-]*/) ?? ['diagram'])[0];
+        fenceKind = (firstLine.match(/^[A-Za-z][A-Za-z0-9-]*/) ?? [
+          "diagram",
+        ])[0];
       }
     }
   }
@@ -136,17 +152,22 @@ async function scanVersionFolders() {
  * 그래서 사본에서 링크만 벗기고 글자는 남긴다.
  */
 function dropDeadLinks(text, dirAbs) {
-  return text.replace(/\[([^\]]+)\]\((\.\.?\/[^)\s#]+)(?:#[^)\s]*)?\)/g, (m, label, rel) => {
-    const target = path.resolve(dirAbs, rel);
-    const exists = existsSync(target)
-      && (path.extname(target) !== '' || existsSync(path.join(target, 'README.md')));
-    return exists ? m : label;
-  });
+  return text.replace(
+    /\[([^\]]+)\]\((\.\.?\/[^)\s#]+)(?:#[^)\s]*)?\)/g,
+    (m, label, rel) => {
+      const target = path.resolve(dirAbs, rel);
+      const exists =
+        existsSync(target) &&
+        (path.extname(target) !== "" ||
+          existsSync(path.join(target, "README.md")));
+      return exists ? m : label;
+    },
+  );
 }
 
 function versionHistory(folder, dates, currentDate) {
-  if (!dates.length) return '';
-  const rows = dates.map((d) => `- [${d}](/${folder}/${d})`).join('\n');
+  if (!dates.length) return "";
+  const rows = dates.map((d) => `- [${d}](/${folder}/${d})`).join("\n");
   return `\n\n## 이전 기록\n\n현재 문서는 ${currentDate}에 갱신했다. 아래 문서는 당시 상태를 보존한 기록이다.\n\n${rows}\n`;
 }
 
@@ -201,8 +222,8 @@ async function pruneEmptyDirs(dir) {
 /** 폴더의 `README.md` → `index.md`. 문서 id 를 `<폴더>/index` 로 예측 가능하게 만든다. */
 function rewriteLinks(text) {
   return text
-    .replace(/\]\((?:\.\.\/)+README\.md\)/g, '](/)')
-    .replace(/\]\(([^)\s]*?)README\.md((?:#[^)\s]*)?)\)/g, ']($1index.md$2)');
+    .replace(/\]\((?:\.\.\/)+README\.md\)/g, "](/)")
+    .replace(/\]\(([^)\s]*?)README\.md((?:#[^)\s]*)?)\)/g, "]($1index.md$2)");
 }
 
 async function main() {
@@ -216,11 +237,11 @@ async function main() {
   const diagrams = [];
 
   const copyOne = async (src, relFromRepo) => {
-    const isMd = src.endsWith('.md');
+    const isMd = src.endsWith(".md");
 
     let rel = relFromRepo;
-    if (isMd && path.basename(rel) === 'README.md') {
-      rel = path.join(path.dirname(rel), 'index.md');
+    if (isMd && path.basename(rel) === "README.md") {
+      rel = path.join(path.dirname(rel), "index.md");
     }
     const dest = path.join(OUT_DOCS, rel);
 
@@ -230,23 +251,28 @@ async function main() {
       return;
     }
 
-    let raw = await readFile(src, 'utf8');
+    let raw = await readFile(src, "utf8");
     let changed = await lastChangeOrMtime(src);
 
     const folder = path.dirname(relFromRepo);
     const versions = VERSIONS.get(folder);
-    const frozen = versions && path.basename(relFromRepo).match(VERSION_FILE)?.[1];
+    const frozen =
+      versions && path.basename(relFromRepo).match(VERSION_FILE)?.[1];
     if (frozen) {
       // 얼린 판의 "마지막 업데이트"는 커밋한 날이 아니라 그 판의 날짜다.
       changed = { ...changed, date: frozen };
       raw = dropDeadLinks(raw, path.dirname(src));
-    } else if (versions && path.basename(relFromRepo) === 'README.md') {
+    } else if (versions && path.basename(relFromRepo) === "README.md") {
       raw += versionHistory(folder, versions, changed.date);
     }
 
     // 색인은 현재 문서의 그림만 담는다. 이전 기록은 세지 않는다.
     const route =
-      '/' + rel.replace(/\.md$/, '').replace(/(^|\/)index$/, '$1').replace(/^\.\//, '');
+      "/" +
+      rel
+        .replace(/\.md$/, "")
+        .replace(/(^|\/)index$/, "$1")
+        .replace(/^\.\//, "");
     for (const d of frozen ? [] : scanDiagrams(raw)) {
       diagrams.push({ ...d, route, doc: relFromRepo, ...changed });
     }
@@ -254,7 +280,7 @@ async function main() {
       for (const m of raw.matchAll(/!\[([^\]]*)\]\(([^)]+\.(?:svg|png))\)/g)) {
         diagrams.push({
           heading: m[1] || path.basename(m[2]),
-          kind: m[2].endsWith('.drawio.svg') ? 'draw.io' : 'image',
+          kind: m[2].endsWith(".drawio.svg") ? "draw.io" : "image",
           route,
           doc: relFromRepo,
           ...changed,
@@ -262,7 +288,10 @@ async function main() {
       }
     }
 
-    if (await writeIfChanged(dest, injectLastUpdate(rewriteLinks(raw), changed))) changed$ += 1;
+    if (
+      await writeIfChanged(dest, injectLastUpdate(rewriteLinks(raw), changed))
+    )
+      changed$ += 1;
     md += 1;
   };
 
@@ -291,23 +320,27 @@ async function main() {
 
 /** 손으로 유지하는 목록은 ADR 이 하나 늘 때마다 낡는다. 그래서 파일에서 읽어 세운다. */
 async function writeAdrIndex() {
-  const dir = path.join(REPO, 'adr');
+  const dir = path.join(REPO, "adr");
   const rows = [];
 
   for (const name of (await readdir(dir)).sort()) {
     const no = name.match(/^(\d{4})-.*\.md$/)?.[1];
     if (!no) continue;
-    const text = await readFile(path.join(dir, name), 'utf8');
+    const text = await readFile(path.join(dir, name), "utf8");
     rows.push({
       no,
-      slug: name.replace(/\.md$/, ''),
+      slug: name.replace(/\.md$/, ""),
       title: text.match(/^#\s+(.+)$/m)?.[1]?.trim() ?? name,
-      status: text.match(/^-\s*상태:\s*(.+)$/m)?.[1]?.trim() ?? '—',
-      date: text.match(/^-\s*작성일:\s*(.+)$/m)?.[1]?.trim() ?? '—',
+      status: text.match(/^-\s*상태:\s*(.+)$/m)?.[1]?.trim() ?? "—",
+      date: text.match(/^-\s*작성일:\s*(.+)$/m)?.[1]?.trim() ?? "—",
     });
   }
 
-  const newest = rows.map((r) => r.date).sort().at(-1) ?? new Date().toISOString().slice(0, 10);
+  const newest =
+    rows
+      .map((r) => r.date)
+      .sort()
+      .at(-1) ?? new Date().toISOString().slice(0, 10);
 
   const body = `---
 title: 설계 결정 (ADR)
@@ -319,37 +352,46 @@ last_update:
 
 # 설계 결정 (ADR)
 
-확정된 결정은 나중에 고치지 않는다. 판단이 바뀌면 새 문서를 쓰고 이전 것을 대체됨으로 표시한다.
-그래서 이 목록은 지금 옳은 것의 모음이 아니라 **그때 무엇을 왜 골랐는지**의 기록이다.
+중요한 설계/운영 결정에 대한 맥락, 결정, 대안, 결과를 작성한다.
 
 총 **${rows.length}건**
 
 | # | 결정 | 상태 | 작성일 |
 |---|---|---|---|
-${rows.map((r) => `| ${r.no} | [${r.title.replace(/\|/g, '\\|')}](/adr/${r.slug}) | ${r.status} | ${r.date} |`).join('\n')}
+${rows.map((r) => `| ${r.no} | [${r.title.replace(/\|/g, "\\|")}](/adr/${r.slug}) | ${r.status} | ${r.date} |`).join("\n")}
 `;
 
-  const rewritten = await writeIfChanged(path.join(OUT_DOCS, 'adr', 'index.md'), body);
+  const rewritten = await writeIfChanged(
+    path.join(OUT_DOCS, "adr", "index.md"),
+    body,
+  );
   return { count: rows.length, rewritten };
 }
 
 /** 다이어그램의 버전은 **원본 문서의 마지막 커밋 날짜**다 — 손으로 붙이면 반드시 안 올린다. */
 async function writeDiagramIndex(diagrams) {
   const KIND = {
-    flowchart: '흐름도',
-    graph: '흐름도',
-    sequenceDiagram: '시퀀스',
-    stateDiagram: '상태',
-    'stateDiagram-v2': '상태',
-    erDiagram: 'ER',
-    classDiagram: '클래스',
-    'draw.io': 'draw.io',
-    image: '이미지',
-    interactive: '인터랙티브',
+    flowchart: "흐름도",
+    graph: "흐름도",
+    sequenceDiagram: "시퀀스",
+    stateDiagram: "상태",
+    "stateDiagram-v2": "상태",
+    erDiagram: "ER",
+    classDiagram: "클래스",
+    "draw.io": "draw.io",
+    image: "이미지",
+    interactive: "인터랙티브",
   };
 
   // 같은 그림을 한 문서에서 두 번 참조해도 목록에는 한 줄만 남는다.
-  const unique = [...new Map(diagrams.map((d) => [`${d.doc}\u001f${d.kind}\u001f${d.heading ?? ''}`, d])).values()];
+  const unique = [
+    ...new Map(
+      diagrams.map((d) => [
+        `${d.doc}\u001f${d.kind}\u001f${d.heading ?? ""}`,
+        d,
+      ]),
+    ).values(),
+  ];
   const sorted = unique.sort(
     (a, b) => b.date.localeCompare(a.date) || a.doc.localeCompare(b.doc),
   );
@@ -357,11 +399,11 @@ async function writeDiagramIndex(diagrams) {
   // 섹션 앵커는 계산하지 않는다 — github-slugger 와 미세하게 어긋나면 조용히 깨진다.
   const rows = sorted
     .map((d) => {
-      const stale = d.tracked ? '' : ' ⚠︎';
-      const where = d.heading ? d.heading.replace(/\|/g, '\\|') : '—';
+      const stale = d.tracked ? "" : " ⚠︎";
+      const where = d.heading ? d.heading.replace(/\|/g, "\\|") : "—";
       return `| ${KIND[d.kind] ?? d.kind} · ${where} | [${d.doc}](${d.route}) | ${d.date}${stale} |`;
     })
-    .join('\n');
+    .join("\n");
 
   const byDoc = new Map();
   for (const d of sorted) byDoc.set(d.doc, (byDoc.get(d.doc) ?? 0) + 1);
@@ -383,19 +425,19 @@ last_update:
 문서에 실린 그림 전체다. 마지막 변경은 그림이 실린 원본 문서의 마지막 커밋 날짜다.
 
 ${
-    diagrams.length
-      ? `총 **${sorted.length}개** · 문서 ${byDoc.size}곳
+  diagrams.length
+    ? `총 **${sorted.length}개** · 문서 ${byDoc.size}곳
 
 | 다이어그램 | 문서 | 마지막 변경 |
 |---|---|---|
 ${rows}
 
-${sorted.some((d) => !d.tracked) ? '⚠︎ 는 아직 커밋되지 않아 파일 수정시각을 쓴 항목이다.\n' : ''}`
-      : '**아직 그림이 하나도 없다.** 문서에 mermaid 블록이나 이미지를 넣으면 여기 저절로 잡힌다.\n'
-  }
+${sorted.some((d) => !d.tracked) ? "⚠︎ 는 아직 커밋되지 않아 파일 수정시각을 쓴 항목이다.\n" : ""}`
+    : "**아직 그림이 하나도 없다.** 문서에 mermaid 블록이나 이미지를 넣으면 여기 저절로 잡힌다.\n"
+}
 `;
 
-  return writeIfChanged(path.join(OUT_DOCS, 'diagrams.md'), body);
+  return writeIfChanged(path.join(OUT_DOCS, "diagrams.md"), body);
 }
 
 main().catch((e) => {
