@@ -1,16 +1,22 @@
 ---
-draftId: PRO-34-I04
+draftId: PRO-35-I04
 title: 첨부 근거 표시와 원문 열기
 repository: heymoa-web
-dependsOn: [PRO-34-I02, PRO-34-I03]
-crossProjectDependsOn: [PRO-33-review-ui]
+dependsOn: [PRO-35-I02, PRO-35-I03]
+crossProjectDependsOn: [PRO-34-I04]
 ---
 
-# PRO-34-I04 — 첨부 근거 표시와 원문 열기
+# PRO-35-I04 — 첨부 근거 표시와 원문 열기
+
+갱신: 2026-08-19
 
 ## 제품 결과
 
 검토자가 AI 항목의 첨부 근거를 내부 파일로 구분하고, 인용한 버전과 위치를 열어 확인한다.
+
+## 왜 필요한가
+
+검토자가 인용 위치를 열 수 없으면 첨부 근거의 정확성을 확인할 수 없다.
 
 ## 하는 것
 
@@ -28,3 +34,8 @@ crossProjectDependsOn: [PRO-33-review-ui]
 - [ ] 파일·버전·위치가 실제 원문과 일치하고 키보드로도 이동할 수 있다.
 - [ ] 무권한 사용자에게 파일의 존재·이름·개수·상태·오류가 노출되지 않는다.
 - [ ] 열 수 없는 근거가 있어도 후보의 다른 전사 근거 검토와 수정·기각을 계속할 수 있다.
+
+## 관련 문서
+
+- [PRD](../../prd.md)
+- [이슈 지도](../issue-map.md)

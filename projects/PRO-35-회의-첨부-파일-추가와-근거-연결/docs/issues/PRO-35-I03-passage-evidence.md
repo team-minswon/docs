@@ -1,16 +1,22 @@
 ---
-draftId: PRO-34-I03
+draftId: PRO-35-I03
 title: 첨부 버전 구간화와 AI 근거 연결
 repository: heymoa-ai
-dependsOn: [PRO-34-I01]
-crossProjectDependsOn: [PRO-33-candidate-evidence-contract]
+dependsOn: [PRO-35-I01]
+crossProjectDependsOn: [PRO-33-I03]
 ---
 
-# PRO-34-I03 — 첨부 버전 구간화와 AI 근거 연결
+# PRO-35-I03 — 첨부 버전 구간화와 AI 근거 연결
+
+갱신: 2026-08-19
 
 ## 제품 결과
 
 AI가 권한 있는 첨부의 정확한 버전·위치를 후보 근거로 남기고, 읽지 못한 파일을 근거로 제시하지 않는다.
+
+## 왜 필요한가
+
+파일 이름만 근거로 남기면 버전이 바뀐 뒤 어떤 문장을 사용했는지 재현할 수 없다.
 
 ## 하는 것
 
@@ -28,3 +34,8 @@ AI가 권한 있는 첨부의 정확한 버전·위치를 후보 근거로 남�
 - [ ] 근거의 파일·버전·위치가 실제 원문으로 라운드트립된다.
 - [ ] 버전 변경·권한 제거·삭제·재시도가 사람이 검토한 기존 근거를 덮어쓰거나 되살리지 않는다.
 - [ ] 파싱 실패가 전사 기반 후보 생성을 막지 않는다.
+
+## 관련 문서
+
+- [PRD](../../prd.md)
+- [이슈 지도](../issue-map.md)

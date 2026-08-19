@@ -1,4 +1,6 @@
-# PRO-34 이슈 지도
+# PRO-35 이슈 지도
+
+갱신: 2026-08-19
 
 > 상태·담당·일정은 Linear에서 관리한다. 여기서는 검토할 초안 ID와 구현 순서만 다룬다.
 
@@ -9,15 +11,15 @@ flowchart LR
     I02 --> I04["I04 web 근거 열기"]
     I03 --> I04
     P33["PRO-33 후보·검토 계약"] -.-> I03
-    P33 -.-> I04
+    P34["PRO-34 판정 검토"] -.-> I04
 ```
 
 | 초안 | 제품 결과 | 대상 레포 | 선행 초안 | Linear |
 |---|---|---|---|---|
-| [`PRO-34-I01`](issues/PRO-34-I01-attachment-lifecycle.md) | 권한 있는 파일을 버전·상태·삭제 규칙으로 관리 | `heymoa-server` | 없음 | 미발행 |
-| [`PRO-34-I02`](issues/PRO-34-I02-attachment-input-ui.md) | 회의 준비에서 파일을 추가·제거하고 처리 상태 확인 | `heymoa-web` | I01 | 미발행 |
-| [`PRO-34-I03`](issues/PRO-34-I03-passage-evidence.md) | 권한 있는 버전을 구간화해 AI 근거로 연결 | `heymoa-ai` | I01, PRO-33 계약 | 미발행 |
-| [`PRO-34-I04`](issues/PRO-34-I04-evidence-review-ui.md) | 검토 중 파일·버전·위치 근거 열기 | `heymoa-web` | I02, I03, PRO-33 검토 UI | 미발행 |
+| [`PRO-35-I01`](issues/PRO-35-I01-attachment-lifecycle.md) | 권한 있는 파일을 버전·상태·삭제 규칙으로 관리 | `heymoa-server` | 없음 | 미발행 |
+| [`PRO-35-I02`](issues/PRO-35-I02-attachment-input-ui.md) | 회의 준비에서 파일을 추가·제거하고 처리 상태 확인 | `heymoa-web` | I01 | 미발행 |
+| [`PRO-35-I03`](issues/PRO-35-I03-passage-evidence.md) | 권한 있는 버전을 구간화해 AI 근거로 연결 | `heymoa-ai` | I01, PRO-33-I03 | 미발행 |
+| [`PRO-35-I04`](issues/PRO-35-I04-evidence-review-ui.md) | 검토 중 파일·버전·위치 근거 열기 | `heymoa-web` | I02, I03, PRO-34-I04 | 미발행 |
 
 ## 착수 조건
 
