@@ -94,4 +94,4 @@ actor 중심은 `(index + 0.5) / actorCount`로 계산한다. actor header와 me
 - `site/scripts/audit-architecture-geometry.mjs`: port 중복, stub 중첩, sequence endpoint 계측
 - 관련 검증 파일
 
-문서 원문인 `architecture/`, 제품 정본인 `product/`, 동결된 `legacy/`는 수정하지 않는다.
+문서 원문인 `architecture/` 와 제품 정본인 `product/` 는 수정하지 않는다.

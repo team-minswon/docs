@@ -75,7 +75,7 @@ web은 상태를 로컬 녹음 객체나 경과 시간으로 추론하지 않는
   돌려준다. 브라우저는 그 번호까지를 재전송 버퍼에서 지운다 — ACK 전에 지우면 유일한 사본이
   사라진다.
 
-오디오 인코딩 파라미터(샘플레이트·배치 길이·백로그 상한)는 계약이 고정한 값이 아니라 **web 클라이언트가 소유**한다 → [web/README.md](../legacy/develop/MVP1/web/README.md).
+오디오 인코딩 파라미터(샘플레이트·배치 길이·백로그 상한)는 계약이 고정한 값이 아니라 **web 클라이언트가 소유**한다 → `heymoa-web` repo 의 `docs/`.
 
 노트 멤버 fanout은 `/topic/notes/{noteId}` 한 채널을 쓴다. docs 합본은 전사·노트 토픽
 5채널·5 operation과 채팅 SSE 2채널·2 operation을 합친 **7채널·7 operation**이다.
@@ -165,4 +165,4 @@ flowchart TB
 | 이 SSE 이벤트를 실제로 만드는 쪽 | [server-ai.md](server-ai.md) |
 | 스키마·필드·enum 값 | [openapi3-server.yml](specs/openapi3-server.yml) · [asyncapi-web-server.yml](specs/asyncapi-web-server.yml) |
 | 계약 파일 갱신 방법 | [README.md](README.md) |
-| web 내부 구조 | [web/README.md](../legacy/develop/MVP1/web/README.md) |
+| web 내부 구조 | `heymoa-web` repo 의 `docs/` |

@@ -7,7 +7,7 @@
 `scripts/sync-content.mjs` 가 `start`·`build` 앞에서 `site/docs/` 로 복사한다.
 
 싣는 폴더는 `scripts/sync-content.mjs` 의 `DIRS` 한 줄이 정한다. 저장소에는 `product/`·`contracts/`·
-`projects/`·`legacy/` 도 있지만 **싣지 않는다** — 이 사이트는 기술 문서다. 그래서 실린 문서가 그 폴더로
+`projects/` 도 있지만 **싣지 않는다** — 이 사이트는 기술 문서다. 그래서 실린 문서가 그 폴더로
 링크하면 사이트에서 깨진다. 링크 대신 경로를 코드 스팬으로 적는다.
 
 > `site/docs/` 는 **생성물이다.** 여기서 고치면 다음 빌드에 덮인다.

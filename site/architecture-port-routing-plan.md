@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- `architecture/`, `product/`, `legacy/`는 수정하지 않는다.
+- `architecture/` 와 `product/` 는 수정하지 않는다.
 - 사용자의 요청에 따라 red-green TDD는 하지 않는다. 구현 뒤 회귀 테스트를 보강하고 실행한다.
 - 기본 선은 현재 `1.8px`보다 약간 얇게 하되 검정 계열 대비를 유지하고, 선택 경로 강조의 굵기 차이를 보존한다.
 - 전체 보기에는 primary edge를 유지하고, 경로 강조 시 관련 secondary edge를 복원한다.

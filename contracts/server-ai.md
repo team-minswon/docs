@@ -139,7 +139,7 @@ sequenceDiagram
 4. **운영 base-url·callback-base-url 실제 주입값을 확인하지 못했다.** 저장소에는 로컬 기본값만
    있고 prod 오버라이드가 없다. 이 구간의 두 값(`server → ai` base-url, `ai → server`
    callback-base-url)이 어긋나면 분석 결과가 저장되지 않는다 →
-   [aws-architecture.md](../legacy/develop/MVP1/architecture/aws-architecture.md) "미확인 — 저장소에 없는 배포 경로".
+   [클라우드 아키텍처](../architecture/cloud-architecture/README.md). 배포 경로는 **미확인**이다.
 
 ---
 
@@ -149,4 +149,4 @@ sequenceDiagram
 | 이 SSE가 브라우저까지 가는 구간 | [server-web.md](server-web.md) |
 | 채팅 루프 시퀀스와 경계 규칙 원문 | [agent-chat-flow.md](agent-chat-flow.md) |
 | 스키마·필드·타임아웃 값 | [openapi3-ai.yml](specs/openapi3-ai.yml) · [asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) |
-| 각 서비스 내부 구조 | [server/README.md](../legacy/develop/MVP1/server/README.md) · [ai/README.md](../legacy/develop/MVP1/ai/README.md) |
+| 각 서비스 내부 구조 | `heymoa-server` · `heymoa-ai` repo 의 `docs/` |

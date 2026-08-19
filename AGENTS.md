@@ -1,17 +1,21 @@
 # AGENTS.md — 에이전트 작업 규칙
 
-갱신: 2026-08-11
+갱신: 2026-08-19
 
 `team-minswon/docs`는 **문서 전용** 저장소다. 코드·빌드·테스트가 없다.
 
-2026-08-11에 구조를 바꿨다. 지금 최상위는 둘뿐이다.
+지금 최상위는 여섯이다.
 
-| 폴더 | 무엇 | 어떻게 다루나 |
-|---|---|---|
-| `product/` | 제품의 의도 — 비전·로드맵·유저플로우·요구사항·결정 원장 | **여기에 쓴다** |
-| `legacy/` | 2026-08-10까지의 `pm/`·`develop/` 전부 | **동결.** 읽되 고치지 않는다 |
+| 폴더 | 무엇 |
+|---|---|
+| `product/` | 제품의 의도 — 비전·로드맵·유저플로우·요구사항·결정 원장 |
+| `architecture/` | IA·AA·SA·CA와 회의 생명주기·AI Agent 실행 구조 |
+| `adr/` | 설계 결정 기록 — 번호가 곧 식별자다 |
+| `contracts/` | web·server·ai 사이 통신 계약의 단일 출처 |
+| `projects/` | Linear 프로젝트별 기획·이슈 초안 |
+| `site/` | 위 문서를 발행하는 Docusaurus 사이트 |
 
-배경과 이관 원장은 [README.md](README.md), 프로젝트 전제는 [CLAUDE.md](CLAUDE.md)에 있다.
+배경은 [README.md](README.md), 프로젝트 전제는 [CLAUDE.md](CLAUDE.md)에 있다.
 
 ## 1. 탐색
 
@@ -20,20 +24,19 @@
 `INDEX.md`를 폴더마다 두던 방식은 **2026-08-11에 폐기했다.** 문서를 추가할 때마다 사람이 표를 고쳐야 했다. 고치지 않으면 인덱스가 조용히 거짓말을 했다 — 폐기 직전 네 곳이 낡아 있었고 같은 기능 요구사항 개수가 세 문서에서 각각 달랐다.
 
 - **`INDEX.md`를 새로 만들지 않는다.** 목록·순서·사이드바는 소스 바깥의 발행 계층이 생성한다.
-- `legacy/` 안의 `INDEX.md`들은 그 시점 기록이므로 그대로 둔다. 갱신하지 않는다.
 - 소스에 남기는 것은 사람이 읽는 산문뿐이다.
 
 ## 2. 정본과 우선순위
 
 ```
 product/          무엇을 왜 만드나 (제품 의도의 정본)
+architecture/     지금 무엇이 어떻게 돌아가는가 (구조의 정본)
+contracts/        repo 사이 스키마의 단일 출처
 각 구현 repo       코드 — 최종 정본
-legacy/           2026-08-10까지의 기록 — 동결
 ```
 
 - 같은 사실을 두 곳에 쓰지 않는다. 필요하면 링크한다. 두 곳에 쓰면 한쪽이 반드시 낡는다.
-- `legacy/`와 `product/`가 어긋나면 **`product/`가 맞다.** `legacy/`는 근거를 확인하러 가는 곳이지 판단을 가져오는 곳이 아니다.
-- `legacy/`에서 내용을 가져와 `product/`에 다시 쓸 때, 그대로 옮기지 말고 **지금도 참인지 확인한다.** 확인 못 한 것은 "미확인"으로 남긴다.
+- 옛 문서에서 내용을 가져와 다시 쓸 때, 그대로 옮기지 말고 **지금도 참인지 확인한다.** 확인 못 한 것은 "미확인"으로 남긴다.
 
 ### 2.1. `product/`의 위상 — 최종 기획
 
@@ -58,7 +61,7 @@ legacy/           2026-08-10까지의 기록 — 동결
 |---|---|
 | 언제·누가 바꿨나 | git. 발행 계층이 커밋에서 뽑아 문서에 주입한다 |
 | 왜 그렇게 정했나 | 결정 원장 한 곳. 본문은 **결정 이름으로 링크**한다 — 번호를 노출하지 않는다 |
-| 경로가 어떻게 바뀌었나 | [README.md](README.md)의 이관 원장 — **행을 지우지 않는다** |
+| 경로가 어떻게 바뀌었나 | git. 폴더 이동은 `git mv`로 해 이력을 남긴다 |
 
 결정 참조는 이름을 링크 문구로, 원장의 명시 앵커를 대상으로 쓴다. 제목을 다듬어도 앵커가 불변이므로 참조가 조용히 틀리지 않는다.
 
@@ -85,8 +88,6 @@ legacy/           2026-08-10까지의 기록 — 동결
 
 파일 존재와 **앵커 존재를 함께** 본다. 결정 참조가 앵커에 실리므로 파일만 검사하면 3절 규칙이 지켜지는지 알 수 없다.
 
-`legacy/**/mirrors/**`의 원문 사본은 원본 저장소 기준 상대 링크를 byte-identical로 보존하므로 본문을 검사에서 제외한다. 동결된 `legacy/`는 따로 세어 활성 트리와 섞지 않는다.
-
 ```bash
 python3 - <<'PY'
 import re, pathlib, urllib.parse
@@ -103,7 +104,8 @@ def anchors(p):
         except Exception: x=''
         cache[p]={a.lower() for a in EXPL.findall(x)}|{slug(h) for h in HEAD.findall(FENCE.sub('',x))}
     return cache[p]
-files=[p for p in pathlib.Path(".").rglob("*") if p.suffix in (".md",".html") and ".git" not in p.parts and ("mirrors" not in p.parts or p.name=="INDEX.md")]
+SKIP={".git","node_modules","build",".docusaurus"}
+files=[p for p in pathlib.Path(".").rglob("*") if p.suffix in (".md",".html") and not SKIP & set(p.parts)]
 bad={'파일':[], '앵커':[]}
 for f in files:
     body=FENCE.sub('',f.read_text())                        # 코드블록 안 예시는 링크가 아니다
@@ -116,15 +118,15 @@ for f in files:
         elif frag and d.suffix==".md" and frag not in anchors(d): bad['앵커'].append((f,raw))
 fail=0
 for k,v in bad.items():
-    act=[r for r in v if "legacy" not in r[0].parts]; fail+=len(act)
-    print(f"깨진 {k} 링크: 활성 {len(act)} / legacy(동결) {len(v)-len(act)}")
-    for f,raw in act: print(f"  ✗ {f}\t{raw}")
+    fail+=len(v)
+    print(f"깨진 {k} 링크: {len(v)}")
+    for f,raw in v: print(f"  ✗ {f}\t{raw}")
 print(f"파일 {len(files)}")
 raise SystemExit(1 if fail else 0)
 PY
 ```
 
-이관 **전후를 대조한다.** 원래 깨져 있던 것과 이관이 깨뜨린 것을 섞으면 아무것도 판정할 수 없다. 2026-08-11 이관 시점에 이미 31곳이 깨져 있었다 — 대부분 `legacy/**/mirrors/**`가 다른 저장소를 가리키는 경우다.
+폴더를 옮겼다면 **이동 전후를 대조한다.** 원래 깨져 있던 것과 이번 이동이 깨뜨린 것을 섞으면 아무것도 판정할 수 없다.
 
 ## 5. 동시 작업 규칙
 
@@ -138,8 +140,6 @@ PY
 ## 6. 금지 사항
 
 - **`INDEX.md` 신설** — 1절 참조. 탐색은 소스 바깥에서 생성한다.
-- **`legacy/` 수정** — 동결이다. 경로 이동으로 깨진 상대 링크를 고치는 것만 예외다.
 - 번호 체계 변경 — `FR-{n}`, `US-{에픽}.{번호}`, `E{n}`, `S{n}`은 **영구 불변**이다. 폐기는 상태 표기(`❌`)로 하고 번호를 재사용하지 않는다.
-- 이관 원장의 행 삭제 — 옛 경로를 기억하는 사람이 찾아온다.
-- 이관만을 위한 대규모 외부 참조 수정 — 루트 README 이관 원장의 체크박스로 추적하고 그 도구를 만질 일이 생겼을 때 함께 고친다.
+- 이관만을 위한 대규모 외부 참조 수정 — 그 도구를 만질 일이 생겼을 때 함께 고친다.
 - 커밋·push — **사용자가 요청할 때만** 한다.
