@@ -254,7 +254,7 @@ async function main() {
       const currentRoute = MOVED_CURRENT.get(folder) ?? `/${folder}/`;
       raw = insertAfterH1(
         raw,
-        `> **${frozen} 기록.** [현재 문서](${currentRoute})와 내용이 다를 수 있다. 아래 내용은 당시 상태를 보존하며 수정하지 않는다.\n`,
+        `> **${frozen} 기록.** 그 뒤로 내용이 바뀌었을 수 있다. [현재 문서](${currentRoute})를 함께 본다.\n`,
       );
     } else if (versions && path.basename(relFromRepo) === 'README.md') {
       raw += versionHistory(folder, versions, changed.date);
@@ -335,18 +335,14 @@ last_update:
 
 # 설계 결정 (ADR)
 
-이 목록은 빌드할 때 자동으로 생성된다 (\`site/scripts/sync-content.mjs\`). 직접 고치지 않는다.
-
-**결정은 고치지 않는다.** 확정된 ADR 의 본문은 불변이고, 바뀌면 새 문서를 쓰고 이전 것에 링크한다.
-그래서 이 목록은 지금 옳은 것이 아니라 **그때 무엇을 왜 골랐는지**를 적어 둔 것이다.
+확정된 결정은 나중에 고치지 않는다. 판단이 바뀌면 새 문서를 쓰고 이전 것을 대체됨으로 표시한다.
+그래서 이 목록은 지금 옳은 것의 모음이 아니라 **그때 무엇을 왜 골랐는지**의 기록이다.
 
 총 **${rows.length}건**
 
 | # | 결정 | 상태 | 작성일 |
 |---|---|---|---|
 ${rows.map((r) => `| ${r.no} | [${r.title.replace(/\|/g, '\\|')}](/adr/${r.slug}) | ${r.status} | ${r.date} |`).join('\n')}
-
-새 ADR 은 저장소의 \`adr/adr-template.md\` 를 복사해 다음 번호로 쓴다.
 `;
 
   const rewritten = await writeIfChanged(path.join(OUT_DOCS, 'adr', 'index.md'), body);
@@ -368,7 +364,9 @@ async function writeDiagramIndex(diagrams) {
     interactive: '인터랙티브',
   };
 
-  const sorted = [...diagrams].sort(
+  // 같은 그림을 한 문서에서 두 번 참조해도 목록에는 한 줄만 남는다.
+  const unique = [...new Map(diagrams.map((d) => [`${d.doc}\u001f${d.kind}\u001f${d.heading ?? ''}`, d])).values()];
+  const sorted = unique.sort(
     (a, b) => b.date.localeCompare(a.date) || a.doc.localeCompare(b.doc),
   );
 
@@ -398,13 +396,11 @@ last_update:
 
 # 다이어그램
 
-이 페이지는 빌드할 때 자동으로 생성된다 (\`site/scripts/sync-content.mjs\`). 직접 고치지 않는다.
-
-다이어그램에 버전 번호를 손으로 붙이면 반드시 안 올라간다. 그래서 **원본 문서의 마지막 커밋 날짜를 버전으로 삼는다.** 그림이 바뀌면 문서가 바뀌고, 문서가 바뀌면 날짜가 바뀐다.
+문서에 실린 그림 전체다. 마지막 변경은 그림이 실린 원본 문서의 마지막 커밋 날짜다.
 
 ${
     diagrams.length
-      ? `총 **${diagrams.length}개** · 문서 ${byDoc.size}곳
+      ? `총 **${sorted.length}개** · 문서 ${byDoc.size}곳
 
 | 다이어그램 | 문서 | 마지막 변경 |
 |---|---|---|
@@ -413,14 +409,6 @@ ${rows}
 ${sorted.some((d) => !d.tracked) ? '⚠︎ 는 아직 커밋되지 않아 파일 수정시각을 쓴 항목이다.\n' : ''}`
       : '**아직 그림이 하나도 없다.** 문서에 mermaid 블록이나 이미지를 넣으면 여기 저절로 잡힌다.\n'
   }
-## 그리는 규칙
-
-| 규칙 | 왜 |
-|---|---|
-| **현재 문서는 전용 그래프 데이터 사용** | 타입 검증된 단일 정본을 React 컴포넌트가 검색·레이어와 함께 렌더링한다 |
-| **Mermaid는 이전 기록에만 유지** | 날짜별 기록에 당시 원문을 남기되 현재 문서와 이중으로 관리하지 않는다 |
-| **draw.io 는 \`.drawio.svg\` 로 저장** | 한 파일이 렌더 결과이자 편집 소스다. PNG 로 내보내면 편집 원본이 갈라진다 |
-| **PNG 단독 금지** | 고칠 수 없는 그림은 반드시 낡는다 |
 `;
 
   return writeIfChanged(path.join(OUT_DOCS, 'diagrams.md'), body);
