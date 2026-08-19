@@ -1,0 +1,245 @@
+asyncapi: 3.1.0
+info:
+  title: PRO-34 Push Projection Events
+  version: 0.2.0
+  description: |
+    PRO-34가 기존 WebSocket 연결로 보내는 meeting-scoped delivery feed 계약이다.
+    PRO-33 service feed는 PRO-33 AsyncAPI가 정본이고 전달 binding이 미확인이므로 이 WebSocket 계약에 포함하지 않는다.
+servers:
+  production:
+    host: api.example.invalid
+    pathname: /ws
+    protocol: wss
+    security:
+      - $ref: '#/components/securitySchemes/accessToken'
+channels:
+  meetingViewer:
+    address: /topic/meetings/{meetingId}/push
+    parameters:
+      meetingId:
+        $ref: '#/components/parameters/meetingId'
+    messages:
+      projectionUpdated:
+        $ref: '#/components/messages/ProjectionUpdated'
+      projectionInvalidated:
+        $ref: '#/components/messages/ProjectionInvalidated'
+      notifierPolicyChanged:
+        $ref: '#/components/messages/NotifierPolicyChanged'
+  userNotifications:
+    address: /user/meetings/{meetingId}/notifications
+    parameters:
+      meetingId:
+        $ref: '#/components/parameters/meetingId'
+    messages:
+      notificationRaised:
+        $ref: '#/components/messages/NotificationRaised'
+operations:
+  sendMeetingViewerEvents:
+    action: send
+    channel:
+      $ref: '#/channels/meetingViewer'
+    messages:
+      - $ref: '#/channels/meetingViewer/messages/projectionUpdated'
+      - $ref: '#/channels/meetingViewer/messages/projectionInvalidated'
+      - $ref: '#/channels/meetingViewer/messages/notifierPolicyChanged'
+  sendUserNotification:
+    action: send
+    channel:
+      $ref: '#/channels/userNotifications'
+    messages:
+      - $ref: '#/channels/userNotifications/messages/notificationRaised'
+components:
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      description: 구독과 각 전송 시점에 현재 meeting 권한을 검사한다
+  parameters:
+    meetingId:
+      description: 현재 권한을 확인할 meeting ID
+      location: $message.payload#/meetingId
+  messages:
+    ProjectionUpdated:
+      name: ProjectionUpdated
+      title: durable 공동 Viewer delta
+      payload:
+        $ref: '#/components/schemas/ProjectionUpdatedPayload'
+    ProjectionInvalidated:
+      name: ProjectionInvalidated
+      title: source 삭제 또는 회의 종료로 인한 보안 무효화
+      payload:
+        $ref: '#/components/schemas/ProjectionInvalidatedPayload'
+    NotifierPolicyChanged:
+      name: NotifierPolicyChanged
+      title: durable 공용 Notifier 설정 변화
+      payload:
+        $ref: '#/components/schemas/NotifierPolicyChangedPayload'
+    NotificationRaised:
+      name: NotificationRaised
+      title: 허용 gate를 통과한 사용자 대상 강조
+      payload:
+        $ref: '#/components/schemas/NotificationRaisedPayload'
+  schemas:
+    SharedDeliveryEnvelope:
+      type: object
+      required: [eventId, meetingId, supervisionId, sharedDeliverySequence, occurredAt]
+      properties:
+        eventId:
+          type: string
+        meetingId:
+          type: string
+        supervisionId:
+          type: string
+        sharedDeliverySequence:
+          type: integer
+          minimum: 1
+        occurredAt:
+          type: string
+          format: date-time
+    ViewerItem:
+      type: object
+      required:
+        - itemId
+        - sourceAggregateId
+        - sourceAggregateRevision
+        - displayKind
+        - displayText
+        - status
+      properties:
+        itemId:
+          type: string
+        sourceAggregateId:
+          type: string
+        sourceAggregateRevision:
+          type: integer
+        displayKind:
+          type: string
+        displayText:
+          type: string
+        status:
+          type: string
+          enum: [VISIBLE, WITHDRAWN]
+      additionalProperties: false
+    ProjectionUpdatedPayload:
+      allOf:
+        - $ref: '#/components/schemas/SharedDeliveryEnvelope'
+        - type: object
+          required: [sourcePublishId, projectionRevision, upserts, removedItemIds]
+          properties:
+            sourcePublishId:
+              type: string
+            projectionRevision:
+              type: integer
+              minimum: 0
+            upserts:
+              type: array
+              items:
+                $ref: '#/components/schemas/ViewerItem'
+            removedItemIds:
+              type: array
+              items:
+                type: string
+    ProjectionInvalidatedPayload:
+      allOf:
+        - $ref: '#/components/schemas/SharedDeliveryEnvelope'
+        - type: object
+          required: [reason, tombstoneRevision, clearScope, closeSubscription]
+          properties:
+            reason:
+              type: string
+              enum: [SOURCE_DELETED, MEETING_ENDED]
+            tombstoneRevision:
+              type: integer
+              minimum: 1
+              description: SOURCE에서는 source aggregate revision, MEETING에서는 meeting end revision이다
+            clearScope:
+              type: string
+              enum: [SOURCE, MEETING]
+              description: SOURCE는 해당 source의 Viewer·알림·buffer, MEETING은 회의 Push 전체를 즉시 제거한다
+            sourceAggregateId:
+              type: [string, 'null']
+            closeSubscription:
+              type: boolean
+              description: true면 정리 완료 후 meeting 구독을 종료한다
+          allOf:
+            - if:
+                properties:
+                  reason:
+                    const: SOURCE_DELETED
+              then:
+                required: [sourceAggregateId]
+                properties:
+                  clearScope:
+                    const: SOURCE
+                  sourceAggregateId:
+                    type: string
+                    minLength: 1
+                  closeSubscription:
+                    const: false
+            - if:
+                properties:
+                  reason:
+                    const: MEETING_ENDED
+              then:
+                properties:
+                  clearScope:
+                    const: MEETING
+                  closeSubscription:
+                    const: true
+    NotifierPolicyChangedPayload:
+      allOf:
+        - $ref: '#/components/schemas/SharedDeliveryEnvelope'
+        - type: object
+          required: [enabled, policyRevision]
+          properties:
+            enabled:
+              type: boolean
+            policyRevision:
+              type: integer
+              minimum: 0
+    NotificationRaisedPayload:
+      allOf:
+        - type: object
+          required: [eventId, meetingId, supervisionId, recipientUserId, notificationSequence, occurredAt]
+          properties:
+            eventId:
+              type: string
+            meetingId:
+              type: string
+            supervisionId:
+              type: string
+            recipientUserId:
+              type: string
+            notificationSequence:
+              type: integer
+              minimum: 1
+            occurredAt:
+              type: string
+              format: date-time
+        - type: object
+          required:
+            - notificationId
+            - sourcePublishId
+            - sourceAggregateId
+            - sourceAggregateRevision
+            - requiredProjectionRevision
+            - policyRevision
+            - title
+          properties:
+            notificationId:
+              type: string
+            sourcePublishId:
+              type: string
+            sourceAggregateId:
+              type: string
+            sourceAggregateRevision:
+              type: integer
+              minimum: 0
+            requiredProjectionRevision:
+              type: integer
+              minimum: 0
+            policyRevision:
+              type: integer
+              minimum: 0
+            title:
+              type: string

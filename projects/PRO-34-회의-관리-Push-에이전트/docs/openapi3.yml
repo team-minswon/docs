@@ -1,0 +1,273 @@
+openapi: 3.1.0
+info:
+  title: PRO-34 Push Projection API
+  version: 0.2.0
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+  description: 공동 Viewer snapshot, Notifier policy, 사용자별 receipt 계약 초안
+servers:
+  - url: https://api.example.invalid
+    description: placeholder
+paths:
+  /v1/meetings/{meetingId}/push-projection:
+    get:
+      operationId: getPushProjection
+      summary: 최초 연결과 outbound gap 복구용 snapshot
+      security:
+        - userAuth: []
+      parameters:
+        - $ref: '#/components/parameters/MeetingId'
+      responses:
+        '200':
+          description: 현재 권한에서 보이는 전체 projection과 원자 outbound cutoff
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectionSnapshot'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/meetings/{meetingId}/push-projection/notifier-policy:
+    put:
+      operationId: updateNotifierPolicy
+      summary: 회의 공용 Notifier on/off 변경
+      security:
+        - userAuth: []
+      parameters:
+        - $ref: '#/components/parameters/MeetingId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotifierPolicyCommand'
+      responses:
+        '200':
+          description: 변경 또는 멱등 재적용
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotifierPolicy'
+        '403':
+          description: 설정 변경 권한 없음
+        '409':
+          description: expected policy revision 불일치
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StalePolicy'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/meetings/{meetingId}/push-projection/notifications/{notificationId}/receipt:
+    put:
+      operationId: putNotificationReceipt
+      summary: 현재 사용자의 알림 열람·닫기
+      security:
+        - userAuth: []
+      parameters:
+        - $ref: '#/components/parameters/MeetingId'
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiptCommand'
+      responses:
+        '200':
+          description: 사용자별 receipt. 후보 승인 상태는 바뀌지 않는다
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationReceipt'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    userAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    MeetingId:
+      name: meetingId
+      in: path
+      required: true
+      schema:
+        type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+  responses:
+    NotFound:
+      description: resource가 없거나 접근할 수 없음
+  schemas:
+    ViewerItem:
+      type: object
+      required: [itemId, sourceAggregateId, sourceAggregateRevision, displayKind, displayText, status]
+      properties:
+        itemId:
+          type: string
+        sourceAggregateId:
+          type: string
+        sourceAggregateRevision:
+          type: integer
+          minimum: 0
+        displayKind:
+          type: string
+        displayText:
+          type: string
+        status:
+          type: string
+          enum: [VISIBLE, WITHDRAWN]
+      additionalProperties: false
+    NotifierPolicy:
+      type: object
+      required: [enabled, policyRevision, changedAt]
+      properties:
+        enabled:
+          type: boolean
+        policyRevision:
+          type: integer
+          minimum: 0
+        changedAt:
+          type: string
+          format: date-time
+      additionalProperties: false
+    Notification:
+      type: object
+      required:
+        - notificationId
+        - sourcePublishId
+        - sourceAggregateId
+        - sourceAggregateRevision
+        - requiredProjectionRevision
+        - policyRevision
+        - title
+        - raisedAt
+      properties:
+        notificationId:
+          type: string
+        sourcePublishId:
+          type: string
+        sourceAggregateId:
+          type: string
+        sourceAggregateRevision:
+          type: integer
+          minimum: 0
+        requiredProjectionRevision:
+          type: integer
+        policyRevision:
+          type: integer
+        title:
+          type: string
+        raisedAt:
+          type: string
+          format: date-time
+        receipt:
+          oneOf:
+            - $ref: '#/components/schemas/NotificationReceipt'
+            - type: 'null'
+      additionalProperties: false
+    ProjectionSnapshot:
+      type: object
+      required:
+        - meetingId
+        - supervisionId
+        - projectionRevision
+        - policyRevision
+        - lastSourceEventSequence
+        - lastSharedDeliverySequence
+        - lastUserNotificationSequence
+        - items
+        - notifierPolicy
+        - notifications
+        - snapshotAt
+      properties:
+        meetingId:
+          type: string
+        supervisionId:
+          type: string
+        projectionRevision:
+          type: integer
+          minimum: 0
+        policyRevision:
+          type: integer
+          minimum: 0
+        lastSourceEventSequence:
+          type: integer
+          minimum: 0
+        lastSharedDeliverySequence:
+          type: integer
+          minimum: 0
+          description: 공용 Viewer·policy delivery cutoff
+        lastUserNotificationSequence:
+          type: integer
+          minimum: 0
+          description: 현재 사용자에게 할당한 notification sequence high-water mark. 취소된 번호도 포함한다
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ViewerItem'
+        notifierPolicy:
+          $ref: '#/components/schemas/NotifierPolicy'
+        notifications:
+          type: array
+          description: 현재 사용자에게 유효하며 삭제되지 않은 알림만 포함
+          items:
+            $ref: '#/components/schemas/Notification'
+        snapshotAt:
+          type: string
+          format: date-time
+      additionalProperties: false
+    NotifierPolicyCommand:
+      type: object
+      required: [enabled, expectedPolicyRevision]
+      properties:
+        enabled:
+          type: boolean
+        expectedPolicyRevision:
+          type: integer
+          minimum: 0
+      additionalProperties: false
+    ReceiptCommand:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [VIEWED, DISMISSED]
+      additionalProperties: false
+    NotificationReceipt:
+      type: object
+      required: [notificationId, userId, action, actedAt]
+      properties:
+        notificationId:
+          type: string
+        userId:
+          type: string
+        action:
+          type: string
+          enum: [VIEWED, DISMISSED]
+        actedAt:
+          type: string
+          format: date-time
+      additionalProperties: false
+    StalePolicy:
+      type: object
+      required: [code, currentPolicyRevision]
+      properties:
+        code:
+          const: STALE_POLICY
+        currentPolicyRevision:
+          type: integer
+      additionalProperties: false
