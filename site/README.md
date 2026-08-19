@@ -36,7 +36,6 @@ pnpm build
 | `/adr/0001-…` | `../adr/` | 같은 방식. `adr-template.md` 는 `{…}` 자리표시자가 MDX 를 깨서 건너뛴다 |
 | `/adr/` (색인) | — | `../adr/*.md` 의 제목·상태·작성일을 읽어 표를 생성 |
 | `/diagrams` | — | 현재 문서의 `<ArchitectureGraph>`와 이미지를 훑어 목록을 생성 |
-| `/blog/*` | `blog/` | **여기가 원본이다** (동기화 대상 아님) |
 
 폴더 안의 `README.md`는 현재 문서다. `YYYY-MM-DD.md`는 해당 날짜의 상태를 보존한 기록이다.
 이전 기록에는 현재 문서로 가는 안내를 붙인다. 당시 내용을 보존해야 하므로 끊어진 링크도 고치지 않는다.
@@ -65,4 +64,3 @@ pnpm build
 | `src/pages/index.tsx` | 홈 |
 | `src/css/custom.css` | 글꼴 · 강조색 · 한국어 줄바꿈. 그 외는 Docusaurus 기본값을 쓴다 |
 | `src/components/ArchitectureGraph/` · `src/graphs/` | IA·AA·SA·CA 전용 렌더러 · 공식 AWS 아이콘 · 전체 보기 · 노드 포커스 · 검색 · 경로 강조 |
-| `blog/` | 기술 블로그 글 |

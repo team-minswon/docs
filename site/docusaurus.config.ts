@@ -65,8 +65,8 @@ const config: Config = {
       require.resolve('@easyops-cn/docusaurus-search-local'),
       {
         hashed: true,
-        language: ['ko', 'en'],
         indexBlog: false,
+        language: ['ko', 'en'],
         docsRouteBasePath: '/',
         highlightSearchTermsOnTargetPage: true,
       },
@@ -95,18 +95,7 @@ const config: Config = {
               ? undefined
               : `${REPO_URL}/tree/main/${docPath.replace(/(^|\/)index\.md$/, '$1README.md')}`,
         },
-        // 블로그 원본은 `site/blog/` 다. 동기화 대상이 아니다 —
-        // 저장소 문서가 아니라 사이트에서만 사는 글이기 때문이다.
-        blog: {
-          path: 'blog',
-          routeBasePath: 'blog',
-          blogTitle: '기술 블로그',
-          blogDescription: 'HeyMoa 를 만들면서 알게 된 것',
-          blogSidebarTitle: '전체 글',
-          blogSidebarCount: 'ALL',
-          showReadingTime: true,
-          editUrl: ({ blogPath }) => `${REPO_URL}/tree/main/site/blog/${blogPath}`,
-        },
+        blog: false,
         theme: {
           customCss: ['./src/css/custom.css'],
         },
@@ -126,7 +115,6 @@ const config: Config = {
         { to: '/', label: '개요', position: 'left', activeBaseRegex: '^/$' },
         { to: '/architecture/', label: '아키텍처', position: 'left' },
         { to: '/adr/', label: '설계 결정', position: 'left' },
-        { to: '/blog', label: '블로그', position: 'left' },
         { href: 'https://heymoa.app', label: 'heymoa.app', position: 'right' },
       ],
     },
@@ -146,7 +134,6 @@ const config: Config = {
           title: '기록',
           items: [
             { label: '설계 결정 (ADR)', to: '/adr/' },
-            { label: '기술 블로그', to: '/blog' },
             { label: '저장소', href: REPO_URL },
           ],
         },
