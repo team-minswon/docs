@@ -2,7 +2,7 @@
 draftId: PRO-34-I04
 title: 판정 근거 검토 UI
 repository: heymoa-web
-dependsOn: [PRO-34-I03]
+dependsOn: [PRO-34-I05]
 ---
 
 # PRO-34-I04 — 판정 근거 검토 UI

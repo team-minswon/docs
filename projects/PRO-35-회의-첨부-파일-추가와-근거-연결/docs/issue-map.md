@@ -16,10 +16,10 @@ flowchart LR
 
 | 초안 | 제품 결과 | 대상 레포 | 선행 초안 | Linear |
 |---|---|---|---|---|
-| [`PRO-35-I01`](issues/PRO-35-I01-attachment-lifecycle.md) | 권한 있는 파일을 버전·상태·삭제 규칙으로 관리 | `heymoa-server` | 없음 | 미발행 |
-| [`PRO-35-I02`](issues/PRO-35-I02-attachment-input-ui.md) | 회의 준비에서 파일을 추가·제거하고 처리 상태 확인 | `heymoa-web` | I01 | 미발행 |
-| [`PRO-35-I03`](issues/PRO-35-I03-passage-evidence.md) | 권한 있는 버전을 구간화해 AI 근거로 연결 | `heymoa-ai` | I01, PRO-33-I03 | 미발행 |
-| [`PRO-35-I04`](issues/PRO-35-I04-evidence-review-ui.md) | 검토 중 파일·버전·위치 근거 열기 | `heymoa-web` | I02, I03, PRO-34-I04 | 미발행 |
+| [`PRO-35-I01`](issues/PRO-35-I01-attachment-lifecycle.md) | 권한 있는 파일을 버전·상태·삭제 규칙으로 관리 | `heymoa-server` | 없음 | [APP-437](https://linear.app/minswon/issue/APP-437) |
+| [`PRO-35-I02`](issues/PRO-35-I02-attachment-input-ui.md) | 회의 준비에서 파일을 추가·제거하고 처리 상태 확인 | `heymoa-web` | I01 | [APP-438](https://linear.app/minswon/issue/APP-438) |
+| [`PRO-35-I03`](issues/PRO-35-I03-passage-evidence.md) | 권한 있는 버전을 구간화해 AI 근거로 연결 | `heymoa-ai` | I01, PRO-33-I03 | [APP-439](https://linear.app/minswon/issue/APP-439) |
+| [`PRO-35-I04`](issues/PRO-35-I04-evidence-review-ui.md) | 검토 중 파일·버전·위치 근거 열기 | `heymoa-web` | I02, I03, PRO-34-I04 | [APP-440](https://linear.app/minswon/issue/APP-440) |
 
 ## 착수 조건
 
