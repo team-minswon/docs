@@ -1,87 +1,394 @@
-<mxfile host="heymoa-docs" type="device">
-  <diagram name="AA · 애플리케이션 전체 구성" id="aa-overview">
-    <mxGraphModel dx="1400" dy="900" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1990" pageHeight="850" math="0" shadow="0">
-      <root>
-        <mxCell id="0"/>
-        <mxCell id="1" parent="0"/>
-        <mxCell id="frontend-area" value="heymoa-web" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=2;fontFamily=Helvetica;fontSize=12;fontStyle=1;container=1;collapsible=0;pointerEvents=0;fillColor=#faf9f7;strokeColor=#c9c6c1;fontColor=#77716a;dashed=0;" vertex="1" parent="1"><mxGeometry x="820" y="40" width="320" height="110" as="geometry"/></mxCell>
-        <mxCell id="server-area" value="heymoa-server · Spring Boot · Kotlin" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=2;fontFamily=Helvetica;fontSize=12;fontStyle=1;container=1;collapsible=0;pointerEvents=0;fillColor=#faf9f7;strokeColor=#c9c6c1;fontColor=#77716a;dashed=0;" vertex="1" parent="1"><mxGeometry x="30" y="156" width="1916" height="148" as="geometry"/></mxCell>
-        <mxCell id="ai-area" value="heymoa-ai · FastAPI" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=2;fontFamily=Helvetica;fontSize=12;fontStyle=1;container=1;collapsible=0;pointerEvents=0;fillColor=#faf9f7;strokeColor=#c9c6c1;fontColor=#77716a;dashed=0;" vertex="1" parent="1"><mxGeometry x="1100" y="330" width="520" height="380" as="geometry"/></mxCell>
-        <mxCell id="langgraph-area" value="LangGraph workflows" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=2;fontFamily=Helvetica;fontSize=12;fontStyle=1;container=1;collapsible=0;pointerEvents=0;fillColor=#faf9f7;strokeColor=#c9c6c1;fontColor=#77716a;dashed=0;" vertex="1" parent="1"><mxGeometry x="1116" y="440" width="488" height="186" as="geometry"/></mxCell>
-        <mxCell id="data-area" value="서버가 가진 데이터" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=2;fontFamily=Helvetica;fontSize=12;fontStyle=1;container=1;collapsible=0;pointerEvents=0;fillColor=#faf9f7;strokeColor=#c9c6c1;fontColor=#77716a;dashed=0;" vertex="1" parent="1"><mxGeometry x="30" y="470" width="830" height="118" as="geometry"/></mxCell>
-        <mxCell id="ai-data-area" value="AI 가 가진 상태" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=2;fontFamily=Helvetica;fontSize=12;fontStyle=1;container=1;collapsible=0;pointerEvents=0;fillColor=#faf9f7;strokeColor=#c9c6c1;fontColor=#77716a;dashed=0;" vertex="1" parent="1"><mxGeometry x="1650" y="330" width="296" height="90" as="geometry"/></mxCell>
-        <mxCell id="tool-area" value="외부 · 모델 · 이슈 트래커" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=2;fontFamily=Helvetica;fontSize=12;fontStyle=1;container=1;collapsible=0;pointerEvents=0;fillColor=#faf9f7;strokeColor=#c9c6c1;fontColor=#77716a;dashed=0;" vertex="1" parent="1"><mxGeometry x="1650" y="440" width="296" height="186" as="geometry"/></mxCell>
-        <mxCell id="obs-area" value="관측" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=2;fontFamily=Helvetica;fontSize=12;fontStyle=1;container=1;collapsible=0;pointerEvents=0;fillColor=#faf9f7;strokeColor=#c9c6c1;fontColor=#77716a;dashed=0;" vertex="1" parent="1"><mxGeometry x="1650" y="646" width="296" height="150" as="geometry"/></mxCell>
-        <mxCell id="web" value="heymoa-web&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;화면 · 마이크 캡처 · REST · WS · SSE&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e8eefc;strokeColor=#4c6fbf;fontColor=#152449;" vertex="1" parent="frontend-area"><mxGeometry x="20" y="40" width="280" height="56" as="geometry"/></mxCell>
-        <mxCell id="auth" value="auth&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;로그인 · OAuth2 callback · 권한&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e8eefc;strokeColor=#4c6fbf;fontColor=#152449;" vertex="1" parent="server-area"><mxGeometry x="20" y="34" width="196" height="84" as="geometry"/></mxCell>
-        <mxCell id="workspace" value="workspace&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;워크스페이스 · 구성원 · 접근 범위&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e8eefc;strokeColor=#4c6fbf;fontColor=#152449;" vertex="1" parent="server-area"><mxGeometry x="230" y="34" width="196" height="84" as="geometry"/></mxCell>
-        <mxCell id="transcription" value="transcription&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;ticket · 오디오 segment · 실시간 연결&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e8eefc;strokeColor=#4c6fbf;fontColor=#152449;" vertex="1" parent="server-area"><mxGeometry x="440" y="34" width="196" height="84" as="geometry"/></mxCell>
-        <mxCell id="note" value="note&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;회의 노트 · 전사 segment&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e8eefc;strokeColor=#4c6fbf;fontColor=#152449;" vertex="1" parent="server-area"><mxGeometry x="650" y="34" width="196" height="84" as="geometry"/></mxCell>
-        <mxCell id="analysis" value="analysis&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;종료 · 화자 매핑 · 분석 제출&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e8eefc;strokeColor=#4c6fbf;fontColor=#152449;" vertex="1" parent="server-area"><mxGeometry x="860" y="34" width="196" height="84" as="geometry"/></mxCell>
-        <mxCell id="agentchat" value="agent-chat&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;대화 요청 · SSE · 도구 승인&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e8eefc;strokeColor=#4c6fbf;fontColor=#152449;" vertex="1" parent="server-area"><mxGeometry x="1070" y="34" width="196" height="84" as="geometry"/></mxCell>
-        <mxCell id="agentcontext" value="agent-context&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;권한 검사 뒤 context 제공&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e8eefc;strokeColor=#4c6fbf;fontColor=#152449;" vertex="1" parent="server-area"><mxGeometry x="1280" y="34" width="196" height="84" as="geometry"/></mxCell>
-        <mxCell id="integration" value="integration&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;Linear · GitHub 연결과 쓰기 중계&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e8eefc;strokeColor=#4c6fbf;fontColor=#152449;" vertex="1" parent="server-area"><mxGeometry x="1490" y="34" width="196" height="84" as="geometry"/></mxCell>
-        <mxCell id="server-telemetry" value="Server telemetry&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;trace · metric · log&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f3f4f6;strokeColor=#6b7280;fontColor=#111827;" vertex="1" parent="server-area"><mxGeometry x="1700" y="34" width="196" height="84" as="geometry"/></mxCell>
-        <mxCell id="google-oauth" value="Google OAuth2" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f0efed;strokeColor=#777169;fontColor=#1c1917;" vertex="1" parent="1"><mxGeometry x="62" y="350" width="172" height="44" as="geometry"/></mxCell>
-        <mxCell id="ses" value="Amazon SES&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;초대 · 알림 메일&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f0efed;strokeColor=#777169;fontColor=#1c1917;" vertex="1" parent="1"><mxGeometry x="272" y="350" width="172" height="44" as="geometry"/></mxCell>
-        <mxCell id="soniox" value="Soniox&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;실시간 전사&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f0efed;strokeColor=#777169;fontColor=#1c1917;" vertex="1" parent="1"><mxGeometry x="482" y="350" width="172" height="44" as="geometry"/></mxCell>
-        <mxCell id="pyannote" value="pyannote&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;화자 분리&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f0efed;strokeColor=#777169;fontColor=#1c1917;" vertex="1" parent="1"><mxGeometry x="902" y="350" width="172" height="44" as="geometry"/></mxCell>
-        <mxCell id="sqs" value="SQS queue&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;분석 작업 인계&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#fdf1e0;strokeColor=#c07d20;fontColor=#2b1c05;" vertex="1" parent="1"><mxGeometry x="902" y="412" width="172" height="44" as="geometry"/></mxCell>
-        <mxCell id="context" value="Context service&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;context 조회 · 정규화 · cache&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#efe8fb;strokeColor=#7c5cc4;fontColor=#251646;" vertex="1" parent="ai-area"><mxGeometry x="140" y="36" width="276" height="52" as="geometry"/></mxCell>
-        <mxCell id="agent-runtime" value="Agent runtime&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;profile routing · interrupt · resume&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#efe8fb;strokeColor=#7c5cc4;fontColor=#251646;" vertex="1" parent="langgraph-area"><mxGeometry x="20" y="30" width="380" height="44" as="geometry"/></mxCell>
-        <mxCell id="meeting-analysis" value="Meeting analysis&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;요약 · 결정 · action item 병렬 실행&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#efe8fb;strokeColor=#7c5cc4;fontColor=#251646;" vertex="1" parent="langgraph-area"><mxGeometry x="20" y="82" width="380" height="44" as="geometry"/></mxCell>
-        <mxCell id="tool-execution" value="Tool execution&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;승인된 쓰기 작업 수행&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#efe8fb;strokeColor=#7c5cc4;fontColor=#251646;" vertex="1" parent="langgraph-area"><mxGeometry x="20" y="134" width="380" height="44" as="geometry"/></mxCell>
-        <mxCell id="ai-telemetry" value="AI telemetry&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;OTel 신호 · LLM trace&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f3f4f6;strokeColor=#6b7280;fontColor=#111827;" vertex="1" parent="ai-area"><mxGeometry x="20" y="316" width="396" height="48" as="geometry"/></mxCell>
-        <mxCell id="postgres-heymoa" value="PostgreSQL · heymoa&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;사용자 · 회의 · 전사&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e6f2ec;strokeColor=#3f8f6d;fontColor=#10281e;" vertex="1" parent="data-area"><mxGeometry x="26" y="38" width="180" height="56" as="geometry"/></mxCell>
-        <mxCell id="redis" value="Redis&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;ticket · fan-out · 승인 알림&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e6f2ec;strokeColor=#3f8f6d;fontColor=#10281e;" vertex="1" parent="data-area"><mxGeometry x="232" y="38" width="180" height="56" as="geometry"/></mxCell>
-        <mxCell id="s3" value="S3&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;오디오 segment · 합본&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e6f2ec;strokeColor=#3f8f6d;fontColor=#10281e;" vertex="1" parent="data-area"><mxGeometry x="438" y="38" width="180" height="56" as="geometry"/></mxCell>
-        <mxCell id="neo" value="NEO 검색 색인&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;회의 · 지식 검색&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e6f2ec;strokeColor=#3f8f6d;fontColor=#10281e;" vertex="1" parent="data-area"><mxGeometry x="644" y="38" width="160" height="56" as="geometry"/></mxCell>
-        <mxCell id="postgres-ai" value="PostgreSQL · heymoa_ai&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;checkpoint · thread · 결과&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e6f2ec;strokeColor=#3f8f6d;fontColor=#10281e;" vertex="1" parent="ai-data-area"><mxGeometry x="20" y="36" width="256" height="44" as="geometry"/></mxCell>
-        <mxCell id="openai" value="OpenAI&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;language model&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f0efed;strokeColor=#777169;fontColor=#1c1917;" vertex="1" parent="tool-area"><mxGeometry x="20" y="36" width="256" height="44" as="geometry"/></mxCell>
-        <mxCell id="linear" value="Linear&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;issue 생성 · 수정&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f0efed;strokeColor=#777169;fontColor=#1c1917;" vertex="1" parent="tool-area"><mxGeometry x="20" y="88" width="256" height="44" as="geometry"/></mxCell>
-        <mxCell id="github" value="GitHub&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;repository · issue&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f0efed;strokeColor=#777169;fontColor=#1c1917;" vertex="1" parent="tool-area"><mxGeometry x="20" y="132" width="256" height="44" as="geometry"/></mxCell>
-        <mxCell id="grafana" value="Grafana Cloud&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;trace · metric · log&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f0efed;strokeColor=#777169;fontColor=#1c1917;" vertex="1" parent="obs-area"><mxGeometry x="20" y="36" width="256" height="44" as="geometry"/></mxCell>
-        <mxCell id="langfuse" value="Langfuse&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;LLM trace · prompt&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f0efed;strokeColor=#777169;fontColor=#1c1917;" vertex="1" parent="obs-area"><mxGeometry x="20" y="90" width="256" height="44" as="geometry"/></mxCell>
-        <mxCell id="web__auth" value="로그인 · 세션" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="web" target="auth"><mxGeometry relative="1" x="0.85" as="geometry"><Array as="points"><mxPoint x="148" y="108"/></Array></mxGeometry></mxCell>
-        <mxCell id="web__workspace" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="web" target="workspace"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="358" y="114"/></Array></mxGeometry></mxCell>
-        <mxCell id="web__transcription" value="오디오 · ticket" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#1f7a8c;strokeWidth=2;dashed=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="web" target="transcription"><mxGeometry relative="1" x="0.8" as="geometry"><Array as="points"><mxPoint x="568" y="120"/></Array></mxGeometry></mxCell>
-        <mxCell id="web__note" value="노트 · 전사" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#1f7a8c;strokeWidth=2;dashed=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="web" target="note"><mxGeometry relative="1" x="0.8" as="geometry"><Array as="points"><mxPoint x="778" y="126"/></Array></mxGeometry></mxCell>
-        <mxCell id="web__analysis" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="web" target="analysis"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="988" y="160"/></Array></mxGeometry></mxCell>
-        <mxCell id="web__agentchat" value="대화 · SSE" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#1f7a8c;strokeWidth=2;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="web" target="agentchat"><mxGeometry relative="1" x="0.8" as="geometry"><Array as="points"><mxPoint x="1198" y="120"/></Array></mxGeometry></mxCell>
-        <mxCell id="web__integration" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="web" target="integration"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1618" y="108"/></Array></mxGeometry></mxCell>
-        <mxCell id="auth__google-oauth" value="OAuth2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="auth" target="google-oauth"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
-        <mxCell id="workspace__ses" value="초대 메일" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="workspace" target="ses"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
-        <mxCell id="transcription__soniox" value="오디오 · 전사" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#1f7a8c;strokeWidth=2;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;startArrow=classic;startFill=1;endArrow=classic;endFill=1;" edge="1" parent="1" source="transcription" target="soniox"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
-        <mxCell id="analysis__pyannote" value="화자 분리" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="analysis" target="pyannote"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
-        <mxCell id="analysis__sqs" value="분석 작업 발행" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#b26a00;strokeWidth=1.4;dashed=1;dashPattern=6 4;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="analysis" target="sqs"><mxGeometry relative="1" x="0.6" as="geometry"><Array as="points"><mxPoint x="1080" y="434"/></Array></mxGeometry></mxCell>
-        <mxCell id="integration__linear" value="OAuth · 메타데이터" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="integration" target="linear"><mxGeometry relative="1" x="-0.25" as="geometry"><Array as="points"><mxPoint x="1618" y="550"/></Array></mxGeometry></mxCell>
-        <mxCell id="integration__github" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="integration" target="github"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1652" y="594"/></Array></mxGeometry></mxCell>
-        <mxCell id="auth__postgres-heymoa" value="신원" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="auth" target="postgres-heymoa"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
-        <mxCell id="workspace__postgres-heymoa" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="workspace" target="postgres-heymoa"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="309" y="462"/><mxPoint x="200" y="462"/></Array></mxGeometry></mxCell>
-        <mxCell id="note__postgres-heymoa" value="노트 · segment" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="note" target="postgres-heymoa"><mxGeometry relative="1" x="-0.85" as="geometry"><Array as="points"><mxPoint x="729" y="470"/><mxPoint x="92" y="470"/></Array></mxGeometry></mxCell>
-        <mxCell id="analysis__postgres-heymoa" value="회의 상태" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="analysis" target="postgres-heymoa"><mxGeometry relative="1" x="-0.9" as="geometry"><Array as="points"><mxPoint x="939" y="452"/><mxPoint x="20" y="452"/><mxPoint x="20" y="536"/></Array></mxGeometry></mxCell>
-        <mxCell id="note__redis" value="fan-out" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="note" target="redis"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="778" y="478"/><mxPoint x="396" y="478"/></Array></mxGeometry></mxCell>
-        <mxCell id="transcription__redis" value="ticket" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="transcription" target="redis"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="617" y="486"/><mxPoint x="352" y="486"/></Array></mxGeometry></mxCell>
-        <mxCell id="transcription__s3" value="오디오 segment" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="transcription" target="s3"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
-        <mxCell id="analysis__s3" value="합본" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="analysis" target="s3"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1037" y="494"/><mxPoint x="602" y="494"/></Array></mxGeometry></mxCell>
-        <mxCell id="analysis__neo" value="회의 색인" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="analysis" target="neo"><mxGeometry relative="1" x="0.3" as="geometry"><Array as="points"><mxPoint x="988" y="470"/><mxPoint x="754" y="470"/></Array></mxGeometry></mxCell>
-        <mxCell id="agentchat__agent-runtime" value="Agent 요청 · 스트림" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#1f7a8c;strokeWidth=2;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="agentchat" target="agent-runtime"><mxGeometry relative="1" x="-0.45" as="geometry"><Array as="points"><mxPoint x="1198" y="492"/></Array></mxGeometry></mxCell>
-        <mxCell id="analysis__meeting-analysis" value="분석 작업" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#b26a00;strokeWidth=1.4;dashed=1;dashPattern=6 4;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="analysis" target="meeting-analysis"><mxGeometry relative="1" x="-0.35" as="geometry"><Array as="points"><mxPoint x="1086" y="544"/></Array></mxGeometry></mxCell>
-        <mxCell id="sqs__meeting-analysis" value="작업 소비" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#b26a00;strokeWidth=1.4;dashed=1;dashPattern=6 4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="sqs" target="meeting-analysis"><mxGeometry relative="1" x="-0.3" as="geometry"><Array as="points"><mxPoint x="1096" y="434"/><mxPoint x="1096" y="544"/></Array></mxGeometry></mxCell>
-        <mxCell id="context__agentcontext" value="권한 검사된 context" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="context" target="agentcontext"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
-        <mxCell id="agent-runtime__context" value="context 조회" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="agent-runtime" target="context"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1400" y="444"/></Array></mxGeometry></mxCell>
-        <mxCell id="meeting-analysis__context" value="회의 context" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="meeting-analysis" target="context"><mxGeometry relative="1" x="0.85" as="geometry"><Array as="points"><mxPoint x="1526" y="544"/><mxPoint x="1526" y="392"/></Array></mxGeometry></mxCell>
-        <mxCell id="agent-runtime__tool-execution" value="조건부 도구 실행" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="agent-runtime" target="tool-execution"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1124" y="492"/><mxPoint x="1124" y="596"/></Array></mxGeometry></mxCell>
-        <mxCell id="agent-runtime__openai" value="모델 호출" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="agent-runtime" target="openai"><mxGeometry relative="1" x="0.75" as="geometry"><Array as="points"><mxPoint x="1532" y="492"/><mxPoint x="1532" y="498"/></Array></mxGeometry></mxCell>
-        <mxCell id="meeting-analysis__openai" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="meeting-analysis" target="openai"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1546" y="544"/><mxPoint x="1546" y="506"/></Array></mxGeometry></mxCell>
-        <mxCell id="tool-execution__linear" value="승인된 쓰기" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="tool-execution" target="linear"><mxGeometry relative="1" x="0.7" as="geometry"><Array as="points"><mxPoint x="1560" y="596"/><mxPoint x="1560" y="550"/></Array></mxGeometry></mxCell>
-        <mxCell id="tool-execution__github" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="tool-execution" target="github"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1574" y="596"/><mxPoint x="1574" y="594"/></Array></mxGeometry></mxCell>
-        <mxCell id="agent-runtime__postgres-ai" value="checkpoint · thread" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="agent-runtime" target="postgres-ai"><mxGeometry relative="1" x="0.72" as="geometry"><Array as="points"><mxPoint x="1588" y="492"/><mxPoint x="1588" y="388"/></Array></mxGeometry></mxCell>
-        <mxCell id="meeting-analysis__postgres-ai" value="분석 결과" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="meeting-analysis" target="postgres-ai"><mxGeometry relative="1" x="0.35" as="geometry"><Array as="points"><mxPoint x="1602" y="544"/><mxPoint x="1798" y="544"/></Array></mxGeometry></mxCell>
-        <mxCell id="server-telemetry__grafana" value="OTLP" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#b26a00;strokeWidth=1.4;dashed=1;dashPattern=6 4;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="server-telemetry" target="grafana"><mxGeometry relative="1" x="-0.1" as="geometry"></mxGeometry></mxCell>
-        <mxCell id="ai-telemetry__grafana" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#b26a00;strokeWidth=1.4;dashed=1;dashPattern=6 4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="ai-telemetry" target="grafana"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1540" y="670"/><mxPoint x="1540" y="704"/></Array></mxGeometry></mxCell>
-        <mxCell id="ai-telemetry__langfuse" value="LLM trace" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#b26a00;strokeWidth=1.4;dashed=1;dashPattern=6 4;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" edge="1" parent="1" source="ai-telemetry" target="langfuse"><mxGeometry relative="1" x="-0.4" as="geometry"><Array as="points"><mxPoint x="1318" y="740"/><mxPoint x="1620" y="740"/><mxPoint x="1620" y="758"/></Array></mxGeometry></mxCell>
-      </root>
-    </mxGraphModel>
-  </diagram>
+<mxfile host="65bd71144e">
+    <diagram name="AA · 애플리케이션 전체 구성" id="aa-overview">
+        <mxGraphModel dx="1644" dy="1340" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1990" pageHeight="850" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="frontend-area" value="heymoa-web" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=2;fontFamily=Helvetica;fontSize=12;fontStyle=1;container=1;collapsible=0;pointerEvents=0;fillColor=#faf9f7;strokeColor=#c9c6c1;fontColor=#77716a;dashed=0;" parent="1" vertex="1">
+                    <mxGeometry x="820" y="40" width="320" height="110" as="geometry"/>
+                </mxCell>
+                <mxCell id="web" value="heymoa-web&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;화면 · 마이크 캡처 · REST · WS · SSE&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e8eefc;strokeColor=#4c6fbf;fontColor=#152449;" parent="frontend-area" vertex="1">
+                    <mxGeometry x="20" y="40" width="280" height="56" as="geometry"/>
+                </mxCell>
+                <mxCell id="server-area" value="heymoa-server · Spring Boot · Kotlin" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=2;fontFamily=Helvetica;fontSize=12;fontStyle=1;container=1;collapsible=0;pointerEvents=0;fillColor=#faf9f7;strokeColor=#c9c6c1;fontColor=#77716a;dashed=0;" parent="1" vertex="1">
+                    <mxGeometry x="30" y="156" width="1916" height="148" as="geometry"/>
+                </mxCell>
+                <mxCell id="auth" value="auth&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;로그인 · OAuth2 callback · 권한&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e8eefc;strokeColor=#4c6fbf;fontColor=#152449;" parent="server-area" vertex="1">
+                    <mxGeometry x="20" y="34" width="196" height="84" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspace" value="workspace&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;워크스페이스 · 구성원 · 접근 범위&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e8eefc;strokeColor=#4c6fbf;fontColor=#152449;" parent="server-area" vertex="1">
+                    <mxGeometry x="230" y="34" width="196" height="84" as="geometry"/>
+                </mxCell>
+                <mxCell id="transcription" value="transcription&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;ticket · 오디오 segment · 실시간 연결&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e8eefc;strokeColor=#4c6fbf;fontColor=#152449;" parent="server-area" vertex="1">
+                    <mxGeometry x="440" y="34" width="196" height="84" as="geometry"/>
+                </mxCell>
+                <mxCell id="note" value="note&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;회의 노트 · 전사 segment&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e8eefc;strokeColor=#4c6fbf;fontColor=#152449;" parent="server-area" vertex="1">
+                    <mxGeometry x="650" y="34" width="196" height="84" as="geometry"/>
+                </mxCell>
+                <mxCell id="analysis" value="analysis&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;종료 · 화자 매핑 · 분석 제출&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e8eefc;strokeColor=#4c6fbf;fontColor=#152449;" parent="server-area" vertex="1">
+                    <mxGeometry x="860" y="34" width="196" height="84" as="geometry"/>
+                </mxCell>
+                <mxCell id="agentchat" value="agent-chat&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;대화 요청 · SSE · 도구 승인&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e8eefc;strokeColor=#4c6fbf;fontColor=#152449;" parent="server-area" vertex="1">
+                    <mxGeometry x="1070" y="34" width="196" height="84" as="geometry"/>
+                </mxCell>
+                <mxCell id="agentcontext" value="agent-context&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;권한 검사 뒤 context 제공&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e8eefc;strokeColor=#4c6fbf;fontColor=#152449;" parent="server-area" vertex="1">
+                    <mxGeometry x="1280" y="34" width="196" height="84" as="geometry"/>
+                </mxCell>
+                <mxCell id="integration" value="integration&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;Linear · GitHub 연결과 쓰기 중계&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e8eefc;strokeColor=#4c6fbf;fontColor=#152449;" parent="server-area" vertex="1">
+                    <mxGeometry x="1490" y="34" width="196" height="84" as="geometry"/>
+                </mxCell>
+                <mxCell id="server-telemetry" value="Server telemetry&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;trace · metric · log&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f3f4f6;strokeColor=#6b7280;fontColor=#111827;" parent="server-area" vertex="1">
+                    <mxGeometry x="1700" y="34" width="196" height="84" as="geometry"/>
+                </mxCell>
+                <mxCell id="ai-area" value="heymoa-ai · FastAPI" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=2;fontFamily=Helvetica;fontSize=12;fontStyle=1;container=1;collapsible=0;pointerEvents=0;fillColor=#faf9f7;strokeColor=#c9c6c1;fontColor=#77716a;dashed=0;" parent="1" vertex="1">
+                    <mxGeometry x="1100" y="330" width="520" height="380" as="geometry"/>
+                </mxCell>
+                <mxCell id="context" value="Context service&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;context 조회 · 정규화 · cache&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#efe8fb;strokeColor=#7c5cc4;fontColor=#251646;" parent="ai-area" vertex="1">
+                    <mxGeometry x="140" y="36" width="276" height="52" as="geometry"/>
+                </mxCell>
+                <mxCell id="ai-telemetry" value="AI telemetry&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;OTel 신호 · LLM trace&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f3f4f6;strokeColor=#6b7280;fontColor=#111827;" parent="ai-area" vertex="1">
+                    <mxGeometry x="20" y="316" width="396" height="48" as="geometry"/>
+                </mxCell>
+                <mxCell id="langgraph-area" value="LangGraph workflows" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=2;fontFamily=Helvetica;fontSize=12;fontStyle=1;container=1;collapsible=0;pointerEvents=0;fillColor=#faf9f7;strokeColor=#c9c6c1;fontColor=#77716a;dashed=0;" parent="1" vertex="1">
+                    <mxGeometry x="1116" y="440" width="488" height="186" as="geometry"/>
+                </mxCell>
+                <mxCell id="agent-runtime" value="Agent runtime&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;profile routing · interrupt · resume&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#efe8fb;strokeColor=#7c5cc4;fontColor=#251646;" parent="langgraph-area" vertex="1">
+                    <mxGeometry x="20" y="30" width="380" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="meeting-analysis" value="Meeting analysis&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;요약 · 결정 · action item 병렬 실행&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#efe8fb;strokeColor=#7c5cc4;fontColor=#251646;" parent="langgraph-area" vertex="1">
+                    <mxGeometry x="20" y="82" width="380" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="tool-execution" value="Tool execution&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;승인된 쓰기 작업 수행&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#efe8fb;strokeColor=#7c5cc4;fontColor=#251646;" parent="langgraph-area" vertex="1">
+                    <mxGeometry x="20" y="134" width="380" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="data-area" value="서버가 가진 데이터" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=2;fontFamily=Helvetica;fontSize=12;fontStyle=1;container=1;collapsible=0;pointerEvents=0;fillColor=#faf9f7;strokeColor=#c9c6c1;fontColor=#77716a;dashed=0;" parent="1" vertex="1">
+                    <mxGeometry x="30" y="470" width="830" height="118" as="geometry"/>
+                </mxCell>
+                <mxCell id="postgres-heymoa" value="PostgreSQL · heymoa&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;사용자 · 회의 · 전사&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e6f2ec;strokeColor=#3f8f6d;fontColor=#10281e;" parent="data-area" vertex="1">
+                    <mxGeometry x="26" y="38" width="180" height="56" as="geometry"/>
+                </mxCell>
+                <mxCell id="redis" value="Redis&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;ticket · fan-out · 승인 알림&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e6f2ec;strokeColor=#3f8f6d;fontColor=#10281e;" parent="data-area" vertex="1">
+                    <mxGeometry x="232" y="38" width="180" height="56" as="geometry"/>
+                </mxCell>
+                <mxCell id="s3" value="S3&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;오디오 segment · 합본&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e6f2ec;strokeColor=#3f8f6d;fontColor=#10281e;" parent="data-area" vertex="1">
+                    <mxGeometry x="438" y="38" width="180" height="56" as="geometry"/>
+                </mxCell>
+                <mxCell id="neo" value="NEO 검색 색인&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;회의 · 지식 검색&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e6f2ec;strokeColor=#3f8f6d;fontColor=#10281e;" parent="data-area" vertex="1">
+                    <mxGeometry x="644" y="38" width="160" height="56" as="geometry"/>
+                </mxCell>
+                <mxCell id="ai-data-area" value="AI 가 가진 상태" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=2;fontFamily=Helvetica;fontSize=12;fontStyle=1;container=1;collapsible=0;pointerEvents=0;fillColor=#faf9f7;strokeColor=#c9c6c1;fontColor=#77716a;dashed=0;" parent="1" vertex="1">
+                    <mxGeometry x="1650" y="330" width="296" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="postgres-ai" value="PostgreSQL · heymoa_ai&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;checkpoint · thread · 결과&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#e6f2ec;strokeColor=#3f8f6d;fontColor=#10281e;" parent="ai-data-area" vertex="1">
+                    <mxGeometry x="20" y="36" width="256" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="tool-area" value="외부 · 모델 · 이슈 트래커" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=2;fontFamily=Helvetica;fontSize=12;fontStyle=1;container=1;collapsible=0;pointerEvents=0;fillColor=#faf9f7;strokeColor=#c9c6c1;fontColor=#77716a;dashed=0;" parent="1" vertex="1">
+                    <mxGeometry x="1650" y="440" width="296" height="186" as="geometry"/>
+                </mxCell>
+                <mxCell id="openai" value="OpenAI&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;language model&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f0efed;strokeColor=#777169;fontColor=#1c1917;" parent="tool-area" vertex="1">
+                    <mxGeometry x="20" y="36" width="256" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="linear" value="Linear&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;issue 생성 · 수정&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f0efed;strokeColor=#777169;fontColor=#1c1917;" parent="tool-area" vertex="1">
+                    <mxGeometry x="20" y="88" width="256" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="github" value="GitHub&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;repository · issue&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f0efed;strokeColor=#777169;fontColor=#1c1917;" parent="tool-area" vertex="1">
+                    <mxGeometry x="20" y="132" width="256" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="obs-area" value="관측" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=2;fontFamily=Helvetica;fontSize=12;fontStyle=1;container=1;collapsible=0;pointerEvents=0;fillColor=#faf9f7;strokeColor=#c9c6c1;fontColor=#77716a;dashed=0;" parent="1" vertex="1">
+                    <mxGeometry x="1650" y="646" width="296" height="150" as="geometry"/>
+                </mxCell>
+                <mxCell id="grafana" value="Grafana Cloud&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;trace · metric · log&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f0efed;strokeColor=#777169;fontColor=#1c1917;" parent="obs-area" vertex="1">
+                    <mxGeometry x="20" y="36" width="256" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="langfuse" value="Langfuse&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;LLM trace · prompt&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f0efed;strokeColor=#777169;fontColor=#1c1917;" parent="obs-area" vertex="1">
+                    <mxGeometry x="20" y="90" width="256" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="google-oauth" value="Google OAuth2" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f0efed;strokeColor=#777169;fontColor=#1c1917;" parent="1" vertex="1">
+                    <mxGeometry x="62" y="350" width="172" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="ses" value="Amazon SES&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;초대 · 알림 메일&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f0efed;strokeColor=#777169;fontColor=#1c1917;" parent="1" vertex="1">
+                    <mxGeometry x="272" y="350" width="172" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="soniox" value="Soniox&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;실시간 전사&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f0efed;strokeColor=#777169;fontColor=#1c1917;" parent="1" vertex="1">
+                    <mxGeometry x="482" y="350" width="172" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="pyannote" value="pyannote&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;화자 분리&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#f0efed;strokeColor=#777169;fontColor=#1c1917;" parent="1" vertex="1">
+                    <mxGeometry x="902" y="350" width="172" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="sqs" value="SQS queue&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;분석 작업 인계&lt;/span&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=Helvetica;fontSize=11;fillColor=#fdf1e0;strokeColor=#c07d20;fontColor=#2b1c05;" parent="1" vertex="1">
+                    <mxGeometry x="902" y="412" width="172" height="44" as="geometry"/>
+                </mxCell>
+                <mxCell id="web__auth" value="로그인 · 세션" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="web" target="auth" edge="1">
+                    <mxGeometry x="0.85" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="148" y="108"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="web__workspace" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="web" target="workspace" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="358" y="114"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="web__transcription" value="오디오 · ticket" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#1f7a8c;strokeWidth=2;dashed=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="web" target="transcription" edge="1">
+                    <mxGeometry x="0.8" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="568" y="120"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="web__note" value="노트 · 전사" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#1f7a8c;strokeWidth=2;dashed=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="web" target="note" edge="1">
+                    <mxGeometry x="0.8" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="778" y="126"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="web__analysis" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="web" target="analysis" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="988" y="160"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="web__agentchat" value="대화 · SSE" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#1f7a8c;strokeWidth=2;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="web" target="agentchat" edge="1">
+                    <mxGeometry x="0.8" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1198" y="120"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="web__integration" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="web" target="integration" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1618" y="108"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="auth__google-oauth" value="OAuth2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="auth" target="google-oauth" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspace__ses" value="초대 메일" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="workspace" target="ses" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="transcription__soniox" value="오디오 · 전사" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#1f7a8c;strokeWidth=2;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;startArrow=classic;startFill=1;endArrow=classic;endFill=1;" parent="1" source="transcription" target="soniox" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="analysis__pyannote" value="화자 분리" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="analysis" target="pyannote" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="analysis__sqs" value="분석 작업 발행" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#b26a00;strokeWidth=1.4;dashed=1;dashPattern=6 4;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="analysis" target="sqs" edge="1">
+                    <mxGeometry x="0.6" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1080" y="434"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="integration__linear" value="OAuth · 메타데이터" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="integration" target="linear" edge="1">
+                    <mxGeometry x="-0.25" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1618" y="550"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="integration__github" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="integration" target="github" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1652" y="594"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="auth__postgres-heymoa" value="신원" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="auth" target="postgres-heymoa" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="workspace__postgres-heymoa" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="workspace" target="postgres-heymoa" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="309" y="462"/>
+                            <mxPoint x="191" y="462"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="note__postgres-heymoa" value="노트 · segment" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="note" target="postgres-heymoa" edge="1">
+                    <mxGeometry x="-0.85" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="729" y="452"/>
+                            <mxPoint x="101" y="452"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="analysis__postgres-heymoa" value="회의 상태" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="analysis" target="postgres-heymoa" edge="1">
+                    <mxGeometry x="-0.9" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="939" y="452"/>
+                            <mxPoint x="146" y="452"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="note__redis" value="fan-out" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="note" target="redis" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="778" y="478"/>
+                            <mxPoint x="396" y="478"/>
+                            <mxPoint x="396" y="505"/>
+                            <mxPoint x="397" y="505"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="transcription__redis" value="ticket" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="transcription" target="redis" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="617" y="486"/>
+                            <mxPoint x="352" y="486"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="transcription__s3" value="오디오 segment" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="transcription" target="s3" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="analysis__s3" value="합본" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="analysis" target="s3" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1037" y="494"/>
+                            <mxPoint x="602" y="494"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="analysis__neo" value="회의 색인" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="analysis" target="neo" edge="1">
+                    <mxGeometry x="0.3" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="988" y="470"/>
+                            <mxPoint x="754" y="470"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="agentchat__agent-runtime" value="Agent 요청 · 스트림" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#1f7a8c;strokeWidth=2;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="agentchat" target="agent-runtime" edge="1">
+                    <mxGeometry x="-0.45" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1198" y="449"/>
+                            <mxPoint x="1326" y="449"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="analysis__meeting-analysis" value="분석 작업" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#b26a00;strokeWidth=1.4;dashed=1;dashPattern=6 4;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="analysis" target="meeting-analysis" edge="1">
+                    <mxGeometry x="-0.35" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1086" y="544"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="sqs__meeting-analysis" value="작업 소비" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#b26a00;strokeWidth=1.4;dashed=1;dashPattern=6 4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="sqs" target="meeting-analysis" edge="1">
+                    <mxGeometry x="-0.3" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1096" y="434"/>
+                            <mxPoint x="1096" y="544"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="context__agentcontext" value="권한 검사된 context" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="context" target="agentcontext" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="agent-runtime__context" value="context 조회" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="agent-runtime" target="context" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1326" y="449"/>
+                            <mxPoint x="1378" y="449"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="meeting-analysis__context" value="회의 context" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="meeting-analysis" target="context" edge="1">
+                    <mxGeometry x="0.85" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1526" y="544"/>
+                            <mxPoint x="1526" y="392"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="agent-runtime__tool-execution" value="조건부 도구 실행" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="agent-runtime" target="tool-execution" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1124" y="492"/>
+                            <mxPoint x="1124" y="596"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="agent-runtime__openai" value="모델 호출" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="agent-runtime" target="openai" edge="1">
+                    <mxGeometry x="0.75" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1532" y="492"/>
+                            <mxPoint x="1532" y="498"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="meeting-analysis__openai" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="meeting-analysis" target="openai" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1546" y="544"/>
+                            <mxPoint x="1546" y="506"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="tool-execution__linear" value="승인된 쓰기" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="tool-execution" target="linear" edge="1">
+                    <mxGeometry x="0.7" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1630" y="596"/>
+                            <mxPoint x="1630" y="550"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="tool-execution__github" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f4a5a;strokeWidth=1.4;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="tool-execution" target="github" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1667" y="596"/>
+                            <mxPoint x="1667" y="594"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="agent-runtime__postgres-ai" value="checkpoint · thread" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="agent-runtime" target="postgres-ai" edge="1">
+                    <mxGeometry x="0.72" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1588" y="492"/>
+                            <mxPoint x="1588" y="388"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="meeting-analysis__postgres-ai" value="분석 결과" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#3f8f6d;strokeWidth=1.4;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="meeting-analysis" target="postgres-ai" edge="1">
+                    <mxGeometry x="0.35" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1602" y="544"/>
+                            <mxPoint x="1602" y="431"/>
+                            <mxPoint x="1798" y="431"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="server-telemetry__grafana" value="OTLP" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#b26a00;strokeWidth=1.4;dashed=1;dashPattern=6 4;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="server-telemetry" target="grafana" edge="1">
+                    <mxGeometry x="-0.1" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1828" y="314"/>
+                            <mxPoint x="1962" y="314"/>
+                            <mxPoint x="1962" y="636"/>
+                            <mxPoint x="1798" y="636"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="ai-telemetry__grafana" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#b26a00;strokeWidth=1.4;dashed=1;dashPattern=6 4;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="ai-telemetry" target="grafana" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1584" y="670"/>
+                            <mxPoint x="1584" y="704"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="ai-telemetry__langfuse" value="LLM trace" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=6;html=1;jettySize=14;jumpStyle=arc;jumpSize=8;fontFamily=Helvetica;fontSize=10;fontColor=#4b5563;labelBackgroundColor=#ffffff;strokeColor=#b26a00;strokeWidth=1.4;dashed=1;dashPattern=6 4;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;endArrow=classic;endFill=1;" parent="1" source="ai-telemetry" target="langfuse" edge="1">
+                    <mxGeometry x="-0.4" relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1318" y="758"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
 </mxfile>
