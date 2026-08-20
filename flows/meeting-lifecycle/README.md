@@ -6,7 +6,42 @@
 
 ## 회의 상태와 종료 후 상태
 
-<Diagram id="flow-meeting-state" caption="흐름 · 회의 상태와 종료 후 상태" />
+```mermaid
+stateDiagram-v2
+    state "회의 중" as live {
+        direction LR
+        [*] --> NOT_STARTED: 회의록 생성
+        NOT_STARTED --> IN_PROGRESS: 진행자가 시작
+        IN_PROGRESS --> PAUSED: 진행자가 중지
+        PAUSED --> IN_PROGRESS: 진행자가 재개
+        IN_PROGRESS --> ENDED: 중지 없이 종료
+        PAUSED --> ENDED: 진행자가 종료
+    }
+
+    state "회의 종료 뒤" as post {
+        direction LR
+        state "화자 분리 중" as DIAR
+        state "화자 확인 대기" as CONFIRM
+        state "요약 생성 중" as SUM
+        state "검토 대기" as REVIEW
+        state "확정" as FINAL
+
+        DIAR --> CONFIRM: 화자 구간 도착
+        CONFIRM --> SUM: 사람이 매핑을 확정
+        DIAR --> SUM: 화자 분리 실패 시 매핑 생략
+        SUM --> REVIEW: 분석 완료
+        REVIEW --> FINAL: 사람이 확정
+        FINAL --> REVIEW: 참여자가 다시 수정
+        FINAL --> [*]
+    }
+
+    ENDED --> DIAR: 잡 발행
+```
+
+세 곳에서 멈출 수 있고, 셋 다 아직 답이 없다. `화자 분리 중`에서 벤더가 실패하거나 잡이
+사라지면 지금은 1회 재시도가 끝이다. `화자 확인 대기`에서 사람이 영영 안 들어오면 자동으로
+생성할지 계속 기다릴지 정하지 않았다. `요약 생성 중`에서 분석이 실패하면 워치독이 한 번
+다시 보내고, 그 뒤는 미정이다.
 
 `NOT_STARTED`, `IN_PROGRESS`, `PAUSED`, `ENDED`는 현재 회의록에 저장하는 상태다. 종료 뒤 처리에 필요한 `화자 분리 중`, `화자 확인 대기`, `요약 생성 중`, `검토 대기`, `확정`은 아직 저장 컬럼이 없다. 앞부분은 구현된 상태이고 뒷부분은 처리 흐름을 완성하기 위해 추가해야 할 상태다.
 
@@ -14,7 +49,51 @@
 
 ## 회의 중에는 run이 시간을 나눈다
 
-<Diagram id="flow-meeting-live" caption="흐름 · 회의 중 중지와 재개" />
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as 브라우저<br/>(진행자)
+    participant API as api
+    participant RT as realtime
+    participant SN as Soniox
+    participant S3 as S3
+    participant DB as RDS
+    participant V as 브라우저<br/>(뷰어)
+
+    Note over B,V: 첫 번째 전사 세션 시작
+    B->>API: 회의 시작
+    API->>DB: 상태 = IN_PROGRESS
+    B->>API: 티켓 요청
+    API-->>B: ticket · 30초 · 일회용
+    B->>RT: WebSocket 연결
+    RT->>DB: run 1 열림 · offset 0
+
+    loop 발화 중
+        B->>RT: WebM/Opus 청크 + 캡처 오프셋
+        RT->>SN: 중계
+        SN-->>RT: 토큰
+        RT-->>V: 확정 전 문장 팬아웃 · 유실 허용
+        SN-->>RT: 문장 끝 신호
+        RT->>DB: 세그먼트 1행
+        RT->>S3: 30초마다 오브젝트 하나
+        RT-->>V: 확정 줄
+    end
+
+    Note over B,V: 진행자가 회의를 중지
+    B->>API: 중지
+    API->>DB: 상태 = PAUSED
+    API->>RT: 세션 종료 지시
+    RT->>SN: finalize
+    SN-->>RT: 남은 토큰 + 종료
+    RT->>S3: 남은 꼬리를 오브젝트로
+    RT->>DB: run 1 닫힘 · duration 기록
+
+    Note over B,V: 재개할 때 새 전사 세션을 만든다
+    B->>API: 재개
+    API->>DB: 상태 = IN_PROGRESS
+    B->>RT: 새 WebSocket · 새 티켓
+    RT->>DB: run 2 열림 · offset = 앞선 run duration 합
+```
 
 전사 세션과 회의는 1:1 관계가 아니다. 사용자가 중지했다가 재개하거나 realtime task가 바뀌면 새 run이 열린다. Soniox 연결만 다시 맺을 때는 run을 유지하고 그 안에 새 `stt_stream`을 만든다. S3 오디오도 run과 segment 단위로 나뉜다.
 
@@ -32,8 +111,6 @@
 
 ## 연결이 끊겼을 때 새 run을 여는 조건
 
-> 상태 그림에서 **IN_PROGRESS** 와 **PAUSED** 를 누르면 재개 조건이 걸린 전이만 남는다.
-
 | 끊긴 원인 | 예상 오디오 유실 | 이어 가는 방법 |
 |---|---:|---|
 | 진행자가 중지하거나 종료 | 0 | 남은 버퍼의 finalize를 기다린 뒤 run을 닫음 |
@@ -45,7 +122,44 @@ Soniox WebSocket 재연결은 `run`을 나누지 않는다. 같은 realtime 세�
 
 ## 종료 요청 뒤에는 세 실행 주체가 이어받는다
 
-<Diagram id="flow-meeting-end" caption="흐름 · 종료 후 회의록 생성" />
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as 브라우저
+    participant API as api
+    participant RT as realtime
+    participant DB as RDS
+    participant Q as 잡 큐<br/>(SQS)
+    participant WK as 조립 함수<br/>(Lambda)
+    participant S3 as S3
+    participant PY as pyannote
+    participant AI as heymoa-ai
+
+    B->>API: 종료 · 또는 워치독 타임아웃
+    API->>RT: 진행 중 run 종료 지시
+    RT->>S3: 남은 꼬리를 오브젝트로
+    RT->>DB: run 닫힘 · duration 기록
+    API->>DB: 상태 = ENDED
+    API->>Q: 조립 잡 발행 · 열린 run 0 확인 후
+    Q->>WK: 소비
+    WK->>S3: 세그먼트들을 순서대로 읽는다
+    Note over WK,S3: ffmpeg -c copy 를 쓰고 run 사이를 채우지 않는다
+    WK->>S3: .ogg 합본 하나로 쓴다
+    WK->>Q: 조립 완료 발행
+    Q->>API: 소비
+    API->>PY: presigned URL + webhook
+    API->>DB: 제출 시각 기록 · 워치독용
+    PY-->>API: 서명된 webhook
+    API->>DB: 화자 구간 + 겹침 최장 기계 매핑
+    API-->>B: 화자 확인 알림
+    Note over B,AI: 사용자가 화자를 확인할 때까지 기다린다
+    B->>API: 화자 매핑 · 수정 · 확인
+    API->>Q: 분석 잡 발행
+    Q->>AI: 전사 + 확정된 화자
+    AI->>DB: 요약 · 결정 · 액션
+    API-->>B: 회의 분석 완료 알림
+    B->>API: 검토 후 확정
+```
 
 API는 열린 run이 모두 닫힌 것을 확인한 뒤 세그먼트 키 목록을 조립 큐에 넣는다. 조립 함수는 키 순서대로 오디오를 합쳐 S3에 저장하고 합본 키와 길이를 보낸다. API가 이 합본을 pyannote에 제출해 화자 구간을 받은 뒤, 전사 세그먼트와 가장 오래 겹친 화자를 연결한다.
 
@@ -54,8 +168,6 @@ API는 열린 run이 모두 닫힌 것을 확인한 뒤 세그먼트 키 목록�
 조립 함수는 S3와 SQS만 사용한다. 데이터베이스를 읽거나 pyannote를 호출하지 않는다. 외부 화자 분리 요청과 webhook 수용, 전사 매핑은 업무 상태를 소유한 API가 맡는다.
 
 ## 실패했을 때 끝나는 지점
-
-> 상태 그림 아래쪽 **실패했을 때 멈추는 자리** 에 세 지점을 함께 그렸다.
 
 | 상황 | 처리 상태 |
 |---|---|

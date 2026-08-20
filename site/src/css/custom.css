@@ -183,3 +183,17 @@
 .hm-item:not(:has(.hm-item__tag)) .hm-item__label {
   grid-column: 1;
 }
+
+/* mermaid 그림을 칸에 맞춰 줄이지 않는다.
+ *
+ * mermaid 는 svg 에 `width="100%"` 와 자연 너비만큼의 `max-width` 를 함께 박는다.
+ * 그대로 두면 참여자 아홉인 시퀀스가 본문 칸(823px)에 눌려 41% 로 그려지고, 글자가
+ * 6px 이 되어 못 읽는다. width 를 아주 크게 주면 제 `max-width` 가 자연 너비에서
+ * 잡아 주고, 칸보다 좁은 그림은 원래대로 남는다. 넘치는 만큼만 가로로 굴린다. */
+.docusaurus-mermaid-container {
+  overflow-x: auto;
+}
+
+.docusaurus-mermaid-container > svg {
+  width: 9999px;
+}

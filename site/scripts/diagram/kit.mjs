@@ -156,15 +156,6 @@ function groupStyle(kind, label) {
 }
 
 /** 참여자 한 명. 머리 상자와 아래로 내려가는 생명선이 셀 하나다. */
-function lifelineStyle(head) {
-  return (
-    "shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;" +
-    "collapsible=0;recursiveResize=0;outlineConnect=0;dropTarget=0;portConstraint=eastwest;" +
-    `fontFamily=${FONT};fontSize=11;fontStyle=1;verticalAlign=top;spacingTop=6;` +
-    `size=${head};rounded=1;arcSize=8;strokeWidth=1;` +
-    "fillColor=#eef2f6;strokeColor=#6b7d8f;fontColor=#12202b;lifelineColor=#9aa1ab;"
-  );
-}
 
 function boxStyle(kind, opts = {}) {
   const c = BOX[kind] ?? BOX.ui;
@@ -275,8 +266,6 @@ export function toDrawio(spec) {
     const { x, y } = rel(node);
     const style = n.icon
       ? iconStyle(n.icon, TONE[n.tone ?? "general"])
-      : n.kind === "lifeline"
-        ? lifelineStyle(n.lifelineHead ?? 96)
         : boxStyle(n.kind ?? "ui", n);
     cells.push(
       `<mxCell id="${esc(n.id)}" value="${labelHtml(n.label, n.sub)}" style="${style}" vertex="1" parent="${esc(n.parent ?? "1")}">` +
@@ -344,123 +333,6 @@ export function toDrawio(spec) {
   );
 }
 
-/* ────────────────────────────────────────────────────────────────────────────
- * 시퀀스 다이어그램
- *
- * 호출 순서는 위에서 아래로 읽는 그림이라 배치를 손으로 잡을 이유가 없다.
- * 참여자 칸 너비와 줄 간격만 정하면 나머지는 계산이다.
- * 참여자 하나가 셀 하나이므로 뷰어에서 참여자를 눌러 그 참여자의 메시지만 볼 수 있다.
- * ──────────────────────────────────────────────────────────────────────────── */
-
-const SEQ = { col: 200, head: 96, row: 46, noteRow: 42, top: 60, pad: 26 };
-
-/**
- * @param spec.actors 참여자 목록. 화면 왼쪽부터 이 순서대로 선다.
- * @param spec.steps  `{ msg: [from, to], label, dashed }` 메시지,
- *                    `{ note }` 가로로 걸치는 설명,
- *                    `{ frame, label }` … `{ end: true }` 반복·분기 묶음.
- */
-export function sequence(spec) {
-  const nodes = [];
-  const edges = [];
-  const groups = [];
-  const notes = [];
-  const x = (i) => 60 + i * SEQ.col;
-  const index = new Map(spec.actors.map((a, i) => [a.id, i]));
-
-  let y = SEQ.top + SEQ.head + SEQ.pad;
-  const open = [];
-  const frames = [];
-
-  for (const [n, step] of (spec.steps ?? []).entries()) {
-    if (step.end) {
-      const f = open.pop();
-      if (f) frames.push({ ...f, y1: y + 6 });
-      y += 14;
-      continue;
-    }
-    if (step.frame) {
-      open.push({ kind: step.frame, label: step.label, y0: y - 8, id: `frame-${n}` });
-      y += 30;
-      continue;
-    }
-    if (step.note) {
-      notes.push({
-        id: `note-${n}`,
-        label: step.note,
-        x: 60,
-        y,
-        w: spec.actors.length * SEQ.col - 40,
-        h: 24,
-        align: "center",
-      });
-      y += SEQ.noteRow;
-      continue;
-    }
-    const [from, to] = step.msg;
-    const a = index.get(from);
-    const b = index.get(to);
-    if (a == null || b == null) throw new Error(`참여자 없음: ${from} → ${to}`);
-    edges.push({
-      id: `m${n}`,
-      from,
-      to,
-      label: step.label,
-      kind: step.dashed ? "event" : "request",
-      // 라이프라인은 세로로 길다. 몇 번째 줄인지는 y 비율로 정한다.
-      exit: null,
-      entry: null,
-      seqY: y,
-      self: a === b,
-    });
-    y += SEQ.row;
-  }
-
-  const height = y + SEQ.pad;
-  for (const [i, actor] of spec.actors.entries()) {
-    nodes.push({
-      id: actor.id,
-      label: actor.label,
-      sub: actor.sub,
-      kind: "lifeline",
-      x: x(i),
-      y: SEQ.top,
-      w: 160,
-      h: height - SEQ.top,
-      lifelineHead: SEQ.head,
-    });
-  }
-  for (const f of frames) {
-    groups.push({
-      id: f.id,
-      label: `${f.kind} · ${f.label}`,
-      kind: "frame",
-      x: 40,
-      y: f.y0,
-      w: spec.actors.length * SEQ.col - 10,
-      h: f.y1 - f.y0,
-    });
-  }
-
-  // 메시지 y 를 라이프라인 높이에 대한 비율로 바꾼다.
-  const span = height - SEQ.top;
-  for (const e of edges) {
-    const t = (e.seqY - SEQ.top) / span;
-    e.exitPoint = [e.self ? 1 : (index.get(e.from) < index.get(e.to) ? 1 : 0), t];
-    e.entryPoint = [e.self ? 1 : (index.get(e.from) < index.get(e.to) ? 0 : 1), t + (e.self ? 0.012 : 0)];
-    if (e.self) e.via = [[x(index.get(e.from)) + 210, e.seqY], [x(index.get(e.from)) + 210, e.seqY + 24]];
-  }
-
-  return {
-    id: spec.id,
-    title: spec.title,
-    page: { w: spec.actors.length * SEQ.col + 80, h: height + 40 },
-    groups,
-    nodes,
-    edges,
-    notes,
-  };
-}
 
 /* ────────────────────────────────────────────────────────────────────────────
  * 좌우로 뻗는 트리 (화면 구조 같은 계층)
