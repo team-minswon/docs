@@ -36,7 +36,7 @@ pnpm build
 | `/flows/*` | `../flows/` | 같은 방식 |
 | `/adr/0001-…` | `../adr/` | 같은 방식. `adr-template.md` 는 `{…}` 자리표시자가 MDX 를 깨서 건너뛴다 |
 | `/adr/` (색인) | — | `../adr/*.md` 의 제목·상태·작성일을 읽어 표를 생성 |
-| `/diagrams` | — | 현재 문서의 `<ArchitectureGraph>`와 이미지를 훑어 목록을 생성 |
+| `/diagrams` | — | 현재 문서의 `<Diagram>`과 이미지를 훑어 목록을 생성 |
 
 폴더 안의 `README.md`는 현재 문서다. `YYYY-MM-DD.md`는 해당 날짜의 상태를 보존한 기록이다.
 이전 기록에는 현재 문서로 가는 안내를 붙인다. 당시 내용을 보존해야 하므로 끊어진 링크도 고치지 않는다.
@@ -64,4 +64,27 @@ pnpm build
 | `sidebars.ts` | 사이드바 구성 |
 | `src/pages/index.tsx` | 홈 |
 | `src/css/custom.css` | 글꼴 · 강조색 · 한국어 줄바꿈. 그 외는 Docusaurus 기본값을 쓴다 |
-| `src/components/ArchitectureGraph/` · `src/graphs/` | IA·AA·SA·CA 전용 렌더러 · 공식 AWS 아이콘 · 전체 보기 · 노드 포커스 · 검색 · 경로 강조 |
+| `diagrams/*.drawio` | 그림 원본. draw.io 로 열어 직접 고칠 수 있다 |
+| `scripts/diagram/*.mjs` | 다이어그램 배치 명세. 좌표를 손으로 적고 그룹 크기·간선 부착면만 계산한다 |
+| `src/components/Diagram/` | 그림 뷰어 — 확대·축소 · 전체화면 · 요소를 누르면 연결된 것만 남는다 |
+
+뷰어에서 **휠은 페이지를 굴린다.** 그림 위에서 휠이 확대로 바뀌면 문서를 읽어 내려가다
+커서가 그림에 닿는 순간 스크롤이 멈춘다. 확대는 버튼으로 하고, 휠 확대는 ⌘/Ctrl 을 누른
+동안에만 쓴다. 전체화면은 Fullscreen API 를 먼저 쓰고, 막히면 화면을 덮는 방식으로 물러난다.
+
+### 다이어그램을 고치는 순서
+
+원본은 `diagrams/*.drawio` 다. **draw.io 로 열어 고치고 저장하면 끝이다** — `pnpm start`
+와 `pnpm build` 가 고친 것만 다시 뽑아 반영한다. 손으로 고친 파일은 `build-diagrams` 가
+건너뛰므로 명세를 다시 돌려도 지워지지 않는다. 자세한 건 [`diagrams/README.md`](diagrams/README.md).
+
+```bash
+pnpm build-diagrams    # 명세(scripts/diagram/) → diagrams/*.drawio
+pnpm export-diagrams   # *.drawio → static/diagrams/*.svg  (draw.io 데스크톱 필요)
+pnpm check-diagrams    # 문서가 부르는 id 와 실제 그림이 맞는지
+pnpm diagrams          # 위의 둘. prestart · prebuild 가 이걸 부른다
+```
+
+CI 에는 draw.io 가 없다 — `--optional` 로 조용히 건너뛰고 커밋된 SVG 를 쓴다. 그래서 `static/diagrams/*.svg` 를 저장소에 커밋한다.
+SVG 는 `data-cell-id` 와 원본 XML(`content` 속성)을 함께 갖고 있어서, 뷰어가
+그림과 연결 관계를 **같은 파일 하나**에서 읽는다 — 둘이 어긋날 수가 없다.

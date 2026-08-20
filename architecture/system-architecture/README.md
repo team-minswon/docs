@@ -6,7 +6,7 @@
 
 ## 전체 구성
 
-<ArchitectureGraph id="sa.overview" />
+<Diagram id="sa-overview" caption="SA · 시스템 전체 구성" />
 
 외부 요청은 ALB에서 짧은 REST 요청과 오래 유지되는 WebSocket·SSE 연결로 갈라진다. `api`는 업무 상태와 승인을 맡고, `realtime`은 오디오와 응답 스트림을 중계한다. `heymoa-ai`는 두 서비스의 내부 요청만 받는다. 회의가 끝난 뒤에는 SQS가 조립 함수와 AI 분석을 각 실행 단위로 연결한다.
 
@@ -14,7 +14,7 @@ PostgreSQL은 업무 데이터와 AI 상태를, Redis는 연결 중에 필요한
 
 ## 실행 단위와 연결 관계
 
-<ArchitectureGraph id="sa.01" />
+> 전체 구성 그림에서 실행 단위(**api**, **realtime**, **heymoa-ai**)를 누르면 그 단위의 연결만 남는다.
 
 | 실행 단위 | 기술 | 맡은 일 | 프로세스에 남는 상태 |
 |---|---|---|---|
@@ -32,7 +32,7 @@ PostgreSQL은 업무 데이터와 AI 상태를, Redis는 연결 중에 필요한
 
 ## 오디오가 전사와 저장소로 갈라지는 지점
 
-<ArchitectureGraph id="sa.02" />
+<Diagram id="sa-realtime" caption="SA · 실시간 전사 경로" />
 
 브라우저가 보낸 WebM/Opus 청크는 realtime에서 두 방향으로 갈라진다. Soniox에는 받은 청크를 이어 보내 전사 결과를 받고, S3에는 30초 단위 오브젝트로 저장한다. 어느 한쪽의 결과를 다른 쪽 입력으로 사용하지 않으므로 전사 지연이 오디오 저장을 막지 않는다.
 
@@ -42,7 +42,7 @@ Soniox 연결이 끊기면 새 `stt_stream`을 열되 같은 회의 run을 계�
 
 ## Agent 응답이 브라우저에 도달하는 과정
 
-<ArchitectureGraph id="sa.03" />
+> 전체 구성 그림에서 **heymoa-ai** 를 누르면 Agent 응답이 오가는 경로만 남는다.
 
 브라우저는 채팅 메시지를 API에 보내고 응답 스트림은 realtime에서 받는다. API가 대화와 승인을 소유하고, realtime은 AI가 보내는 SSE를 브라우저 연결로 중계한다. AI 서비스는 필요한 회의 맥락을 API에서 읽고 벡터 검색에는 자신이 소유한 PostgreSQL 데이터베이스를 사용한다.
 
@@ -52,7 +52,7 @@ realtime의 AI 스트림 소비 코드는 blocking I/O를 사용한다. 스트�
 
 ## 회의를 끝낸 뒤의 비동기 처리
 
-<ArchitectureGraph id="sa.04" />
+<Diagram id="sa-postmeeting" caption="SA · 회의를 끝낸 뒤의 비동기 처리" />
 
 사용자가 종료했든 watchdog이 종료했든 이후 경로는 같다. API는 열린 run이 없는지 확인하고 오디오 조립 작업을 SQS에 넣는다. 조립 완료 메시지를 받은 뒤 pyannote에 화자 분리를 요청하며, 사용자가 화자 매핑을 확정하면 AI 분석 작업을 발행한다.
 

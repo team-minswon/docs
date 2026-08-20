@@ -6,7 +6,7 @@
 
 ## 회의 상태와 종료 후 상태
 
-<ArchitectureGraph id="meeting.01" />
+<Diagram id="flow-meeting-state" caption="흐름 · 회의 상태와 종료 후 상태" />
 
 `NOT_STARTED`, `IN_PROGRESS`, `PAUSED`, `ENDED`는 현재 회의록에 저장하는 상태다. 종료 뒤 처리에 필요한 `화자 분리 중`, `화자 확인 대기`, `요약 생성 중`, `검토 대기`, `확정`은 아직 저장 컬럼이 없다. 앞부분은 구현된 상태이고 뒷부분은 처리 흐름을 완성하기 위해 추가해야 할 상태다.
 
@@ -14,7 +14,7 @@
 
 ## 회의 중에는 run이 시간을 나눈다
 
-<ArchitectureGraph id="meeting.02" />
+<Diagram id="flow-meeting-live" caption="흐름 · 회의 중 중지와 재개" />
 
 전사 세션과 회의는 1:1 관계가 아니다. 사용자가 중지했다가 재개하거나 realtime task가 바뀌면 새 run이 열린다. Soniox 연결만 다시 맺을 때는 run을 유지하고 그 안에 새 `stt_stream`을 만든다. S3 오디오도 run과 segment 단위로 나뉜다.
 
@@ -32,7 +32,7 @@
 
 ## 연결이 끊겼을 때 새 run을 여는 조건
 
-<ArchitectureGraph id="meeting.03" />
+> 상태 그림에서 **IN_PROGRESS** 와 **PAUSED** 를 누르면 재개 조건이 걸린 전이만 남는다.
 
 | 끊긴 원인 | 예상 오디오 유실 | 이어 가는 방법 |
 |---|---:|---|
@@ -45,7 +45,7 @@ Soniox WebSocket 재연결은 `run`을 나누지 않는다. 같은 realtime 세�
 
 ## 종료 요청 뒤에는 세 실행 주체가 이어받는다
 
-<ArchitectureGraph id="meeting.04" />
+<Diagram id="flow-meeting-end" caption="흐름 · 종료 후 회의록 생성" />
 
 API는 열린 run이 모두 닫힌 것을 확인한 뒤 세그먼트 키 목록을 조립 큐에 넣는다. 조립 함수는 키 순서대로 오디오를 합쳐 S3에 저장하고 합본 키와 길이를 보낸다. API가 이 합본을 pyannote에 제출해 화자 구간을 받은 뒤, 전사 세그먼트와 가장 오래 겹친 화자를 연결한다.
 
@@ -55,7 +55,7 @@ API는 열린 run이 모두 닫힌 것을 확인한 뒤 세그먼트 키 목록�
 
 ## 실패했을 때 끝나는 지점
 
-<ArchitectureGraph id="meeting.05" />
+> 상태 그림 아래쪽 **실패했을 때 멈추는 자리** 에 세 지점을 함께 그렸다.
 
 | 상황 | 처리 상태 |
 |---|---|

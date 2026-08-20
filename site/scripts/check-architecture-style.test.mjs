@@ -24,18 +24,21 @@ describe('아키텍처 현재 문서 문체 검사', () => {
     expect(findStyleIssues('AI 서비스는 내부 API를 호출한다.')).toEqual([]);
   });
 
-  it('AA·SA·CA 첫 그래프와 기존 상세 그래프를 함께 검사한다', () => {
-    expect(findOverviewIssues('application-architecture', [
-      '<ArchitectureGraph id="aa.overview" />',
-      ...Array.from({ length: 4 }, (_, index) => `<ArchitectureGraph id="aa.0${index + 1}" />`),
+  it('AA·SA·CA 는 전체 구성 그림으로 시작하고 정해진 상세 그림을 갖는다', () => {
+    expect(findOverviewIssues('application-architecture', '<Diagram id="aa-overview" />')).toEqual([]);
+    expect(findOverviewIssues('system-architecture', [
+      '<Diagram id="sa-overview" />',
+      '<Diagram id="sa-realtime" />',
+      '<Diagram id="sa-postmeeting" />',
     ].join('\n'))).toEqual([]);
-    expect(findOverviewIssues('system-architecture', '<ArchitectureGraph id="sa.01" />')).toEqual(expect.arrayContaining([
+    expect(findOverviewIssues('system-architecture', '<Diagram id="sa-realtime" />')).toEqual(expect.arrayContaining([
       expect.objectContaining({ code: 'overview-first' }),
       expect.objectContaining({ code: 'missing-detail-graph' }),
     ]));
     expect(findOverviewIssues('cloud-architecture', [
-      '<ArchitectureGraph id="ca.overview" />',
-      ...Array.from({ length: 8 }, (_, index) => `<ArchitectureGraph id="ca.0${index + 1}" />`),
+      '<Diagram id="ca-overview" />',
+      '<Diagram id="ca-data" />',
+      '<Diagram id="ca-connectivity" />',
     ].join('\n'))).toEqual([]);
   });
 });

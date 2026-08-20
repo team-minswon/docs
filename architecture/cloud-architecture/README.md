@@ -8,7 +8,7 @@
 
 ## 전체 구성
 
-<ArchitectureGraph id="ca.overview" />
+<Diagram id="ca-overview" caption="AWS 목표 구성" />
 
 ALB와 NAT Gateway는 모두 public subnet을 사용하지만 서로 연결되지는 않는다. ALB는 인터넷 요청을 받아 private app subnet의 API·realtime target으로 보낸다. NAT Gateway는 private app subnet에서 시작한 외부 요청만 인터넷으로 내보낸다. `api`·`realtime`·`ai` ECS task는 private app subnet, RDS와 Redis는 private data subnet에 둔다.
 
@@ -18,7 +18,7 @@ private app subnet에서 S3로 가는 요청은 Gateway Endpoint를 사용한다
 
 ## AWS 안팎의 경계
 
-<ArchitectureGraph id="ca.01" />
+> 전체 구성 그림에서 **Internet Gateway** 나 **NAT Gateway A** 를 누르면 AWS 안팎을 넘는 경로만 남는다.
 
 사용자 요청은 두 길로 들어온다. 일반 REST 요청은 Cloudflare를 거쳐 ALB의 API 대상 그룹으로 향한다. 회의와 채팅의 장기 연결은 realtime 호스트를 통해 ALB에 직접 닿는다. 웹 정적 자원은 Vercel이 제공한다.
 
@@ -28,7 +28,7 @@ S3, SQS, ECR, Secrets Manager, CloudWatch Logs, SES, IAM은 특정 subnet에 넣
 
 ## Region, VPC, 가용 영역의 포함관계
 
-<ArchitectureGraph id="ca.02" />
+> 전체 구성 그림의 Region → VPC → 가용 영역 → 서브넷 중첩이 이 표와 같다.
 
 | 범위 | 배치할 자원 |
 |---|---|
@@ -44,7 +44,7 @@ RDS Multi-AZ는 두 data subnet에 writer와 standby를 두는 구성이다. 읽
 
 ## 애플리케이션이 실행되는 자리
 
-<ArchitectureGraph id="ca.03" />
+> 전체 구성 그림에서 **api task A** 를 누르면 그 task 가 닿는 자리만 남는다.
 
 ECS service는 `api`, `realtime`, `ai` 세 개다. ALB 대상 그룹에는 `api`와 `realtime`만 등록한다. `ai`는 API와 realtime의 보안 그룹에서 들어오는 내부 요청만 받는다. 오디오 조립은 상시 실행하는 ECS service가 아니라 SQS 사건으로 시작하는 Lambda 함수가 맡는다.
 
@@ -57,11 +57,9 @@ ECS service는 `api`, `realtime`, `ai` 세 개다. ALB 대상 그룹에는 `api`
 
 ## 회의 연결을 끊지 않는 배포
 
-<ArchitectureGraph id="ca.04" />
+> 전체 구성 그림에서 **Amazon ECS** 를 누르면 롤링 교체가 닿는 대상이 보인다.
 
 회의는 최대 5시간 이어질 수 있다. 태스크 종료 유예를 길게 잡는 것만으로 배포를 해결할 수 없다. realtime이 SIGTERM을 받으면 메모리에 남은 오디오를 마지막 세그먼트로 S3에 올리고 세션을 `INTERRUPTED`로 닫는다.
-
-<ArchitectureGraph id="ca.05" />
 
 브라우저는 새 realtime 태스크에 연결해 새 `run`을 연다. 이전 `run`의 길이를 새 `run` 오프셋에 더하면 배포 전후 전사 좌표가 한 회의 안에서 이어진다. 계획된 태스크 종료에서는 오디오 유실 0을 목표로 하지만 장애 주입으로 검증한 기록은 없다.
 
@@ -69,7 +67,7 @@ ECS service는 `api`, `realtime`, `ai` 세 개다. ALB 대상 그룹에는 `api`
 
 ## 데이터가 머무는 곳
 
-<ArchitectureGraph id="ca.06" />
+<Diagram id="ca-data" caption="CA · 데이터가 머무는 곳" />
 
 | 저장소 | 소유자와 연결 범위 |
 |---|---|
@@ -84,7 +82,7 @@ S3 세그먼트는 합본을 만든 뒤 삭제한다. 삭제 유예 기간은 �
 
 ## 운영 접근과 관측
 
-<ArchitectureGraph id="ca.07" />
+> 아래 **외부 진입과 외부 연결** 그림에서 **운영자** 나 **ECS 애플리케이션 서비스** 를 누르면 운영 접근 경로만 남는다.
 
 운영 접근을 위해 공개 SSH 포트를 열지 않는다. SSM Session Manager와 ECS Exec을 사용한다. IAM은 실행 주체가 호출할 수 있는 AWS API를 제한하고, 보안 그룹은 통신할 수 있는 상대를 제한한다.
 
@@ -92,7 +90,7 @@ S3 세그먼트는 합본을 만든 뒤 삭제한다. 삭제 유예 기간은 �
 
 ## 외부 진입과 외부 연결
 
-<ArchitectureGraph id="ca.08" />
+<Diagram id="ca-connectivity" caption="CA · 외부 진입과 외부 연결" />
 
 ### 외부에서 허용할 경로
 

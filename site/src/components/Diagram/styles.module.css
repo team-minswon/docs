@@ -1,0 +1,161 @@
+.shell {
+  --diagram-height: min(72vh, 720px);
+  display: block;
+  margin: 1.5rem 0 2rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 10px;
+  background: var(--ifm-background-surface-color);
+  overflow: hidden;
+}
+
+/* Fullscreen API 로 들어갔을 때와, 막혀서 CSS 로 덮었을 때 둘 다 같은 모습이다. */
+.shell[data-full] {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  --diagram-height: 100vh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--ifm-background-color);
+}
+
+.shell:fullscreen {
+  position: static;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  height: var(--diagram-height);
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 23px,
+      var(--ifm-color-emphasis-200) 23px 24px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 23px,
+      var(--ifm-color-emphasis-200) 23px 24px
+    );
+  background-color: var(--ifm-background-surface-color);
+}
+
+.stage:active {
+  cursor: grabbing;
+}
+
+.canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  /* 큰 SVG 를 통째로 변형한다. 레이어로 올려 두지 않으면 끌 때마다 다시 그린다. */
+  will-change: transform;
+  transition: transform 240ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* 끌고 있는 동안 전환이 걸리면 손을 따라오지 않고 늘어진다. */
+.stage[data-dragging] .canvas {
+  transition: none;
+}
+
+.canvas svg {
+  display: block;
+  overflow: visible;
+}
+
+/* 그림 안의 글자는 끌어서 이동할 때 선택되면 안 된다. */
+.canvas svg,
+.canvas svg * {
+  user-select: none;
+}
+
+.canvas [data-cell-id] {
+  /* 누를 수 있다는 걸 알려 주는 유일한 신호다 — 설명 문구를 두지 않았으므로. */
+  cursor: pointer;
+  transition:
+    opacity 140ms ease,
+    filter 140ms ease;
+}
+
+/* 상관없는 것 — 자리는 남기되 읽히지 않게. 흐림까지 걸어야 선이 눈에 안 걸린다. */
+.dim {
+  opacity: 0.12;
+  filter: blur(0.7px);
+}
+
+/* 걸린 이웃과 그 사이의 선. 선은 굵게, 상자는 살짝만 — 작은 상자에 굵은 테두리를
+   두르면 글자가 눌린다. */
+.near {
+  filter: drop-shadow(0 0 2px var(--ifm-color-primary-lighter));
+}
+
+.near.link :is(path, ellipse) {
+  stroke-width: 3px;
+}
+
+.near:not(.link) :is(path, rect, ellipse) {
+  stroke-width: 1.8px;
+}
+
+/* 고른 것 하나. 여기만 확실히 튀어야 한다. */
+.pick {
+  filter: drop-shadow(0 0 2px var(--ifm-color-primary))
+    drop-shadow(0 0 6px var(--ifm-color-primary))
+    drop-shadow(0 0 14px var(--ifm-color-primary));
+}
+
+.error {
+  margin: 1.5rem 0;
+  padding: 0.8rem 1rem;
+  font-size: 0.85rem;
+  color: var(--ifm-color-danger-darkest);
+  background: var(--ifm-color-danger-contrast-background);
+  border: 1px solid var(--ifm-color-danger-dark);
+  border-radius: 8px;
+}
+
+/* 그림 위에 떠 있는 조작 버튼. 확대·축소와 전체화면만 둔다.
+   그림은 왼쪽 위부터 그려지므로 버튼은 오른쪽에 붙여 내용을 가리지 않게 한다. */
+.controls {
+  position: absolute;
+  z-index: 2;
+  top: 0.6rem;
+  right: 0.6rem;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 8px;
+  background: var(--ifm-background-surface-color);
+}
+
+.controls button {
+  width: 1.9rem;
+  height: 1.9rem;
+  font-size: 0.9rem;
+  line-height: 1;
+  color: var(--ifm-font-color-base);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.controls button:hover {
+  background: var(--ifm-color-emphasis-200);
+}
+
+.controls button[aria-pressed='true'] {
+  color: var(--ifm-color-primary);
+}
+
+/* 간선 셀에 붙는 표시. 클릭을 통과시키고, 강조 굵기를 노드와 따로 준다. */
+.link {
+  pointer-events: none;
+}

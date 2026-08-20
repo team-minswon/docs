@@ -18,12 +18,9 @@ describe('AI 실행 구조 기술 검토 보고서', () => {
     ]);
   });
 
-  it('전체도와 상세도 7개를 한 번씩 참조한다', () => {
-    const ids = [...report.matchAll(/<ArchitectureGraph id="([^"]+)" \/>/g)].map((match) => match[1]);
-    expect(ids).toEqual([
-      'agent.overview',
-      ...Array.from({ length: 7 }, (_, index) => `agent.0${index + 1}`),
-    ]);
+  it('전체 구조와 handoff 상세를 한 번씩 참조한다', () => {
+    const ids = [...report.matchAll(/<Diagram id="([^"]+)"/g)].map((match) => match[1]);
+    expect(ids).toEqual(['agent-overview', 'agent-handoff']);
   });
 
   it('결론과 미확인을 보고서에서 구분한다', () => {

@@ -98,10 +98,8 @@ function scanDiagrams(text) {
       continue;
     }
     if (!inFence) {
-      const graph = line.match(
-        /<ArchitectureGraph\s+id=["']([^"']+)["']\s*\/>/,
-      );
-      if (graph) found.push({ heading, kind: "interactive", id: graph[1] });
+      const graph = line.match(/<Diagram\s+id=["']([^"']+)["']/);
+      if (graph) found.push({ heading, kind: "draw.io", id: graph[1] });
     }
     if (!inFence && /^```\s*mermaid\s*$/.test(line)) {
       inFence = true;

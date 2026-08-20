@@ -1,8 +1,7 @@
 import MDXComponents from '@theme-original/MDXComponents';
-import ArchitectureGraph from '../components/ArchitectureGraph';
+import Diagram from '../components/Diagram';
 
 export default {
   ...MDXComponents,
-  ArchitectureGraph,
+  Diagram,
 };
-

@@ -15,12 +15,14 @@
     "typecheck": "tsc",
     "sync": "node scripts/sync-content.mjs",
     "check-anchors": "node scripts/check-anchors.mjs",
-    "check-graphs": "node scripts/check-graphs.mjs",
     "check-architecture-style": "node scripts/check-architecture-style.mjs",
-    "audit-architecture": "node scripts/audit-architecture-geometry.mjs",
     "test": "vitest run",
-    "prestart": "node scripts/sync-content.mjs",
-    "prebuild": "node scripts/sync-content.mjs"
+    "prestart": "node scripts/sync-content.mjs && node scripts/export-diagrams.mjs --optional && node scripts/check-diagrams.mjs",
+    "prebuild": "node scripts/sync-content.mjs && node scripts/export-diagrams.mjs --optional && node scripts/check-diagrams.mjs",
+    "build-diagrams": "node scripts/build-diagrams.mjs",
+    "export-diagrams": "node scripts/export-diagrams.mjs",
+    "check-diagrams": "node scripts/check-diagrams.mjs",
+    "diagrams": "node scripts/export-diagrams.mjs --optional && node scripts/check-diagrams.mjs"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",
@@ -31,16 +33,11 @@
     "@easyops-cn/docusaurus-search-local": "^0.55.3",
     "@mdx-js/react": "^3.0.0",
     "@mermaid-js/layout-elk": "^0.2.2",
-    "@xyflow/react": "^12.11.3",
-    "aws-react-icons": "^3.3.0",
     "clsx": "^2.0.0",
-    "elkjs": "^0.12.0",
-    "lucide-react": "^1.31.0",
     "mermaid": "11.16.1",
     "prism-react-renderer": "^2.3.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "simple-icons": "16.28.0"
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@docusaurus/module-type-aliases": "3.10.2",

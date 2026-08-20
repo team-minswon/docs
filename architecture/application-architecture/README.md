@@ -6,7 +6,7 @@ HeyMoa는 웹, 업무 서버, AI 서비스가 각자 다른 책임을 맡는다.
 
 ## 전체 구성
 
-<ArchitectureGraph id="aa.overview" />
+<Diagram id="aa-overview" caption="AA · 애플리케이션 전체 구성" />
 
 `heymoa-web`에서 시작한 요청은 기능에 따라 업무 서버의 모듈로 들어간다. 채팅과 회의 분석만 `heymoa-ai`로 이어지며, AI가 업무 맥락을 읽을 때는 `agent-context`를 통해 서버의 권한 검사를 거친다. 두 PostgreSQL database는 같은 종류의 저장소지만 소유자가 다르다. `heymoa`는 업무 서버가, `heymoa_ai`는 AI 서비스가 쓴다.
 
@@ -18,7 +18,7 @@ SQS는 데이터를 보관하는 저장소가 아니라 애플리케이션 사�
 
 ## 세 애플리케이션의 책임
 
-<ArchitectureGraph id="aa.01" />
+> 전체 구성 그림에서 **heymoa-web** 을 누르면 세 애플리케이션이 주고받는 것만 남는다.
 
 `heymoa-web`은 화면과 브라우저 상호작용을 맡는다. 업무 규칙과 권한 판단은 `heymoa-server`에 있다. `heymoa-ai`는 Agent 실행과 회의 분석을 맡지만 업무 데이터를 따로 복제하지 않고 필요한 맥락을 서버에서 읽는다.
 
@@ -28,7 +28,7 @@ SQS는 데이터를 보관하는 저장소가 아니라 애플리케이션 사�
 
 ## 업무 서버의 모듈 경계
 
-<ArchitectureGraph id="aa.02" />
+> 전체 구성 그림의 **heymoa-server** 칸에 모듈 아홉 개가 그대로 들어 있다. 모듈 하나를 누르면 그 모듈이 닿는 저장소와 외부만 남는다.
 
 | 모듈 | 맡은 일 | 실행 위치 |
 |---|---|---|
@@ -50,7 +50,7 @@ SQS는 데이터를 보관하는 저장소가 아니라 애플리케이션 사�
 
 ## AI 서비스의 내부 책임
 
-<ArchitectureGraph id="aa.03" />
+> 전체 구성 그림의 **heymoa-ai** 칸을 보면 된다. `Agent runtime`·`Meeting analysis`·`Tool execution` 은 LangGraph workflows 안에 있다.
 
 `heymoa-ai`는 채팅, 직접 들어온 분석 요청, 큐에서 받은 분석 요청을 처리한다. 채팅 상태와 분석 결과, 임베딩은 AI 서비스가 소유한 `heymoa_ai` 데이터베이스에 저장한다. 회의록과 사용자 권한 같은 업무 데이터는 `heymoa` 데이터베이스에 남는다.
 
@@ -58,7 +58,7 @@ SQS는 데이터를 보관하는 저장소가 아니라 애플리케이션 사�
 
 ## 데이터 소유권과 의존 방향
 
-<ArchitectureGraph id="aa.04" />
+> 전체 구성 그림에서 저장소(**PostgreSQL · heymoa**, **PostgreSQL · heymoa_ai**)를 누르면 누가 그 저장소를 만지는지 바로 보인다.
 
 PostgreSQL 인스턴스는 하나지만 `heymoa`와 `heymoa_ai`는 소유자가 다르다. 서버는 `heymoa`만 직접 쓰고 AI는 `heymoa_ai`만 직접 쓴다. 두 데이터베이스를 한 쿼리에서 조인하지 않는다. 한쪽에 필요한 정보가 다른 쪽에 있다면 소유 애플리케이션의 API를 호출한다.
 

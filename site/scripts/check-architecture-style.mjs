@@ -16,18 +16,22 @@ const RULES = [
   ['stock-next-list', /다음과 같다[.:]?$/gm],
 ];
 
+/**
+ * 각 아키텍처 문서는 **전체 구성 그림으로 시작**하고, 그 아래에 이어지는
+ * 상세 그림을 이 목록대로 갖는다. 순서가 바뀌면 문서가 결론부터 읽히지 않는다.
+ */
 const OVERVIEW_RULES = {
   'application-architecture': {
-    overview: 'aa.overview',
-    details: ['aa.01', 'aa.02', 'aa.03', 'aa.04'],
+    overview: 'aa-overview',
+    details: [],
   },
   'system-architecture': {
-    overview: 'sa.overview',
-    details: ['sa.01', 'sa.02', 'sa.03', 'sa.04'],
+    overview: 'sa-overview',
+    details: ['sa-realtime', 'sa-postmeeting'],
   },
   'cloud-architecture': {
-    overview: 'ca.overview',
-    details: ['ca.01', 'ca.02', 'ca.03', 'ca.04', 'ca.05', 'ca.06', 'ca.07', 'ca.08'],
+    overview: 'ca-overview',
+    details: ['ca-data', 'ca-connectivity'],
   },
 };
 
@@ -42,7 +46,7 @@ export function findStyleIssues(markdown) {
 export function findOverviewIssues(name, markdown) {
   const rule = OVERVIEW_RULES[name];
   if (!rule) return [];
-  const ids = [...markdown.matchAll(/<ArchitectureGraph\s+id=["']([^"']+)["']\s*\/>/g)].map((match) => match[1]);
+  const ids = [...markdown.matchAll(/<Diagram\s+id=["']([^"']+)["']/g)].map((match) => match[1]);
   const issues = [];
   if (ids[0] !== rule.overview) {
     issues.push({ code: 'overview-first', line: 1, text: `${rule.overview} must be first` });

@@ -6,7 +6,7 @@ HeyMoa의 화면은 진입 경로와 워크스페이스 안의 작업 공간으�
 
 ## 진입부터 회의록까지
 
-<ArchitectureGraph id="ia.01" />
+<Diagram id="ia-screens" caption="IA · 진입부터 회의록까지" />
 
 ### 화면 단위를 나눈 기준
 
@@ -21,4 +21,4 @@ HeyMoa의 화면은 진입 경로와 워크스페이스 안의 작업 공간으�
 
 회의 종료 뒤에는 기계가 나눈 화자를 실제 참여자와 연결한다. 이 확인을 마쳐야 요약이 시작된다.
 
-<ArchitectureGraph id="ia.02" />
+<Diagram id="ia-speaker" caption="IA · 화자 확인" />
