@@ -18,9 +18,13 @@ describe('AI 실행 구조 기술 검토 보고서', () => {
     ]);
   });
 
-  it('전체 구조와 handoff 상세를 한 번씩 참조한다', () => {
+  it('전체 구조는 draw.io 를, handoff 상세는 mermaid 를 한 번씩 쓴다', () => {
+    // 전체 구조는 배치가 곧 내용이라 draw.io 에 남기고, 세로 한 줄로 흐르는
+    // handoff 는 md 안의 mermaid 로 그린다.
     const ids = [...report.matchAll(/<Diagram id="([^"]+)"/g)].map((match) => match[1]);
-    expect(ids).toEqual(['agent-overview', 'agent-handoff']);
+    expect(ids).toEqual(['agent-overview']);
+    expect(report.match(/```mermaid/g)).toHaveLength(1);
+    expect(report).toContain('{provider} · Provider subgraph');
   });
 
   it('결론과 미확인을 보고서에서 구분한다', () => {

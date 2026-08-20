@@ -164,6 +164,9 @@ const config: Config = {
         // (823px)에서 41% 로 눌리고 글자가 6px 이 된다. 칸을 넘기지 않으려면 그림
         // 쪽이 좁아져야 한다.
         sequence: { actorMargin: 16, width: 116, boxMargin: 6, noteMargin: 6 },
+        // 묶음 상자의 기본 배경이 노랑이다. 노랑은 이 문서에서 "사람을 기다리는 자리"
+        // 라는 뜻으로 쓰므로, 배경으로 쓰면 뜻이 겹친다. 회색 테두리만 남긴다.
+        themeVariables: { clusterBkg: '#fafaf9', clusterBorder: '#d6d3d1' },
         fontFamily: "'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif",
       },
     },

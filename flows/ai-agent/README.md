@@ -96,7 +96,32 @@ HeyMoa의 AI 실행은 **사용자와 대화를 이어 가는 채팅**과 **회�
 
 ### 담당 Agent는 준비·실행·회수 경계를 가진다
 
-<Diagram id="agent-handoff" caption="흐름 · 담당 Agent 의 준비 · 실행 · 회수" />
+```mermaid
+flowchart TD
+    S0(["START"]) --> PREP["작업 상태 준비 · prep<br/>task 만 남기고 provider 상태 초기화"]
+
+    subgraph PROV["{provider} · Provider subgraph"]
+        direction TB
+        MODEL["다음 행동 결정 · model<br/>gpt-5.6-luna · reasoning medium"]
+        APPROVAL["사용자 결정 대기 · approval<br/>interrupt · 쓰기 호출만 대상"]
+        TOOLS["허용 확인과 실행 · tools<br/>intent · 연동 · 승인 · provider 규칙 검사"]
+        FINISH["완료 요약 · finish<br/>마지막 모델 답변을 부모에게 올릴 요약으로 저장"]
+        STOP["중단 요약 · stop<br/>중단 사유와 이미 실행한 작업을 함께 저장"]
+
+        MODEL -->|쓰기 포함| APPROVAL
+        APPROVAL -->|승인 결과 반영| TOOLS
+        MODEL -->|읽기만| TOOLS
+        TOOLS -->|계속 실행| MODEL
+        MODEL -->|도구 호출 없음| FINISH
+        MODEL -->|같은 호출 반복| STOP
+        TOOLS -->|연속 실패 · 단계 상한| STOP
+    end
+
+    PREP -->|provider 입력 준비| MODEL
+    FINISH -->|완료 요약| COLLECT["부모 대화에 결과 추가 · collect<br/>handoff 호출에 대응하는 ToolMessage 생성"]
+    STOP -->|중단 사유와 실행 결과| COLLECT
+    COLLECT --> E0(["END"])
+```
 
 위임은 세 단계로 나뉜다.
 
