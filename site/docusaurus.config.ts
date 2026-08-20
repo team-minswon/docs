@@ -160,6 +160,10 @@ const config: Config = {
       options: {
         maxTextSize: 90000,
         layout: 'elk',
+        // 기본 간격은 참여자 하나에 200px 을 쓴다. 아홉이면 1986px 이 되어 본문 칸
+        // (823px)에서 41% 로 눌리고 글자가 6px 이 된다. 칸을 넘기지 않으려면 그림
+        // 쪽이 좁아져야 한다.
+        sequence: { actorMargin: 16, width: 116, boxMargin: 6, noteMargin: 6 },
         fontFamily: "'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif",
       },
     },

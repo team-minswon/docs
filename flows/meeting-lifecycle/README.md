@@ -122,6 +122,8 @@ Soniox WebSocket 재연결은 `run`을 나누지 않는다. 같은 realtime 세�
 
 ## 종료 요청 뒤에는 세 실행 주체가 이어받는다
 
+**오디오를 합치기까지.** API는 열린 run 이 모두 닫힌 것을 확인한 뒤에야 조립 큐에 넣는다.
+
 ```mermaid
 sequenceDiagram
     autonumber
@@ -132,21 +134,33 @@ sequenceDiagram
     participant Q as 잡 큐<br/>(SQS)
     participant WK as 조립 함수<br/>(Lambda)
     participant S3 as S3
-    participant PY as pyannote
-    participant AI as heymoa-ai
 
     B->>API: 종료 · 또는 워치독 타임아웃
     API->>RT: 진행 중 run 종료 지시
     RT->>S3: 남은 꼬리를 오브젝트로
     RT->>DB: run 닫힘 · duration 기록
     API->>DB: 상태 = ENDED
-    API->>Q: 조립 잡 발행 · 열린 run 0 확인 후
+    API->>Q: 조립 잡 발행
     Q->>WK: 소비
     WK->>S3: 세그먼트들을 순서대로 읽는다
     Note over WK,S3: ffmpeg -c copy 를 쓰고 run 사이를 채우지 않는다
     WK->>S3: .ogg 합본 하나로 쓴다
     WK->>Q: 조립 완료 발행
-    Q->>API: 소비
+```
+
+**합본을 받은 뒤.** 화자 분리와 분석 사이에 사람이 한 번 들어온다.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as 브라우저
+    participant API as api
+    participant DB as RDS
+    participant Q as 잡 큐<br/>(SQS)
+    participant PY as pyannote
+    participant AI as heymoa-ai
+
+    Q->>API: 조립 완료 소비
     API->>PY: presigned URL + webhook
     API->>DB: 제출 시각 기록 · 워치독용
     PY-->>API: 서명된 webhook
