@@ -1,5 +1,7 @@
 # heymoa-server 가 확정 전사를 꺼내는 내부 조회 표면 둘을 열고, 회의 종료 경계를 계약으로 선언한다
 
+갱신: 2026-08-25
+
 - 이슈: [APP-451](https://linear.app/minswon/issue/APP-451) — 후속 [APP-452](https://linear.app/minswon/issue/APP-452) · [APP-453](https://linear.app/minswon/issue/APP-453)
 - 프로젝트: [PRO-33 실시간 회의 맥락 분류](../../prd.md)
 - 영향받는 서비스: heymoa-server
@@ -53,7 +55,7 @@ heymoa-ai 가 실시간으로 분류할 확정 전사를 꺼낼 표면이 없다
 
 | 문서 | 무엇 |
 |---|---|
-| [`docs/domain-erd.md`](docs/domain-erd.md) | 변경 범위 ERD, 각 표가 이 계약에서 하는 일, 인덱스가 안 느는 이유, `V29` 마이그레이션 판단 |
+| [`docs/domain-erd.md`](docs/domain-erd.md) | 변경 범위 ERD, 각 표가 이 계약에서 하는 일, 인덱스가 안 느는 이유, `V30` 마이그레이션 판단 |
 | [`docs/openapi.yaml`](docs/openapi.yaml) | 두 엔드포인트의 검토용 REST 계약 제안 |
 
 ### 전달은 pull 이다
@@ -201,10 +203,11 @@ discovery 가 `maxSequence = 100` 을 말한 뒤 도착한 발화가 있으면 p
 이 구조는 `meetingEnded` 와 `boundarySequence` 를 **두 엔드포인트 모두에** 싣는 것이
 떠받친다. discovery 에만 두면 창 길이가 정합성 경로로 들어온다.
 
-**⑥ 장기 정지 시 실시간 후보가 없는 것은 의도된 동작이다.**
+**⑥ 장기 정지 중 discovery에 한 번도 잡히지 않은 회의는 현재 회수하지 못한다.**
 소비자가 창 길이 이상 정지하면 그 사이 시작하고 끝난 회의는 실시간 후보 없이 남는다. 실시간
-가치가 이미 없는 구간이고 회의 종료 후 재분류가 덮는다. 적어두지 않으면 나중에 "왜 이 회의만
-후보가 없나" 로 장애 조사가 열린다.
+진행 상태 행도 생기지 않아 소비자의 미완 노트 목록으로 찾을 수 없다. 현재 APP-458은 후보를
+다시 만들지 않으므로 의도된 복구라고 볼 수 없다. 별도 종료 회수 목록이나 후처리 producer가
+생길 때까지 알려진 누락 위험으로 남긴다.
 
 ## 무엇을 포기했나
 
@@ -243,26 +246,20 @@ discovery 가 `maxSequence = 100` 을 말한 뒤 도착한 발화가 있으면 p
 | 소비자가 종료 경계를 영영 못 받는다 | 두 엔드포인트 모두에 `meetingEnded` 와 `boundarySequence` 를 실어, 창에서 사라진 회의도 note 단위 조회로 회수된다 | 회수 경로가 이미 있어 유실이 아니라 지연이다 |
 | 401 을 재시도로 소모한다 | **초 단위 폴링에서 가장 나쁜 실패다.** 프로세스는 살아 있고 로그도 조용한데 결과만 안 나온다. 계약에 재시도 불가로 명시한다 | 설정 문제라 즉시 복구된다 |
 | 긴 단일 발화 동안 워터마크가 멈춘다 | 그 회의의 미처리 구간이 커진다. 유실이 아니라 지연이고 화면의 partial 은 계속 갱신되므로 사용자에게는 안 보인다 | 상한을 넣으려면 `finalize` 전송이 필요하다. 이번 범위 밖이다 |
-| 창보다 긴 정지 중 시작하고 끝난 회의를 못 본다 | 감지하지 않는다. 불변식 ⑥ 으로 **의도된 동작**이라고 선언한다 | 되돌리지 않는다. 회의 종료 후 재분류가 덮는다 |
+| 창보다 긴 정지 중 시작하고 끝난 회의를 못 본다 | 진행 상태 행이 없어 현재 자동 감지하지 못한다 | 미완 회수 목록이나 종료 분석 후보 producer가 필요하다. 현재는 미해결 위험이다 |
 | Querydsl 집계가 발화 0건 노트를 누락한다 | 호출부의 `?: 0L` 이 접는다. Service IT 가 0 을 단언한다 | 조회 조립만 고친다 |
 | `finalizedAt` 이 조용히 삽입 시각으로 갈린다 | 감지 수단이 없다. 그래서 불변식 ② 로 선언하고, 배치 삽입이나 백필을 넣는 사람이 이 필드를 함께 보게 한다 | 갈린 뒤에는 소비자의 배치 타이밍이 이미 틀려 있다 |
-| `V29` 컬럼 추가가 기존 행을 깬다 | nullable 이고 백필이 없어 기존 행을 건드리지 않는다 | `ALTER TABLE notes DROP COLUMN meeting_ended_at;` 하나다 |
+| `V30` 컬럼 추가가 기존 행을 깬다 | nullable 이고 백필이 없어 기존 행을 건드리지 않는다 | `ALTER TABLE notes DROP COLUMN meeting_ended_at;` 하나다 |
 
 CI 가 멈춰 있어 로컬 `./gradlew spotlessCheck build` 가 유일한 감지기다. `deploy/` 아래와
 `application-prod.yml`, `logback-spring.xml` 은 어떤 도구도 검사하지 않는다.
 
 ## 열린 질문
 
-- [ ] **PR [#156](https://github.com/team-minswon/heymoa-server/pull/156) 은 계약 표면만 있고
-      두 서비스가 `TODO()` 다. 지금 호출하면 500 이다.** 질의 구현과 `V29`, 테스트가 남아
-      있고 그것이 끝나야 `./gradlew clean openapi3` 로 계약을 만들 수 있다
-- [ ] PR 의 base 가 `dev` 가 아니라 `project/pro-33-realtime-meeting-context` 다. `TODO()` 가
-      든 엔드포인트를 `dev` 에 먼저 넣지 않으려는 것이고, PRO-33 서버 몫을 모아 한 번에 보낸다
 - [ ] 폴링 간격과 배치 임계는 소비자 값이고 실측이 없다. 시작값은 폴링 1초이며, 숫자가 나온 뒤
       push 필요성을 다시 본다
-- [ ] `./gradlew build` 에서 `FlacEncoderIT` 하나가 실패한다. 로컬 ffmpeg 가 홀수 바이트 PCM 을
-      거부하는데 그 테스트는 "ffmpeg 는 안 막는다" 를 단언한다. `diarization` 도메인이고 이
-      작업이 건드리지 않았다 — 환경 쪽으로 보이며 별도로 봐야 한다
+- [ ] 과거 `FlacEncoderIT` 실패가 현재 활성 PR head에서도 재현되는지는 이번 조사에서 빌드를
+      실행하지 않아 미확인이다. PRO-33과 무관한 환경 실패인지 별도로 확인한다.
 
 ## 다 됐다고 판단하는 기준
 
