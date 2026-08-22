@@ -71,6 +71,12 @@ contract commit으로 pin해 대조하기 전에는 production polling을 켜지
 heymoa-ai `5bd8d8e3fe3cec458000416492401f556598d490`의 APP-452 spec이며, 정본 승격 전에는 배포 근거로
 쓰지 않는다.
 
+이 순서는 기본값에 맡기지 않고 기동 gate로 강제한다. AI build에 지원하는 server 생성 계약
+commit을 `SUPPORTED_SERVER_CONTRACT_SHA`로 pin하고, 배포 환경이 선배포된 server contract SHA를
+`LIVE_CONTEXT_SERVER_CONTRACT_SHA`로 제공한다. `LIVE_CONTEXT_ENABLED=true`인데 두 SHA 중 하나가 없거나
+서로 다르면 process는 worker를 시작하지 않고 기동을 거부한다. 생성 계약 fixture parity test가
+AI client의 endpoint·봉투·status·boundary·golden을 CI에서 대조한다.
+
 ### 회의 제어 상태는 둘뿐이다
 
 버퍼를 만들지 않는다. 원본이 server 에 있고 `sequence` 범위로 언제든 다시 읽으므로, 사본을 들면 정합성 문제만 새로 생긴다.
@@ -88,6 +94,11 @@ Apply idempotency와 결과 미확정 복구를 위한 attempt ledger는 회의 
 사용하지 않는다. 다만 `UNKNOWN_APPLY_RESULT`는 recovery가 끝날 때까지 새 분류를 막고,
 `BLOCKED_AUTH | BLOCKED_CONTRACT | STOPPED_NOT_FOUND`는 운영 차단이 해소될 때까지 같은 watermark의
 새 attempt를 막는다.
+
+`PREPARED`도 recovery-first 상태다. Durable payload 저장 후 PUT 전·전송 중·응답 전에 process가
+종료되면 저장 상태만으로 server commit 여부를 구분할 수 없다. 따라서 재시작 후에는
+`PREPARED | UNKNOWN_APPLY_RESULT` 둘 다 classifier를 호출하지 않고 recovery GET을 먼저 하며,
+404일 때만 저장한 같은 `runKey`·bytes를 PUT한다.
 
 APP-466은 공통 `new_tsid`로 `runKey`를 발급하고 APP-452 결과 DTO의 실제 유형에서 여섯 operation
 discriminator를 만든다. Raw model output의 operation 문자열을 wire 정본으로 신뢰하지 않는다. Apply
@@ -142,7 +153,11 @@ tail만 종료 경계가 강제로 마감한다.
   종료하며 경보한다
 - Apply 전송 뒤 결과를 확정하지 못하면 `UNKNOWN_APPLY_RESULT`다. 저장한 attempt로 recovery를 먼저
   끝내며 모델을 다시 호출하지 않는다
-- 모델 오류, 5xx, connect·timeout처럼 결과가 미확정되기 전의 일시 실패는 상한까지 재시도한다
+- 모델 오류와 bytes를 전송하지 않았음이 확실한 connect 실패처럼 결과가 미확정되기 전의
+  일시 실패만 상한까지 재시도한다. Apply bytes가 일부라도 전송됐거나 응답을 읽지 못한
+  `ReadTimeout | ReadError | 모호한 WriteError`는 즉시 `UNKNOWN_APPLY_RESULT`로 보고 recovery한다.
+  Apply 5xx는 생성 계약이 **commit 전 실패**를 보장하는 status에 한해 재시도하고, 그 보장이
+  없으면 `UNKNOWN_APPLY_RESULT`다. `PREPARED | UNKNOWN_APPLY_RESULT`에는 abandon retry 상한을 적용하지 않는다
 
 처리 또는 포기 attempt의 terminal 기록과 watermark 전진은 같은 transaction이다. 둘 중 하나만
 commit되면 재시작 뒤 같은 구간을 중복 분류하거나 건너뛸 수 있다.
@@ -209,6 +224,10 @@ discovery 목록에서 빠졌는데 우리 쪽에 미완으로 남은 회의는 
 | 장기 정지 중 시작·종료된 회의를 못 봄 | 진행 상태 행이 아예 안 생기므로 감지되지 않는다 | **되돌리지 않는다.** 실시간 가치가 이미 없는 회의이고 APP-458 이 덮는다. 의도된 동작이다 |
 
 못 되돌리는 지점은 없다. 이 이슈는 정본을 쓰지 않으므로 잘못된 묶음이 나가도 남는 것은 후보뿐이고, 후보의 정정은 APP-458 과 사람의 검토가 갖는다.
+운영 활성화 후 rollback은 worker를 끄고 이전 application version으로 돌리되 AI progress·attempt
+ledger는 보존한다. 이 ledger를 지우면 같은 범위에 새 runKey가 나와 server의 runKey 멱등으로
+중복 apply를 막을 수 없다. 테이블 downgrade는 production activation 전 또는 server ledger와 명시적으로
+reconcile한 파기 절차에서만 한다.
 
 ## 열린 질문
 
@@ -229,6 +248,7 @@ discovery 목록에서 빠졌는데 우리 쪽에 미완으로 남은 회의는 
 - [ ] snapshot에서 note를 찾지 못하면 watermark를 유지하고 해당 note lane이 종료·경보된다
 - [ ] stale apply는 기존 attempt를 terminal로 닫고 다음 tick에서 새 snapshot·runKey를 쓰며, 같은 stale bytes를 recovery PUT하지 않는다
 - [ ] apply 결과가 미확정이면 재시작 뒤에도 classifier를 다시 호출하지 않고 같은 runKey·canonical bytes로 결과를 확정한다
+- [ ] durable payload 저장 직후와 PUT commit 직후에 각각 종료되어도 `PREPARED`를 GET-first로 복구하고, GET 404에서만 같은 bytes를 PUT한다
 - [ ] Python과 Kotlin이 NFC·timestamp·number 반례와 RFC 8785 golden bytes·SHA-256에 합의하고 recovery PUT이 최초 bytes와 같다
 - [ ] 폴링이 중단됐다 재개되면 워터마크부터 이어지고 같은 구간이 두 번 처리되지 않는다
 - [ ] 밀린 구간이 커도 평시 묶음 크기로 나뉘어 나가고, 워터마크가 실제 처리 지점까지만 전진한다
