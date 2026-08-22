@@ -168,6 +168,20 @@ tail만 종료 경계가 강제로 마감한다.
   timeout/error는 일시 실패로 재시도하고, recovery GET의 일시 실패는 기존
   `PREPARED | UNKNOWN_APPLY_RESULT`를 유지한 채 다음 recovery cycle로 넘긴다
 
+APP-453 server PR은 아래 `AppErrorType.name`을 생성 계약으로 발행한다. AI는 HTTP status만을
+신뢰하지 않고 strict error envelope의 `error.code`까지 같을 때만 제어 신호로 받는다.
+
+| Operation | HTTP / `error.code` | AI 의미 |
+|---|---|---|
+| snapshot GET | `409 CONTEXT_CLASSIFICATION_SNAPSHOT_STALE` | attempt 미생성, 최신 범위 재조회 |
+| recovery GET | `404 CONTEXT_CLASSIFICATION_RUN_NOT_FOUND` | 같은 runKey·bytes PUT 허용 |
+| apply PUT, note 없음 | `404 NOTE_NOT_FOUND` | `BLOCKED_CONTRACT` |
+| apply PUT, run이 다른 note 소속 | `404 CONTEXT_CLASSIFICATION_RUN_NOT_FOUND` | `BLOCKED_CONTRACT` |
+
+Generic `404 NOT_FOUND`, 알 수 없는 code, status/code 불일치, HTML·잘못된 envelope는 모두
+`BLOCKED_CONTRACT`다. Generated contract에 이 literal과 trigger가 발행되기 전에는 recovery/requery를
+status-only로 실행하지 않고 production activation을 계속 막는다.
+
 처리 또는 포기 attempt의 terminal 기록과 watermark 전진은 같은 transaction이다. 둘 중 하나만
 commit되면 재시작 뒤 같은 구간을 중복 분류하거나 건너뛸 수 있다.
 
