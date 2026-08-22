@@ -282,10 +282,26 @@ discovery·segments·snapshot·model·apply·recovery 호출을 금지한다. Ti
 `DurableTransition`은 `RetryFailureTransition`, `PreparedTransition`, `LaneBlockTransition`,
 `UnknownTransition`, `TerminalTransition`의 discriminated union이다. Repository await 전에 identity와
 결과, `CYCLE_TIMEOUT` failure를 포함한 intent를 만들고 handler에서 execution stage를 다시
-해석하지 않는다. `str(error)`로 failure를 재생성하지 않는다. Reconciliation은 회의
+해석하거나 `cycle.prepared`를 보고 추론하지 않는다. `str(error)`로 failure를 재생성하지
+않는다. Reconciliation은 회의
 잠금을 새로 취득하지 않고, DB transaction과 row lock 안에서 runKey·note·range identity,
 PREPARED payload trio, retry count를 정확히 대조한다. 다른 runKey의 미해결 attempt는 거부하고
 partial unique constraint를 최종 방어선으로 둔다.
+
+각 cancellable await에 진입하기 전 reconciliation intent를 다음과 같이 고정한다.
+
+| Await 경계 | 미리 고정할 intent |
+|---|---|
+| snapshot·model·codec | 현재 pending에 `failed(CYCLE_TIMEOUT)`를 적용한 `RetryFailureTransition`. 이 실패가 세 번째면 같은 failure와 정확한 watermark를 담은 `TerminalTransition(ABANDONED)` |
+| `PREPARED` save | Direct insert와 retry promotion을 구분한 `PreparedTransition` |
+| apply PUT | 해당 attempt·`CYCLE_TIMEOUT` failure의 `UnknownTransition` |
+| recovery GET 404 후 same PUT | 해당 attempt·`CYCLE_TIMEOUT` failure의 `UnknownTransition` |
+| terminal repository | status·failure·watermark를 이미 확정한 exact `TerminalTransition` |
+| lane block repository | status·failure·보존할 progress를 이미 확정한 exact `LaneBlockTransition` |
+| recovery GET | Durable mutation 없음 |
+
+Own deadline은 이 표의 intent만 reconciliation에 넘긴다. Cancellable await가 시작된 뒤
+변경된 메모리 필드나 예외 타입으로 intent를 바꾸지 않는다.
 
 Replay 규칙은 다음과 같다.
 
@@ -437,6 +453,9 @@ discovery 목록에서 빠졌는데 우리 쪽에 미완으로 남은 회의는 
 - [ ] Discovery ID와 `pending_note_ids()`의 합집은 note당 한 번만 잠금·처리되고, 차단·종료 lane의 server 호출은 0회다
 - [ ] 한 note의 일반 `Exception`은 다음 note 처리를 막지 않고, cancellation은 tick이나 worker 상위로 재전파된다
 - [ ] Own 8초 deadline 후 reconciliation은 repository await 전의 정확한 `DurableTransition`만 최대 1초 DB-only로 replay하고, 내부 `TimeoutError`나 외부 cancellation을 own deadline으로 오인하지 않는다
+- [ ] 첫 payload 전 own timeout은 count 1·`CYCLE_TIMEOUT`의 `RETRYABLE_FAILURE`를 남기고, 같은 범위의 own timeout이 세 번 반복되면 exact `ABANDONED`·watermark를 commit한 뒤 네 번째 외부 호출을 만들지 않는다
+- [ ] `PREPARED` attempt의 apply PUT에서 own timeout이 나면 `UNKNOWN_APPLY_RESULT`·`CYCLE_TIMEOUT`을 남기고 다음 tick은 recovery GET-first로 시작한다
+- [ ] Recovery GET 404 후 same PUT에서 own timeout이 나면 같은 attempt를 `UNKNOWN_APPLY_RESULT`·`CYCLE_TIMEOUT`으로 남기고 다음 tick에서 다시 recovery GET-first로 확인한다
 - [ ] `PREPARED` commit ack timeout은 retry row를 만들지 않고 다음 tick에서 GET-first로 가며, `PROCESSED` ack timeout은 `UNKNOWN_APPLY_RESULT`로 회귀하지 않는다
 - [ ] 세 번째 failure의 `ABANDONED` ack timeout은 같은 terminal을 replay하고 네 번째 외부 호출을 만들지 않으며, `UNKNOWN_APPLY_RESULT` ack timeout도 같은 UNKNOWN transition만 replay한다
 - [ ] Reconciliation이 1초를 넘으면 더 기다리지 않고 task·cancellation leak 없이 종료하며, reconciliation 실패를 성공으로 세지 않는다
