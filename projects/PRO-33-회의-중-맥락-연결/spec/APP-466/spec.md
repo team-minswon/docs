@@ -43,13 +43,16 @@ server 는 아무것도 밀지 않는다. heymoa-ai 가 주기적으로 당긴�
 flowchart TD
     T["tick"] --> L{"회의 소유권 획득?"}
     L -->|실패| T
-    L -->|성공| U{"미해결 attempt·block이 있나?"}
-    U -->|UNKNOWN| Q["같은 runKey로 recovery 조회"]
-    U -->|BLOCKED·STOPPED| K
+    L -->|성공| O{"lane_status가 ACTIVE인가?"}
+    O -->|아님| Z["외부 호출 없음<br/>명시 resume 대기"]
+    O -->|ACTIVE| U{"미해결 attempt가 있나?"}
+    U -->|PREPARED·UNKNOWN| Q["같은 runKey로 recovery 조회"]
+    U -->|RETRYABLE_FAILURE| X["같은 runKey로 snapshot·classifier 재시도"]
     U -->|없음| P["server 원본 증분 조회<br/>after=watermark"]
     P --> G{"토큰 임계 · 시간 임계<br/>· 종료 경계 중 하나"}
     G -->|미달| T
     G -->|마감| S["immutable snapshot 조회"]
+    X --> S
     S --> R["APP-452 분류 1회"]
     R --> V["canonical apply bytes와 attempt 선저장"]
     V --> A["같은 bytes로 apply"]
@@ -58,11 +61,14 @@ flowchart TD
     Q -->|결과 미확정| K
     A --> C{"terminal 결과인가?"}
     C -->|처리·포기| W["attempt와 watermark 원자 반영"]
-    C -->|stale·차단| B["attempt terminal·watermark 유지"]
+    C -->|stale| B["attempt terminal·watermark 유지"]
+    C -->|차단| D["lane_status 차단<br/>attempt 보존"]
     C -->|미확정| K["watermark 유지"]
     W --> T
     B --> T
+    D --> T
     K --> T
+    Z --> T
 ```
 
 APP-451과 APP-453의 server API가 먼저 배포된 뒤 worker를 활성화한다. AI 구현은 port와 strict HTTP
@@ -87,15 +93,26 @@ server PR이 internal-token으로 보호된 read-only contract revision 표면�
 **회의 종료 경계** 둘뿐이다. 묶음의 크기와 경과 시간은 **당겨온 것에서 계산한다** — 어긋날
 진실이 없으므로 재시작 안전이 지켜야 할 규율이 아니라 구조가 된다.
 
+Lane 정지 여부는 batch 선택의 진실이 아니라 운영 중지 metadata다. Progress row는
+`LaneStatus = ACTIVE | BLOCKED_AUTH | BLOCKED_CONTRACT | STOPPED_NOT_FOUND`와 `lane_failure`를
+둔다. `ACTIVE`가 아니면 worker는 discovery·segments·snapshot·apply·recovery를 포함한 외부 호출을
+하지 않는다. 명시 resume은 lane_status만 `ACTIVE`로 되돌리며 watermark와 종료 경계는 그대로 둔다.
+
 종료 경계를 복사해 두는 것은 정본 이중화가 아니다. 계약이 **한 번 확정되면 불변**임을 보장하고 그 강제 지점까지 명시하므로, 불변 사실의 캐시다.
 
-Apply idempotency와 결과 미확정 복구를 위한 attempt ledger는 회의 제어 상태와 별개다. 최초 PUT 전에
-`runKey`, note와 batch 범위, `snapshotKey`, 최종 canonical request bytes, `payloadHash`를 먼저
-영속한다. `UNKNOWN_APPLY_RESULT`가 남으면 다음 주기는 모델을 다시 호출하지 않고 같은 `runKey`의 결과를
-조회하며, 404이면 저장한 **같은 bytes**를 다시 PUT한다. Attempt의 범위나 상태를 다음 batch 선택에
-사용하지 않는다. 다만 `UNKNOWN_APPLY_RESULT`는 recovery가 끝날 때까지 새 분류를 막고,
-`BLOCKED_AUTH | BLOCKED_CONTRACT | STOPPED_NOT_FOUND`는 운영 차단이 해소될 때까지 같은 watermark의
-새 attempt를 막는다.
+Apply idempotency와 결과 미확정 복구를 위한 attempt ledger는 회의 제어 상태와 별개다. `runKey`는
+snapshot 요청 직전 먼저 영속하고, 최초 PUT 전에는 note와 batch 범위, `snapshotKey`, 최종 canonical
+request bytes, `payloadHash`를 같은 row에 채운다. `UNKNOWN_APPLY_RESULT`가 남으면 다음 주기는 모델을
+다시 호출하지 않고 같은 `runKey`의 결과를 조회하며, 404이면 저장한 **같은 bytes**를 다시 PUT한다.
+Attempt의 범위나 상태를 다음 batch 선택에 사용하지 않는다. 다만 미해결 attempt는 그 attempt가 terminal로
+닫힐 때까지 같은 lane의 새 batch 시작을 막는다.
+
+`RETRYABLE_FAILURE`는 payload를 만들기 전의 일시 실패만 기록하는 durable attempt 상태다. 이 상태에서만
+`snapshotKey`, canonical request bytes, `payloadHash`가 nullable이고, row에는 `runKey`, note, batch
+범위, 누적 failure count, failure reason이 있어야 한다. 다음 cycle은 새로운 8초 deadline을 갖지만 같은
+row의 `runKey`와 누적 count를 이어받아 snapshot과 classifier를 다시 실행한다. Codec이 성공하면 같은 row를
+`PREPARED`로 승격하며 그 순간 `snapshotKey`, canonical request bytes, `payloadHash`는 모두 non-null이다.
+`PREPARED | UNKNOWN_APPLY_RESULT`만 recovery GET-first 상태이고, 이 둘에서는 classifier 호출 수가 0이어야 한다.
 
 `PREPARED`도 recovery-first 상태다. Durable payload 저장 후 PUT 전·전송 중·응답 전에 process가
 종료되면 저장 상태만으로 server commit 여부를 구분할 수 없다. 따라서 재시작 후에는
@@ -112,13 +129,14 @@ body는 [APP-452의 payload·hash 규칙](https://github.com/team-minswon/heymoa
 
 RunKey는 조율 service가 snapshot 요청 직전 정확히 한 번 발급한다. 같은 identity를
 classifier trace, payload 준비, durable attempt, apply·recovery path 모두에 전달하며 codec이 별도로
-runKey를 발급하지 않는다.
+runKey를 발급하지 않는다. `RETRYABLE_FAILURE` retry가 payload 생성 전 classifier를 다시 실행하더라도
+runKey identity는 바뀌지 않는다.
 
 ### 마감 판정
 
 토큰 임계와 시간 임계 중 **먼저 닿는 쪽**이 묶음을 마감한다. Kafka producer 의 `batch.size` · `linger.ms` 와 같은 모양이다.
 
-첫 운영값은 150 tokens, 15초, polling 1초, 일시 실패 최대 3회다. 토큰은 APP-452와 같은
+첫 운영값은 150 tokens, 15초, polling 1초, `max_failures=3`이다. 토큰은 APP-452와 같은
 `o200k_base`로 센다. 이 값은 실측 threshold가 아니라 lane을 열기 위한 시작값이며, 아래 열린 질문의
 관측 결과로 조정한다. Snapshot 요청부터 attempt terminal commit까지의 8초 deadline은 APP-452 handoff
 계약이므로 이 네 값과 별도로 고정한다.
@@ -148,32 +166,39 @@ tail만 종료 경계가 강제로 마감한다.
 
 - `APPLIED | PARTIAL_RECORDED`는 처리 완료다. Attempt를 `PROCESSED`로 만들고 watermark를
   `toSequence`까지 전진시킨다
-- `REJECTED_OUTPUT`과 일시 실패의 재시도 상한 초과만 `ABANDONED`다. 포기 기록과 watermark 전진을
+- `REJECTED_OUTPUT`과 세 번째 총 retryable failure만 `ABANDONED`다. `max_failures=3`은 재시도 횟수가
+  아니라 누적 실패 개수이며, 세 번째 `RETRYABLE_FAILURE`를 기록하는 순간 포기 기록과 watermark 전진을
   한 transaction으로 commit한다
 - `REJECTED_STALE`은 기존 attempt를 `STALE` terminal로 닫고 watermark를 유지한다. 다음 tick은 새
-  snapshot과 새 `runKey`로 시작한다. Snapshot 409는 attempt를 만들지 않고 새 확정 범위를 조회한다
-- 400, `REJECTED_INVALID`, apply 404는 입력 구간의 poison이 아니라 계약 불일치다.
-  `BLOCKED_CONTRACT`를 기록하고 watermark를 유지하며 경보한다
+  snapshot과 새 `runKey`로 시작한다. Snapshot 409가 payload 전 `RETRYABLE_FAILURE` row에 돌아오면 그
+  row를 `STALE` terminal로 닫고, `PREPARED`나 apply attempt를 만들지 않은 채 새 확정 범위를 조회한다
+- 400, `REJECTED_INVALID`, apply 404는 입력 구간의 poison이 아니라 계약 불일치다. Progress
+  `lane_status=BLOCKED_CONTRACT`와 `lane_failure`를 기록하고 watermark를 유지하며 경보한다
 - 401은 `BLOCKED_AUTH`다. 자격증명이 고쳐질 때까지 lane을 막고 watermark를 유지한다
 - snapshot 404 `NOTE_NOT_FOUND`는 `STOPPED_NOT_FOUND`다. watermark를 유지하고 그 note lane을
   종료하며 경보한다
 - Apply 전송 뒤 결과를 확정하지 못하면 `UNKNOWN_APPLY_RESULT`다. 저장한 attempt로 recovery를 먼저
   끝내며 모델을 다시 호출하지 않는다
-- 모델 오류와 bytes를 전송하지 않았음이 확실한 connect 실패처럼 결과가 미확정되기 전의
-  일시 실패만 상한까지 재시도한다. Apply bytes가 일부라도 전송됐거나 응답을 읽지 못한
+- 모델 오류와 bytes를 만들지 못했거나 bytes를 전송하지 않았음이 확실한 connect 실패처럼 payload 전
+  일시 실패만 세 번째 총 failure 전까지 재시도한다. Apply bytes가 일부라도 전송됐거나 응답을 읽지 못한
   `ReadTimeout | ReadError | 모호한 WriteError`는 즉시 `UNKNOWN_APPLY_RESULT`로 보고 recovery한다.
-  Apply 5xx는 생성 계약이 **commit 전 실패**를 보장하는 status에 한해 재시도하고, 그 보장이
-  없으면 `UNKNOWN_APPLY_RESULT`다. `PREPARED | UNKNOWN_APPLY_RESULT`에는 abandon retry 상한을 적용하지 않는다
+  Apply 5xx는 생성 계약이 **commit 전 실패**를 보장하면 `PREPARED`를 유지하고 다음 cycle에서
+  recovery GET-first로 확인한 뒤 404일 때만 같은 bytes를 다시 PUT한다. 그 보장이 없으면
+  `UNKNOWN_APPLY_RESULT`다. `PREPARED | UNKNOWN_APPLY_RESULT`에는 `max_failures`를 적용하지 않는다
 - 이 UNKNOWN 규칙은 apply PUT에만 적용한다. Discovery·segments·snapshot의 read-only 5xx·connect·read
   timeout/error는 일시 실패로 재시도하고, recovery GET의 일시 실패는 기존
   `PREPARED | UNKNOWN_APPLY_RESULT`를 유지한 채 다음 recovery cycle로 넘긴다
+- Pre-snapshot auth·contract·not-found·boundary mismatch는 dummy attempt를 만들지 않고 progress
+  lane만 `BLOCKED_AUTH | BLOCKED_CONTRACT | STOPPED_NOT_FOUND`로 막는다. Apply 단계의 auth·contract
+  block은 이미 준비된 `PREPARED` attempt를 보존한 채 lane을 막고, 명시 resume 뒤에는 classifier 없이
+  recovery GET-first로 돌아온다
 
 APP-453 server PR은 아래 `AppErrorType.name`을 생성 계약으로 발행한다. AI는 HTTP status만을
 신뢰하지 않고 strict error envelope의 `error.code`까지 같을 때만 제어 신호로 받는다.
 
 | Operation | HTTP / `error.code` | AI 의미 |
 |---|---|---|
-| snapshot GET | `409 CONTEXT_CLASSIFICATION_SNAPSHOT_STALE` | attempt 미생성, 최신 범위 재조회 |
+| snapshot GET | `409 CONTEXT_CLASSIFICATION_SNAPSHOT_STALE` | payload 전 retry row가 있으면 `STALE`로 닫고, 없으면 attempt 미생성으로 최신 범위 재조회 |
 | recovery GET | `404 CONTEXT_CLASSIFICATION_RUN_NOT_FOUND` | 같은 runKey·bytes PUT 허용 |
 | apply PUT, note 없음 | `404 NOTE_NOT_FOUND` | `BLOCKED_CONTRACT` |
 | apply PUT, run이 다른 note 소속 | `404 CONTEXT_CLASSIFICATION_RUN_NOT_FOUND` | `BLOCKED_CONTRACT` |
@@ -189,9 +214,10 @@ commit되면 재시작 뒤 같은 구간을 중복 분류하거나 건너뛸 수
 [APP-458](https://linear.app/minswon/issue/APP-458)의 회의 종료 후 재분류가 회수한다. 포기 ledger는
 사후 추적용이며 다음 batch를 계산하는 제어 입력이 아니다.
 
-새 attempt는 snapshot 요청 직전부터 durable terminal commit까지 단일 8초 deadline을 적용한다.
-미확정 attempt를 복구하는 cycle은 recovery GET 직전에 새로운 8초 deadline을 시작한다. 같은 회의의
-분류는 하나만 실행하고, 여러 note 중 하나가 실패해도 다른 note의 tick은 계속한다.
+새 execution cycle은 snapshot 요청 또는 recovery GET 직전부터 durable terminal commit까지 fresh 8초
+deadline을 적용한다. `RETRYABLE_FAILURE` retry도 매 cycle deadline은 새로 받지만 failure count는 같은
+attempt row에 누적한다. 미확정 attempt를 복구하는 cycle은 recovery GET 직전에 새로운 8초 deadline을
+시작한다. 같은 회의의 분류는 하나만 실행하고, 여러 note 중 하나가 실패해도 다른 note의 tick은 계속한다.
 
 ### 회수
 
@@ -237,9 +263,12 @@ discovery 목록에서 빠졌는데 우리 쪽에 미완으로 남은 회의는 
 
 | 실패 | 감지 | 되돌리는 비용 |
 |---|---|---|
-| 한 구간이 계속 실패해 회의가 막힘 | `ABANDONED` 건수와 batch 범위를 text 없이 ledger·지표에 남긴다 | 포기 경로가 막는다. 실시간에서 빠진 구간은 APP-458 이 회수한다 |
-| 인증 실패를 재시도로 소모하거나 버림 | `BLOCKED_AUTH`를 durable 기록하고 lane 정지 경보를 낸다 | 자격증명을 고친 뒤 같은 watermark에서 재개한다 |
+| 한 구간이 payload 전 일시 실패를 반복 | `RETRYABLE_FAILURE` row의 같은 runKey·range·failure count가 누적된다 | 세 번째 총 retryable failure에서만 `ABANDONED`와 watermark 전진을 원자 commit한다. 실시간에서 빠진 구간은 APP-458 이 회수한다 |
+| 인증 실패를 재시도로 소모하거나 버림 | Progress `lane_status=BLOCKED_AUTH`와 `lane_failure`를 durable 기록하고 lane 정지 경보를 낸다 | 자격증명을 고친 뒤 명시 resume으로 같은 watermark에서 재개한다. 차단 중에는 외부 호출이 없다 |
+| 계약·note 없음·boundary mismatch에 dummy attempt를 만듦 | pre-snapshot 차단 케이스에 attempt row가 없는지 검증한다 | Progress lane_status와 lane_failure만 남기고 watermark·boundary를 유지한다 |
 | apply 결과 미확정 뒤 모델을 다시 호출 | nonterminal attempt와 classifier 호출 수를 대조한다 | 같은 runKey·canonical bytes로 recovery하고 watermark를 유지한다 |
+| apply 단계 차단 뒤 준비 payload를 잃음 | `PREPARED` attempt가 남아 있고 lane_status만 blocked로 바뀌는지 검증한다 | resume 뒤 classifier 없이 recovery GET-first로 돌아온다 |
+| payload 전 retry row에서 snapshot stale이 옴 | `RETRYABLE_FAILURE` row가 `STALE`로 닫히고 `PREPARED`·apply attempt가 없는지 본다 | watermark는 유지하고 새 snapshot·runKey로 다시 시작한다 |
 | terminal attempt와 watermark 중 하나만 commit | DB 원자성 통합 테스트와 같은 range 중복 지표로 감지한다 | 한 transaction으로 묶어 구조적으로 막는다 |
 | 시간 임계가 도달 불가능해 사실상 하나만 동작 | 두 임계 중 어느 쪽이 마감했는지를 세면 분포로 보인다 | 값 조정 |
 | 긴 독백을 멈춘 회의로 오인해 회수 | 회수 조건에 시간을 넣지 않아 구조적으로 발생하지 않는다 | — |
@@ -247,17 +276,17 @@ discovery 목록에서 빠졌는데 우리 쪽에 미완으로 남은 회의는 
 | 장기 정지 중 시작·종료된 회의를 못 봄 | 진행 상태 행이 아예 안 생기므로 감지되지 않는다 | **되돌리지 않는다.** 실시간 가치가 이미 없는 회의이고 APP-458 이 덮는다. 의도된 동작이다 |
 
 못 되돌리는 지점은 없다. 이 이슈는 정본을 쓰지 않으므로 잘못된 묶음이 나가도 남는 것은 후보뿐이고, 후보의 정정은 APP-458 과 사람의 검토가 갖는다.
-운영 활성화 후 rollback은 worker를 끄고 이전 application version으로 돌리되 AI progress·attempt
-ledger는 보존한다. 이 ledger를 지우면 같은 범위에 새 runKey가 나와 server의 runKey 멱등으로
-중복 apply를 막을 수 없다. 테이블 downgrade는 production activation 전 또는 server ledger와 명시적으로
-reconcile한 파기 절차에서만 한다.
+운영 활성화 후 rollback은 worker를 끄고 이전 application version으로 돌리되 AI progress의
+`lane_status`·`lane_failure`와 attempt ledger는 보존한다. 이 metadata를 지우면 같은 범위에 새 runKey가
+나와 server의 runKey 멱등으로 중복 apply를 막을 수 없고, 차단 lane이 외부 호출을 다시 시작할 수 있다.
+테이블 downgrade는 production activation 전 또는 server ledger와 명시적으로 reconcile한 파기 절차에서만 한다.
 
 ## 열린 질문
 
 - [ ] 실시간 lane 의 왕복 시간 — 그 lane 이 한 번 돌아야 나온다. 시간 임계와 왕복의 대소가 뒤집히면 묶음 크기를 왕복이 지배하게 된다
 - [ ] 발화 속도 분포(토큰 기준) — 두 임계의 비율을 **분포의 어느 분위수**에 둘지가 이 값으로 정해진다. 관측 상한 아래라는 것은 필요조건일 뿐이고, 실제로 두 게이트가 번갈아 도는지는 분위수가 정한다
 - [ ] 폴링 간격 — 알림 유실이 없는 구조이므로 이 값은 회복 지연 허용치만 본다. 다만 종료 발견과 미완 회수를 같은 주기가 나르므로 가장 빡빡한 것에 맞춘다
-- [ ] 재시도 상한 — 일시적 실패에만 적용된다. 왕복 시간이 정해지면 "포기까지 걸리는 시간"으로 다시 볼 수 있다
+- [ ] `max_failures` — payload 전 일시 실패에만 적용된다. 왕복 시간이 정해지면 "포기까지 걸리는 시간"으로 다시 볼 수 있다
 
 ## 다 됐다고 판단하는 기준
 
@@ -266,12 +295,18 @@ reconcile한 파기 절차에서만 한다.
 - [ ] 확정 전사가 들어오지 않는 동안에는 아무것도 나가지 않고 회수도 일어나지 않는다
 - [ ] 회의 종료 시 평시 묶음을 모두 처리한 뒤 threshold 미달인 최종 tail이 정확히 한 번 나가고, 경계를 넘는 입력은 만들어지지 않는다
 - [ ] 종료 backlog는 평시 token 묶음으로 반복 분할되고 threshold 미달인 마지막 tail만 종료 경계로 마감된다
-- [ ] 같은 구간이 재시도 상한만큼 실패하거나 `REJECTED_OUTPUT`이면 terminal 기록과 워터마크가 원자적으로 전진하고, 포기한 범위를 text 없이 찾을 수 있다
-- [ ] 인증·계약 오류는 포기되지 않고 watermark를 유지한 채 차단 상태와 경보로 드러난다
-- [ ] snapshot에서 note를 찾지 못하면 watermark를 유지하고 해당 note lane이 종료·경보된다
+- [ ] 같은 구간의 payload 전 retryable failure가 세 번째 총 실패에 도달하거나 `REJECTED_OUTPUT`이면 terminal 기록과 워터마크가 원자적으로 전진하고, 포기한 범위를 text 없이 찾을 수 있다
+- [ ] 첫 번째·두 번째 payload 전 retryable failure는 `runKey`, note, range, count, failure reason을 durable 기록하고 `snapshotKey`, canonical bytes, `payloadHash`는 nullable인 유일한 상태로 남는다
+- [ ] payload 전 retry가 성공하면 같은 row가 `PREPARED`로 승격되고 `snapshotKey`, canonical bytes, `payloadHash`가 모두 채워진다
+- [ ] 인증·계약 오류는 포기되지 않고 progress `lane_status`·`lane_failure`와 경보로 드러나며, resume 전에는 외부 호출이 없다
+- [ ] snapshot에서 note를 찾지 못하면 watermark를 유지하고 해당 note lane이 `STOPPED_NOT_FOUND`로 종료·경보된다
 - [ ] stale apply는 기존 attempt를 terminal로 닫고 다음 tick에서 새 snapshot·runKey를 쓰며, 같은 stale bytes를 recovery PUT하지 않는다
+- [ ] payload 전 `RETRYABLE_FAILURE` retry에서 snapshot 409가 오면 row를 `STALE`로 닫고 `PREPARED`나 apply attempt를 만들지 않는다
 - [ ] apply 결과가 미확정이면 재시작 뒤에도 classifier를 다시 호출하지 않고 같은 runKey·canonical bytes로 결과를 확정한다
 - [ ] durable payload 저장 직후와 PUT commit 직후에 각각 종료되어도 `PREPARED`를 GET-first로 복구하고, GET 404에서만 같은 bytes를 PUT한다
+- [ ] `PREPARED | UNKNOWN_APPLY_RESULT`는 recovery GET-first이고 classifier 호출 수가 0이다. `RETRYABLE_FAILURE`만 같은 runKey로 snapshot·classifier를 다시 실행한다
+- [ ] apply 단계에서 auth·contract block이 나면 `PREPARED` attempt를 보존한 채 lane을 차단하고, 명시 resume 뒤에는 classifier 없이 recovery GET-first로 돌아온다
+- [ ] 각 execution cycle은 fresh 8초 deadline을 갖지만 `RETRYABLE_FAILURE` count는 같은 attempt row에 누적된다
 - [ ] Python과 Kotlin이 NFC·timestamp·number 반례와 RFC 8785 golden bytes·SHA-256에 합의하고 recovery PUT이 최초 bytes와 같다
 - [ ] 폴링이 중단됐다 재개되면 워터마크부터 이어지고 같은 구간이 두 번 처리되지 않는다
 - [ ] 밀린 구간이 커도 평시 묶음 크기로 나뉘어 나가고, 워터마크가 실제 처리 지점까지만 전진한다
