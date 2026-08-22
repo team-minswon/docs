@@ -147,8 +147,9 @@ segments page에서 관측한 마지막 sequence가 있으면 snapshot max는 �
 Active snapshot은 boundary가 null이고, ended snapshot은 `boundarySequence == maxSequence`여야
 한다. Persisted boundary가 없고 segments를 읽을 때 active였다가 snapshot에서 ended가
 되거나 max가 커진 것은 정상 race로 받는다. Segments page나 snapshot에서 처음 관측한
-새 종료 경계는 classifier
-호출 전에 저장한다.
+새 종료 경계는 classifier 호출 전에 저장한다. Segments page에서 처음 본
+경계는 snapshot execution cycle 밖의 별도 boundary-persistence cycle로 먼저 저장한다.
+Snapshot에서 처음 본 경계는 이미 시작한 snapshot execution cycle 안에서 저장한다.
 
 한 번 저장한 종료 경계 `B`는 불변이다. 그 다음 discovery·segments·snapshot은 ended이고
 boundary가 `B`여야 하며, discovery·snapshot max도 `B`여야 한다. Active로의 회귀,
@@ -300,7 +301,12 @@ discovery·segments·snapshot·model·apply·recovery 호출을 금지한다. Ti
 
 `DurableTransition`은 `BoundaryTransition`, `RetryFailureTransition`, `PreparedTransition`,
 `LaneBlockTransition`, `UnknownTransition`, `TerminalTransition`의 discriminated union이다. Repository await 전에 identity와
-결과를 고정하고, timeout failure를 담는 transition은 `CYCLE_TIMEOUT`을 넣은 intent를 만든다.
+결과를 고정한다. `CYCLE_TIMEOUT`은 snapshot·model·codec, apply PUT, recovery GET 404 후
+same PUT처럼 external await의 own timeout을 예측해 미리 만든 retry·unknown intent에만
+쓴다. Repository await의 `BoundaryTransition`, `PreparedTransition`, `TerminalTransition`,
+`LaneBlockTransition`, `UnknownTransition`은 정상 경로에서 이미 확정한 exact failure·result를
+그대로 replay한다. Repository ack timeout이 나더라도 failure를 `CYCLE_TIMEOUT`으로
+바꾸지 않는다.
 Handler에서 execution stage를 다시
 해석하거나 `cycle.prepared`를 보고 추론하지 않는다. `str(error)`로 failure를 재생성하지
 않는다. Reconciliation은 회의
@@ -312,7 +318,8 @@ partial unique constraint를 최종 방어선으로 둔다.
 
 | Await 경계 | 미리 고정할 intent |
 |---|---|
-| segments page·snapshot의 `save_boundary` | note ID와 새 boundary를 담은 `BoundaryTransition` |
+| segments page의 `save_boundary` | 별도 boundary-persistence cycle에서 note ID와 새 boundary를 담은 `BoundaryTransition` |
+| snapshot의 `save_boundary` | 현재 snapshot execution cycle에서 note ID와 새 boundary를 담은 `BoundaryTransition` |
 | snapshot·model·codec | 현재 pending에 `failed(CYCLE_TIMEOUT)`를 적용한 `RetryFailureTransition`. 이 실패가 세 번째면 같은 failure와 정확한 watermark를 담은 `TerminalTransition(ABANDONED)` |
 | `PREPARED` save | Direct insert와 retry promotion을 구분한 `PreparedTransition` |
 | apply PUT | 해당 attempt·`CYCLE_TIMEOUT` failure의 `UnknownTransition` |
@@ -350,8 +357,15 @@ Replay 규칙은 다음과 같다.
   deadline이 아니며 `PREPARED`를 유지한다
 
 모든 segments page·snapshot의 `save_boundary` await 직전에 `BoundaryTransition`을
-고정한다. 이 await의 commit ack timeout에서는 boundary transition만 reconcile하고
-현재 cycle을 종료한다. 그 cycle에서 classifier·apply를 추가로 호출하지 않는다.
+고정한다. Segments page에서 처음 boundary를 보면 save 직전에 fresh 8초
+boundary-persistence own deadline을 시작한다. 이 cycle은 snapshot cycle에 포함되지 않는다.
+Save가 성공해 boundary-persistence cycle이 끝난 뒤 snapshot 직전에 별도 fresh 8초
+execution cycle을 시작한다. Snapshot에서 처음 본 boundary save는 기존 snapshot
+execution deadline의 남은 시간 안에서 실행한다.
+
+두 save await의 own timeout은 모두 최대 1초 DB-only `BoundaryTransition`만 reconcile하고
+해당 cycle을 종료한다. 특히 page boundary cycle이 hang하거나 commit ack timeout이 나면
+이 tick의 classifier·`PREPARED` save·apply 호출은 모두 0회다.
 
 Reconciliation이 실패하거나 1초를 넘기면 성공으로 세지 않고 더 기다리거나 외부
 호출을 추가하지 않는다. 유한 reconciliation 뒤 `await anyio.lowlevel.checkpoint()`를
@@ -364,7 +378,15 @@ boundary·lane·attempt 상태 전이, payload trio, 단일 미해결 attempt, w
 fixture 초기값과 전이도 예외로 거부해 fake가 production이 거부할 상태를 성공으로 보이지
 못하게 한다.
 
-### PostgreSQL single-flight 잠금을 해제하는 규칙
+### PostgreSQL single-flight 잠금을 취득·해제하는 규칙
+
+`pg_try_advisory_lock`·`pg_advisory_lock` SELECT await가 cancellation·timeout·예외로
+끝나면 DB의 취득 결과는 미확정이다. `yield`나 claimed body에 진입하지 않았더라도
+해당 physical connection을 poisoned로 본다. 원래 error·cancellation을 임시로 shield하고
+공용 cleanup helper의 같은 유한 예산 안에서 invalidate 완료를 확인한다. 확인할 수
+없으면 detach·physical close fallback을 적용한 뒤 원래 error·cancellation을 재전파한다.
+`pg_try_advisory_lock`이 정상적으로 `False`를 반환한 것은 취득 실패가 확정된 정상
+결과이므로 connection을 poison하지 않는다.
 
 `PgSingleFlight`는 session advisory lock을 취득한 `claimed` finalizer에서 반드시 공용 release
 helper를 부른다. Helper의 전체 cleanup budget은 유한하며 시작값은 1초다. 원래
@@ -378,8 +400,8 @@ Helper는 이 connection이 pool에 돌아가지 않도록 invalidate 완료를 
 
 본문이 cancellation으로 끝났으면 cleanup 후 원래 cancellation을 재전파한다. 본문이 정상으로
 끝났는데 unlock·invalidation cleanup이 실패하면 그 실패를 성공으로 숨기지 않고 호출자에게
-노출한다. 같은 release helper를 `PgTurnLock`에도 적용해 cancellation 경계와 connection
-폐기 규칙을 하나로 유지한다.
+노출한다. 같은 acquisition cleanup·release helper를 `PgTurnLock`에도 적용해 cancellation
+경계와 connection 폐기 규칙을 하나로 유지한다.
 
 같은 회의의 분류는 하나만 실행한다. Tick은 note 하나의 일반 `Exception`을 그 note의
 실패로 격리하고 다음 note를 계속한다. Cancellation은 일반 실패로 잡지 않고 worker 상위로
@@ -457,6 +479,7 @@ discovery 목록에서 빠졌는데 우리 쪽에 미완으로 남은 회의는 
 | 시간 임계가 도달 불가능해 사실상 하나만 동작 | 두 임계 중 어느 쪽이 마감했는지를 세면 분포로 보인다 | 값 조정 |
 | 긴 독백을 멈춘 회의로 오인해 회수 | 회수 조건에 시간을 넣지 않아 구조적으로 발생하지 않는다 | — |
 | 인스턴스 둘이 같은 회의를 동시에 처리 | 회의별 잠금이 막는다. 잠금이 커넥션 수명에 묶여 프로세스가 죽어도 반납된다 | 중복 묶음이 나가면 server 쪽 멱등이 최후 방어선이지만 설계가 아니다 |
+| Advisory lock 취득 ack 실패를 미취득으로 간주함 | 취득 SELECT의 ack 직전 cancellation·timeout·예외를 만들고 다른 engine의 재취득·backend PID를 본다 | 결과 미확정 connection을 poisoned로 처리해 invalidate 또는 detach·physical close한 뒤 원 error·cancellation을 재전파한다 |
 | Advisory unlock cancellation·거짓 성공으로 ghost lock이 남음 | 독립 engine 두 개에서 첫 session을 취소한 뒤 두 번째 session의 재취득과 backend PID를 확인한다 | Unlock `True`를 검증하고 실패 connection은 invalidate 또는 detach·physical close하며 총 cleanup 시간을 유한하게 제한한다 |
 | 장기 정지 중 시작·종료된 회의를 못 봄 | 진행 상태 행이 아예 안 생기므로 감지되지 않는다 | **되돌리지 않는다.** 실시간 가치가 이미 없는 회의이고 APP-458 이 덮는다. 의도된 동작이다 |
 
@@ -504,11 +527,14 @@ discovery 목록에서 빠졌는데 우리 쪽에 미완으로 남은 회의는 
 - [ ] Segments·snapshot은 note·range·sequence·boundary 규칙을 각 요청 시점에 검증하고, active segments 후 ended snapshot이 되면 종료 경계를 classifier 전에 저장한다
 - [ ] 한 번 저장한 종료 경계는 그 뒤 discovery·segments·snapshot의 active·null·다른 경계·max 감소·증가·경계 초과 segment로 완화되지 않고, watermark는 항상 경계 이하다
 - [ ] `BoundaryTransition` 재생은 row 없음·null boundary·same boundary·different boundary·`watermark > B`를 row lock 안에서 구분하고 lane·failure·attempt를 보존한다
-- [ ] Segments page·snapshot `save_boundary` commit ack timeout은 exact boundary만 reconcile한 뒤 cycle을 끝내 classifier·apply 호출이 0회다
+- [ ] Segments page에서 boundary를 처음 보면 `save_boundary` 직전에 별도 fresh 8초 boundary-persistence cycle을 시작하고, 성공한 뒤 snapshot 직전에 다시 fresh 8초 execution cycle을 시작한다
+- [ ] Page boundary-persistence cycle의 hang·commit ack timeout은 최대 1초 exact `BoundaryTransition`만 reconcile하고 끝나며 classifier·`PREPARED`·apply는 모두 0회다
+- [ ] Snapshot에서 처음 본 boundary는 기존 snapshot execution scope 안에서 저장하고, save ack timeout은 exact boundary만 reconcile한 뒤 그 cycle을 끝낸다
 - [ ] Discovery에 없는 local pending note도 기존 note-scoped segments API로 재개하고, `PREPARED | UNKNOWN_APPLY_RESULT`는 segments 없이 recovery GET-first로 재개한다
 - [ ] Discovery ID와 `pending_note_ids()`의 합집은 note당 한 번만 잠금·처리되고, 차단·종료 lane은 lock 안의 재확인 후 note-scoped segments·snapshot·apply·recovery 호출이 0회다
 - [ ] 한 note의 일반 `Exception`은 다음 note 처리를 막지 않고, cancellation은 tick이나 worker 상위로 재전파된다
 - [ ] Own 8초 deadline 후 reconciliation은 repository await 전의 정확한 `DurableTransition`만 최대 1초 DB-only로 replay하고, 내부 `TimeoutError`나 외부 cancellation을 own deadline으로 오인하지 않는다
+- [ ] External-await own timeout을 예측한 retry·unknown intent만 `CYCLE_TIMEOUT`을 쓰고, repository ack timeout은 기존 `Boundary | Prepared | Terminal | LaneBlock | Unknown` intent의 exact failure·result를 바꾸지 않고 replay한다
 - [ ] 첫 payload 전 own timeout은 count 1·`CYCLE_TIMEOUT`의 `RETRYABLE_FAILURE`를 남기고, 같은 범위의 own timeout이 세 번 반복되면 exact `ABANDONED`·watermark를 commit한 뒤 네 번째 외부 호출을 만들지 않는다
 - [ ] `PREPARED` attempt의 apply PUT에서 own timeout이 나면 `UNKNOWN_APPLY_RESULT`·`CYCLE_TIMEOUT`을 남기고 다음 tick은 recovery GET-first로 시작한다
 - [ ] Recovery GET 404 후 same PUT에서 own timeout이 나면 같은 attempt를 `UNKNOWN_APPLY_RESULT`·`CYCLE_TIMEOUT`으로 남기고 다음 tick에서 다시 recovery GET-first로 확인한다
@@ -517,8 +543,10 @@ discovery 목록에서 빠졌는데 우리 쪽에 미완으로 남은 회의는 
 - [ ] Reconciliation이 1초를 넘으면 더 기다리지 않고 task·cancellation leak 없이 종료하며, reconciliation 실패를 성공으로 세지 않는다
 - [ ] Persistence fake는 production과 같은 `watermark <= boundary`와 lane·attempt transition invariant를 강제하고 잘못된 fixture도 거부한다
 - [ ] 독립 PostgreSQL engine 두 개로 claimed body를 cancellation한 뒤 다른 session이 같은 advisory lock을 유한 시간 안에 재취득한다
-- [ ] Advisory unlock timeout·`False`·예외은 connection을 invalidate하거나 detach·physical close하고, 다음 checkout이 새 backend PID를 쓰며 ghost lock이 없다
-- [ ] `PgSingleFlight`·`PgTurnLock` release는 시작값 1초의 총 cleanup 예산 안에서 끝나고, 원 cancellation은 cleanup 후 재전파되며 정상 body의 cleanup 실패는 호출자에게 드러난다
+- [ ] 독립 PostgreSQL engine 두 개로 advisory lock 취득 SELECT의 ack cancellation·timeout·예외를 각각 재현하면 미확정 connection이 폐기되고, 다른 engine이 같은 lock을 재취득하며 새 backend PID와 ghost lock 없음을 확인한다
+- [ ] `pg_try_advisory_lock` 취득 결과 `False`가 정상적으로 도착하면 connection을 poison하지 않는다
+- [ ] Advisory unlock timeout·`False`·예외는 connection을 invalidate하거나 detach·physical close하고, 다음 checkout이 새 backend PID를 쓰며 ghost lock이 없다
+- [ ] `PgSingleFlight`·`PgTurnLock` acquisition cleanup·release는 시작값 1초의 총 cleanup 예산 안에서 끝나고, 원 error·cancellation은 cleanup 후 재전파되며 정상 body의 cleanup 실패는 호출자에게 드러난다
 - [ ] Python과 Kotlin이 NFC·timestamp·number 반례와 RFC 8785 golden bytes·SHA-256에 합의하고 recovery PUT이 최초 bytes와 같다
 - [ ] 폴링이 중단됐다 재개되면 워터마크부터 이어지고 같은 구간이 두 번 처리되지 않는다
 - [ ] 밀린 구간이 커도 평시 묶음 크기로 나뉘어 나가고, 워터마크가 실제 처리 지점까지만 전진한다
