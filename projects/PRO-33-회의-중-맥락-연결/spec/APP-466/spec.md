@@ -41,10 +41,13 @@ server 는 아무것도 밀지 않는다. heymoa-ai 가 주기적으로 당긴�
 
 ```mermaid
 flowchart TD
-    T["tick<br/>discovery ∪ local pending"] --> L{"회의 소유권 획득?"}
+    E{"LIVE_CONTEXT_ENABLED?"} -->|아님| N["외부 호출 0회"]
+    E -->|예| D["global discovery<br/>tick당 최대 1회"]
+    D --> T["discovery 결과 ∪ local pending"]
+    T --> L{"회의 소유권 획득?"}
     L -->|실패| T
     L -->|성공| O{"lane_status가 ACTIVE인가?"}
-    O -->|아님| Z["외부 호출 없음<br/>명시 resume 대기"]
+    O -->|아님| Z["note-scoped 외부 호출 없음<br/>명시 resume 대기"]
     O -->|ACTIVE| U{"미해결 attempt가 있나?"}
     U -->|PREPARED·UNKNOWN| Q["같은 runKey로 recovery 조회"]
     U -->|RETRYABLE_FAILURE NULL| X["같은 runKey로 snapshot·classifier 재시도"]
@@ -96,10 +99,18 @@ server PR이 internal-token으로 보호된 read-only contract revision 표면�
 
 Lane 정지 여부는 batch 선택의 진실이 아니라 운영 중지 metadata다. Progress row는
 `LaneStatus = ACTIVE | BLOCKED_AUTH | BLOCKED_CONTRACT | STOPPED_NOT_FOUND`와 `lane_failure`를
-둔다. `ACTIVE`가 아니면 worker는 discovery·segments·snapshot·apply·recovery를 포함한 외부 호출을
-하지 않는다. 명시 resume은 lane_status만 `ACTIVE`로 되돌리며 watermark와 종료 경계는 그대로 둔다.
+둔다. `ACTIVE`가 아닌 note는 note lock 안에서 상태를 다시 확인한 뒤
+segments·snapshot·apply·recovery를 호출하지 않는다. Global discovery는 특정 note의 호출이
+아니므로 이 차단 상태에 귀속시키지 않는다. 명시 resume은 lane_status만 `ACTIVE`로
+되돌리며 watermark와 종료 경계는 그대로 둔다.
 
 ### 조회 후보와 변하는 server 상태를 다루는 규칙
+
+`LIVE_CONTEXT_ENABLED=false`면 discovery를 포함한 모든 server·model 호출이 0회다.
+활성화된 tick은 global discovery를 최대 한 번만 실행한 뒤 local pending을 합친다.
+Global discovery gate를 통과한 뒤에만 note별 처리를 시작하며,
+`PREPARED | UNKNOWN_APPLY_RESULT`의 GET-first는 각 note 안에서
+segments·snapshot·model·apply보다 먼저다.
 
 Discovery는 지연을 줄이는 후보 힌트이지 처리 대상의 정본이 아니다. AI 저장소는
 `lane_status=ACTIVE`이면서 미해결 attempt가 있거나, 종료 경계가 없거나, watermark가 저장된
@@ -110,7 +121,13 @@ lane 상태를 다시 확인해 차단·종료 lane이면 server를 부르지 �
 
 Discovery에 없는 local pending note는 새 endpoint 없이 APP-451의 기존 note-scoped segments
 조회를 `after=watermark`로 바로 부른다. 단, `PREPARED | UNKNOWN_APPLY_RESULT` attempt가
-있으면 discovery·segments보다 recovery GET을 먼저 실행한다.
+있으면 global discovery gate 뒤 해당 note에서 segments보다 recovery GET을 먼저 실행한다.
+
+Global discovery의 retryable 5xx·connect·read timeout/error는 관측성 신호를 남기고
+discovery 결과만 empty set으로 취급한다. Local `pending_note_ids()`는 그대로 note별
+처리를 계속한다. 반면 global auth·contract·schema 실패는 특정 note의 책임으로
+돌리지 않고 tick 전체를 fail-closed한다. 이 tick은 note-scoped 호출과 lane mutation을
+하지 않는다.
 
 Discovery 응답은 자기 자신에 대해서만 검증한다. `maxSequence >= 0`, ended와 non-null
 boundary의 동치, ended일 때 `boundarySequence == maxSequence`를 요구한다. Discovery의
@@ -140,7 +157,7 @@ null·다른 boundary, max 감소·증가, `B`를 넘는 segment는 모두 `BLOC
 종료 경계를 복사해 두는 것은 정본 이중화가 아니다. 계약이 **한 번 확정되면 불변**임을 보장하고 그 강제 지점까지 명시하므로, 불변 사실의 캐시다.
 
 Apply idempotency와 결과 미확정 복구를 위한 attempt ledger는 회의 제어 상태와 별개다. `runKey`는
-snapshot 요청 직전 메모리에서 발급한다. 첫 durable write는 두 경우뿐이다. Payload 전 retryable failure가
+snapshot 요청 직전 메모리에서 발급한다. Attempt ledger의 첫 durable write는 두 경우뿐이다. Payload 전 retryable failure가
 처음 발생하면 `RETRYABLE_FAILURE` row를 insert하고, snapshot·classifier·codec이 처음부터 성공하면
 `PREPARED` row를 직접 insert한다. 첫 durable write 전에 process가 종료되면 같은 범위를 새 `runKey`와
 새 classifier 호출로 다시 시작할 수 있다. Durable write 뒤 attempt의 범위나 상태는 다음 batch 선택에
@@ -237,9 +254,11 @@ tail만 종료 경계가 강제로 마감한다.
   `ReadTimeout | ReadError | 모호한 WriteError`, apply 5xx는 `UNKNOWN_APPLY_RESULT`로 보고 recovery한다.
   다음 cycle은 `PREPARED | UNKNOWN_APPLY_RESULT` 모두 recovery GET-first로 확인하고, 404일 때만 같은
   bytes를 다시 PUT한다
-- 이 UNKNOWN 규칙은 apply PUT에만 적용한다. Discovery·segments·snapshot의 read-only 5xx·connect·read
-  timeout/error는 일시 실패로 재시도하고, recovery GET의 일시 실패는 기존
+- 이 UNKNOWN 규칙은 apply PUT에만 적용한다. Note-scoped segments·snapshot의 read-only
+  5xx·connect·read timeout/error는 일시 실패로 재시도하고, recovery GET의 일시 실패는 기존
   `PREPARED | UNKNOWN_APPLY_RESULT`를 유지한 채 다음 recovery cycle로 넘긴다
+  Global discovery의 같은 일시 실패는 retry attempt를 만들지 않고 해당 tick의 discovery만
+  empty set으로 본다
 - Pre-snapshot auth·contract·not-found·boundary mismatch는 dummy attempt를 만들지 않고 progress
   lane만 `BLOCKED_AUTH | BLOCKED_CONTRACT | STOPPED_NOT_FOUND`로 막는다. Apply 단계의 auth·contract
   block은 이미 준비된 `PREPARED` attempt를 보존한 채 lane을 막고, 명시 resume 뒤에는 classifier 없이
@@ -279,9 +298,10 @@ discovery·segments·snapshot·model·apply·recovery 호출을 금지한다. Ti
 정확한 durable transition intent만 원자적으로 replay하고, DB의 현재 상태를 메모리의
 추정보다 우선한다.
 
-`DurableTransition`은 `RetryFailureTransition`, `PreparedTransition`, `LaneBlockTransition`,
-`UnknownTransition`, `TerminalTransition`의 discriminated union이다. Repository await 전에 identity와
-결과, `CYCLE_TIMEOUT` failure를 포함한 intent를 만들고 handler에서 execution stage를 다시
+`DurableTransition`은 `BoundaryTransition`, `RetryFailureTransition`, `PreparedTransition`,
+`LaneBlockTransition`, `UnknownTransition`, `TerminalTransition`의 discriminated union이다. Repository await 전에 identity와
+결과를 고정하고, timeout failure를 담는 transition은 `CYCLE_TIMEOUT`을 넣은 intent를 만든다.
+Handler에서 execution stage를 다시
 해석하거나 `cycle.prepared`를 보고 추론하지 않는다. `str(error)`로 failure를 재생성하지
 않는다. Reconciliation은 회의
 잠금을 새로 취득하지 않고, DB transaction과 row lock 안에서 runKey·note·range identity,
@@ -292,6 +312,7 @@ partial unique constraint를 최종 방어선으로 둔다.
 
 | Await 경계 | 미리 고정할 intent |
 |---|---|
+| segments page·snapshot의 `save_boundary` | note ID와 새 boundary를 담은 `BoundaryTransition` |
 | snapshot·model·codec | 현재 pending에 `failed(CYCLE_TIMEOUT)`를 적용한 `RetryFailureTransition`. 이 실패가 세 번째면 같은 failure와 정확한 watermark를 담은 `TerminalTransition(ABANDONED)` |
 | `PREPARED` save | Direct insert와 retry promotion을 구분한 `PreparedTransition` |
 | apply PUT | 해당 attempt·`CYCLE_TIMEOUT` failure의 `UnknownTransition` |
@@ -305,6 +326,11 @@ Own deadline은 이 표의 intent만 reconciliation에 넘긴다. Cancellable aw
 
 Replay 규칙은 다음과 같다.
 
+- Boundary intent는 progress row를 note로 lock한다. `B < 0`은 거부한다. Row가 없으면
+  `watermark=0`, `lane_status=ACTIVE`, boundary `B`로 insert한다. Row의 boundary가 null이고
+  `watermark <= B`면 boundary만 설정하고, 같은 `B`이며 `watermark <= B`면 no-op이다.
+  다른 boundary이거나 `watermark > B`면 거부한다. 기존 lane status·lane failure·attempt는
+  그대로 보존한다
 - Retry intent는 row가 없으면 count 1로 insert한다. 같은 count·failure면 no-op, 현재 count가
   intent보다 정확히 1 작으면 1만 늘리고, 그 외 count는 거부한다.
   `PREPARED | UNKNOWN_APPLY_RESULT | terminal`은 이미 앞선 상태이므로 no-op이며
@@ -323,16 +349,37 @@ Replay 규칙은 다음과 같다.
 - Recovery GET timeout은 durable mutation을 만들지 않는다. Apply connect `LiveRetryableError`는 own
   deadline이 아니며 `PREPARED`를 유지한다
 
+모든 segments page·snapshot의 `save_boundary` await 직전에 `BoundaryTransition`을
+고정한다. 이 await의 commit ack timeout에서는 boundary transition만 reconcile하고
+현재 cycle을 종료한다. 그 cycle에서 classifier·apply를 추가로 호출하지 않는다.
+
 Reconciliation이 실패하거나 1초를 넘기면 성공으로 세지 않고 더 기다리거나 외부
 호출을 추가하지 않는다. 유한 reconciliation 뒤 `await anyio.lowlevel.checkpoint()`를
 통과해 pending 외부 cancellation을 즉시 재전파한다. 내부 operation 자체가 낸
 `TimeoutError`를 own deadline으로 오인하지 않고 그대로 전파한다.
 
 테스트 fake는 단순 메모리 저장소가 아니라 production 제약의 실행 대역이다. PostgreSQL과 같은
-lane·attempt 상태 전이, payload trio, 단일 미해결 attempt, watermark 단조 증가, 종료 경계
+boundary·lane·attempt 상태 전이, payload trio, 단일 미해결 attempt, watermark 단조 증가, 종료 경계
 불변, `watermark <= boundary`, terminal·watermark 원자 commit을 강제한다. 잘못된 test
 fixture 초기값과 전이도 예외로 거부해 fake가 production이 거부할 상태를 성공으로 보이지
 못하게 한다.
+
+### PostgreSQL single-flight 잠금을 해제하는 규칙
+
+`PgSingleFlight`는 session advisory lock을 취득한 `claimed` finalizer에서 반드시 공용 release
+helper를 부른다. Helper의 전체 cleanup budget은 유한하며 시작값은 1초다. 원래
+cancellation을 임시로 shield하고 남은 예산 안에서 `pg_advisory_unlock` 결과가
+`True`인지 확인한다.
+
+Unlock이 `False`를 반환하거나 예외·timeout이 나면 해당 physical connection은 poisoned다.
+Helper는 이 connection이 pool에 돌아가지 않도록 invalidate 완료를 확인한다. Invalidate를
+확인할 수 없으면 pool에서 detach한 뒤 남은 전체 예산 안에서 physical connection을
+닫는다. 각 단계가 새 timeout 예산을 받지 않는다.
+
+본문이 cancellation으로 끝났으면 cleanup 후 원래 cancellation을 재전파한다. 본문이 정상으로
+끝났는데 unlock·invalidation cleanup이 실패하면 그 실패를 성공으로 숨기지 않고 호출자에게
+노출한다. 같은 release helper를 `PgTurnLock`에도 적용해 cancellation 경계와 connection
+폐기 규칙을 하나로 유지한다.
 
 같은 회의의 분류는 하나만 실행한다. Tick은 note 하나의 일반 `Exception`을 그 note의
 실패로 격리하고 다음 note를 계속한다. Cancellation은 일반 실패로 잡지 않고 worker 상위로
@@ -390,7 +437,7 @@ discovery 목록에서 빠졌는데 우리 쪽에 미완으로 남은 회의는 
 |---|---|---|
 | 한 구간이 payload 전 일시 실패를 반복 | `RETRYABLE_FAILURE` row의 같은 runKey·range·failure count가 누적된다 | 세 번째 총 retryable failure에서만 `ABANDONED`와 watermark 전진을 원자 commit한다. 실시간에서 빠진 구간은 APP-458 이 회수한다 |
 | 첫 durable write 전 crash 뒤 같은 runKey를 기대함 | durable attempt가 없고 classifier 호출이 다시 일어나는지 본다 | 새 runKey·classifier 실행을 허용한다. `PREPARED` 이후만 classifier 0회 불변식이다 |
-| 인증 실패를 재시도로 소모하거나 버림 | Progress `lane_status=BLOCKED_AUTH`와 `lane_failure`를 durable 기록하고 lane 정지 경보를 낸다 | 자격증명을 고친 뒤 명시 resume으로 같은 watermark에서 재개한다. 차단 중에는 외부 호출이 없다 |
+| 인증 실패를 재시도로 소모하거나 버림 | Progress `lane_status=BLOCKED_AUTH`와 `lane_failure`를 durable 기록하고 lane 정지 경보를 낸다 | 자격증명을 고친 뒤 명시 resume으로 같은 watermark에서 재개한다. 차단 중에는 note-scoped 외부 호출이 없다 |
 | 계약·note 없음·boundary mismatch에 dummy attempt를 만듦 | pre-snapshot 차단 케이스에 attempt row가 없는지 검증한다 | Progress lane_status와 lane_failure만 남기고 watermark·boundary를 유지한다 |
 | apply 결과 미확정 뒤 모델을 다시 호출 | nonterminal attempt와 classifier 호출 수를 대조한다 | 같은 runKey·canonical bytes로 recovery하고 watermark를 유지한다 |
 | apply 단계 차단 뒤 준비 payload를 잃음 | `PREPARED` attempt가 남아 있고 lane_status만 blocked로 바뀌는지 검증한다 | resume 뒤 classifier 없이 recovery GET-first로 돌아온다 |
@@ -398,15 +445,19 @@ discovery 목록에서 빠졌는데 우리 쪽에 미완으로 남은 회의는 
 | recovery 200이 다른 hash를 반환함 | 응답 `payloadHash`와 durable attempt `payloadHash`를 대조한다 | lane `BLOCKED_CONTRACT`, watermark 유지, attempt 보존. 404일 때만 same PUT을 허용한다 |
 | post-PREPARED 실패가 max_failures를 소비함 | `PREPARED | UNKNOWN_APPLY_RESULT`에서 `RETRYABLE_FAILURE` 전이가 없는지 검증한다 | attempt를 보존하고 다음 cycle GET-first로 복구한다 |
 | Discovery를 정본으로 보아 정상 race를 차단함 | persisted boundary가 없을 때 discovery 후 새 segment가 생겼거나 active→ended가 된 fixture에서 lane block 여부를 본다 | discovery는 자체 정합성만 검증하고 뒤의 segments·snapshot을 각 요청 시점의 정본으로 받는다 |
+| Global discovery 일시 실패가 local recovery를 중단함 | discovery 5xx·connect·read failure에서 local pending note의 note-scoped 호출 여부를 본다 | discovery만 empty set으로 보고 local pending은 계속하며 실패를 관측성으로 남긴다 |
+| Global discovery auth·contract·schema 실패를 note lane에 귀속함 | global 실패 후 note-scoped 호출·lane mutation count를 본다 | tick 전체를 fail-closed하고 둘 다 0회로 유지한다 |
 | 저장된 종료 경계가 active·다른 경계로 회귀함 | persisted boundary 후 discovery·segments·snapshot이 active, null·다른 boundary, max 감소·증가, 경계를 넘는 segment fixture를 각각 보낸다 | lane을 `BLOCKED_CONTRACT`로 막고 watermark·boundary를 유지한다 |
 | Discovery 창에서 빠진 local pending note를 버림 | `pending_note_ids()` 결과만으로 tick해 segments·recovery 호출을 본다 | discovery와 local pending의 합집을 처리하므로 시간 창을 넘어도 회수한다 |
 | 한 note의 예외가 tick 전체를 중단함 | 첫 note의 외부 호출이 일반 `Exception`을 내고 두 번째 note 처리 여부를 본다 | 첫 note만 실패로 남고 두 번째 note를 계속하며 cancellation은 재전파한다 |
 | 8초 직전 DB commit ack race가 상태를 회귀시킴 | 각 durable transition을 commit한 뒤 ack만 느리게 하고 1초 reconciliation 결과를 본다 | 이미 commit된 같은 transition은 no-op replay하고, 다른 terminal·identity는 invariant error로 거부한다 |
+| Boundary commit ack timeout 후 분류를 계속함 | `save_boundary` commit 후 ack만 느리게 하고 classifier·apply count를 본다 | Exact `BoundaryTransition`만 reconcile하고 cycle을 끝내 두 count를 0으로 유지한다 |
 | Reconciliation이 멈추거나 외부 cancellation을 숨김 | DB replay를 1초 초과 지연하고 task 종료·추가 호출·cancellation 전파를 본다 | 1초 이후 더 기다리지 않고 외부 호출 없이 checkpoint에서 cancellation을 재전파한다 |
 | terminal attempt와 watermark 중 하나만 commit | DB 원자성 통합 테스트와 같은 range 중복 지표로 감지한다 | 한 transaction으로 묶어 구조적으로 막는다 |
 | 시간 임계가 도달 불가능해 사실상 하나만 동작 | 두 임계 중 어느 쪽이 마감했는지를 세면 분포로 보인다 | 값 조정 |
 | 긴 독백을 멈춘 회의로 오인해 회수 | 회수 조건에 시간을 넣지 않아 구조적으로 발생하지 않는다 | — |
 | 인스턴스 둘이 같은 회의를 동시에 처리 | 회의별 잠금이 막는다. 잠금이 커넥션 수명에 묶여 프로세스가 죽어도 반납된다 | 중복 묶음이 나가면 server 쪽 멱등이 최후 방어선이지만 설계가 아니다 |
+| Advisory unlock cancellation·거짓 성공으로 ghost lock이 남음 | 독립 engine 두 개에서 첫 session을 취소한 뒤 두 번째 session의 재취득과 backend PID를 확인한다 | Unlock `True`를 검증하고 실패 connection은 invalidate 또는 detach·physical close하며 총 cleanup 시간을 유한하게 제한한다 |
 | 장기 정지 중 시작·종료된 회의를 못 봄 | 진행 상태 행이 아예 안 생기므로 감지되지 않는다 | **되돌리지 않는다.** 실시간 가치가 이미 없는 회의이고 APP-458 이 덮는다. 의도된 동작이다 |
 
 못 되돌리는 지점은 없다. 이 이슈는 정본을 쓰지 않으므로 잘못된 묶음이 나가도 남는 것은 후보뿐이고, 후보의 정정은 APP-458 과 사람의 검토가 갖는다.
@@ -435,7 +486,7 @@ discovery 목록에서 빠졌는데 우리 쪽에 미완으로 남은 회의는 
 - [ ] 첫 번째·두 번째 payload 전 retryable failure는 `runKey`, note, range, count, failure reason을 durable 기록하고 `snapshotKey`, canonical bytes, `payloadHash`가 모두 null인 상태로 남는다
 - [ ] payload 전 retry가 성공하면 같은 row가 `PREPARED`로 update되고 `snapshotKey`, canonical bytes, `payloadHash`가 모두 채워진다
 - [ ] payload 필드 CHECK는 trio all-null 또는 all-non-null만 허용한다. `RETRYABLE_FAILURE`는 all-null, `PREPARED | UNKNOWN_APPLY_RESULT | PROCESSED`는 all-non-null, `ABANDONED | STALE`은 pre/post payload form을 모두 허용한다
-- [ ] 인증·계약 오류는 포기되지 않고 progress `lane_status`·`lane_failure`와 경보로 드러나며, resume 전에는 외부 호출이 없다
+- [ ] Note-scoped 인증·계약 오류는 포기되지 않고 progress `lane_status`·`lane_failure`와 경보로 드러나며, resume 전에 해당 note의 note-scoped 외부 호출이 없다
 - [ ] snapshot에서 note를 찾지 못하면 watermark를 유지하고 해당 note lane이 `STOPPED_NOT_FOUND`로 종료·경보된다
 - [ ] stale apply는 기존 attempt를 terminal로 닫고 다음 tick에서 새 snapshot·runKey를 쓰며, 같은 stale bytes를 recovery PUT하지 않는다
 - [ ] 첫 snapshot 409는 attempt를 만들지 않고, payload 전 `RETRYABLE_FAILURE` retry의 snapshot 409는 row를 `STALE(NULL)`로 닫고 `PREPARED`나 apply attempt를 만들지 않는다
@@ -446,11 +497,16 @@ discovery 목록에서 빠졌는데 우리 쪽에 미완으로 남은 회의는 
 - [ ] `PREPARED` 이후에는 `RETRYABLE_FAILURE`로 되돌아가지 않고 `max_failures`를 소비하지 않는다. PUT connect failure는 `PREPARED`를 유지하고, ambiguous write/read/apply 5xx는 `UNKNOWN_APPLY_RESULT`로 간다
 - [ ] apply 단계에서 auth·contract block이 나면 `PREPARED` attempt를 보존한 채 lane을 차단하고, 명시 resume 뒤에는 classifier 없이 recovery GET-first로 돌아온다
 - [ ] 각 execution cycle은 fresh 8초 deadline을 갖지만 `RETRYABLE_FAILURE` count는 같은 attempt row에 누적된다
+- [ ] `LIVE_CONTEXT_ENABLED=false`면 discovery·segments·snapshot·model·apply·recovery 호출이 모두 0회이고, 활성화된 한 tick의 global discovery는 최대 1회다
+- [ ] Global discovery gate 후 note를 처리하며, `PREPARED | UNKNOWN_APPLY_RESULT`는 note 안에서 segments·snapshot·model·apply보다 recovery GET을 먼저 호출한다
+- [ ] Global discovery 5xx·connect·read timeout/error는 discovery empty set·관측성 신호로 남고 local pending note는 계속하며, global auth·contract·schema 실패는 note-scoped 호출·lane mutation 0회로 tick을 종료한다
 - [ ] Persisted boundary가 없을 때 discovery max·active/ended와 뒤의 segments·snapshot이 새 segment 확정 또는 active→ended race로 달라져도 정상 처리하고, discovery 자체 정합성 위반만 차단한다
 - [ ] Segments·snapshot은 note·range·sequence·boundary 규칙을 각 요청 시점에 검증하고, active segments 후 ended snapshot이 되면 종료 경계를 classifier 전에 저장한다
 - [ ] 한 번 저장한 종료 경계는 그 뒤 discovery·segments·snapshot의 active·null·다른 경계·max 감소·증가·경계 초과 segment로 완화되지 않고, watermark는 항상 경계 이하다
+- [ ] `BoundaryTransition` 재생은 row 없음·null boundary·same boundary·different boundary·`watermark > B`를 row lock 안에서 구분하고 lane·failure·attempt를 보존한다
+- [ ] Segments page·snapshot `save_boundary` commit ack timeout은 exact boundary만 reconcile한 뒤 cycle을 끝내 classifier·apply 호출이 0회다
 - [ ] Discovery에 없는 local pending note도 기존 note-scoped segments API로 재개하고, `PREPARED | UNKNOWN_APPLY_RESULT`는 segments 없이 recovery GET-first로 재개한다
-- [ ] Discovery ID와 `pending_note_ids()`의 합집은 note당 한 번만 잠금·처리되고, 차단·종료 lane의 server 호출은 0회다
+- [ ] Discovery ID와 `pending_note_ids()`의 합집은 note당 한 번만 잠금·처리되고, 차단·종료 lane은 lock 안의 재확인 후 note-scoped segments·snapshot·apply·recovery 호출이 0회다
 - [ ] 한 note의 일반 `Exception`은 다음 note 처리를 막지 않고, cancellation은 tick이나 worker 상위로 재전파된다
 - [ ] Own 8초 deadline 후 reconciliation은 repository await 전의 정확한 `DurableTransition`만 최대 1초 DB-only로 replay하고, 내부 `TimeoutError`나 외부 cancellation을 own deadline으로 오인하지 않는다
 - [ ] 첫 payload 전 own timeout은 count 1·`CYCLE_TIMEOUT`의 `RETRYABLE_FAILURE`를 남기고, 같은 범위의 own timeout이 세 번 반복되면 exact `ABANDONED`·watermark를 commit한 뒤 네 번째 외부 호출을 만들지 않는다
@@ -460,6 +516,9 @@ discovery 목록에서 빠졌는데 우리 쪽에 미완으로 남은 회의는 
 - [ ] 세 번째 failure의 `ABANDONED` ack timeout은 같은 terminal을 replay하고 네 번째 외부 호출을 만들지 않으며, `UNKNOWN_APPLY_RESULT` ack timeout도 같은 UNKNOWN transition만 replay한다
 - [ ] Reconciliation이 1초를 넘으면 더 기다리지 않고 task·cancellation leak 없이 종료하며, reconciliation 실패를 성공으로 세지 않는다
 - [ ] Persistence fake는 production과 같은 `watermark <= boundary`와 lane·attempt transition invariant를 강제하고 잘못된 fixture도 거부한다
+- [ ] 독립 PostgreSQL engine 두 개로 claimed body를 cancellation한 뒤 다른 session이 같은 advisory lock을 유한 시간 안에 재취득한다
+- [ ] Advisory unlock timeout·`False`·예외은 connection을 invalidate하거나 detach·physical close하고, 다음 checkout이 새 backend PID를 쓰며 ghost lock이 없다
+- [ ] `PgSingleFlight`·`PgTurnLock` release는 시작값 1초의 총 cleanup 예산 안에서 끝나고, 원 cancellation은 cleanup 후 재전파되며 정상 body의 cleanup 실패는 호출자에게 드러난다
 - [ ] Python과 Kotlin이 NFC·timestamp·number 반례와 RFC 8785 golden bytes·SHA-256에 합의하고 recovery PUT이 최초 bytes와 같다
 - [ ] 폴링이 중단됐다 재개되면 워터마크부터 이어지고 같은 구간이 두 번 처리되지 않는다
 - [ ] 밀린 구간이 커도 평시 묶음 크기로 나뉘어 나가고, 워터마크가 실제 처리 지점까지만 전진한다
