@@ -71,11 +71,13 @@ contract commit으로 pin해 대조하기 전에는 production polling을 켜지
 heymoa-ai `5bd8d8e3fe3cec458000416492401f556598d490`의 APP-452 spec이며, 정본 승격 전에는 배포 근거로
 쓰지 않는다.
 
-이 순서는 기본값에 맡기지 않고 기동 gate로 강제한다. AI build에 지원하는 server 생성 계약
-commit을 `SUPPORTED_SERVER_CONTRACT_SHA`로 pin하고, 배포 환경이 선배포된 server contract SHA를
-`LIVE_CONTEXT_SERVER_CONTRACT_SHA`로 제공한다. `LIVE_CONTEXT_ENABLED=true`인데 두 SHA 중 하나가 없거나
-서로 다르면 process는 worker를 시작하지 않고 기동을 거부한다. 생성 계약 fixture parity test가
-AI client의 endpoint·봉투·status·boundary·golden을 CI에서 대조한다.
+이 순서는 기본값이나 배포자의 자기 보고 SHA에 맡기지 않고 기동 gate로 강제한다. AI
+build에 server 생성 계약 artifact의 SHA-256을 `SUPPORTED_SERVER_CONTRACT_SHA`로 pin하고, APP-453
+server PR이 internal-token으로 보호된 read-only contract revision 표면에 현재 배포 artifact의 같은 hash를
+낸다. `LIVE_CONTEXT_ENABLED=true`면 AI가 worker 시작 전 이 표면을 직접 조회하고, 응답이 없거나 pin과
+다르면 기동을 거부한다. AI CI는 pin한 heymoa-server commit에서 새로 생성한 OpenAPI artifact와
+소스 fixture의 bytes/hash를 대조한다. AI production compose는 이 preflight와 server 선배포가 확인되기
+전까지 `LIVE_CONTEXT_ENABLED=false`를 명시한다.
 
 ### 회의 제어 상태는 둘뿐이다
 
@@ -107,6 +109,10 @@ body는 [APP-452의 payload·hash 규칙](https://github.com/team-minswon/heymoa
 거부한 뒤 RFC 8785와 SHA-256으로 만든다. `rfc8785`를 직접 의존성으로 사용하고 Python과 Kotlin이
 같은 golden bytes·hash를 증명한다. 최초 전송과 recovery 재전송은 영속한 최종 UTF-8 bytes를 그대로
 사용한다.
+
+RunKey는 조율 service가 snapshot 요청 직전 정확히 한 번 발급한다. 같은 identity를
+classifier trace, payload 준비, durable attempt, apply·recovery path 모두에 전달하며 codec이 별도로
+runKey를 발급하지 않는다.
 
 ### 마감 판정
 
@@ -158,6 +164,9 @@ tail만 종료 경계가 강제로 마감한다.
   `ReadTimeout | ReadError | 모호한 WriteError`는 즉시 `UNKNOWN_APPLY_RESULT`로 보고 recovery한다.
   Apply 5xx는 생성 계약이 **commit 전 실패**를 보장하는 status에 한해 재시도하고, 그 보장이
   없으면 `UNKNOWN_APPLY_RESULT`다. `PREPARED | UNKNOWN_APPLY_RESULT`에는 abandon retry 상한을 적용하지 않는다
+- 이 UNKNOWN 규칙은 apply PUT에만 적용한다. Discovery·segments·snapshot의 read-only 5xx·connect·read
+  timeout/error는 일시 실패로 재시도하고, recovery GET의 일시 실패는 기존
+  `PREPARED | UNKNOWN_APPLY_RESULT`를 유지한 채 다음 recovery cycle로 넘긴다
 
 처리 또는 포기 attempt의 terminal 기록과 watermark 전진은 같은 transaction이다. 둘 중 하나만
 commit되면 재시작 뒤 같은 구간을 중복 분류하거나 건너뛸 수 있다.
@@ -201,7 +210,7 @@ discovery 목록에서 빠졌는데 우리 쪽에 미완으로 남은 회의는 
 - **후보 의미 분류와 수정 판정** — [APP-452](https://linear.app/minswon/issue/APP-452)가 소유한다.
   APP-466은 그 classifier를 호출한 뒤 runKey·wire mapping·attempt·apply recovery·watermark를 책임진다
 - **전사·후보·revision 정본 저장** — heymoa-server 가 소유한다. `heymoa` DB 에 쓰지 않는다
-- **server snapshot·apply·candidate ledger 구현** — APP-453의 별도 heymoa-server PR이 소유한다.
+- **server snapshot·apply·candidate ledger·contract revision 표면 구현** — APP-453의 별도 heymoa-server PR이 소유한다.
   APP-466은 AI 쪽 port와 HTTP client만 가진다
 - **종료 경계 정본** — APP-453 server PR이 `Note.liveContextBoundarySequence`를 추가하고 EndMeeting의
   Note lock 아래에서 `max(sequence)`를 원자 저장한다. APP-451 discovery·segments와 APP-453 snapshot은
