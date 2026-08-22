@@ -2,9 +2,9 @@
 
 - 이슈: [APP-466](https://linear.app/minswon/issue/APP-466) — 형제 [APP-452](https://linear.app/minswon/issue/APP-452)
 - 프로젝트: [PRO-33 실시간 회의 맥락 분류](../../prd.md)
-- 영향받는 서비스: heymoa-server
-- 계약 변경: heymoa-server 내부 조회 API 둘 신설 ([APP-451](https://linear.app/minswon/issue/APP-451)). heymoa-ai 쪽 계약은 변경 없음
-- 읽은 문서: docs `origin/main @ 029a8ca`
+- 영향받는 서비스: heymoa-ai · heymoa-server
+- 계약 변경: APP-451의 전사 조회 API와 APP-453의 snapshot·apply·recovery API를 소비한다. server 구현과 생성 계약은 각각 별도 PR이 소유한다
+- 읽은 문서: docs `origin/main @ c81b6aa`
 
 ## 무엇이 문제인가
 
@@ -41,41 +41,85 @@ server 는 아무것도 밀지 않는다. heymoa-ai 가 주기적으로 당긴�
 
 ```mermaid
 flowchart TD
-    T["tick (1초)"] --> D["전체 진행 중 노트 조회<br/>요청 1개"]
-    D --> C{"watermark &lt; maxSequence?"}
-    C -->|아니오| T
-    C -->|예| L{"회의 소유권 획득?"}
+    T["tick"] --> L{"회의 소유권 획득?"}
     L -->|실패| T
-    L -->|성공| P["증분 조회<br/>after=watermark"]
+    L -->|성공| U{"미해결 attempt·block이 있나?"}
+    U -->|UNKNOWN| Q["같은 runKey로 recovery 조회"]
+    U -->|BLOCKED·STOPPED| K
+    U -->|없음| P["server 원본 증분 조회<br/>after=watermark"]
     P --> G{"토큰 임계 · 시간 임계<br/>· 종료 경계 중 하나"}
     G -->|미달| T
-    G -->|마감| R["분류 호출"]
-    R -->|성공| W["watermark 를 실제 처리 지점까지 전진"]
-    R -->|실패| F["실패 분류"]
+    G -->|마감| S["immutable snapshot 조회"]
+    S --> R["APP-452 분류 1회"]
+    R --> V["canonical apply bytes와 attempt 선저장"]
+    V --> A["같은 bytes로 apply"]
+    Q -->|terminal 결과| C
+    Q -->|404| A
+    Q -->|결과 미확정| K
+    A --> C{"terminal 결과인가?"}
+    C -->|처리·포기| W["attempt와 watermark 원자 반영"]
+    C -->|stale·차단| B["attempt terminal·watermark 유지"]
+    C -->|미확정| K["watermark 유지"]
     W --> T
-    F --> T
+    B --> T
+    K --> T
 ```
 
-### 상태는 둘뿐이다
+APP-451과 APP-453의 server API가 먼저 배포된 뒤 worker를 활성화한다. AI 구현은 port와 strict HTTP
+client까지 미리 완성할 수 있지만, server 생성 계약의 endpoint·상태·봉투와 APP-452 handoff를 released
+contract commit으로 pin해 대조하기 전에는 production polling을 켜지 않는다. 현재 구현 기준은
+heymoa-ai `5bd8d8e3fe3cec458000416492401f556598d490`의 APP-452 spec이며, 정본 승격 전에는 배포 근거로
+쓰지 않는다.
+
+### 회의 제어 상태는 둘뿐이다
 
 버퍼를 만들지 않는다. 원본이 server 에 있고 `sequence` 범위로 언제든 다시 읽으므로, 사본을 들면 정합성 문제만 새로 생긴다.
 
-`heymoa_ai` 에 회의별로 **어디까지 내보냈나(watermark)** 와 **회의 종료 경계** 둘만 영속한다. 묶음의 크기와 경과 시간은 **당겨온 것에서 계산한다** — 어긋날 진실이 없으므로 재시작 안전이 지켜야 할 규율이 아니라 구조가 된다.
+`heymoa_ai` 에서 다음 batch를 고르는 회의 제어 상태는 **어디까지 내보냈나(watermark)** 와
+**회의 종료 경계** 둘뿐이다. 묶음의 크기와 경과 시간은 **당겨온 것에서 계산한다** — 어긋날
+진실이 없으므로 재시작 안전이 지켜야 할 규율이 아니라 구조가 된다.
 
 종료 경계를 복사해 두는 것은 정본 이중화가 아니다. 계약이 **한 번 확정되면 불변**임을 보장하고 그 강제 지점까지 명시하므로, 불변 사실의 캐시다.
+
+Apply idempotency와 결과 미확정 복구를 위한 attempt ledger는 회의 제어 상태와 별개다. 최초 PUT 전에
+`runKey`, note와 batch 범위, `snapshotKey`, 최종 canonical request bytes, `payloadHash`를 먼저
+영속한다. `UNKNOWN_APPLY_RESULT`가 남으면 다음 주기는 모델을 다시 호출하지 않고 같은 `runKey`의 결과를
+조회하며, 404이면 저장한 **같은 bytes**를 다시 PUT한다. Attempt의 범위나 상태를 다음 batch 선택에
+사용하지 않는다. 다만 `UNKNOWN_APPLY_RESULT`는 recovery가 끝날 때까지 새 분류를 막고,
+`BLOCKED_AUTH | BLOCKED_CONTRACT | STOPPED_NOT_FOUND`는 운영 차단이 해소될 때까지 같은 watermark의
+새 attempt를 막는다.
+
+APP-466은 공통 `new_tsid`로 `runKey`를 발급하고 APP-452 결과 DTO의 실제 유형에서 여섯 operation
+discriminator를 만든다. Raw model output의 operation 문자열을 wire 정본으로 신뢰하지 않는다. Apply
+body는 [APP-452의 payload·hash 규칙](https://github.com/team-minswon/heymoa-ai/blob/5bd8d8e3fe3cec458000416492401f556598d490/docs/issues/APP-452-context-classifier/spec.md#classifier-%EA%B2%B0%EA%B3%BC%EC%99%80-apply-payload)에 따라 모든
+문자열을 NFC로 정규화하고 key 충돌, non-finite·비-JCS number, UTC millisecond가 아닌 timestamp를
+거부한 뒤 RFC 8785와 SHA-256으로 만든다. `rfc8785`를 직접 의존성으로 사용하고 Python과 Kotlin이
+같은 golden bytes·hash를 증명한다. 최초 전송과 recovery 재전송은 영속한 최종 UTF-8 bytes를 그대로
+사용한다.
 
 ### 마감 판정
 
 토큰 임계와 시간 임계 중 **먼저 닿는 쪽**이 묶음을 마감한다. Kafka producer 의 `batch.size` · `linger.ms` 와 같은 모양이다.
+
+첫 운영값은 150 tokens, 15초, polling 1초, 일시 실패 최대 3회다. 토큰은 APP-452와 같은
+`o200k_base`로 센다. 이 값은 실측 threshold가 아니라 lane을 열기 위한 시작값이며, 아래 열린 질문의
+관측 결과로 조정한다. Snapshot 요청부터 attempt terminal commit까지의 8초 deadline은 APP-452 handoff
+계약이므로 이 네 값과 별도로 고정한다.
 
 | 상황 | 무엇이 마감하나 |
 |---|---|
 | 말이 빽빽할 때 | 토큰 임계 |
 | 말이 성길 때 | 시간 임계 |
 | 단일 발화가 토큰 임계를 넘을 때 | **그 하나로 마감한다.** 자르지 않는다 |
-| 종료 경계 이하 잔여분 | 두 임계를 무시하고 한 번 |
+| 종료 경계 이하 잔여분 | 평시 token 묶음을 반복한 뒤 threshold 미달인 마지막 tail을 한 번 마감한다 |
 
 **자르는 지점은 항상 발화 경계다.** 근거 앵커가 발화 식별자이므로 발화를 쪼개면 조각에 식별자가 없어 근거를 댈 수 없다. 그래서 토큰 임계는 상한이 아니라 **하한 방아쇠**다.
+
+Token gate는 각 확정 segment의 원문 `text`를 `o200k_base`로 따로 센 값을 순서대로 더해, 합계가
+threshold에 처음 닿거나 넘는 segment에서 자른다. Time gate는 미처리 첫 segment의 server `finalizedAt`과
+현재 tick 시각의 차이다. 미처리 segment가 없으면 time gate만으로 batch를 만들지 않는다. 종료 backlog가
+threshold를 여러 번 넘으면 같은 평시 규칙으로 여러 batch를 순서대로 처리하고, 마지막 threshold 미달
+tail만 종료 경계가 강제로 마감한다.
 
 두 임계는 독립된 값이 아니다. **비율이 곧 게이트가 바뀌는 발화 속도**이고, 그 값이 실제 발화 속도 분포보다 위에 있으면 토큰 임계가 도달 불가능해진다. 값을 각각 조정하면 한쪽이 조용히 죽으므로 **비율을 먼저 정하고 값을 맞춘다.**
 
@@ -83,17 +127,33 @@ flowchart TD
 
 회의당 실행은 하나다. 잠금을 못 잡으면 건너뛰고, 그것이 곧 back-pressure 다. 실효 묶음 크기는 **시간 임계와 왕복 시간 중 큰 쪽**이 정한다 — 왕복이 임계보다 길어지면 시간 임계는 아무 일도 하지 않지만, 그 방향은 묶음이 커지는 쪽이라 해롭지 않다.
 
-### 실패는 세 갈래다
+### 실패는 전진·유지·복구로 나눈다
 
-분류를 먼저 하고 갈라 보낸다.
+- `APPLIED | PARTIAL_RECORDED`는 처리 완료다. Attempt를 `PROCESSED`로 만들고 watermark를
+  `toSequence`까지 전진시킨다
+- `REJECTED_OUTPUT`과 일시 실패의 재시도 상한 초과만 `ABANDONED`다. 포기 기록과 watermark 전진을
+  한 transaction으로 commit한다
+- `REJECTED_STALE`은 기존 attempt를 `STALE` terminal로 닫고 watermark를 유지한다. 다음 tick은 새
+  snapshot과 새 `runKey`로 시작한다. Snapshot 409는 attempt를 만들지 않고 새 확정 범위를 조회한다
+- 400, `REJECTED_INVALID`, apply 404는 입력 구간의 poison이 아니라 계약 불일치다.
+  `BLOCKED_CONTRACT`를 기록하고 watermark를 유지하며 경보한다
+- 401은 `BLOCKED_AUTH`다. 자격증명이 고쳐질 때까지 lane을 막고 watermark를 유지한다
+- snapshot 404 `NOTE_NOT_FOUND`는 `STOPPED_NOT_FOUND`다. watermark를 유지하고 그 note lane을
+  종료하며 경보한다
+- Apply 전송 뒤 결과를 확정하지 못하면 `UNKNOWN_APPLY_RESULT`다. 저장한 attempt로 recovery를 먼저
+  끝내며 모델을 다시 호출하지 않는다
+- 모델 오류, 5xx, connect·timeout처럼 결과가 미확정되기 전의 일시 실패는 상한까지 재시도한다
 
-- **재시도해도 같은 결과인 실패** — 구조 검증 실패, 근거 불일치, 인증 실패. 재시도를 건너뛰고 즉시 포기 구간으로 보낸다. 모델 호출을 소모하지 않는다
-- **일시적 실패** — 시간 초과, 모델 오류, 5xx. 상한까지 재시도한다
-- **상한을 넘긴 것** — 포기 구간으로 보낸다
+처리 또는 포기 attempt의 terminal 기록과 watermark 전진은 같은 transaction이다. 둘 중 하나만
+commit되면 재시작 뒤 같은 구간을 중복 분류하거나 건너뛸 수 있다.
 
-**포기 경로가 없으면 회의가 끝까지 막힌다.** 워터마크가 안 움직이므로 다음 시도의 구간이 계속 커지고, 커질수록 더 실패한다. Kafka 의 poison pill 과 같은 실패이고 해법도 같다 — 재시도 계층 다음에 dead letter, 그리고 **비일시적 실패는 재시도 계층을 건너뛴다.**
+포기한 구간은 실시간 결과에서 빠지지만 원문이 server 에 그대로 있으므로
+[APP-458](https://linear.app/minswon/issue/APP-458)의 회의 종료 후 재분류가 회수한다. 포기 ledger는
+사후 추적용이며 다음 batch를 계산하는 제어 입력이 아니다.
 
-포기한 구간은 실시간 결과에서 빠지지만 원문이 server 에 그대로 있으므로 [APP-458](https://linear.app/minswon/issue/APP-458)의 회의 종료 후 재분류가 회수한다. 한 구간을 살리려고 나머지 회의 전체를 세우지 않는다.
+새 attempt는 snapshot 요청 직전부터 durable terminal commit까지 단일 8초 deadline을 적용한다.
+미확정 attempt를 복구하는 cycle은 recovery GET 직전에 새로운 8초 deadline을 시작한다. 같은 회의의
+분류는 하나만 실행하고, 여러 note 중 하나가 실패해도 다른 note의 tick은 계속한다.
 
 ### 회수
 
@@ -123,8 +183,14 @@ discovery 목록에서 빠졌는데 우리 쪽에 미완으로 남은 회의는 
 
 ## 범위 밖
 
-- **후보 분류와 수정 판정** — [APP-452](https://linear.app/minswon/issue/APP-452). 이 이슈는 묶음의 경계까지만 책임진다
+- **후보 의미 분류와 수정 판정** — [APP-452](https://linear.app/minswon/issue/APP-452)가 소유한다.
+  APP-466은 그 classifier를 호출한 뒤 runKey·wire mapping·attempt·apply recovery·watermark를 책임진다
 - **전사·후보·revision 정본 저장** — heymoa-server 가 소유한다. `heymoa` DB 에 쓰지 않는다
+- **server snapshot·apply·candidate ledger 구현** — APP-453의 별도 heymoa-server PR이 소유한다.
+  APP-466은 AI 쪽 port와 HTTP client만 가진다
+- **종료 경계 정본** — APP-453 server PR이 `Note.liveContextBoundarySequence`를 추가하고 EndMeeting의
+  Note lock 아래에서 `max(sequence)`를 원자 저장한다. APP-451 discovery·segments와 APP-453 snapshot은
+  이 값을 함께 사용한다. 두 표면의 boundary가 다르면 APP-466은 `BLOCKED_CONTRACT`로 멈춘다
 - **회의 종료 후 재분류와 차이 산출** — [APP-458](https://linear.app/minswon/issue/APP-458)
 - **긴 독백 구간의 화면 표시** — 발화 길이 상한이 없으므로 그 구간에 실시간 결과가 몇 분간 비는 것이 정상 동작이다. 그것을 사용자에게 어떻게 보일지는 heymoa-web 의 판단이고 이 이슈는 계약에 정상임을 명시하는 것까지만 한다
 - **임계값 튜닝** — 시작값은 짐작이다. 무엇을 보고 정할지는 아래 열린 질문에 있다
@@ -133,8 +199,10 @@ discovery 목록에서 빠졌는데 우리 쪽에 미완으로 남은 회의는 
 
 | 실패 | 감지 | 되돌리는 비용 |
 |---|---|---|
-| 한 구간이 계속 실패해 회의가 막힘 | 포기 구간 건수와 그 구간을 지표로 남긴다 | 포기 경로가 막는다. 실시간에서 빠진 구간은 APP-458 이 회수한다 |
-| 인증 실패를 재시도로 소모 | **초 단위 폴링에서 가장 나쁜 실패다.** 프로세스는 살아 있고 로그도 조용한데 실시간 결과만 안 나온다. 재시도 불가로 분류하고 경보를 건다 | 설정 문제라 즉시 복구된다 |
+| 한 구간이 계속 실패해 회의가 막힘 | `ABANDONED` 건수와 batch 범위를 text 없이 ledger·지표에 남긴다 | 포기 경로가 막는다. 실시간에서 빠진 구간은 APP-458 이 회수한다 |
+| 인증 실패를 재시도로 소모하거나 버림 | `BLOCKED_AUTH`를 durable 기록하고 lane 정지 경보를 낸다 | 자격증명을 고친 뒤 같은 watermark에서 재개한다 |
+| apply 결과 미확정 뒤 모델을 다시 호출 | nonterminal attempt와 classifier 호출 수를 대조한다 | 같은 runKey·canonical bytes로 recovery하고 watermark를 유지한다 |
+| terminal attempt와 watermark 중 하나만 commit | DB 원자성 통합 테스트와 같은 range 중복 지표로 감지한다 | 한 transaction으로 묶어 구조적으로 막는다 |
 | 시간 임계가 도달 불가능해 사실상 하나만 동작 | 두 임계 중 어느 쪽이 마감했는지를 세면 분포로 보인다 | 값 조정 |
 | 긴 독백을 멈춘 회의로 오인해 회수 | 회수 조건에 시간을 넣지 않아 구조적으로 발생하지 않는다 | — |
 | 인스턴스 둘이 같은 회의를 동시에 처리 | 회의별 잠금이 막는다. 잠금이 커넥션 수명에 묶여 프로세스가 죽어도 반납된다 | 중복 묶음이 나가면 server 쪽 멱등이 최후 방어선이지만 설계가 아니다 |
@@ -154,9 +222,14 @@ discovery 목록에서 빠졌는데 우리 쪽에 미완으로 남은 회의는 
 - [ ] 짧은 발화 여럿이 토큰 임계를 넘으면 한 묶음으로 나간다
 - [ ] 단일 발화가 토큰 임계를 넘으면 그 하나만으로 나가고, 발화 안에서 잘리지 않는다
 - [ ] 확정 전사가 들어오지 않는 동안에는 아무것도 나가지 않고 회수도 일어나지 않는다
-- [ ] 회의 종료 시 경계 이하 잔여분이 정확히 한 번 나가고, 경계를 넘는 입력은 만들어지지 않는다
-- [ ] 같은 구간이 재시도 상한만큼 실패하면 워터마크가 전진하고 다음 구간이 나간다. 포기한 구간을 나중에 찾을 수 있다
-- [ ] 재시도해도 같은 결과인 실패는 재시도를 소모하지 않고 즉시 포기된다
+- [ ] 회의 종료 시 평시 묶음을 모두 처리한 뒤 threshold 미달인 최종 tail이 정확히 한 번 나가고, 경계를 넘는 입력은 만들어지지 않는다
+- [ ] 종료 backlog는 평시 token 묶음으로 반복 분할되고 threshold 미달인 마지막 tail만 종료 경계로 마감된다
+- [ ] 같은 구간이 재시도 상한만큼 실패하거나 `REJECTED_OUTPUT`이면 terminal 기록과 워터마크가 원자적으로 전진하고, 포기한 범위를 text 없이 찾을 수 있다
+- [ ] 인증·계약 오류는 포기되지 않고 watermark를 유지한 채 차단 상태와 경보로 드러난다
+- [ ] snapshot에서 note를 찾지 못하면 watermark를 유지하고 해당 note lane이 종료·경보된다
+- [ ] stale apply는 기존 attempt를 terminal로 닫고 다음 tick에서 새 snapshot·runKey를 쓰며, 같은 stale bytes를 recovery PUT하지 않는다
+- [ ] apply 결과가 미확정이면 재시작 뒤에도 classifier를 다시 호출하지 않고 같은 runKey·canonical bytes로 결과를 확정한다
+- [ ] Python과 Kotlin이 NFC·timestamp·number 반례와 RFC 8785 golden bytes·SHA-256에 합의하고 recovery PUT이 최초 bytes와 같다
 - [ ] 폴링이 중단됐다 재개되면 워터마크부터 이어지고 같은 구간이 두 번 처리되지 않는다
 - [ ] 밀린 구간이 커도 평시 묶음 크기로 나뉘어 나가고, 워터마크가 실제 처리 지점까지만 전진한다
 - [ ] 인스턴스가 둘일 때 같은 회의가 동시에 처리되지 않는다
