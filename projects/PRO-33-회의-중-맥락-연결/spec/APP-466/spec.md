@@ -303,8 +303,9 @@ discovery·segments·snapshot·model·apply·recovery 호출을 금지한다. Ti
 `LaneBlockTransition`, `UnknownTransition`, `TerminalTransition`의 discriminated union이다. Repository await 전에 identity와
 결과를 고정한다. `CYCLE_TIMEOUT`은 snapshot·model·codec, apply PUT, recovery GET 404 후
 same PUT처럼 external await의 own timeout을 예측해 미리 만든 retry·unknown intent에만
-쓴다. Repository await의 `BoundaryTransition`, `PreparedTransition`, `TerminalTransition`,
-`LaneBlockTransition`, `UnknownTransition`은 정상 경로에서 이미 확정한 exact failure·result를
+쓴다. Repository await의 `BoundaryTransition`, `RetryFailureTransition`, `PreparedTransition`,
+`TerminalTransition`, `LaneBlockTransition`, `UnknownTransition`은 정상 경로에서 이미 확정한 exact
+failure·result·count를
 그대로 replay한다. Repository ack timeout이 나더라도 failure를 `CYCLE_TIMEOUT`으로
 바꾸지 않는다.
 Handler에서 execution stage를 다시
@@ -321,9 +322,11 @@ partial unique constraint를 최종 방어선으로 둔다.
 | segments page의 `save_boundary` | 별도 boundary-persistence cycle에서 note ID와 새 boundary를 담은 `BoundaryTransition` |
 | snapshot의 `save_boundary` | 현재 snapshot execution cycle에서 note ID와 새 boundary를 담은 `BoundaryTransition` |
 | snapshot·model·codec | 현재 pending에 `failed(CYCLE_TIMEOUT)`를 적용한 `RetryFailureTransition`. 이 실패가 세 번째면 같은 failure와 정확한 watermark를 담은 `TerminalTransition(ABANDONED)` |
+| 일반 `LiveRetryableError` 후 retry repository save | 원래 failure와 exact next count를 담은 `RetryFailureTransition` |
 | `PREPARED` save | Direct insert와 retry promotion을 구분한 `PreparedTransition` |
 | apply PUT | 해당 attempt·`CYCLE_TIMEOUT` failure의 `UnknownTransition` |
 | recovery GET 404 후 same PUT | 해당 attempt·`CYCLE_TIMEOUT` failure의 `UnknownTransition` |
+| apply error 후 UNKNOWN repository save | Apply 결과에서 이미 확정한 원래 failure의 `UnknownTransition` |
 | terminal repository | status·failure·watermark를 이미 확정한 exact `TerminalTransition` |
 | lane block repository | status·failure·보존할 progress를 이미 확정한 exact `LaneBlockTransition` |
 | recovery GET | Durable mutation 없음 |
@@ -341,7 +344,8 @@ Replay 규칙은 다음과 같다.
 - Retry intent는 row가 없으면 count 1로 insert한다. 같은 count·failure면 no-op, 현재 count가
   intent보다 정확히 1 작으면 1만 늘리고, 그 외 count는 거부한다.
   `PREPARED | UNKNOWN_APPLY_RESULT | terminal`은 이미 앞선 상태이므로 no-op이며
-  payload 전 retry를 새로 만들거나 늘리지 않는다
+  payload 전 retry를 새로 만들거나 늘리지 않는다. 일반 `LiveRetryableError`로 만든
+  retry save의 ack timeout은 원래 failure·count를 exact replay하고 `CYCLE_TIMEOUT`으로 치환하지 않는다
 - `PREPARED` direct insert intent는 row가 없을 때만 insert한다. Retry promotion intent는 정확히
   같은 retry row만 promote하고 row가 없으면 거부한다. 두 intent 모두 같은
   runKey·note·range·snapshotKey·hash·bytes의 PREPARED 또는 뒤의 상태가 이미 있으면
@@ -351,6 +355,7 @@ Replay 규칙은 다음과 같다.
   같은 status·failure는 no-op이고 다른 block·failure는 거부한다
 - UNKNOWN intent는 정확한 `PREPARED`를 update한다. 같은 UNKNOWN·failure면 no-op,
   terminal이면 앞선 상태이므로 no-op이다. Row 없음·retry row는 거부한다
+  Apply error로 만든 UNKNOWN save의 ack timeout은 원래 exact failure를 보존한다
 - Terminal intent는 미해결 attempt에 기존 terminal·watermark 검증을 적용해 원자 commit한다.
   같은 terminal 결과가 이미 commit됐으면 no-op이고, 다른 terminal이면 invariant error다
 - Recovery GET timeout은 durable mutation을 만들지 않는다. Apply connect `LiveRetryableError`는 own
@@ -528,13 +533,16 @@ discovery 목록에서 빠졌는데 우리 쪽에 미완으로 남은 회의는 
 - [ ] 한 번 저장한 종료 경계는 그 뒤 discovery·segments·snapshot의 active·null·다른 경계·max 감소·증가·경계 초과 segment로 완화되지 않고, watermark는 항상 경계 이하다
 - [ ] `BoundaryTransition` 재생은 row 없음·null boundary·same boundary·different boundary·`watermark > B`를 row lock 안에서 구분하고 lane·failure·attempt를 보존한다
 - [ ] Segments page에서 boundary를 처음 보면 `save_boundary` 직전에 별도 fresh 8초 boundary-persistence cycle을 시작하고, 성공한 뒤 snapshot 직전에 다시 fresh 8초 execution cycle을 시작한다
+- [ ] Page boundary save가 8초를 거의 모두 쓰고 성공해도 뒤의 snapshot은 남은 시간이 아니라 독립된 fresh 8초 scope를 받는다
 - [ ] Page boundary-persistence cycle의 hang·commit ack timeout은 최대 1초 exact `BoundaryTransition`만 reconcile하고 끝나며 classifier·`PREPARED`·apply는 모두 0회다
 - [ ] Snapshot에서 처음 본 boundary는 기존 snapshot execution scope 안에서 저장하고, save ack timeout은 exact boundary만 reconcile한 뒤 그 cycle을 끝낸다
 - [ ] Discovery에 없는 local pending note도 기존 note-scoped segments API로 재개하고, `PREPARED | UNKNOWN_APPLY_RESULT`는 segments 없이 recovery GET-first로 재개한다
 - [ ] Discovery ID와 `pending_note_ids()`의 합집은 note당 한 번만 잠금·처리되고, 차단·종료 lane은 lock 안의 재확인 후 note-scoped segments·snapshot·apply·recovery 호출이 0회다
 - [ ] 한 note의 일반 `Exception`은 다음 note 처리를 막지 않고, cancellation은 tick이나 worker 상위로 재전파된다
 - [ ] Own 8초 deadline 후 reconciliation은 repository await 전의 정확한 `DurableTransition`만 최대 1초 DB-only로 replay하고, 내부 `TimeoutError`나 외부 cancellation을 own deadline으로 오인하지 않는다
-- [ ] External-await own timeout을 예측한 retry·unknown intent만 `CYCLE_TIMEOUT`을 쓰고, repository ack timeout은 기존 `Boundary | Prepared | Terminal | LaneBlock | Unknown` intent의 exact failure·result를 바꾸지 않고 replay한다
+- [ ] External-await own timeout을 예측한 retry·unknown intent만 `CYCLE_TIMEOUT`을 쓰고, repository ack timeout은 기존 `Boundary | RetryFailure | Prepared | Terminal | LaneBlock | Unknown` intent의 exact failure·result·count를 바꾸지 않고 replay한다
+- [ ] 일반 `LiveRetryableError`로 만든 retry save의 ack timeout은 원래 failure와 exact count를 replay하고 `CYCLE_TIMEOUT`으로 치환하지 않는다
+- [ ] Apply error로 만든 `UNKNOWN_APPLY_RESULT` save의 ack timeout은 원래 exact failure를 보존한다
 - [ ] 첫 payload 전 own timeout은 count 1·`CYCLE_TIMEOUT`의 `RETRYABLE_FAILURE`를 남기고, 같은 범위의 own timeout이 세 번 반복되면 exact `ABANDONED`·watermark를 commit한 뒤 네 번째 외부 호출을 만들지 않는다
 - [ ] `PREPARED` attempt의 apply PUT에서 own timeout이 나면 `UNKNOWN_APPLY_RESULT`·`CYCLE_TIMEOUT`을 남기고 다음 tick은 recovery GET-first로 시작한다
 - [ ] Recovery GET 404 후 same PUT에서 own timeout이 나면 같은 attempt를 `UNKNOWN_APPLY_RESULT`·`CYCLE_TIMEOUT`으로 남기고 다음 tick에서 다시 recovery GET-first로 확인한다
