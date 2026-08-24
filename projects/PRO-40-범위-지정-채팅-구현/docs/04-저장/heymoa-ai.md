@@ -78,7 +78,7 @@ flowchart LR
 
 | 무엇 | 열쇠 | 왜 안 지워지나 |
 |---|---|---|
-| 체크포인트 | `thread_id` = `chatId` | **채팅 삭제 기능 자체가 없다.** 「새 대화」는 앞 것을 `active=false`로 내릴 뿐이라 줄기가 계속 쌓인다 |
+| 체크포인트 | `thread_id` = `chatId` | **채팅 삭제 기능 자체가 없다.** 「새 대화」가 줄기를 하나 더 열 뿐이라 계속 쌓이고, X-07 로 대화가 여럿 살면 **더 빨리 쌓인다** |
 | `transcript_embeddings` | `note_id` | 지우는 코드는 `reindex()`의 「같은 노트 것 갈아끼우기」 하나뿐 |
 | `analysis_results` | 분석 id | 정리 경로가 없다 |
 

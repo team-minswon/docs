@@ -24,7 +24,6 @@ erDiagram
         varchar user_id FK
         varchar workspace_id FK
         varchar title
-        boolean active "uq (user_id, workspace_id) WHERE active"
         varchar thread_id "🆕 LangGraph 열쇠. 지금은 id와 같은 값"
         bigint last_seq "🆕 대화 스코프 커서. 이어받기의 좌표"
     }
@@ -80,9 +79,8 @@ erDiagram
 ### 불변식
 
 ```sql
--- 유저·워크스페이스당 활성 대화 하나 (지금 것 유지)
-create unique index uq_agent_chats_active
-  on agent_chats (user_id, workspace_id) where active;
+-- ❌ X-07 로 없앤다 — 활성 대화가 하나라는 전제가 사라졌다.
+--    active 컬럼도 같이 지운다. 어느 대화를 보고 있는지는 클라이언트가 안다.
 
 -- 대화당 도는 턴 하나 (double-texting 정책)
 create unique index uq_agent_chat_turns_live

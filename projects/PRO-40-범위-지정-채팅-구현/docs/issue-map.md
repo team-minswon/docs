@@ -206,16 +206,43 @@ backlog(이미 쌓인 것)와 live(지금 오는 것) 사이에 **구멍을 안 
 
 ---
 
+## I08 · 대화가 여럿 산다
+
+**X-07.** 지금은 유저·워크스페이스당 활성 대화 하나입니다. 그 전제를 걷습니다.
+
+```
+server   V31  DROP INDEX uq_agent_chats_active · DROP COLUMN active
+              → deactivate() · deactivateActive() · flush 순서 강제까지 같이 사라진다
+         GET /v1/agent-chats  목록 + 각 항목의 activeTurn
+         GET /v1/agent-chats/active(단수) 제거
+         첫 USER 메시지로 title 채우기 + 기존 행 백필
+
+web      「내가 보는 대화」를 클라이언트 상태로 — 지금은 서버 active 에서 온다
+              const sessionId = createdChatId ?? active?.chatId ?? null   ← 여기가 바뀐다
+         목록 UI + 진행 배지 + 폴링
+         「새 대화」가 앞 것을 안 죽인다
+```
+
+**턴 계층은 안 건드립니다** — 가드가 이미 대화 단위(`findLiveByChatId`)이고,
+버퍼·커서·워치독이 전부 `chatId` 스코프입니다. **대화 계층만 하나로 묶여 있었습니다.**
+
+> **I06 을 먼저 하는 것이 낫습니다.** 승인이 릴레이를 붙들고 있는 채로 동시 대화를 열면
+> 「승인 카드 띄운 대화 3개 = 슬롯 3개」가 됩니다 →
+> [미결 · 32 슬롯](원장/미결.md#executor-32-슬롯--인지만-한다)
+
+---
+
 ## 이번에 **안 하는 것**
 
 | | 언제 하나 |
 |---|---|
 | **T-14** 도구를 Spring이 실행 | 별도 작업. T-16·T-17·T-18이 딸려온다 |
-| **X-05** 대화 히스토리·목록 | 「대화 삭제 + `adelete_thread`」와 한 묶음 |
+| **X-06** 대화 삭제 | 쌓이는 것을 알고도 미룬다. `adelete_thread` 는 이미 있다 |
 | Redis 버퍼 | 인스턴스가 늘 때 |
 | **U-10** 멀티탭 leader election | 탭을 여러 개 여는 사용자가 생길 때 |
 | double-texting `interrupt` 정책 | 409 불만이 실제로 올 때 |
-| 사용자별 전역 SSE | 폴링으로 못 버틸 때 |
+| 사용자별 전역 SSE | 폴링으로 못 버틸 때. 목록 응답 모양은 그대로 두고 전송만 바꾼다 |
+| **32 슬롯** 실행 풀 | `agentchat.turn.active` 가 32에 붙을 때. **I06 → 큐 → 풀** 순서 |
 | core/realtime 분리 | 스케일 축이 갈릴 때 |
 
 ---

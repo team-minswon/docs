@@ -90,7 +90,6 @@ erDiagram
         varchar id PK
         varchar user_id FK
         varchar workspace_id FK
-        boolean active "uq (user_id, workspace_id) WHERE active"
         varchar title
     }
     agent_chat_messages {
@@ -127,7 +126,8 @@ DB는 모른다」는 뜻입니다.
 |---|---|---|
 | 테이블 | 5 | **3** (`note_shared_chats`·`note_shared_chat_messages` DROP) |
 | `agent_chats`의 컬럼 | `note_id` · `scope` | **둘 다 DROP** |
-| `agent_chats`의 부분 유니크 인덱스 | 2 (`_note` · `_workspace`) | **1** (`uq_agent_chats_active`) |
+| `agent_chats`의 부분 유니크 인덱스 | 2 (`_note` · `_workspace`) | **0** — X-07 이 마지막 하나까지 없앤다 |
+| `agent_chats.active` | 있음 | **DROP** — 「화면에 떠 있는 대화」는 서버가 알 일이 아니다 |
 | `agent_chat_approvals` | `chat_id` FK 없음 + `note_id` 우회 | **`chat_id` FK CASCADE**, `note_id` DROP |
 | `agent_chat_messages` | — | **`scope` JSONB · `refs` JSONB** |
 | 잠금 컬럼 | `locked_by_user_id` · `lock_expires_at` | **없음** |
@@ -138,9 +138,23 @@ DB는 모른다」는 뜻입니다.
 ```
 uq_agent_chats_active_note        스코프 축이 사라짐
 uq_agent_chats_active_workspace   위와 합쳐 하나로
+uq_agent_chats_active             X-07 — 활성 대화가 하나라는 전제가 사라짐
 idx_agent_chats_note_id           V18 이 CASCADE 성능용으로 만든 것
 idx_agent_chat_approvals_note_id  V18 우회의 짝
 ```
+
+### `active` 를 없애면 코드가 준다
+
+인덱스만 지우는 게 아닙니다. **딸린 것이 넷 더 사라집니다.**
+
+| 사라지는 것 | 무엇이었나 |
+|---|---|
+| `AgentChat.active` · `deactivate()` | 「화면에 떠 있는 대화인가」 — 서버가 클라이언트 상태를 대신 기억 |
+| `CreateAgentChatHandler.deactivateActive()` | 새 대화를 만들며 앞 것을 내리던 것 |
+| `agentChatRepository.flush()` 순서 강제 | Hibernate 가 insert 를 update 보다 먼저 flush 해서 **부분 유니크 인덱스에 활성 두 행이 걸리던 것**을 피하려던 우회 |
+| `findActiveByUserIdAndWorkspaceId` · `GetActiveAgentChatService` | 목록이 대신한다 |
+
+**우회가 우회를 부르던 자리**입니다 — 인덱스가 없으면 flush 순서를 강제할 이유도 없습니다.
 
 ### 새 인덱스는 **안 만듭니다**
 
