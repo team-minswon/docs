@@ -1,6 +1,6 @@
 # 04. 저장 — 무엇이 어디에
 
-> 출처: `V8`·`V10`·`V13`·`V14`·`V18` → **`V30__scope_chat.sql`** · alembic `0001`~`0006`
+> 출처: `V8`·`V10`·`V13`·`V14`·`V18` → **`V30__scope_chat.sql`** · **`V31__agent_chat_turns.sql`** · alembic `0001`~`0006`
 > · [참고 · agent chat ERD](../참고/agent-chat-ERD.md)
 >
 > **이것도 확정이 아닙니다.** [결정](../원장/결정.md) · [미결](../원장/미결.md) 에 걸려 있습니다.
@@ -71,7 +71,7 @@ flowchart LR
     O["OpenAI chunk"] --> P["ai · astream"]
     P -->|"TextDelta → SSE"| S["server"]
     P -->|"노드가 끝날 때 상태 병합"| CP[("heymoa_ai<br/>checkpoints")]
-    S -->|"봉투 씌워 전달"| W["web"]
+    S -->|"id: 줄에 seq, data 는 그대로"| W["web"]
     S -->|"publish"| BUF[("이벤트 버퍼<br/>메모리")]
     S -->|"1~2초"| PT[("partial_text")]
     S -->|"message_end 때 한 번"| MSG[("agent_chat_messages")]

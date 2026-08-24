@@ -1,18 +1,19 @@
 # PRO-40 이슈 지도
 
-> **이것도 초안입니다.** ①에서 한 번 굴려 보고 ③에서 다시 씁니다 → [README](README.md)
+> **아래 「원래 계획한 순서」는 기록입니다.** 살아 있는 계획은 **I06 · I08** 둘뿐이고
+> 나머지는 이미 끝났습니다 → [실제로 어떻게 갔나](#실제로-어떻게-갔나--끝났습니다)
 >
-> 판정: [결정.md](원장/결정.md) 48건 · [미결.md](원장/미결.md) 39건
+> 판정 건수의 정본은 [미결.md 머리말](원장/미결.md)입니다. 여기 안 적습니다 — 사본은 어긋납니다.
 
 ## 방침 — **브라우저 + 서버 먼저**
 
 > 「ai 서버 쪽은 나중에 제대로 붙일 수도 있어」
 
-**봉투를 server가 씌우므로 ai는 이 작업에서 손댈 게 거의 없습니다.**
+**`seq` 를 server 가 붙이므로 ai 는 이 작업에서 손댈 게 거의 없습니다.**
 
 ```mermaid
 flowchart LR
-    P["ai<br/>event: token<br/>data: {delta}"] -->|"지금 그대로"| S["server<br/>봉투를 씌운다"]
+    P["ai<br/>event: token<br/>data: {delta}"] -->|"지금 그대로"| S["server<br/>id: 줄에 seq 를 붙인다"]
     S -->|"id: 128<br/>event: token<br/>data: {seq,turnId,payload}"| W["web"]
     S --> BUF[("이벤트 버퍼 · 턴 · seq<br/>워치독 · 이어받기")]
     BUF -.->|"전부 server 안에서 끝난다"| X["ai 는 seq 를 몰라도 된다"]
@@ -37,7 +38,7 @@ flowchart LR
 
 ## 실제로 어떻게 갔나 — **끝났습니다**
 
-계획은 server 6커밋 · web 6커밋이었습니다. 실제로는 **server 12 · web 9**입니다.
+계획은 server 6커밋 · web 6커밋이었습니다. 실제로는 **server 15 · web 26**입니다 (`git rev-list --count dev..HEAD`).
 늘어난 것은 전부 **구현하다 드러난 것**이고 [정정.md](원장/정정.md)에 사유가 있습니다.
 
 ### server
@@ -82,7 +83,7 @@ flowchart LR
     A["A · 범위 지정 채팅<br/>코드가 있다"] --> I0["I00 · 마감"]
     I0 --> D["★ 정하고 시작<br/>U-04 · U-05 · U-06"]
     D --> I1["I01 · 턴 리소스"]
-    I1 --> I2["I02 · 봉투 · seq"]
+    I1 --> I2["I02 · seq 커서"]
     I2 --> I3["I03 · 이벤트 버퍼"]
     I3 --> I4["I04 · 이어받기"]
     I4 --> I5["I05 · 워치독"]
@@ -98,7 +99,7 @@ flowchart LR
 | ------- | ------------------------------------------------------ | --------------- | -------- |
 | **I00** | A를 배포 가능한 상태로 마감                            | 세 레포         | —        |
 | **I01** | 턴이 DB 행이 된다 · `clientTurnKey` · cancel           | server          | I00      |
-| **I02** | `seq` 봉투 · terminal 이벤트 · web이 `id:`를 안 버림   | server · web    | I01      |
+| **I02** | `seq` 커서 · terminal 이벤트 · web이 `id:`를 안 버림   | server · web    | I01      |
 | **I03** | 릴레이와 브라우저 연결을 **이벤트 버퍼로 분리**        | server          | I02      |
 | **I04** | `activeTurn` · `partial_text` · `GET /events` 이어받기 | server · web    | I03      |
 | **I05** | 워치독이 좀비 턴을 청소                                | server          | I01      |
@@ -109,7 +110,7 @@ flowchart LR
 
 ## ★ 정하고 시작해야 하는 셋
 
-**I01 첫 줄을 쓰기 전에** 필요합니다. 나머지 불확실 36건은 안 막습니다.
+**I01 첫 줄을 쓰기 전에** 필요했습니다. 나머지 미결은 안 막았습니다.
 
 |                                                                          | 무엇                                       | 어디에 걸리나 |
 | ------------------------------------------------------------------------ | ------------------------------------------ | ------------- |
@@ -127,7 +128,7 @@ flowchart LR
 - [ ] `tests/evaluation/chatbot/test_responses_api.py`의 `profiles["note"]` → `profiles["chat"]`
       (**A-13** — 지금 `pytest -m eval`이 픽스처에서 터진다)
 - [ ] Langfuse 프롬프트 `chat/scoped` 승격 — 코드 배포와 프롬프트 승격이 **따로**다
-- [ ] 세 레포 **동시 배포.** ai의 `extra="forbid"`가 과도기 호환을 막는다 (**A-11** 미정)
+- [ ] 세 레포 **동시 배포.** ai의 `extra="forbid"`가 과도기 호환을 막는다 (**A-11** — 안 만들기로 닫힘)
 
 **안 하고 넘기는 것** — [미결.md](원장/미결.md)에 사유와 되돌릴 신호가 있습니다.
 스코프 블록 상한(A-12) · `heymoa_ai` 삭제 경로(S-15) · 패널 URL(W-21) · 검색 문턱.
@@ -143,7 +144,7 @@ flowchart LR
 
 > **U-06**이 여기 걸립니다. `failure_code` 컬럼을 무엇으로 채울지가 안 정해졌습니다.
 
-## I02 · 봉투
+## I02 · `seq` 커서
 
 `seq` · `chatId` · `turnId` · `id:` 프레임. terminal 이벤트 셋.
 **web이 `id:`를 버리는 것을 멈춥니다** (`lib/api/sse.ts:105`).
@@ -170,7 +171,7 @@ backlog(이미 쌓인 것)와 live(지금 오는 것) 사이에 **구멍을 안 
 `GET /events` · `Last-Event-ID` · `?after=`.
 `GET /messages` 응답에 `activeTurn` · `cursor` · `lastTurn`. `partial_text` flush.
 
-[복구 3계단](02-흐름.md)이 여기서 완성됩니다.
+[복구 3계단](05-실패와-복구.md#5-밀린-구독자--복구-3계단)이 여기서 완성됩니다.
 
 ## I05 · 워치독
 
@@ -257,7 +258,7 @@ ai 가 **진짜 `interrupt()` + `Command(resume=…)`** 를 씁니다. `GraphSes
 **X-07.** 지금은 유저·워크스페이스당 활성 대화 하나입니다. 그 전제를 걷습니다.
 
 ```
-server   V31  DROP INDEX uq_agent_chats_active · DROP COLUMN active
+server   V32  DROP INDEX uq_agent_chats_active · DROP COLUMN active
               → deactivate() · deactivateActive() · flush 순서 강제까지 같이 사라진다
          GET /v1/agent-chats  목록 + 각 항목의 activeTurn
          GET /v1/agent-chats/active(단수) 제거

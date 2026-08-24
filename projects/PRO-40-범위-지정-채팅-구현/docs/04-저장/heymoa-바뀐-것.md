@@ -89,6 +89,7 @@ erDiagram
         varchar id PK
         varchar user_id FK
         varchar workspace_id FK
+        boolean active "uq (user_id, workspace_id) WHERE active"
         varchar title
     }
     agent_chat_messages {
@@ -123,10 +124,9 @@ DB는 모른다」는 뜻입니다.
 
 |                                    | 전                                      | 후                                                           |
 | ---------------------------------- | --------------------------------------- | ------------------------------------------------------------ |
-| 테이블                             | 5                                       | **3** (`note_shared_chats`·`note_shared_chat_messages` DROP) |
+| 테이블                             | 5                                       | **4** — 공유챗 둘 DROP · `agent_chat_turns` 신설(`V31`)       |
 | `agent_chats`의 컬럼               | `note_id` · `scope`                     | **둘 다 DROP**                                               |
-| `agent_chats`의 부분 유니크 인덱스 | 2 (`_note` · `_workspace`)              | **0** — X-07 이 마지막 하나까지 없앤다                       |
-| `agent_chats.active`               | 있음                                    | **DROP** — 「화면에 떠 있는 대화」는 서버가 알 일이 아니다   |
+| `agent_chats`의 부분 유니크 인덱스 | 2 (`_note` · `_workspace`)              | **1** (`uq_agent_chats_active`) |
 | `agent_chat_approvals`             | `chat_id` FK 없음 + `note_id` 우회      | **`chat_id` FK CASCADE**, `note_id` DROP                     |
 | `agent_chat_messages`              | —                                       | **`scope` JSONB · `refs` JSONB**                             |
 | 잠금 컬럼                          | `locked_by_user_id` · `lock_expires_at` | **없음**                                                     |
@@ -137,12 +137,15 @@ DB는 모른다」는 뜻입니다.
 ```
 uq_agent_chats_active_note        스코프 축이 사라짐
 uq_agent_chats_active_workspace   위와 합쳐 하나로
-uq_agent_chats_active             X-07 — 활성 대화가 하나라는 전제가 사라짐
 idx_agent_chats_note_id           V18 이 CASCADE 성능용으로 만든 것
 idx_agent_chat_approvals_note_id  V18 우회의 짝
 ```
 
-### `active` 를 없애면 코드가 준다
+### 다음에 `active` 를 없애면 코드가 준다 — **아직 안 했다**
+
+> **이 절은 [X-07](../원장/결정.md#-대화가-여럿-살아-있다-새-대화는-하나를-더하는-것이다) 뒤의 모습입니다.**
+> 지금은 `V30` 이 `uq_agent_chats_active` 를 **만들고**, `AgentChat.active` · `deactivate()` ·
+> `GET /v1/agent-chats/active` 가 **전부 살아 있습니다.** 없애는 것은 [I08](../issue-map.md#i08--대화가-여럿-산다) 입니다.
 
 인덱스만 지우는 게 아닙니다. **딸린 것이 넷 더 사라집니다.**
 
