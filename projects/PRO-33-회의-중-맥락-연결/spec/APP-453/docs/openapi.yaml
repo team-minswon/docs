@@ -424,6 +424,7 @@ components:
         - revisionNo
         - kind
         - status
+        - closeReason
         - content
         - createdSequence
         - lastEvidenceSequence
@@ -441,8 +442,12 @@ components:
           format: int64
           description: '`expectedTargetRevision` 의 비교 단위. REAFFIRM 은 이 값을 올리지 않는다'
         kind: { type: string, description: 'DECISION · TODO · QUESTION 등' }
-        status: { type: string, enum: [OPEN, CLOSED, RESOLVED] }
-        closeReason: { type: string, nullable: true }
+        status: { type: string, enum: [OPEN, CLOSED] }
+        closeReason:
+          type: string
+          nullable: true
+          enum: [RETRACTED, RESOLVED, null]
+          description: OPEN이면 null, CLOSED이면 RETRACTED이며 QUESTION 해결만 RESOLVED다
         content: { type: string, description: 정규화된 현재 내용 }
         createdSequence: { type: integer, format: int64 }
         lastEvidenceSequence:
@@ -450,6 +455,17 @@ components:
           format: int64
           description: REAFFIRM 으로도 전진한다. context anchor 는 이 계산에서 뺀다
         aiSemanticRevisionCount: { type: integer }
+      oneOf:
+        - properties:
+            status: { type: string, enum: [OPEN] }
+            closeReason: { type: string, nullable: true, enum: [null] }
+        - properties:
+            status: { type: string, enum: [CLOSED] }
+            closeReason: { type: string, enum: [RETRACTED] }
+        - properties:
+            kind: { type: string, enum: [QUESTION] }
+            status: { type: string, enum: [CLOSED] }
+            closeReason: { type: string, enum: [RESOLVED] }
 
     ApplyRunRequest:
       type: object

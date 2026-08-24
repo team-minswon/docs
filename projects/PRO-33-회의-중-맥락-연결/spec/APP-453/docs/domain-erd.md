@@ -17,7 +17,12 @@ erDiagram
     TRANSCRIPT_SEGMENTS ||--o{ CONTEXT_CANDIDATE_ANCHORS : "문맥 앵커"
 
     CONTEXT_CLASSIFICATION_RUNS ||--o{ CONTEXT_CANDIDATE_REVISIONS : "이 실행이 만들었다"
-    CONTEXT_CLASSIFICATION_RUNS ||--o{ CONTEXT_CANDIDATE_EVIDENCE : "이 실행이 붙였다"
+    CONTEXT_CLASSIFICATION_RUNS ||--o{ CONTEXT_OPERATION_EVENTS : "출력마다 operation 하나"
+    CONTEXT_OPERATION_EVENTS ||--o{ CONTEXT_CANDIDATE_REVISIONS : "의미 revision"
+    CONTEXT_OPERATION_EVENTS ||--o{ CONTEXT_CANDIDATE_EVIDENCE : "REAFFIRM 포함 근거 계보"
+    CONTEXT_OPERATION_EVENTS ||--o{ CONTEXT_CANDIDATE_ANCHORS : "문맥 계보"
+    CONTEXT_OPERATION_EVENTS ||--o| CONTEXT_RESOLUTIONS : "질문 해결"
+    CONTEXT_OPERATION_EVENTS ||--o| CONTEXT_OUTBOX_EVENTS : "REAFFIRM 제외 의미 변화"
     CONTEXT_CLASSIFICATION_RUNS ||--o{ CONTEXT_RUN_DROPS : "버린 출력의 감사 기록"
     CONTEXT_CLASSIFICATION_RUNS ||--o{ CONTEXT_RESOLUTIONS : ""
     CONTEXT_CLASSIFICATION_RUNS ||--o{ CONTEXT_OUTBOX_EVENTS : "커밋된 의미 변화만"
@@ -39,8 +44,8 @@ erDiagram
         string id PK "TSID · server 발급"
         string note_id FK
         string kind "DECISION · TODO · QUESTION 등"
-        string status "OPEN · CLOSED · RESOLVED"
-        string close_reason "nullable"
+        string status "OPEN · CLOSED"
+        string close_reason "nullable · RETRACTED · RESOLVED"
         long current_revision_no "expectedTargetRevision 의 비교 단위"
         long created_sequence
         long last_evidence_sequence "REAFFIRM 으로도 전진한다"
@@ -52,7 +57,7 @@ erDiagram
         long revision_no
         string content "정규화된 내용"
         string run_id FK
-        string operation_id
+        int output_ordinal FK
     }
     CONTEXT_CANDIDATE_EVIDENCE {
         string id PK "TSID"
@@ -60,16 +65,19 @@ erDiagram
         string segment_id FK,UK "batch 안의 확정 전사"
         string evidence_role UK "SUPPORTS 등"
         string run_id FK "어느 실행이 붙였나"
+        int output_ordinal FK "run 안의 어느 operation output인가"
     }
     CONTEXT_CANDIDATE_ANCHORS {
         string id PK "TSID"
         string candidate_revision_id FK
         string segment_id FK "이전 문맥 구간 · evidence 가 아니고 last_evidence_sequence 계산에서 뺀다"
+        string run_id FK "어느 실행이 붙였나"
+        int output_ordinal FK "run 안의 어느 operation output인가"
     }
     CONTEXT_RESOLUTIONS {
         string id PK "TSID"
         string run_id FK
-        string operation_id
+        int output_ordinal FK
         string question_candidate_id FK
         long closed_question_revision_no
     }
@@ -89,6 +97,11 @@ erDiagram
         int drop_count
         string flags
     }
+    CONTEXT_OPERATION_EVENTS {
+        string run_id PK,FK
+        int output_ordinal PK
+        string operation "CREATE · AMEND · CORRECT · RETRACT · RESOLVE · REAFFIRM"
+    }
     CONTEXT_RUN_DROPS {
         string run_id FK
         int output_ordinal
@@ -97,6 +110,8 @@ erDiagram
     CONTEXT_OUTBOX_EVENTS {
         string id PK "TSID · 소비자의 멱등 키"
         string note_id FK
+        string run_id FK
+        int output_ordinal FK
         string type
         string payload
         datetime occurred_at

@@ -197,6 +197,9 @@ RFC 8785 JCS UTF-8 bytes를 만들고 SHA-256 lower-case hex를 계산한다. ti
 
 같은 후보를 새 전사가 다시 확인한 결과다. 이때 새 revision 행도 outbox 도 만들지 않고
 `aiSemanticRevisionCount` 도 올리지 않는다. 현재 head revision 에 evidence 만 덧붙인다.
+다만 REAFFIRM 자체의 `(runKey, outputOrdinal)` operation event는 저장한다. 새 evidence와 context
+anchor는 이 composite identity를 참조해, 같은 run 안의 어느 output이 근거를 추가했는지 DB만으로
+되짚을 수 있어야 한다.
 
 evidence 가 붙으면 `lastEvidenceSequence` 가 전진하고, 그 값이 후보 head 필드라서 다음
 `snapshotKey` 가 달라진다. 정상 동작이다.
@@ -268,7 +271,7 @@ REAFFIRM 은 아니다. 행은 apply 트랜잭션 안에서 만들어지고 불�
 |---|---|
 | snapshot 이 APP-451 의 `transcript-segments` 를 대체한다 | heymoa-ai 가 snapshot 을 부르기 전에 `toSequence` 를 정할 입력이 없어진다. 그러면 server 가 배치 범위를 고르게 되어 "server 는 묶지 않고 워터마크는 ai 가 소유한다" 는 결정과 충돌한다 |
 | runKey 를 canonical TSID 로 강제한다 | server 가 해석할 이유가 없는 값이고, 강제하면 heymoa-ai 가 payloadHash 파생 키를 못 쓰고 발급기를 따로 붙여야 한다. opaque + exact compare 로 충분하다 |
-| REAFFIRM 에 `EVIDENCE_ONLY` revision kind 를 둔다 | `revisionNo` 가 `expectedTargetRevision` 의 비교 단위라, 의미 없는 증가를 섞으면 한 값이 의미 변경 카운터와 낙관적 락 카운터를 겸한다. evidence 행이 `runId` 를 들고 있어 provenance 는 이미 완전하다 |
+| REAFFIRM 에 `EVIDENCE_ONLY` revision kind 를 둔다 | `revisionNo` 가 `expectedTargetRevision` 의 비교 단위라, 의미 없는 증가를 섞으면 한 값이 의미 변경 카운터와 낙관적 락 카운터를 겸한다. revision 대신 operation event를 만들고 evidence·anchor가 `(runId, outputOrdinal)`을 참조하면 provenance가 완전하다 |
 | evidence unique 를 `(candidateId, segmentId)` 로 둔다 | 후보를 고쳐 새 revision 이 된 뒤 같은 segment 가 그 revision 도 근거 지을 때 provenance 를 못 남긴다 |
 | apply 를 단일 트랜잭션으로 두고 recovery GET 은 404 로 답한다 | "아직 커밋 안 됐다" 와 "영영 없다" 가 같은 코드로 나온다. heymoa-ai 가 모델을 다시 부를지 판단할 수 없다 |
 | 락 순서를 runKey 행 → Note 행으로 둔다 | `EndMeetingService` 가 Note 행을 먼저 잡으므로 반대 방향을 만들면 순환이 생긴다 |
@@ -326,6 +329,8 @@ REAFFIRM 은 아니다. 행은 apply 트랜잭션 안에서 만들어지고 불�
       아닌 상태가 남지 않는다
 - [ ] 내용이 바뀌지 않은 REAFFIRM 에서는 새 revision 과 outbox 행이 생기지 않고
       `lastEvidenceSequence` 만 전진한다. 같은 segment 가 다시 오면 그마저도 안 바뀐다
+- [ ] REAFFIRM도 `(runKey, outputOrdinal)` operation event가 남고, 신규 evidence·anchor가 그
+      composite identity를 참조한다
 - [ ] apply 트랜잭션을 실패시키면 outbox 행이 남지 않고 부분 결과도 없다
 - [ ] 발행만 실패시킨 뒤 재개하면 저장은 유지되고 같은 outbox 행이 중복 없이 나간다
 - [ ] 최초 PUT 이 커밋되기 전 recovery GET 은 `IN_PROGRESS` 를 답하고, 그 뒤 같은 key 와
