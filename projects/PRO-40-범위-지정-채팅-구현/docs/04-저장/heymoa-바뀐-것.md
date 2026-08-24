@@ -3,7 +3,6 @@
 > [04-저장](README.md) 의 일부입니다. **실제로 구현한 스키마 변화**입니다.
 > 「다 받았다고 치면」의 모양은 [heymoa-목표-모양](heymoa-목표-모양.md) 에 따로 있습니다.
 
-
 ## 전 — 챗봇이 둘, 각자 노트 하나에 묶임
 
 ```mermaid
@@ -68,11 +67,11 @@ erDiagram
 
 **여기 문제 셋이 보입니다.**
 
-| | 무엇 |
-|---|---|
-| **다형 참조** | `agent_chat_approvals.chat_id`가 `agent_chats`·`note_shared_chats` **둘 중 하나**를 가리켜 FK를 못 걸었다 |
-| **우회** | 그래서 V18이 노트 삭제 cascade를 흉내 내려고 `note_id` 컬럼 + FK + 인덱스를 **따로** 달았다 |
-| **스코프가 대화에** | `agent_chats.scope`·`note_id`가 대화 하나의 성질이라 **턴마다 못 바꾼다** |
+|                     | 무엇                                                                                                      |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| **다형 참조**       | `agent_chat_approvals.chat_id`가 `agent_chats`·`note_shared_chats` **둘 중 하나**를 가리켜 FK를 못 걸었다 |
+| **우회**            | 그래서 V18이 노트 삭제 cascade를 흉내 내려고 `note_id` 컬럼 + FK + 인덱스를 **따로** 달았다               |
+| **스코프가 대화에** | `agent_chats.scope`·`note_id`가 대화 하나의 성질이라 **턴마다 못 바꾼다**                                 |
 
 ---
 
@@ -122,16 +121,16 @@ DB는 모른다」는 뜻입니다.
 
 ## 무엇이 사라지고 무엇이 생겼나
 
-| | 전 | 후 |
-|---|---|---|
-| 테이블 | 5 | **3** (`note_shared_chats`·`note_shared_chat_messages` DROP) |
-| `agent_chats`의 컬럼 | `note_id` · `scope` | **둘 다 DROP** |
-| `agent_chats`의 부분 유니크 인덱스 | 2 (`_note` · `_workspace`) | **0** — X-07 이 마지막 하나까지 없앤다 |
-| `agent_chats.active` | 있음 | **DROP** — 「화면에 떠 있는 대화」는 서버가 알 일이 아니다 |
-| `agent_chat_approvals` | `chat_id` FK 없음 + `note_id` 우회 | **`chat_id` FK CASCADE**, `note_id` DROP |
-| `agent_chat_messages` | — | **`scope` JSONB · `refs` JSONB** |
-| 잠금 컬럼 | `locked_by_user_id` · `lock_expires_at` | **없음** |
-| 작성자 컬럼 | `author_user_id` (공유챗) | **없음** — 대화가 개인 것이라 자명 |
+|                                    | 전                                      | 후                                                           |
+| ---------------------------------- | --------------------------------------- | ------------------------------------------------------------ |
+| 테이블                             | 5                                       | **3** (`note_shared_chats`·`note_shared_chat_messages` DROP) |
+| `agent_chats`의 컬럼               | `note_id` · `scope`                     | **둘 다 DROP**                                               |
+| `agent_chats`의 부분 유니크 인덱스 | 2 (`_note` · `_workspace`)              | **0** — X-07 이 마지막 하나까지 없앤다                       |
+| `agent_chats.active`               | 있음                                    | **DROP** — 「화면에 떠 있는 대화」는 서버가 알 일이 아니다   |
+| `agent_chat_approvals`             | `chat_id` FK 없음 + `note_id` 우회      | **`chat_id` FK CASCADE**, `note_id` DROP                     |
+| `agent_chat_messages`              | —                                       | **`scope` JSONB · `refs` JSONB**                             |
+| 잠금 컬럼                          | `locked_by_user_id` · `lock_expires_at` | **없음**                                                     |
+| 작성자 컬럼                        | `author_user_id` (공유챗)               | **없음** — 대화가 개인 것이라 자명                           |
 
 ### 지운 인덱스 셋
 
@@ -147,12 +146,12 @@ idx_agent_chat_approvals_note_id  V18 우회의 짝
 
 인덱스만 지우는 게 아닙니다. **딸린 것이 넷 더 사라집니다.**
 
-| 사라지는 것 | 무엇이었나 |
-|---|---|
-| `AgentChat.active` · `deactivate()` | 「화면에 떠 있는 대화인가」 — 서버가 클라이언트 상태를 대신 기억 |
-| `CreateAgentChatHandler.deactivateActive()` | 새 대화를 만들며 앞 것을 내리던 것 |
-| `agentChatRepository.flush()` 순서 강제 | Hibernate 가 insert 를 update 보다 먼저 flush 해서 **부분 유니크 인덱스에 활성 두 행이 걸리던 것**을 피하려던 우회 |
-| `findActiveByUserIdAndWorkspaceId` · `GetActiveAgentChatService` | 목록이 대신한다 |
+| 사라지는 것                                                      | 무엇이었나                                                                                                         |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `AgentChat.active` · `deactivate()`                              | 「화면에 떠 있는 대화인가」 — 서버가 클라이언트 상태를 대신 기억                                                   |
+| `CreateAgentChatHandler.deactivateActive()`                      | 새 대화를 만들며 앞 것을 내리던 것                                                                                 |
+| `agentChatRepository.flush()` 순서 강제                          | Hibernate 가 insert 를 update 보다 먼저 flush 해서 **부분 유니크 인덱스에 활성 두 행이 걸리던 것**을 피하려던 우회 |
+| `findActiveByUserIdAndWorkspaceId` · `GetActiveAgentChatService` | 목록이 대신한다                                                                                                    |
 
 **우회가 우회를 부르던 자리**입니다 — 인덱스가 없으면 flush 순서를 강제할 이유도 없습니다.
 

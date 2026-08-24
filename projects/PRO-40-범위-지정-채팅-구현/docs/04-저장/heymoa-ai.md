@@ -3,15 +3,14 @@
 > [04-저장](README.md) 의 일부입니다. PRO-40 은 이 DB 의 스키마를 하나도 안 건드립니다.
 > 그런데 **두 DB 를 잇는 삭제 경로가 없어** 여기 남는 것이 있습니다.
 
-
 `git diff dev...feature/scope-chat -- migrations src/heymoa/infrastructure/persistence`가
 **비어 있습니다.** A에서도 B에서도 스키마를 안 건드립니다.
 
-| | PRO-40에서 |
-|---|---|
-| `checkpoints` · `checkpoint_blobs` · `checkpoint_writes` · `checkpoint_migrations` | 그대로 |
-| `transcript_embeddings` | 그대로 |
-| `analysis_results` | 그대로 |
+|                                                                                    | PRO-40에서 |
+| ---------------------------------------------------------------------------------- | ---------- |
+| `checkpoints` · `checkpoint_blobs` · `checkpoint_writes` · `checkpoint_migrations` | 그대로     |
+| `transcript_embeddings`                                                            | 그대로     |
+| `analysis_results`                                                                 | 그대로     |
 
 **T-14(도구를 Spring이 실행)를 받아도 안 바뀝니다.** 결과가 `Command(resume=…)`로
 그래프에 돌아가 `ToolMessage`가 되므로 **똑같이 `checkpoint_blobs`에 실립니다.**
@@ -59,10 +58,10 @@ erDiagram
     }
 ```
 
-| 테이블 | 누가 만드나 | 열쇠가 가리키는 곳 |
-|---|---|---|
-| `transcript_embeddings` | alembic `0003` | `heymoa.notes.id` |
-| `analysis_results` | alembic `0002`·`0004`·`0006` | 분석 id |
+| 테이블                                                                             | 누가 만드나                                | 열쇠가 가리키는 곳                    |
+| ---------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------- |
+| `transcript_embeddings`                                                            | alembic `0003`                             | `heymoa.notes.id`                     |
+| `analysis_results`                                                                 | alembic `0002`·`0004`·`0006`               | 분석 id                               |
 | `checkpoints` · `checkpoint_blobs` · `checkpoint_writes` · `checkpoint_migrations` | **LangGraph** `AsyncPostgresSaver.setup()` | `thread_id` = `heymoa.agent_chats.id` |
 
 ## 두 DB를 잇는 삭제 경로가 **하나도 없다**
@@ -76,11 +75,11 @@ flowchart LR
     N -.->|"❌ 아무도 안 부름"| AI["heymoa_ai<br/>transcript_embeddings<br/>analysis_results<br/>checkpoints"]
 ```
 
-| 무엇 | 열쇠 | 왜 안 지워지나 |
-|---|---|---|
-| 체크포인트 | `thread_id` = `chatId` | **채팅 삭제 기능 자체가 없다.** 「새 대화」가 줄기를 하나 더 열 뿐이라 계속 쌓이고, X-07 로 대화가 여럿 살면 **더 빨리 쌓인다** |
-| `transcript_embeddings` | `note_id` | 지우는 코드는 `reindex()`의 「같은 노트 것 갈아끼우기」 하나뿐 |
-| `analysis_results` | 분석 id | 정리 경로가 없다 |
+| 무엇                    | 열쇠                   | 왜 안 지워지나                                                                                                                  |
+| ----------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 체크포인트              | `thread_id` = `chatId` | **채팅 삭제 기능 자체가 없다.** 「새 대화」가 줄기를 하나 더 열 뿐이라 계속 쌓이고, X-07 로 대화가 여럿 살면 **더 빨리 쌓인다** |
+| `transcript_embeddings` | `note_id`              | 지우는 코드는 `reindex()`의 「같은 노트 것 갈아끼우기」 하나뿐                                                                  |
+| `analysis_results`      | 분석 id                | 정리 경로가 없다                                                                                                                |
 
 **보존 관점에서 걸리는 것은 체크포인트입니다.** 주입한 전사와 크리덴셜은 안 실립니다
 (`test_checkpoint에_전사도_크리덴셜도_없다`가 지킵니다). 그런데 **도구 결과는 실립니다** —
@@ -99,8 +98,8 @@ flowchart LR
 
 1. ai에 내부 `DELETE`를 하나 두고 `DeleteNoteService`가 **커밋 뒤에** 부른다 —
    `transcript_embeddings`·`analysis_results`를 `note_id`로. **실패는 로그만 남긴다**
-   (삭제 자체를 막으면 안 된다). 이것만 해도 *지워진 노트가 다른 대화의 전사 검색에
-   걸리는* 경로가 막힌다
+   (삭제 자체를 막으면 안 된다). 이것만 해도 _지워진 노트가 다른 대화의 전사 검색에
+   걸리는_ 경로가 막힌다
 2. 체크포인트는 `AsyncPostgresSaver.adelete_thread(thread_id)`가 **이미 있다.**
    채팅 삭제 기능이 생기면 거기 붙이고, 그 전까지는 **보존 기간 배치**가 현실적이다 —
    지금은 상한도 만료도 없다
