@@ -5,8 +5,7 @@
 # `build/api-spec/openapi3.yml` 을 만든다. 이 파일은 APP-453 을 리뷰하려고
 # 손으로 쓴 제안이고, 구현이 끝나면 생성물이 정본이 된다.
 #
-# 확정되지 않은 부분에 `x-status: open` 을 달았다. PUT body 의 delta 스키마는
-# APP-452 의 출력 스키마가 APP-471 때문에 아직 final 이 아니라서 열려 있다.
+# PUT body 는 APP-452 apply schema v1 과 payload hash golden 을 반영했다.
 openapi: 3.0.3
 
 info:
@@ -276,6 +275,23 @@ components:
       minLength: 1
       maxLength: 64
 
+    Sha256:
+      type: string
+      pattern: '^[0-9a-f]{64}$'
+
+    UtcMillisTimestamp:
+      type: string
+      format: date-time
+      pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$'
+
+    CandidateKind:
+      type: string
+      enum: [AGENDA, DECISION, ACTION_ITEM, ISSUE, QUESTION, STATUS_REPORT, INSIGHT]
+
+    DropReason:
+      type: string
+      enum: [SCHEMA_INVALID, UNKNOWN_LINE, INVALID_LINE_SOURCE, UNKNOWN_ORDINAL, CLOSED_TARGET, INVALID_TARGET_KIND, INVALID_TARGET_REVISION, DUPLICATE_TARGET, INVALID_EVIDENCE_ROLE, OPERATION_INVARIANT, SEMANTIC_UNIT_LIMIT]
+
     AppResponse:
       type: object
       required: [success]
@@ -437,71 +453,260 @@ components:
 
     ApplyRunRequest:
       type: object
-      x-status: open
       description: |
-        **delta 스키마는 아직 확정되지 않았다.** APP-452 의 출력 스키마가 APP-471 때문에
-        final 이 아니라서, 여기 적은 것은 자리표시자다. heymoa-ai 의 현재 구현값을
-        정본으로 역수입하지 않는다.
-
         `payloadHash` 의 대상은 canonical JSON body 전체에서 `payloadHash` 필드만 뺀
         값이다. 경로 변수와 헤더, 전송 메타데이터는 뺀다. 부분집합을 두지 않는다 —
         빠지는 필드가 있으면 같은 runKey 와 같은 hash 로 의미가 다른 재시도가 통과한다.
 
-        알고리즘과 canonicalization, `schemaVersion` 은 구현 착수와 OpenAPI freeze 전에
-        확정해야 하는 blocker 다. Kotlin 과 Python 이 같은 바이트와 같은 hash 를 내는지
-        golden vector 로 대조해 닫는다.
-      required: [schemaVersion, snapshotKey, payloadHash, deltas]
+        v1 은 object key 와 string value 를 NFC 로 정규화한 뒤 RFC 8785 JCS bytes 에
+        SHA-256 을 적용한다. timestamp 는 UTC millisecond 형식만 받는다. Kotlin 과 Python 은
+        이 spec 의 `payload-hash-v1.yml` golden vector 로 대조한다.
+      additionalProperties: false
+      required: [schemaVersion, snapshotKey, payloadHash, fromSequence, toSequence, modelVersion, promptVersion, tokenizerVersion, shortlistVersion, renderedLineMap, shortlist, rawDeltaCount, semanticUnitCount, deltas, drops, partialInvalid, rawDeltaSaturated, semanticUnitSaturated, runStartedAt, runCompletedAt]
       properties:
-        schemaVersion: { type: integer }
-        snapshotKey:
-          type: string
-          description: 참조한 snapshot 의 키. apply 트랜잭션 안에서 재계산해 대조한다
-        payloadHash: { type: string, x-status: open }
+        schemaVersion: { type: integer, enum: [1] }
+        snapshotKey: { $ref: '#/components/schemas/Sha256' }
+        payloadHash: { $ref: '#/components/schemas/Sha256' }
+        fromSequence: { type: integer, format: int64, minimum: 1 }
+        toSequence: { type: integer, format: int64, minimum: 1 }
+        modelVersion: { type: string, minLength: 1 }
+        promptVersion: { type: string, minLength: 1 }
+        tokenizerVersion: { type: string, minLength: 1 }
+        shortlistVersion: { type: string, enum: [v1] }
+        renderedLineMap:
+          type: array
+          items: { $ref: '#/components/schemas/RenderedLine' }
+        shortlist:
+          type: array
+          maxItems: 12
+          items: { $ref: '#/components/schemas/ShortlistedCandidate' }
+        rawDeltaCount: { type: integer, minimum: 0, maximum: 7 }
+        semanticUnitCount: { type: integer, minimum: 0, maximum: 7 }
         deltas:
           type: array
-          x-status: open
-          items: { $ref: '#/components/schemas/Delta' }
+          maxItems: 7
+          items: { $ref: '#/components/schemas/ResolvedDelta' }
         drops:
           type: array
-          description: classifier 가 버린 출력의 감사 기록. 비어 있지 않은 것과 `partialInvalid` 는 항상 일치한다
-          items:
-            type: object
-            required: [outputOrdinal, reason]
-            properties:
-              outputOrdinal: { type: integer }
-              reason: { type: string, description: 'CLOSED_TARGET 등' }
+          maxItems: 7
+          items: { $ref: '#/components/schemas/DroppedDelta' }
         partialInvalid: { type: boolean }
+        rawDeltaSaturated: { type: boolean }
+        semanticUnitSaturated: { type: boolean }
+        runStartedAt: { $ref: '#/components/schemas/UtcMillisTimestamp' }
+        runCompletedAt: { $ref: '#/components/schemas/UtcMillisTimestamp' }
 
-    Delta:
+    RenderedLine:
       type: object
-      x-status: open
-      description: |
-        자리표시자다. 확정된 것은 **변경 대상을 가리키는 방식**뿐이다 — `candidateId` 와
-        `expectedTargetRevision` 이고, 모델 출력의 `targetOrdinal` 은 dispatch 계층이
-        해소하므로 이 계약에 없다.
+      additionalProperties: false
+      required: [line, source, segmentId, sequence, startOffset, endOffset, renderedTextHash]
       properties:
-        operation:
-          type: string
-          enum: [CREATE, CORRECT, REAFFIRM, RESOLVE]
-        candidateId:
-          allOf: [{ $ref: '#/components/schemas/Tsid' }]
-          nullable: true
-          description: CREATE 가 아니면 필수다
-        expectedTargetRevision:
-          type: integer
-          format: int64
-          nullable: true
-          description: 낙관적 동시성의 비교값
-        evidenceSegmentIds:
+        line: { type: integer, minimum: 1 }
+        source: { type: string, enum: [WINDOW, BATCH] }
+        segmentId: { $ref: '#/components/schemas/Tsid' }
+        sequence: { type: integer, format: int64, minimum: 1 }
+        startOffset: { type: integer, minimum: 0 }
+        endOffset: { type: integer, minimum: 1 }
+        renderedTextHash: { $ref: '#/components/schemas/Sha256' }
+
+    ShortlistedCandidate:
+      type: object
+      additionalProperties: false
+      required: [ordinal, candidateId, channel]
+      properties:
+        ordinal: { type: integer, minimum: 1 }
+        candidateId: { $ref: '#/components/schemas/Tsid' }
+        channel: { type: string, enum: [RECENT, KIND_LEXICAL, HYBRID] }
+
+    Evidence:
+      type: object
+      additionalProperties: false
+      required: [role, line]
+      properties:
+        role: { type: string, enum: [SUPPORTS, REFUTES, CONDITIONS, RETRACTS, REFERENCES] }
+        line: { type: integer, minimum: 1 }
+
+    SupportsOrReferencesEvidence:
+      allOf:
+        - $ref: '#/components/schemas/Evidence'
+        - type: object
+          properties: { role: { type: string, enum: [SUPPORTS, REFERENCES] } }
+
+    AmendmentEvidence:
+      allOf:
+        - $ref: '#/components/schemas/Evidence'
+        - type: object
+          properties: { role: { type: string, enum: [SUPPORTS, CONDITIONS, REFERENCES] } }
+
+    CorrectionEvidence:
+      allOf:
+        - $ref: '#/components/schemas/Evidence'
+        - type: object
+          properties: { role: { type: string, enum: [SUPPORTS, REFUTES, REFERENCES] } }
+
+    RetractEvidence:
+      allOf:
+        - $ref: '#/components/schemas/Evidence'
+        - type: object
+          properties: { role: { type: string, enum: [RETRACTS] } }
+
+    ReferencesOnlyEvidence:
+      type: object
+      required: [role]
+      properties: { role: { type: string, enum: [REFERENCES] } }
+
+    RefutesOrReferencesEvidence:
+      type: object
+      required: [role]
+      properties: { role: { type: string, enum: [REFUTES, REFERENCES] } }
+
+    SupportsOrReferencesOnlyEvidence:
+      type: object
+      required: [role]
+      properties: { role: { type: string, enum: [SUPPORTS, REFERENCES] } }
+
+    ContextAnchors:
+      type: array
+      maxItems: 3
+      items: { type: integer, minimum: 1 }
+
+    ResolvedDelta:
+      oneOf:
+        - $ref: '#/components/schemas/CreateDelta'
+        - $ref: '#/components/schemas/AmendDelta'
+        - $ref: '#/components/schemas/CorrectDelta'
+        - $ref: '#/components/schemas/RetractDelta'
+        - $ref: '#/components/schemas/ResolveDelta'
+        - $ref: '#/components/schemas/ReaffirmDelta'
+      discriminator:
+        propertyName: operation
+        mapping:
+          CREATE: '#/components/schemas/CreateDelta'
+          AMEND: '#/components/schemas/AmendDelta'
+          CORRECT: '#/components/schemas/CorrectDelta'
+          RETRACT: '#/components/schemas/RetractDelta'
+          RESOLVE: '#/components/schemas/ResolveDelta'
+          REAFFIRM: '#/components/schemas/ReaffirmDelta'
+
+    CreateDelta:
+      type: object
+      additionalProperties: false
+      required: [outputOrdinal, operation, resultKind, content, evidence, contextAnchors]
+      properties:
+        outputOrdinal: { type: integer, minimum: 0, maximum: 6 }
+        operation: { type: string, enum: [CREATE] }
+        resultKind: { $ref: '#/components/schemas/CandidateKind' }
+        content: { type: string, minLength: 1, maxLength: 500 }
+        evidence:
           type: array
-          description: 그 revision 의 내용을 근거 짓는 batch 전사. 근거 없는 후보는 저장하지 않는다
-          items: { $ref: '#/components/schemas/Tsid' }
-        contextAnchorSegmentIds:
+          minItems: 1
+          maxItems: 3
+          items: { $ref: '#/components/schemas/SupportsOrReferencesEvidence' }
+          not: { items: { $ref: '#/components/schemas/ReferencesOnlyEvidence' } }
+        contextAnchors: { $ref: '#/components/schemas/ContextAnchors' }
+
+    AmendDelta:
+      type: object
+      additionalProperties: false
+      required: [outputOrdinal, operation, targetCandidateId, expectedTargetRevision, content, evidence, contextAnchors]
+      properties:
+        outputOrdinal: { type: integer, minimum: 0, maximum: 6 }
+        operation: { type: string, enum: [AMEND] }
+        targetCandidateId: { $ref: '#/components/schemas/Tsid' }
+        expectedTargetRevision: { type: integer, minimum: 1 }
+        content: { type: string, minLength: 1, maxLength: 500 }
+        evidence:
           type: array
-          description: |
-            대명사와 생략을 푸는 데 쓴 이전 문맥. evidence 가 아니고
-            `lastEvidenceSequence` 계산에서도 뺀다
-          items: { $ref: '#/components/schemas/Tsid' }
+          minItems: 1
+          maxItems: 3
+          items: { $ref: '#/components/schemas/AmendmentEvidence' }
+          not: { items: { $ref: '#/components/schemas/ReferencesOnlyEvidence' } }
+        contextAnchors: { $ref: '#/components/schemas/ContextAnchors' }
+
+    CorrectDelta:
+      type: object
+      additionalProperties: false
+      required: [outputOrdinal, operation, targetCandidateId, expectedTargetRevision, content, evidence, contextAnchors]
+      properties:
+        outputOrdinal: { type: integer, minimum: 0, maximum: 6 }
+        operation: { type: string, enum: [CORRECT] }
+        targetCandidateId: { $ref: '#/components/schemas/Tsid' }
+        expectedTargetRevision: { type: integer, minimum: 1 }
+        content: { type: string, minLength: 1, maxLength: 500 }
+        evidence:
+          type: array
+          minItems: 2
+          maxItems: 3
+          items: { $ref: '#/components/schemas/CorrectionEvidence' }
+          allOf:
+            - not: { items: { $ref: '#/components/schemas/RefutesOrReferencesEvidence' } }
+            - not: { items: { $ref: '#/components/schemas/SupportsOrReferencesOnlyEvidence' } }
+        contextAnchors: { $ref: '#/components/schemas/ContextAnchors' }
+
+    RetractDelta:
+      type: object
+      additionalProperties: false
+      required: [outputOrdinal, operation, targetCandidateId, expectedTargetRevision, evidence, contextAnchors]
+      properties:
+        outputOrdinal: { type: integer, minimum: 0, maximum: 6 }
+        operation: { type: string, enum: [RETRACT] }
+        targetCandidateId: { $ref: '#/components/schemas/Tsid' }
+        expectedTargetRevision: { type: integer, minimum: 1 }
+        evidence: { type: array, minItems: 1, maxItems: 3, items: { $ref: '#/components/schemas/RetractEvidence' } }
+        contextAnchors: { $ref: '#/components/schemas/ContextAnchors' }
+
+    ResolveDelta:
+      type: object
+      additionalProperties: false
+      required: [outputOrdinal, operation, targetCandidateId, expectedTargetRevision, results]
+      properties:
+        outputOrdinal: { type: integer, minimum: 0, maximum: 6 }
+        operation: { type: string, enum: [RESOLVE] }
+        targetCandidateId: { $ref: '#/components/schemas/Tsid' }
+        expectedTargetRevision: { type: integer, minimum: 1 }
+        results: { type: array, minItems: 1, maxItems: 3, items: { $ref: '#/components/schemas/ResolveResult' } }
+
+    ResolveResult:
+      type: object
+      additionalProperties: false
+      required: [resultOrdinal, resultKind, content, evidence, contextAnchors]
+      properties:
+        resultOrdinal: { type: integer, minimum: 0, maximum: 2 }
+        resultKind: { type: string, enum: [AGENDA, DECISION, ACTION_ITEM, ISSUE, STATUS_REPORT, INSIGHT] }
+        content: { type: string, minLength: 1, maxLength: 500 }
+        evidence:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items: { $ref: '#/components/schemas/SupportsOrReferencesEvidence' }
+          not: { items: { $ref: '#/components/schemas/ReferencesOnlyEvidence' } }
+        contextAnchors: { $ref: '#/components/schemas/ContextAnchors' }
+
+    ReaffirmDelta:
+      type: object
+      additionalProperties: false
+      required: [outputOrdinal, operation, targetCandidateId, expectedTargetRevision, evidence, contextAnchors]
+      properties:
+        outputOrdinal: { type: integer, minimum: 0, maximum: 6 }
+        operation: { type: string, enum: [REAFFIRM] }
+        targetCandidateId: { $ref: '#/components/schemas/Tsid' }
+        expectedTargetRevision: { type: integer, minimum: 1 }
+        evidence:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items: { $ref: '#/components/schemas/SupportsOrReferencesEvidence' }
+          not: { items: { $ref: '#/components/schemas/ReferencesOnlyEvidence' } }
+        contextAnchors: { $ref: '#/components/schemas/ContextAnchors' }
+
+    DroppedDelta:
+      type: object
+      additionalProperties: false
+      required: [outputOrdinal, reason, rawDelta]
+      properties:
+        outputOrdinal: { type: integer, minimum: 0, maximum: 6 }
+        reason: { $ref: '#/components/schemas/DropReason' }
+        rawDelta: {}
 
     RunResult:
       type: object

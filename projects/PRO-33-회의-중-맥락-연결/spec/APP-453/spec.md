@@ -163,6 +163,12 @@ runKey 는 리소스 식별자가 아니라 요청의 멱등키다. APP-467 이 
 경로 변수와 헤더, 전송 메타데이터는 뺀다. 부분집합을 두지 않는다 — 빠지는 필드가 있으면
 같은 runKey 와 같은 hash 로 의미가 다른 재시도가 통과한다.
 
+Apply wire `schemaVersion` 은 정수 `1`이다. object key 와 모든 string value를 NFC로 정규화한 뒤
+RFC 8785 JCS UTF-8 bytes를 만들고 SHA-256 lower-case hex를 계산한다. timestamp는 UTC
+`YYYY-MM-DDTHH:mm:ss.SSSZ`만 받는다. 원문 중복 key, NFC 뒤 key 충돌, non-finite/non-JCS number,
+잘못된 timestamp는 fail-closed한다. Python/Kotlin은
+[`docs/payload-hash-v1.yml`](docs/payload-hash-v1.yml)을 같은 golden 정본으로 쓴다.
+
 ### 저장 모델
 
 엔티티와 관계는 [`docs/domain-erd.md`](docs/domain-erd.md) 에 있다. 요약하면 후보의 현재
@@ -271,7 +277,7 @@ REAFFIRM 은 아니다. 행은 apply 트랜잭션 안에서 만들어지고 불�
 | `speakerLabel` 을 `snapshotKey` material 에 넣는다 | `MapSpeakersToSegmentsHandler` 가 Note 락 밖에서 그 값을 덮으므로, material 로 삼으면 이번 범위를 넘는 fencing 규칙을 새로 만들어야 한다 |
 | `IN_PROGRESS` 에 lease 를 붙인다 | 같은 key 와 hash 의 재전송이 그 행 락을 잡고 완주하므로 만료 관리가 없어도 복구된다 |
 | 새 broker 나 알림 채널을 도입한다 | PRD 가 금지하고 소비자가 아직 없다. 기존 `ApplicationEventPublisher` 로 충분하다 |
-| 검토용 `docs/openapi.yaml` 에 PUT body 스키마까지 확정해 적는다 | APP-452 의 출력 스키마가 APP-471 때문에 final 이 아니다. 확정된 경로·응답·오류만 적고 delta 는 `x-status: open` 자리표시자로 뒀다 |
+| 검토용 `docs/openapi.yaml` 을 구현 정본으로 취급한다 | 이 파일은 APP-452 apply schema v1을 담지만, 정본은 server 구현 뒤 DocsTest가 생성한 OpenAPI다 |
 
 ## 범위 밖
 
@@ -302,14 +308,8 @@ REAFFIRM 은 아니다. 행은 apply 트랜잭션 안에서 만들어지고 불�
 
 ## 열린 질문
 
-- [ ] `payloadHash` 의 알고리즘과 canonicalization, `schemaVersion` — RFC 8785 와 NFC,
-      SHA-256 여부를 확정해야 한다. **구현 착수와 OpenAPI freeze 전의 명시적 blocker** 이고,
-      Kotlin 과 Python 이 같은 바이트와 같은 hash 를 내는지 golden vector 로 대조해 닫는다.
-      heymoa-ai 의 현재 구현값을 정본으로 역수입하지 않는다
-- [ ] APP-451 의 조회 계약과 DAO 구현이 먼저 정리되어야 한다. 지금은 인터페이스만 있고
-      `dev` 에 병합되지 않았다
-- [ ] APP-452 의 출력 스키마가 아직 final 이 아니다. [APP-471](https://linear.app/minswon/issue/APP-471) 이
-      풀려야 PUT body 의 의미가 고정된다
+- [ ] APP-451 의 조회 계약·인터페이스 PR #156이 부모 브랜치에 병합되어야 한다. DAO 구현은 이 PR의
+      선행 조건에 넣지 않는다
 
 ## 다 됐다고 판단하는 기준
 
