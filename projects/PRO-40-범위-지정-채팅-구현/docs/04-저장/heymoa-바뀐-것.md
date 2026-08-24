@@ -83,6 +83,7 @@ erDiagram
     workspaces ||--o{ agent_chats : "workspace_id"
     agent_chats ||--o{ agent_chat_messages : "chat_id (CASCADE)"
     agent_chats ||--o{ agent_chat_approvals : "chat_id (CASCADE) ✅"
+    agent_chat_turns ||--o{ agent_chat_approvals : "turn_id (CASCADE) ✅ V32"
     users ||--o{ agent_chat_approvals : "requested_by_user_id"
 
     agent_chats {
@@ -107,6 +108,7 @@ erDiagram
     agent_chat_approvals {
         varchar id PK
         varchar chat_id FK "✅ 진짜 FK"
+        varchar turn_id FK "V32 — nullable, 옛 행엔 없다"
         varchar requested_by_user_id FK
         varchar tool
         varchar status
@@ -127,7 +129,7 @@ DB는 모른다」는 뜻입니다.
 | 테이블                             | 5                                       | **4** — 공유챗 둘 DROP · `agent_chat_turns` 신설(`V31`)       |
 | `agent_chats`의 컬럼               | `note_id` · `scope`                     | **둘 다 DROP**                                               |
 | `agent_chats`의 부분 유니크 인덱스 | 2 (`_note` · `_workspace`)              | **1** (`uq_agent_chats_active`) |
-| `agent_chat_approvals`             | `chat_id` FK 없음 + `note_id` 우회      | **`chat_id` FK CASCADE**, `note_id` DROP                     |
+| `agent_chat_approvals`             | `chat_id` FK 없음 + `note_id` 우회      | **`chat_id` FK CASCADE**, `note_id` DROP, **`turn_id` FK 추가(`V32`)** |
 | `agent_chat_messages`              | —                                       | **`scope` JSONB · `refs` JSONB**                             |
 | 잠금 컬럼                          | `locked_by_user_id` · `lock_expires_at` | **없음**                                                     |
 | 작성자 컬럼                        | `author_user_id` (공유챗)               | **없음** — 대화가 개인 것이라 자명                           |

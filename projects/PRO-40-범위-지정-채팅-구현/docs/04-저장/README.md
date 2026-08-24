@@ -1,6 +1,6 @@
 # 04. 저장 — 무엇이 어디에
 
-> 출처: `V8`·`V10`·`V13`·`V14`·`V18` → **`V30__scope_chat.sql`** · **`V31__agent_chat_turns.sql`** · alembic `0001`~`0006`
+> 출처: `V8`·`V10`·`V13`·`V14`·`V18` → **`V30__scope_chat.sql`** · **`V31__agent_chat_turns.sql`** · **`V32__agent_chat_approval_turn.sql`** · alembic `0001`~`0006`
 > · [참고 · agent chat ERD](../참고/agent-chat-ERD.md)
 >
 > **이것도 확정이 아닙니다.** [결정](../원장/결정.md) · [미결](../원장/미결.md) 에 걸려 있습니다.
