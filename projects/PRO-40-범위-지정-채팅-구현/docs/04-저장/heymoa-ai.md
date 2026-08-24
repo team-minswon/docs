@@ -1,6 +1,7 @@
 # `heymoa_ai` — 안 바뀐 것
 
-> [04-저장](README.md) 의 일부입니다. PRO-40 은 이 DB 의 스키마를 하나도 안 건드립니다.
+> [04-저장](README.md) 의 일부입니다. PRO-40 은 이 DB 의 **스키마**를 하나도 안 건드립니다
+> — ai 코드는 바꿨습니다(`feature/scope-chat` 커밋 둘). 스키마만 그대로입니다.
 > 그런데 **두 DB 를 잇는 삭제 경로가 없어** 여기 남는 것이 있습니다.
 
 `git diff dev...feature/scope-chat -- migrations src/heymoa/infrastructure/persistence`가
