@@ -170,7 +170,7 @@ backlog(이미 쌓인 것)와 live(지금 오는 것) 사이에 **구멍을 안 
 
 ## I04 · 이어받기
 
-`GET /events` · `Last-Event-ID` · `?after=`.
+`GET /events` · `?after=`.
 `GET /messages` 응답에 `activeTurn` · `cursor` · `lastTurn`. `partial_text` flush.
 
 [복구 3계단](05-실패와-복구.md#5-밀린-구독자--복구-3계단)이 여기서 완성됩니다.
@@ -212,7 +212,7 @@ ai 가 **진짜 `interrupt()` + `Command(resume=…)`** 를 씁니다. `GraphSes
 |---|---|
 | **ai** | `chat_message.py` 의 `while True` · `_decide()` 대기를 걷었다. `ApprovalRequested` 를 내고 **제너레이터를 끝낸다.** `InMemoryApprovalGate` 삭제 |
 | **ai** | 재개는 이미 있던 `stream(resume=…)` 경로를 **별도 요청으로** 받는다 |
-| **server** | `POST /approvals/{id}` 가 **새 SSE 를 돌려준다.** 전에는 `void` 고 답이 1차 스트림으로 흘렀다 |
+| **server** | `POST /approvals/{id}/resolve` 가 **새 SSE 를 돌려준다.** 전에는 `void` 고 답이 1차 스트림으로 흘렀다 |
 | **server** | 승인 요청 시 턴을 **`WAITING_APPROVAL`** 로 세운다 |
 | **server** | **T-21** — 재개 직전에 `buildForWorkspace()` 를 다시 부른다 |
 | **server** | **만료를 없앴다** — `ExpireStaleToolApprovalsService` 를 걷었다(T-22). 탈출구는 「중지」 |
