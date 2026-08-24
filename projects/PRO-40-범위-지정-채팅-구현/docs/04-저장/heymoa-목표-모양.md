@@ -32,7 +32,6 @@ erDiagram
         varchar chat_id FK
         varchar status "IN_PROGRESS WAITING_APPROVAL COMPLETED FAILED CANCELLED"
         varchar failure_code "FAILED 일 때만. retryable 은 컬럼이 아니라 파생"
-        varchar client_turn_key "uq (chat_id, client_turn_key)"
         bigint start_seq "이 턴 직전의 대화 커서"
         text partial_text "1~2초 flush. 복구 2계단"
         timestamptz updated_at "델타마다 갱신. 워치독 근거"
@@ -84,10 +83,6 @@ erDiagram
 -- 대화당 도는 턴 하나 (double-texting 정책)
 create unique index uq_agent_chat_turns_live
   on agent_chat_turns (chat_id) where status in ('IN_PROGRESS','WAITING_APPROVAL');
-
--- 브라우저 재시도 멱등
-alter table agent_chat_turns add constraint uq_turn_client_key
-  unique (chat_id, client_turn_key);
 
 -- 워치독 전용 부분 인덱스
 create index ix_agent_chat_turns_stale
