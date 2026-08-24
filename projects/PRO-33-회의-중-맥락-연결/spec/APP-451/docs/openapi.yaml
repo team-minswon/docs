@@ -1,0 +1,262 @@
+# 검토용 제안이다. 정본이 아니다.
+#
+# heymoa-server 의 REST 계약 정본은 코드에서 나온다 — Spring REST Docs 와
+# restdocs-api-spec 기반 DocsTest 가 `./gradlew clean openapi3` 로
+# `build/api-spec/openapi3.yml` 을 만든다. 이 조각은 그 결과가 어떤 모양이어야
+# 하는지를 미리 못박은 것이고, 구현 후 생성물과 어긋나면 **코드 쪽을 고친다.**
+#
+# `security` 와 401 은 `OpenApi3Normalizer` 가 `/internal/` 접두사를 보고 자동으로
+# 붙이므로 아래 그대로 나와야 한다. normalizer 를 손대지 않는다.
+openapi: 3.0.3
+
+info:
+  title: heymoa-server 실시간 전사 입력 경계 내부 API 제안
+  version: 0.1.0-draft
+  description: |
+    heymoa-ai 전용 내부 조회 API 둘. server 는 알림을 보내지 않고 heymoa-ai 가 폴링해서
+    당겨간다.
+
+    두 표면의 역할이 다르다 — discovery 는 **어느 노트에 일이 있나** 를 답하는 힌트이고,
+    segments 조회가 **실제 데이터와 경계** 를 주는 정본이다. discovery 가 말한
+    `maxSequence` 보다 큰 `sequence` 가 segments 응답에 함께 실려 나오는 것은 정상이다.
+
+    분류 입력 표면은 여기가 아니다. APP-453 의
+    `/internal/v1/notes/{noteId}/context-classification/snapshot` 이 별도로 연다.
+
+servers:
+  - url: https://api.heymoa.example
+    description: 자리표시자. 실제 주소는 배포 설정이 정한다
+
+security:
+  - internalToken: []
+
+tags:
+  - name: InternalTranscriptSync
+    description: heymoa-ai 가 확정 전사를 당겨가는 조회
+
+paths:
+  /internal/v1/transcript-updates:
+    get:
+      tags: [InternalTranscriptSync]
+      operationId: getInternalTranscriptUpdates
+      summary: 실시간 전사가 쌓이는 회의 목록 조회
+      description: |
+        진행 중 회의와 최근 종료 회의의 노트 id, 현재 최대 `sequence`, 종료 여부를 돌려준다.
+
+        **파라미터를 받지 않는다.** `?since={watermark}` 같은 커서를 두면 소비자
+        인스턴스마다 응답이 달라져 무상태와 캐시가 깨지고 server 가 남의 상태를 알게 된다.
+        diff 는 소비자가 자기 워터마크로 로컬에서 한다.
+
+        "진행 중" 의 판정은 server 내부 구현이다 — `meeting_status = 'IN_PROGRESS'` 이면서
+        `ACTIVE` 또는 미만료 `READY` 세션이 있는 노트다. `meeting_status` 만 보면 만료된
+        READY 세션을 둔 노트가 무기한 남는다.
+      security: [{ internalToken: [] }]
+      responses:
+        '200':
+          description: 진행 중 회의와 최근 종료 회의
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, error]
+                properties:
+                  success: { type: boolean }
+                  error: { nullable: true }
+                  data:
+                    type: object
+                    required: [notes]
+                    description: |
+                      배열이 아니라 객체로 감싼다. `InternalWorkspaceNotesResponse` 선례다.
+
+                      필드명이 `meetings` 가 아니라 `notes` 인 이유 — 항목의 키가
+                      `noteId` 이고 시스템에 `meetingId` 라는 식별자가 없다. note 가
+                      `meetingStatus` 를 가질 뿐이라, `meetings` 로 부르면 "note 하나에
+                      meeting 이 여럿인가" 라는 없는 질문이 생긴다
+                    properties:
+                      notes:
+                        type: array
+                        items: { $ref: '#/components/schemas/TranscriptUpdate' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /internal/v1/notes/{noteId}/transcript-segments:
+    get:
+      tags: [InternalTranscriptSync]
+      operationId: getInternalTranscriptSegments
+      summary: 노트의 확정 전사를 sequence 범위로 조회
+      description: |
+        `after` 이후의 확정 전사를 `sequence` 오름차순으로 돌려준다. **이 응답이 정본이며**
+        discovery 가 말한 `maxSequence` 보다 큰 `sequence` 가 함께 올 수 있다.
+
+        화면용 조회를 재사용하지 않는다 — 그쪽은 `started_at_ms, sequence` 정렬이라 기준이
+        다르다. 재연결 drain 때문에 `started_at_ms` 순서는 `sequence` 순서와 어긋날 수 있고,
+        실시간 입력의 순서 기준은 `sequence` 다.
+
+        `meetingEnded` 와 `boundarySequence` 를 discovery 뿐 아니라 여기에도 싣는다.
+        discovery 에만 두면 최근 종료 창 안에 한 번도 못 물어본 회의가 조용히 미완으로
+        남는다. 두 곳에 있으면 소비자가 note 단위로 직접 물어 경계를 회수할 수 있어 창
+        길이가 정합성에 안 걸린다.
+      security: [{ internalToken: [] }]
+      parameters:
+        - name: noteId
+          in: path
+          required: true
+          schema: { type: string, minLength: 13, maxLength: 13 }
+        - name: after
+          in: query
+          required: false
+          description: 이 값보다 큰 `sequence` 만 돌려준다
+          schema: { type: integer, format: int64, default: 0, minimum: 0 }
+        - name: limit
+          in: query
+          required: false
+          description: |
+            **건수 안전 가드일 뿐이다.** 한 segment 가 2,045자일 수 있어 건수가 문자 수를
+            못 묶는다. 실질 절단은 소비자가 문자 수로 하고 모자라면 더 당긴다.
+            `maxChars` 를 계약에 만들지 않는다
+          schema: { type: integer, default: 100, minimum: 1, maximum: 500 }
+      responses:
+        '200':
+          description: 확정 전사와 종료 경계
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, error]
+                properties:
+                  success: { type: boolean }
+                  error: { nullable: true }
+                  data:
+                    type: object
+                    required: [segments, meetingEnded]
+                    properties:
+                      meetingEnded: { type: boolean }
+                      boundarySequence:
+                        allOf: [{ $ref: '#/components/schemas/BoundarySequence' }]
+                      segments:
+                        type: array
+                        items: { $ref: '#/components/schemas/TranscriptSegment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+components:
+  securitySchemes:
+    internalToken:
+      type: apiKey
+      in: header
+      name: X-Internal-Token
+      description: heymoa-ai와 공유하는 내부 시크릿. /internal 하위 전 경로에 필요하다
+
+  responses:
+    Unauthorized:
+      description: |
+        토큰이 없거나 틀리다. **소비자는 재시도 불가로 다뤄야 한다** — 배포 문제라 재시도로
+        낫지 않고, 초 단위 폴링에서 재시도하면 조용히 계속 실패하면서 아무도 모르게 된다.
+        `/internal/**` 체인은 권한 분기가 없어 403 은 나오지 않는다
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AppErrorResponse' }
+          example:
+            success: false
+            data: null
+            error: { code: UNAUTHORIZED, message: 인증이 필요합니다. }
+    BadRequest:
+      description: 경로 변수나 쿼리 파라미터가 형식을 어겼다
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AppErrorResponse' }
+          example:
+            success: false
+            data: null
+            error: { code: BAD_REQUEST, message: 잘못된 요청입니다. }
+
+  schemas:
+    AppErrorResponse:
+      type: object
+      required: [success, error]
+      properties:
+        success: { type: boolean, enum: [false] }
+        data: { nullable: true }
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, description: '`AppErrorType` enum 의 이름이다' }
+            message: { type: string }
+            details:
+              type: array
+              nullable: true
+              items:
+                type: object
+                required: [field, message]
+                properties:
+                  field: { type: string }
+                  message: { type: string }
+
+    BoundarySequence:
+      type: integer
+      format: int64
+      nullable: true
+      description: |
+        회의 종료 트랜잭션 커밋 직후의 `max(sequence)` 다.
+
+        **`meetingEnded = true` 이면 항상 non-null 이다.** `null` 은 오직 "아직 안 끝났다"
+        만 뜻한다. 확정 발화가 하나도 없는 회의는 `0` 이다.
+
+        **확정 후 불변이다.** 회의는 종료 후 재개되지 않으며 그 회의의 `sequence` 는 더 늘지
+        않는다. 강제하는 자리가 셋이다 — 종료된 회의의 새 세션 생성 거부, 세션 활성화 차단,
+        그리고 ACTIVE 세션이 있으면 회의 종료를 409 로 거부하는 것. 소비자가 이 값을 자기
+        저장소에 복사해 워치독 조건으로 쓰므로, 불변이어야 그 복사가 캐시다
+
+    TranscriptUpdate:
+      type: object
+      required: [noteId, maxSequence, meetingEnded]
+      properties:
+        noteId: { type: string, minLength: 13, maxLength: 13 }
+        maxSequence:
+          type: integer
+          format: int64
+          description: |
+            확정 발화가 없으면 `0` 이다. `sequence` 가 1 부터라서
+            `ck_transcript_segments_sequence` 가 `0` 을 안전한 sentinel 로 만든다.
+
+            이 값은 **힌트다.** 이 응답 뒤에 도착한 발화가 있으면 segments 조회가 더 큰
+            `sequence` 를 함께 준다
+        meetingEnded: { type: boolean }
+        boundarySequence: { $ref: '#/components/schemas/BoundarySequence' }
+
+    TranscriptSegment:
+      type: object
+      required: [segmentId, sequence, text, startedAtMs, endedAtMs, finalizedAt]
+      properties:
+        segmentId:
+          type: string
+          minLength: 13
+          maxLength: 13
+          description: 근거 앵커의 단위다. 저장된 확정 텍스트는 불변이고 경계 병합·분리가 없다
+        sequence: { type: integer, format: int64 }
+        text: { type: string }
+        startedAtMs:
+          type: integer
+          format: int64
+          description: 회의 축 좌표다. **정렬 기준으로 쓰지 않는다** — 재연결 drain 때문에 `sequence` 와 어긋날 수 있다
+        endedAtMs: { type: integer, format: int64 }
+        finalizedAt:
+          type: string
+          format: date-time
+          description: |
+            발화가 확정되어 저장된 시각이다.
+
+            컬럼은 `AuditableEntity` 의 `created_at` 을 그대로 쓰지만 **이 필드의 의미는
+            부기 시각이 아니라 확정 시각이다.** 지금 둘이 같은 것은 계약이 아니라 우연이고,
+            배치 삽입이나 백필이 생기면 부기 컬럼은 정직하게 삽입 시각을 말하는 반면
+            소비자의 배치 타이밍만 조용히 거짓말한다. 삽입 시각과 갈리는 변경을 하려면 이
+            필드를 함께 고쳐야 한다
+        speakerLabel:
+          type: string
+          nullable: true
+          description: |
+            실시간에는 **항상 `null`** 이다. 회의 종료 후 화자 분리가 채우고, 소리가 안
+            남았거나 화자 분리가 꺼져 있으면 영영 안 붙는다.
+
+            늘 `null` 인데도 계약에서 빼지 않는 이유는, 빼면 회의 후 재분류 경로가 같은
+            엔드포인트를 못 쓰기 때문이다
