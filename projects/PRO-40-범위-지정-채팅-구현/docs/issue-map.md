@@ -263,19 +263,13 @@ ai 가 **진짜 `interrupt()` + `Command(resume=…)`** 를 씁니다. `GraphSes
 
 **X-07.** 지금은 유저·워크스페이스당 활성 대화 하나입니다. 그 전제를 걷습니다.
 
-```
-server   V33  DROP INDEX uq_agent_chats_active · DROP COLUMN active
-              → deactivate() · deactivateActive() · flush 순서 강제까지 같이 사라진다
-         GET /v1/agent-chats  목록 + 각 항목의 activeTurn
-         GET /v1/agent-chats/active(단수) 제거
-         첫 USER 메시지로 title 채우기 + 기존 행 백필
-              ↑ SQL 정본은 [03-계약 · 마이그레이션 V33](03-계약.md#마이그레이션-v33)
+**스펙 정본은 [03-계약 · C절](03-계약.md#c-아직-안-바꾼-것--i08)입니다** — 응답 모양 ·
+정렬 · 상한 · 권한 · 제목 생성 · `V33` · 함께 사라지는 것 · web 정합이 전부 거기 있습니다.
+여기 다시 적지 않습니다.
 
-web      「내가 보는 대화」를 클라이언트 상태로 — 지금은 서버 active 에서 온다
-              const sessionId = createdChatId ?? active?.chatId ?? null   ← 여기가 바뀐다
-         목록 UI + 진행 배지 + 폴링
-         「새 대화」가 앞 것을 안 죽인다
-```
+server 는 끝났습니다 (`feature/scope-chat` 4커밋). **계약에 없던 것 하나를 더 지웠습니다** —
+`CreateAgentChatService`의 3회 재시도는 사라진 제약(`uq_agent_chats_active`)만 지키던
+것이라 함께 걷었습니다.
 
 **턴 계층은 안 건드립니다** — 가드가 이미 대화 단위(`findLiveByChatId`)이고,
 버퍼·커서·워치독이 전부 `chatId` 스코프입니다. **대화 계층만 하나로 묶여 있었습니다.**
