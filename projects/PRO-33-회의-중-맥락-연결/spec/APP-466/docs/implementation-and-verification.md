@@ -146,6 +146,11 @@ classifier resolver와 matcher에 통과시킨 offline 계약 검사는 18/18이
 matcher 배선을 증명할 뿐 모델 품질을 증명하지 않는다. 공개 평가를 통과해도 승인된 88-session
 비공개 TRAIN/DEV/TEST production gate를 대신하지 않는다.
 
+유료 평가는 `LIVE_CONTEXT_PUBLIC_EVAL` JSON 한 줄에 dataset version, classifier 계약 version,
+case별 실제 의미 단위·saturation·matcher 실패를 남긴다. 대상 classifier 18회 각각의 지연·token·
+provider request ID와 judge 1회의 지연·token을 같은 결과 안에서 분리해 기록한다. 이 JSON을
+보존하면 모델이나 prompt 변경 전후를 case 단위로 다시 대조할 수 있다.
+
 ## 확인한 것과 확인하지 못한 것
 
 | 검사 | 결과 |
@@ -172,4 +177,3 @@ matcher 배선을 증명할 뿐 모델 품질을 증명하지 않는다. 공개 
 5. APP-452가 대상 상위 branch에 반영된 뒤 APP-466을 최신 상위 branch와 맞춘다.
 
 이 관문이 남아 있는 동안 구현 PR을 draft로 두고 `LIVE_CONTEXT_ENABLED=false`를 유지한다.
-
