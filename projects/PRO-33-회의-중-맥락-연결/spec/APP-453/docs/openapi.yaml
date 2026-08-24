@@ -478,13 +478,19 @@ components:
         SHA-256 을 적용한다. timestamp 는 UTC millisecond 형식만 받는다. Kotlin 과 Python 은
         이 spec 의 `payload-hash-v1.yml` golden vector 로 대조한다.
       additionalProperties: false
-      required: [schemaVersion, snapshotKey, payloadHash, fromSequence, toSequence, modelVersion, promptVersion, tokenizerVersion, shortlistVersion, renderedLineMap, shortlist, rawDeltaCount, semanticUnitCount, deltas, drops, partialInvalid, rawDeltaSaturated, semanticUnitSaturated, runStartedAt, runCompletedAt]
+      required: [schemaVersion, snapshotKey, payloadHash, fromSequence, toSequence, contextFromSequence, modelVersion, promptVersion, tokenizerVersion, shortlistVersion, renderedLineMap, shortlist, rawDeltaCount, semanticUnitCount, deltas, drops, partialInvalid, rawDeltaSaturated, semanticUnitSaturated, runStartedAt, runCompletedAt]
       properties:
         schemaVersion: { type: integer, enum: [1] }
         snapshotKey: { $ref: '#/components/schemas/Sha256' }
         payloadHash: { $ref: '#/components/schemas/Sha256' }
         fromSequence: { type: integer, format: int64, minimum: 1 }
         toSequence: { type: integer, format: int64, minimum: 1 }
+        contextFromSequence:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+          description: snapshot GET에 쓴 원 이전 문맥 시작 sequence. 이전 문맥이 없으면 null.
         modelVersion: { type: string, minLength: 1 }
         promptVersion: { type: string, minLength: 1 }
         tokenizerVersion: { type: string, minLength: 1 }

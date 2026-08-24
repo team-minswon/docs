@@ -70,6 +70,19 @@
 소유하기 때문이다. server 는 그 범위가 batch 바로 앞의 **연속** 구간인지와 전송 안전 상한
 두 개를 검증한다.
 
+Apply body는 snapshot GET에 쓴 원 범위의 `contextFromSequence`를 required nullable로 다시
+싣는다. `null`은 이전 문맥 없음을 명시한다. APP-452의 300-token renderer는 원
+snapshot window의 contiguous suffix만 모델에 보여 줄 수 있으므로, server는 `renderedLineMap`의
+최소 WINDOW sequence로 원 snapshot 범위를 역산하지 않는다. BATCH line은 snapshot batch
+전체와 exact하고 full offset이어야 한다. WINDOW line은 snapshot context의 비어 있지 않은
+contiguous suffix이며, 가장 오래된 선택 segment만 원문 끝까지의 suffix offset을 허용한다.
+
+배포 전환 기간에 old APP-466 body가 `contextFromSequence`를 생략하면 server는 오직
+`fromSequence == 1 ? null : max(1, fromSequence - 40)`을 원 범위로 쓴다. 명시 `null`과
+생략을 구분하고 omission을 계측한다. omission 관측이 0이 된 뒤 fallback을 제거하고
+required nullable schema를 접수에서 강제한다. legacy body의 `payloadHash`는 field가 wire에서 빠진
+원문을 그대로 hash하며, 파생 fallback 값을 canonical body에 삽입하지 않는다.
+
 | 상한 | 값 | 무엇을 막나 |
 |---|---|---|
 | segment 수 | 40 | 응답 건수 |
@@ -168,6 +181,8 @@ RFC 8785 JCS UTF-8 bytes를 만들고 SHA-256 lower-case hex를 계산한다. ti
 `YYYY-MM-DDTHH:mm:ss.SSSZ`만 받는다. 원문 중복 key, NFC 뒤 key 충돌, non-finite/non-JCS number,
 잘못된 timestamp는 fail-closed한다. Python/Kotlin은
 [`docs/payload-hash-v1.yml`](docs/payload-hash-v1.yml)을 같은 golden 정본으로 쓴다.
+`contextFromSequence`의 숫자, 명시 `null`, legacy field omission을 서로 다른 golden으로
+고정한다.
 
 ### 저장 모델
 
