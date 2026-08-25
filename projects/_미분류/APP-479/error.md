@@ -11,7 +11,10 @@
 안 드러났을 것이다 — 회의가 안 죽었을 테니까.
 
 > 이슈: [APP-479](https://linear.app/minswon/issue/APP-479) · 나온 곳: [APP-478](../APP-478/error.md)
-> 함께 읽을 것: [설계 검토](design.md) · [포스트모템](postmortem.md)
+> 함께 읽을 것: [공급자 계약](soniox.md) · [설계 검토](design.md) · [포스트모템](postmortem.md)
+>
+> **⚠️ 갱신** — 공식 문서를 확인해 **유휴 타임아웃 20초가 확정**됐고, **공급자가 제공하는
+> `keepalive` 를 우리가 안 쓰고 있다**는 것이 드러났다. 대응 순서가 바뀐다 → [soniox.md](soniox.md)
 > 대상: session `0RD725789VRZH` · 2026-08-24 (UTC)
 
 ---
@@ -21,7 +24,7 @@
 ```mermaid
 flowchart TD
     W["브라우저 wifi 끊김<br/>05:03:46"] --> S["오디오가 서버에 안 온다"]
-    S --> T1["Soniox 유휴 타이머<br/>약 21초"]
+    S --> T1["Soniox 유휴 타이머 20초<br/>공식 문서값"]
     S --> T2["STOMP heartbeat 만료<br/>30초"]
     S --> T3["WebSocket idle-timeout<br/>60초"]
 
@@ -71,7 +74,7 @@ sequenceDiagram
     Note right of S: 메모리에 25.1초 보관<br/>아직 S3 에 없음
 
     rect rgba(232,160,160,.18)
-    Note over S,X: 약 21초 · 로그가 한 줄도 없다
+    Note over S,X: 20초 · 로그가 한 줄도 없다
     end
 
     X-->>S: 05:04:08 error_code=408 Request timeout
@@ -130,7 +133,7 @@ gantt
     title wifi 가 끊긴 뒤 무엇이 먼저 울리나
 
     section 이긴 것 · 배수구 없음
-    Soniox 유휴 (약 21초)        :crit, a, 03:46, 22s
+    Soniox 유휴 20초 (문서값)        :crit, a, 03:46, 22s
     failProviderLocked           :crit, b, after a, 4s
 
     section 진 것 · 배수구 있음
@@ -143,7 +146,7 @@ gantt
 
 | 타이머 | 값 | 가는 길 | `drainAudio` |
 |---|---|---|---|
-| **Soniox 유휴** | **약 21초** | `failProviderLocked()` | **없음** |
+| **Soniox 유휴** | **20초** (공식 문서) | `failProviderLocked()` | **없음** |
 | STOMP heartbeat 만료 | 30초 | `disconnect()` | 있음 |
 | WebSocket idle-timeout | 60초 | `disconnect()` | 있음 |
 

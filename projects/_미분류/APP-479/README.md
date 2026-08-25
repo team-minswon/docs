@@ -15,7 +15,7 @@
 flowchart TD
     W["wifi 끊김 · 05:03:46<br/>TCP FIN 은 안 간다"] --> R["타이머 셋이 경주"]
 
-    R --> T1["Soniox 유휴 · 약 21초<br/><b>drainAudio 없음</b>"]
+    R --> T1["Soniox 유휴 20초 · 공식 문서값<br/><b>drainAudio 없음</b>"]
     R --> T2["STOMP heartbeat · 30초<br/>drainAudio 있음"]
     R --> T3["WebSocket idle · 60초<br/>drainAudio 있음"]
 
@@ -81,7 +81,7 @@ flowchart LR
 
 ### ③ 설계를 판단할 사람 · 50분
 
-[design.md](design.md) → [presigned.md](presigned.md) → [industry.md](industry.md)
+[soniox.md](soniox.md) → [design.md](design.md) → [presigned.md](presigned.md) → [industry.md](industry.md)
 
 왜 30초였고 그 전제가 어디서 깨졌는지 → 브라우저 직접 업로드가 왜 안 맞는지 → 남들은
 어떻게 하는지. **서버 장애 대응**이 궁금하면 `design.md` 의 「그다음 질문」과 `presigned.md`
@@ -104,8 +104,10 @@ mindmap
     ["**무슨 일이 났나**"]
       ["error.md · 289줄 — 타이머 경주 · 결함 둘 · 별건 셋"]
       ["scenarios.md · 371줄 — 끊어짐 15종 · 재연결 3층 · 버퍼 수명"]
+    ["**공급자 계약**"]
+      ["soniox.md — 20초 · keepalive · error_type"]
     ["**왜 그렇게 설계했나**"]
-      ["design.md · 275줄 — 왜 30초였나 · 대안 8개"]
+      ["design.md — 왜 30초였나 · 대안 8개"]
       ["presigned.md · 310줄 — 네 모양 · 여덟 각도"]
       ["industry.md · 225줄 — Zoom · Riverside · 부가 작업"]
     ["**무엇이 문제인가**"]
@@ -117,6 +119,7 @@ mindmap
 |---|---|
 | [error.md](error.md) | 정확히 무슨 일이 났나. 왜 하필 안 고쳐진 경로로 갔나 |
 | [scenarios.md](scenarios.md) | 다른 끊김에서는 어떻게 되나. 재연결하면 이어지나. 버퍼는 얼마나 버티나 |
+| **[soniox.md](soniox.md)** | **공급자가 준 것을 우리가 쓰고 있나.** 20초 · keepalive · `error_type` |
 | [design.md](design.md) | 왜 메모리에 30초씩 뒀나. 서버가 죽으면. 대안은 |
 | [presigned.md](presigned.md) | 브라우저가 S3 에 직접 올렸다면 |
 | [industry.md](industry.md) | Zoom·Discord·Riverside 는 어떻게 하나. 부가 작업이 있으면 |
@@ -145,19 +148,30 @@ mindmap
 
 ```mermaid
 flowchart LR
-    P0["0 · 선행 정리<br/>reconnectAttempts 리셋<br/>재연결 중 프레임 폐기"] --> P1["1 · 408 처리<br/><b>회의가 안 죽는다</b>"]
-    P1 --> P2["2 · sealAudio 배수구<br/><b>죽어도 안 잃는다</b>"]
-    P2 --> P3["3 · 유실을 숫자로<br/>lostSamples · lastChunkAgeMs"]
-    P3 --> P4["4 · 세션 재개 또는<br/>ResendBuffer 철거"]
-    style P1 fill:#bfe0c8
-    style P2 fill:#bfe0c8
+    K["0 · keepalive 전송<br/>20초 타이머가 안 울린다"] --> E["1 · error_type 분기<br/>408 · 413 · 503"]
+    E --> D["2 · sealAudio 배수구<br/>죽어도 소리는 지킨다"]
+    D --> M["3 · 유실을 숫자로"]
+    M --> R["4 · 세션 재개<br/>30초 넘는 단절까지"]
+    style K fill:#bfe0c8
+    style E fill:#bfe0c8
+    style D fill:#bfe0c8
 ```
 
-**1번이 먼저다.** 이번에 실제로 잃은 것은 25.1초가 아니라 **한 시간짜리 회의의 마지막 46초와
-그 뒤의 진행**이다. `flushPending()` 이 살아 있는 소켓에 밀린 조각을 계속 재시도하므로,
-**세션만 안 죽었다면 브라우저가 25.1초를 스스로 배달했을 것이다.**
+**0번이 먼저다.** Soniox 공식 문서가 유휴 타임아웃 **20초**와 `{"type": "keepalive"}` 를
+명시하는데 **우리 코드에 한 줄도 없다.** 오디오가 멈춘 구간에 keepalive 를 보내면 20초
+타이머가 안 울리고, **20~30초 단절에서 회의가 완전히 산다.**
 
-2번은 그래도 죽었을 때를 위한 안전망이다.
+**다만 keepalive 가 회의를 무한정 지키지는 않는다.** 브라우저↔서버 타이머는 별개다.
+
+| 단절 길이 | 지금 | 0번 후 | 0+2번 후 | 4번까지 |
+|---|---|---|---|---|
+| 20초 미만 | 정상 | 정상 | 정상 | 정상 |
+| **20~30초** | **사망 + 유실** | **정상** | 정상 | 정상 |
+| 30초 ~ 5.5분 | 사망 + 유실 | 사망 + 유실 | 사망 · **소리 보존** | **재개** |
+| 5.5분 초과 | 사망 + 유실 | 사망 + 유실 | 사망 · **소리 보존** | 사망 · 소리 보존 |
+
+**이번 사고는 46초 단절**이었으므로 세 번째 행이다 — 0번만으로는 회의가 죽고, 2번이 있어야
+소리를 지키며, 회의까지 살리려면 4번이 필요하다.
 
 ---
 
@@ -171,4 +185,6 @@ flowchart LR
 | "같은 경로로 끝난 세션 40건" | 39건이 S3 적재를 켜기 전 세션이라 **시점이 다르다.** 이 로그의 사고만 본다 |
 | "브라우저 탓이 아니라 Soniox 타임아웃" | **wifi 단절이 원인이고 408 은 결과다** |
 | "파일 WAL 은 Fargate 라 무의미" | 배포는 EC2 + docker compose 다. **진짜 근거는 「프로세스가 살아 있었으니 WAL 이 못 막는다」** |
+| "Soniox 유휴 타임아웃은 약 21초" | **공식 문서 20초로 확정.** 그리고 **공급자가 `keepalive` 를 제공하는데 우리가 안 쓰고 있었다** |
+| "keepalive 면 타이머 경주가 사라진다" | **아니다.** 경주는 남고 **이기는 쪽이 배수구 있는 경로로 바뀐다.** 회의는 30초까지만 지킨다 |
 | "captureSpanSamples 가 다음 세션 좌표를 민다" | 다음 세션 원점은 **벽시계**(`sumEndedDurationMs`)다. 좌표는 안 밀린다 — 대신 **화면의 녹음 길이**가 짧아진다 |
