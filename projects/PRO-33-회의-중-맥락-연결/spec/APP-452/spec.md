@@ -99,7 +99,7 @@ event에 `meetingId`를 중복해서 싣지 않는다.
 - 진행 중 회의는 `boundarySequence=null`이다
 - 종료된 회의는 `boundarySequence`가 필수다
 - 진행 중 회의는 `batch.toSequence <= maxSequence`여야 한다
-- 종료된 회의는 `batch.toSequence <= boundarySequence <= maxSequence`여야 한다
+- 종료된 회의는 `batch.toSequence <= boundarySequence`여야 하고 `boundarySequence == maxSequence`다
 - Batch의 첫 segment sequence는 `fromSequence`, 마지막은 `toSequence`이고 모든 sequence가 1씩
   증가해야 한다
 
@@ -142,8 +142,8 @@ sequenceDiagram
 
 정상 stop은 provider의 남은 응답을 drain하고 마지막 utterance를 저장한 뒤 session을 `COMPLETED`로
 바꾼다. ACTIVE session이 남아 있으면 EndMeeting은 성공하지 않는다. 따라서 EndMeeting transaction은
-Note row lock 아래에서 ACTIVE session이 없음을 확인한 뒤 그 시점의 `max(sequence)`를
-`COALESCE(max(sequence), 0)`으로 평가해 `liveContextBoundarySequence`에 함께 기록한다. READY session은
+Note row lock 아래에서 ACTIVE session이 없음을 확인한 뒤 종료로 전이한다. 그 뒤로는 확정 segment가
+늘지 않으므로 snapshot이 읽는 `COALESCE(max(sequence), 0)`이 그대로 종료 경계가 된다. READY session은
 segment를 만들지 않고 종료할 수 있으며 이때 boundary는 0이다.
 
 Snapshot 조회는 한 consistent DB snapshot에서 `meetingEnded`, `maxSequence`, `boundarySequence`, batch,
@@ -191,18 +191,19 @@ Candidate의 상태 행렬은 `OPEN ⇔ closeReason=null`,
 이 행렬을 강제한다. APP-452도 snapshot을 받는 즉시 같은 행렬을 검증하고 위반이 있으면 일부 candidate를
 누락하지 않고 snapshot 전체를 입력 오류로 실패시킨다.
 
-`snapshotKey`는 현재 batch, `toSequence` 이하의 이전 전사, 모든 candidate revision/state와 ordinal
-매핑, snapshot 시점의 종료 상태와 `boundarySequence`를 묶은 concurrency token이다. 이 material 중
-하나라도 달라지면 apply 전체가 `REJECTED_STALE`이다. 관측용 `maxSequence`와 `toSequence` 뒤에 새로
-확정된 segment는 token material이 아니며 stale을 만들지 않는다. 진행 중 회의에서 계속 전사가 들어와도
-고정 batch apply가 기아 상태에 빠지지 않아야 한다.
+`snapshotKey`는 `schemaVersion`, `noteId`, `afterSequence`, `toSequence`, 현재 batch, context window,
+candidate head를 묶은 concurrency token이다. 이 material 중 하나라도 달라지면 apply 전체가
+`REJECTED_STALE`이다. 관측용 `maxSequence`, 종료 상태와 `boundarySequence`, `toSequence` 뒤에 새로
+확정된 segment는 token material이 아니며 stale을 만들지 않는다. 회의 종료는 전사를 바꾸지 않는데
+종료 상태를 material에 넣으면 모든 회의의 마지막 batch가 stale로 죽는다. 진행 중 회의에서 계속
+전사가 들어와도 고정 batch apply가 기아 상태에 빠지지 않아야 한다.
 
-종료 경계는 Note가 회의 종료로 전이할 때 `liveContextBoundarySequence`에 원자적으로 한 번 기록하고 이후
-바꾸지 않는다. APP-453 snapshot은 이 값을 반환한다. APP-466은 처음 관측한 종료 경계를 자기 진행 상태에
-불변 cache로 보존한다.
+종료 경계는 저장한 컬럼이 아니라 파생값이다. APP-453 snapshot이 `meetingEnded`일 때만 그 시점의
+`maxSequence`를 `boundarySequence`로 반환한다. 종료 뒤에는 확정 segment가 늘지 않으므로 값이
+얼어붙는다. APP-466은 처음 관측한 종료 경계를 자기 진행 상태에 불변 cache로 보존한다.
 
-확정 `TranscriptSegment`가 한 건도 없는 회의는 EndMeeting에서
-`liveContextBoundarySequence=COALESCE(max(sequence), 0)=0`으로 기록한다. 이 회의에는 분류할 batch가
+확정 `TranscriptSegment`가 한 건도 없는 회의는 종료 뒤 snapshot이
+`boundarySequence=COALESCE(max(sequence), 0)=0`을 반환한다. 이 회의에는 분류할 batch가
 없으므로 APP-466은 snapshot/model/apply를 호출하지 않고 종료 상태만 durable하게 확정한다.
 
 ## Context와 shortlist
@@ -486,8 +487,9 @@ APP-453은 다음 우선순위로 apply 결과를 결정한다.
    `CONTEXT_APPLY_INVALID`, run row 없음
 2. `runKey` 기존 row의 `noteId`가 path `noteId`와 다름: 기존 결과를 노출하지 않고 HTTP 409
    `CONTEXT_RUN_KEY_NOTE_MISMATCH`
-3. 같은 `runKey`와 같은 재계산 hash의 기존 terminal row: snapshot을 다시 검사하지 않고 저장된 결과를
-   byte-equivalent하게 반환
+3. 같은 `runKey`와 같은 재계산 hash의 기존 terminal row: snapshot을 다시 검사하지 않고 기존 결과를
+   반환한다. 거절은 저장한 body를 그대로 돌려주고, 성공은 저장 컬럼에서 재구성하므로 응답 필드가
+   늘면 byte 단위로는 달라질 수 있다. 재전송이 새 판정을 만들지 않는다는 것만 보장한다
 4. 같은 `runKey`와 다른 재계산 hash: 기존 row를 바꾸지 않고 HTTP 409
    `CONTEXT_RUN_KEY_PAYLOAD_MISMATCH`
 5. Note lock 아래에서 현재 authoritative snapshot material로 재계산한 key가 요청 `snapshotKey`와 다름:
