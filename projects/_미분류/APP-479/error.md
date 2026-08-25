@@ -123,6 +123,24 @@ sequenceDiagram
 브라우저의 wifi 가 끊겨도 **TCP FIN 이 안 간다.** 케이블을 뽑은 것과 같아서 서버는 「끊겼다」는
 신호를 못 받는다. 그래서 **세 개의 타이머가 경주를 시작한다.**
 
+```mermaid
+gantt
+    dateFormat mm:ss
+    axisFormat %M:%S
+    title wifi 가 끊긴 뒤 무엇이 먼저 울리나
+
+    section 이긴 것 · 배수구 없음
+    Soniox 유휴 (약 21초)        :crit, a, 03:46, 22s
+    failProviderLocked           :crit, b, after a, 4s
+
+    section 진 것 · 배수구 있음
+    STOMP heartbeat (30초)       :done, c, 03:46, 30s
+    WebSocket idle (60초)        :done, d, 03:46, 60s
+
+    section 사용자
+    wifi 복구                    :milestone, m, 04:32, 0s
+```
+
 | 타이머 | 값 | 가는 길 | `drainAudio` |
 |---|---|---|---|
 | **Soniox 유휴** | **약 21초** | `failProviderLocked()` | **없음** |

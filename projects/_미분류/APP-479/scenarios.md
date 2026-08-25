@@ -64,6 +64,34 @@ flowchart LR
 
 ---
 
+## 세션은 이렇게 산다
+
+```mermaid
+stateDiagram-v2
+    [*] --> READY: 세션 생성
+    READY --> ACTIVE: activate
+    READY --> INTERRUPTED: READY_TIMEOUT
+
+    ACTIVE --> COMPLETED: stop() — 배수구 O
+    ACTIVE --> INTERRUPTED: disconnect() — 배수구 O
+    ACTIVE --> INTERRUPTED: failLocked() — 배수구 X
+    ACTIVE --> INTERRUPTED: 워치독 5분 — 버퍼는 살아 있음
+
+    COMPLETED --> [*]
+    INTERRUPTED --> [*]
+
+    note right of ACTIVE
+        여기서만 소리가 쌓인다
+        나가는 문이 넷인데
+        하나만 배수구가 없다
+    end note
+```
+
+**`requireConnectable` 은 `READY` 만 통과시킨다.** 즉 `INTERRUPTED` 로 내려간 세션에는
+**다시 붙을 수 없다** — 브라우저 손에 남은 조각이 고아가 되는 이유다.
+
+---
+
 ## 끊어짐 시나리오 전체
 
 각 행에서 **소리(S3)·글자(DB)·회의 상태·이어할 수 있나**를 코드로 확인했다.
