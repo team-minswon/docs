@@ -30,6 +30,7 @@ erDiagram
         varchar status "IN_PROGRESS WAITING_APPROVAL COMPLETED FAILED CANCELLED"
         varchar failure_code "FAILED 일 때만. retryable 은 컬럼이 아니라 파생"
         bigint start_seq "이 턴이 블록을 떼기 직전의 대화 커서"
+        timestamptz created_at "lastTurn 이 이 순서로 마지막 턴을 집는다"
         timestamptz updated_at "touch 가 민다. 워치독의 근거"
     }
     agent_chat_messages {
@@ -61,7 +62,7 @@ erDiagram
 
 **점선은 「JSONB 안에 id 가 들어 있지만 DB 는 모른다」는 뜻입니다.**
 
-## 불변식 셋
+## 불변식 넷
 
 ```sql
 -- 대화당 도는 턴 하나. 도는 중에 온 새 질문은 409 다.
@@ -72,6 +73,10 @@ create unique index uq_agent_chat_turns_live
 create index ix_agent_chat_turns_stale
   on agent_chat_turns (updated_at) where status = 'IN_PROGRESS';
 
+-- lastTurn 조회 전용 -- 대화의 마지막 턴 하나.
+create index ix_agent_chat_turns_chat_created
+  on agent_chat_turns (chat_id, created_at desc);
+
 -- 목록 질의가 이 인덱스를 탄다.
 create index idx_agent_chats_user_workspace_updated
   on agent_chats (user_id, workspace_id, updated_at desc);
@@ -79,6 +84,9 @@ create index idx_agent_chats_user_workspace_updated
 
 **`uq_agent_chat_turns_live` 에 `WAITING_APPROVAL` 을 처음부터 넣습니다.** 나중에 부분 인덱스를
 갈면 **그 사이 진입한 턴이 제약 없이 샙니다.**
+
+**`ix_agent_chat_turns_chat_created` 는 조회 하나를 위해 있습니다** — 「이 대화의 마지막 턴」.
+확정된 턴이 계속 쌓이므로 색인이 없으면 그 조회가 대화의 턴 전부를 훑습니다.
 
 ## 여기서 정한 것 넷
 
