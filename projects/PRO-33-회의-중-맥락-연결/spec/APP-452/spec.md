@@ -518,7 +518,7 @@ RESOLVE의 Question closed revision까지 포함하므로 별도 저장 지표�
 이 분리로 recovery GET은 `RUN_NOT_FOUND`, `IN_PROGRESS`, terminal을 구분한다. 프로세스가 죽어
 `IN_PROGRESS`가 남으면 APP-466이 모델을 다시 호출하지 않고 durable하게 보존한 동일 payload를 같은
 runKey로 PUT하며, apply transaction이 행 락을 잡고 완주한다. 같은 key와 hash의 terminal 재전송은 최초
-HTTP status·code·body를 그대로 replay한다. 다른 note에서 같은 runKey를 쓰면 payload 존재 여부나 기존
+HTTP status·code와 같은 판정을 replay한다. 다른 note에서 같은 runKey를 쓰면 payload 존재 여부나 기존
 결과를 노출하지 않고 409 `CONTEXT_RUN_KEY_NOTE_MISMATCH`를 반환한다.
 
 APP-466은 `APPLIED | PARTIAL_RECORDED`를 `PROCESSED`로 durable commit하고 watermark를 전진시킨다.
@@ -556,7 +556,7 @@ APP-466 attempt는 snapshot 요청 직전에 시작하는 단일 8초 deadline�
 - 다음 recovery cycle은 새 8초 deadline을 갖고 모델을 다시 호출하기 전에 기존 `runKey`의 apply 결과를
   먼저 조회한다
 - 결과 불명이나 `IN_PROGRESS` 복구는 저장한 같은 body·payloadHash·runKey만 재전송한다. terminal을 이미
-  받은 뒤 같은 요청을 보내도 server는 최초 응답을 replay한다
+  받은 뒤 같은 요청을 보내도 server는 새 판정을 만들지 않고 최초와 같은 판정을 반환한다
 - `REJECTED_STALE` 또는 `REJECTED_INVALID` 뒤 payload가 바뀌는 재시도는 반드시 새 runKey를 쓴다
 
 ## Ledger와 canonical 승격
