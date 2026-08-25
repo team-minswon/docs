@@ -12,8 +12,9 @@
 | [`erd.md`](erd.md) | 참여 기록의 주인이 둘 중 하나가 되면 어떤 불변식이 남는가 |
 | [`contract.md`](contract.md) | 깨는 변경을 레포 둘이 어떤 순서로 넘어가는가 |
 | [`security.md`](security.md) | 계정 없는 사람의 이름을 누가 보고, 어디까지 나가는가 |
+| [`issue-map.md`](issue-map.md) | 초안 일곱을 어떤 순서로 하고, 무엇을 먼저 닫아야 하는가 |
 
-만들지 않은 것과 이유는 PRD의 [관련 문서](../prd.md#관련-문서)에 있다.
+만들지 않은 것과 이유는 PRD의 [관련 문서](../prd.md#관련-문서)에 있다. 초안 본문은 [`issues/`](issues/)에 있다.
 
 ## 관계
 
@@ -25,10 +26,11 @@ flowchart LR
     PRD --> SEC["security · 이름의 노출 범위"]
     ERD --> CT
     SEC --> CT
-    UF --> ISSUES["이슈 지도 · 구현 순서"]
+    UF --> ISSUES["issue-map · 초안 일곱과 순서"]
     ERD --> ISSUES
     CT --> ISSUES
     SEC --> ISSUES
+    ISSUES --> DRAFTS["issues/ · 초안 본문"]
 ```
 
 `erd`가 정한 불변식과 `security`가 정한 권한이 `contract`의 요청·응답 모양을 정한다. 그래서 계약 문서를 먼저 읽으면 왜 그 모양인지 알 수 없다.
