@@ -100,10 +100,21 @@ required nullable schema를 접수에서 강제한다. legacy body의 `payloadHa
 | batch segment 의 의미 내용 | `toSequence` 를 넘는 segment |
 | 요청한 이전 문맥 범위와 반환된 원문·순서·offset | `runKey` · outbox 상태 · 생성 수정 시각 |
 | 반환한 후보 head 집합 전체와 ordinal mapping, 결정적 순서 | `speakerLabel` |
-| `meetingEnded` · `boundarySequence`(null 구분) | |
+| | `meetingEnded` · `boundarySequence` |
 
-`toSequence` 뒤에 새 전사가 쌓이는 것은 현재 snapshot 을 무효로 만들지 않는다. 회의 종료와
-후보 material 변경은 무효로 만든다. 위 목록이 그 성질을 만든다.
+`toSequence` 뒤에 새 전사가 쌓이는 것은 현재 snapshot 을 무효로 만들지 않는다. 후보 material
+변경만 무효로 만든다. 위 목록이 그 성질을 만든다.
+
+**회의 종료는 무효로 만들지 않는다 (2026-08-25 정정).** 초안은 `meetingEnded` ·
+`boundarySequence` 를 재료에 넣었는데, 그러면 **모든 회의의 마지막 배치가 읽기와 적용 사이에
+확정적으로 stale** 이 된다. 회의 종료는 전사를 한 글자도 바꾸지 않으므로(종료 뒤 `sequence` 는
+늘어날 수 없다) 그때의 판정은 여전히 유효한데 그것을 버리는 셈이었다. heymoa-ai 실측이
+classify p95 5.33초 · max 6.93초이고 재시도 예산이 0이라, 결정과 액션이 제일 몰리는 종료 직전
+배치가 통째로 사라진다.
+
+둘은 **응답에는 그대로 싣는다** — 소비자가 마감을 알아야 하기 때문이고, 정합성 판단에는 쓰지
+않는다. `maxSequence` 가 같은 이유로 이미 빠져 있었으므로 같은 판단을 넓힌 것이다.
+`snapshotKey` 값은 소비자에게 불투명하므로(받아서 되돌려주기만 한다) 계약 모양은 바뀌지 않는다.
 
 후보 head 에는 분류와 낙관적 동시성에 필요한 현재 값만 싣는다 — `candidateId`,
 snapshot 범위의 `ordinal`, 현재 `revisionNo`, `kind`, `status`, `closeReason`, 정규화된 현재
