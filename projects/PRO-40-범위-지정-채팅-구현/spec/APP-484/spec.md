@@ -41,8 +41,25 @@ ai 까지 전파된다 — 와이파이가 끊긴 것뿐인데 턴이 죽는다.
 
 ### 턴이 행이 된다 — Flyway `V31`
 
-`agent_chat_turns` 를 만든다. 상태 다섯(`IN_PROGRESS` · `WAITING_APPROVAL` · `COMPLETED` ·
-`FAILED` · `CANCELLED`)과 `failure_code` · `start_seq` · `updated_at` 을 든다.
+**`V31` 이 세 가지를 한다** — 표 하나를 만들고, 대화에 컬럼 하나를 붙이고, 메시지에 컬럼 하나를
+붙인다. 셋 다 이 이슈가 만든다.
+
+#### 1) `agent_chat_turns`
+
+| 컬럼 | 타입 | 널 | 무엇 |
+|---|---|---|---|
+| `id` | `VARCHAR(13)` | 아니오 | PK |
+| `chat_id` | `VARCHAR(13)` | 아니오 | FK → `agent_chats(id)` **`ON DELETE CASCADE`** |
+| `status` | `VARCHAR(20)` | 아니오 | 아래 다섯 중 하나 |
+| `failure_code` | `VARCHAR(40)` | 예 | **`FAILED` 일 때만** 채운다 |
+| `start_seq` | `BIGINT` | 아니오 | 이 턴이 번호 블록을 떼기 **직전**의 대화 커서. 재진입이 여기서부터 이어받는다 |
+| `partial_text` | `TEXT` | 예 | 델타의 누적본. **자리를 여기서 만든다** |
+| `created_at` | `TIMESTAMP(6) WITH TIME ZONE` | 아니오 | `lastTurn` 정렬의 축 |
+| `updated_at` | `TIMESTAMP(6) WITH TIME ZONE` | 아니오 | **마지막 진전 시각.** 워치독의 유일한 근거 |
+
+> **`partial_text` 는 [APP-485](https://linear.app/minswon/issue/APP-485) 가 걷는다.** 좌표 없는
+> 글자 덩어리라 번호 붙은 프레임과 한 스트림에 못 섞이는데, 그 이유는 번호가 생긴 **뒤에야**
+> 성립한다. 여기서 안 만들면 그쪽 마이그레이션이 **없는 컬럼을 지우게 된다.**
 
 **연결이 이 표 어디에도 안 나온다. 그게 요점이다** →
 [01-턴 §3](../../docs/01-턴.md#3-턴-상태-그래프).
@@ -51,14 +68,70 @@ ai 까지 전파된다 — 와이파이가 끊긴 것뿐인데 턴이 죽는다.
 
 | 인덱스 | 무엇 |
 |---|---|
-| `uq_agent_chat_turns_live` | 대화당 도는 턴 하나. 조건이 `IN_PROGRESS` **와 `WAITING_APPROVAL` 둘 다**다 |
-| `ix_agent_chat_turns_stale` | 워치독 전용. `IN_PROGRESS` 만 잡는다 |
+| `uq_agent_chat_turns_live` | `(chat_id)` 유니크, `WHERE status IN ('IN_PROGRESS','WAITING_APPROVAL')`. **대화당 도는 턴 하나** |
+| `ix_agent_chat_turns_stale` | `(updated_at)`, `WHERE status = 'IN_PROGRESS'`. 워치독 전용 |
+| `ix_agent_chat_turns_chat_created` | `(chat_id, created_at DESC)`. `lastTurn` 조회 — 대화의 마지막 턴 하나 |
 
 **`WAITING_APPROVAL` 을 이 이슈에서 세팅하는 곳은 아직 없다**([APP-487](https://linear.app/minswon/issue/APP-487) 에서 붙는다).
 그래도 미리 넣는다 — 나중에 부분 인덱스를 갈면 **그 사이 진입한 턴이 제약 없이 샌다.**
 
-메시지에 `turn_id` 를 붙인다(nullable, `ON DELETE SET NULL`). 실패한 턴의 도구 행이 어디
-소속인지 알아야 화면을 그리고, 재시도했을 때 앞 시도와 이번 시도가 안 섞인다.
+**「아직 안 끝난 것」의 정의가 유니크 인덱스 조건과 같은 집합이어야 한다.** 갈리면 409 가 새기
+시작하고 목록의 진행 배지가 끝난 턴을 도는 것으로 그린다. 그래서 목록을 손으로 두 벌 적지 않고
+**터미널 셋의 여집합**으로 둔다.
+
+#### 2) `agent_chats.last_seq`
+
+`BIGINT NOT NULL DEFAULT 0`. 대화 스코프 번호의 고수위이고, **이 이슈가 만든다.**
+값을 실제로 쓰는 것은 [APP-485](https://linear.app/minswon/issue/APP-485) 다 — 여기서는 자리와
+기본값까지다.
+
+#### 3) `agent_chat_messages.turn_id`
+
+`VARCHAR(13)` nullable, FK → `agent_chat_turns(id)` **`ON DELETE SET NULL`**.
+실패한 턴의 도구 행이 어디 소속인지 알아야 화면을 그리고, 재시도했을 때 앞 시도와 이번 시도가
+안 섞인다. **nullable 인 이유**: 이 마이그레이션 전에 만들어진 행에는 값이 없다.
+`chat_id` 는 턴을 타고 가면 되므로 그대로 둔다.
+
+### 상태 다섯과 적법한 전이
+
+```
+IN_PROGRESS ──▶ WAITING_APPROVAL ──▶ IN_PROGRESS
+     │                  │
+     └──────┬───────────┘
+            ▼
+   COMPLETED · FAILED · CANCELLED   (터미널 — 여기서 다시 안 나간다)
+```
+
+| 무엇 | 어디서 → 어디로 | 누가 |
+|---|---|---|
+| 시작 | (없음) → `IN_PROGRESS` | 질문 전송 |
+| 승인 대기 | `IN_PROGRESS` → `WAITING_APPROVAL` | 승인 요청 프레임 → [APP-487](https://linear.app/minswon/issue/APP-487) |
+| 재개 | `WAITING_APPROVAL` → `IN_PROGRESS` | 승인 응답 → [APP-487](https://linear.app/minswon/issue/APP-487) |
+| 성공 | `IN_PROGRESS` → `COMPLETED` | 릴레이 |
+| 실패 | `IN_PROGRESS` · `WAITING_APPROVAL` → `FAILED` | 릴레이 · 워치독 · 실행 거부 |
+| 취소 | `IN_PROGRESS` · `WAITING_APPROVAL` → `CANCELLED` | 취소 요청 |
+
+**나머지 전이는 전부 없다.** 터미널에서 나가는 길이 없고, `WAITING_APPROVAL` 에서 바로
+`COMPLETED` 로 가는 길도 없다.
+
+**터미널로 가는 전이는 전부 「지금 안 끝난 상태였을 때만」이라는 조건을 함께 건다.** 굳혔는가가
+곧 terminal 이벤트를 누가 쏘나를 정한다 — 아래 참조.
+
+### 서버가 새로 내는 이벤트 셋
+
+이 이슈가 이벤트 이름 셋과 그 payload 를 만든다. **`data:` 줄은 payload 그 자체이고 봉투가 없다.**
+
+| 이벤트 | payload | 언제 |
+|---|---|---|
+| `turn_started` | `{turnId, startSeq}` | 턴 행이 생긴 직후. 릴레이보다 먼저 나가므로 **사실상 이 턴의 첫 프레임**이다 |
+| `turn_failed` | `{turnId, code, retryable}` | 실패로 굳힌 쪽이 쏜다. **사람이 읽을 문구를 안 싣는다** — 화면이 닫힌 코드로 만든다 |
+| `turn_cancelled` | `{turnId}` | **취소 요청만 쏜다.** 릴레이는 취소를 알아채고 스스로 나갈 뿐 이 이벤트를 안 쏜다 — 그러면 두 벌이 된다 |
+
+`turn_started` 가 **`turnId` 를 선에 실어 주는 유일한 자리**다. 화면의 중지 버튼이 그 값을
+기다리므로 payload 에서 빠지면 중지가 아예 안 눌린다.
+
+`turn_failed` 와 `turn_cancelled` 는 **스트림을 닫는 프레임**이다. `turn_started` 는 아니다
+→ [APP-489](https://linear.app/minswon/issue/APP-489).
 
 ### 릴레이가 브라우저를 모른다
 
@@ -91,8 +164,16 @@ ai 까지 전파된다 — 와이파이가 끊긴 것뿐인데 턴이 죽는다.
 ### 취소는 명시적 명령이다
 
 ```
-POST /v1/agent-chats/{chatId}/turns/{turnId}/cancel   →  204
+POST /v1/agent-chats/{chatId}/turns/{turnId}/cancel   →  204 No Content (본문 없음)
 ```
+
+`chatId` · `turnId` 는 둘 다 13자다. 요청 본문이 없다.
+
+| 무엇 | 상태 | 오류 코드 |
+|---|---|---|
+| 없는 대화 · 남의 대화 | **404** | `AGENT_CHAT_NOT_FOUND` — 존재를 은닉한다 |
+| 그 대화에 그 턴이 없다 | **404** | `AGENT_CHAT_TURN_NOT_FOUND`. **대화 없음으로 접지 않는다** — 접으면 화면이 대화를 통째로 다시 연다 |
+| 이미 끝난 턴 | **204** | — 멱등이다 |
 
 - **`DELETE` 로 안 쓴다.** 턴 행은 `CANCELLED` 로 **남고** `lastTurn` 이 그것을 읽는다 —
   `DELETE` 는 거짓말이다. 이 저장소는 상태 전이를 마지막 세그먼트에 적는다
@@ -126,15 +207,35 @@ POST /v1/agent-chats/{chatId}/turns/{turnId}/cancel   →  204
 화면 분기의 근거로 못 쓴다 — 그대로 통과시키되 턴의 실패 코드는 서버의 닫힌 목록이 정한다.
 
 **`retryable` 을 컬럼으로 저장하지 않는다.** 저장하면 정책이 바뀔 때 옛 행이 옛 정책으로 굳는다.
-배너가 알고 싶은 것은 언제나 「**지금** 다시 눌러도 되나」다. 목록은
+배너가 알고 싶은 것은 언제나 「**지금** 다시 눌러도 되나」다 — DB 에는 코드 이름만 남고
+재시도 가능 여부는 응답에서 파생한다. 판단 배경은
 [05-실패와-복구 §4](../../docs/05-실패와-복구.md#4-실패-코드는-서버가-정한다).
+
+**코드는 일곱이고 닫혀 있다.** 값이 그대로 `failure_code` 에 들어가고 `turn_failed` payload 로
+나간다.
+
+| 코드 | `retryable` | 언제 |
+|---|---|---|
+| `TURN_TIMEOUT` | 예 | 워치독이 진전 없는 `IN_PROGRESS` 를 걷었다 |
+| `UPSTREAM_ERROR` | 예 | ai 의 `error` 이벤트 · 5xx · 연결 실패 |
+| `UPSTREAM_REJECTED` | **아니오** | 스트림을 열기 **전에** ai 가 4xx 로 거절했다. **같은 요청은 또 거절된다** |
+| `APPROVAL_EXPIRED` | 예 | legacy — 승인 만료로 끝난 턴. **새로 만들어지는 경로가 없다** |
+| `STREAM_INTERRUPTED` | 예 | terminal 이벤트 없이 끊겼다 |
+| `CAPACITY_EXCEEDED` | 예 | 턴 실행이 거부됐다. 자리가 나면 된다 |
+| `INTERNAL_ERROR` | **아니오** | 나머지 전부. 정체를 모르는 실패를 재시도로 안내하면 같은 실패를 반복하게 만든다 |
+
+`APPROVAL_EXPIRED` 는 **지우지 않는다.** 지우면 이 코드로 굳어 있는 옛 행의 마이그레이션이
+딸려오고 그 배너 문구를 잃는다.
+
+**`UPSTREAM_REJECTED` 를 가르는 근거는 「스트림이 열리기 전에 상태 코드를 받았는가」 하나다.**
+4xx 는 같은 요청을 다시 보내도 또 거절되고, 5xx 와 중간 끊김은 다시 눌러 볼 만하다.
 
 ### 스레드 풀을 둘로 가른다
 
 |  | 무엇을 세나 | 크기 | 거부되면 |
 |---|---|---|---|
-| 턴 실행 | 동시에 도는 **턴** | 32 | 턴을 `CAPACITY_EXCEEDED` 로 실패시키고 **알린다** |
-| 구독 | 붙어 있는 **연결** | 64 | 503. **턴은 계속 돈다** |
+| 턴 실행 | 동시에 도는 **턴** | 32 | 턴을 `FAILED(CAPACITY_EXCEEDED)` 로 굳히고 `turn_failed` 를 쏜다. **거부가 조용히 사라지면 안 된다** — 턴 행이 이미 있어 화면이 영원히 스피너가 된다 |
+| 구독 | 붙어 있는 **연결** | 64 | **503** `AGENT_CHAT_CAPACITY_EXCEEDED`. **턴은 계속 돈다** — 브라우저가 다시 붙으면 백로그가 채워 준다 |
 
 큐는 0 이라 33번째는 기다리지 않고 즉시 거부된다. 둘을 한 풀에 두면 **구독 거부가 곧 턴의
 죽음**이 된다.
@@ -160,7 +261,12 @@ POST /v1/agent-chats/{chatId}/turns/{turnId}/cancel   →  204
 
 ### 도는 중에 또 보내면 409
 
-`uq_agent_chat_turns_live` 가 막는다.
+`uq_agent_chat_turns_live` 가 막는다. **409** `AGENT_CHAT_TURN_IN_PROGRESS` 이고, 응답에
+**이미 도는 턴의 `turnId` 를 함께 싣는다** — 없으면 409 를 받은 화면이 곧바로 히스토리를 한 번
+더 쳐서 같은 것을 알아낸다. 경합에서 그 사이 턴이 끝났으면 `null` 일 수 있다.
+
+여기 오는 것이 **둘**이다. 앞 답이 끝나기 전에 던진 다음 질문, 그리고 **응답을 못 받은 전송의
+재시도**다. 후자는 실패가 아니라 이어받기 신호다.
 
 > ⚠️ **409 를 실패로 그리면 안 된다.** 오류 배너 + 「다시 보내기」로 그리면 눌러도 또 막혀
 > **무한 루프**가 된다. 그건 실패가 아니라 **재진입 신호**다
@@ -183,7 +289,8 @@ POST /v1/agent-chats/{chatId}/turns/{turnId}/cancel   →  204
 
 ## 범위 밖
 
-- **`seq` · 이벤트 로그 · 재생** — [APP-485](https://linear.app/minswon/issue/APP-485). 이 이슈의 `start_seq` 는 자리만 잡는다
+- **`seq` · 이벤트 로그 · 재생** — [APP-485](https://linear.app/minswon/issue/APP-485). 이 이슈의 `start_seq` · `last_seq` 는 자리와 기본값까지다
+- **`partial_text` 를 걷는 것** — [APP-485](https://linear.app/minswon/issue/APP-485). **컬럼은 여기서 만든다** — 걷는 근거(좌표 있는 프레임과 못 섞인다)가 번호가 생긴 뒤에야 성립하기 때문이고, 여기서 안 만들면 그쪽이 없는 컬럼을 지운다
 - **이어받기 엔드포인트** — [APP-486](https://linear.app/minswon/issue/APP-486)
 - **승인이 턴을 세우는 것** — [APP-487](https://linear.app/minswon/issue/APP-487). 이 이슈에서 `WAITING_APPROVAL` 은 인덱스에만 있다
 - **대화 목록** — [APP-488](https://linear.app/minswon/issue/APP-488)
@@ -222,3 +329,7 @@ POST /v1/agent-chats/{chatId}/turns/{turnId}/cancel   →  204
 - [ ] 도는 중에 새 메시지를 보내면 409 이고, 그 대화의 도는 턴은 여전히 하나다
 - [ ] 실행이 거부돼도 턴 행과 질문 행이 남고, 실패 코드가 재시도 가능으로 나간다
 - [ ] 첫 질문이 대화 제목이 되고, 그 제목에 마커 표기가 안 보인다
+- [ ] 대화를 지우면 그 대화의 턴 행이 같이 사라지고, 턴을 지우면 메시지의 `turn_id` 만 비워진다 — 메시지 행은 남는다
+- [ ] `lastTurn` 조회가 대화당 인덱스 하나를 타고 한 행만 읽는다
+- [ ] 실패한 턴의 응답이 `failureCode` 와 `retryable` 을 함께 주고, `retryable` 이 저장된 값이 아니라 **지금** 정책이다
+- [ ] `turn_started` payload 로 받은 `turnId` 하나만으로 중지를 누를 수 있다
