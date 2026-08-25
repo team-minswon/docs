@@ -11,7 +11,7 @@
 > [Errors reference](https://soniox.com/docs/api-reference/errors) ·
 > [Limits & quotas](https://soniox.com/docs/stt/rt/limits-and-quotas) (2026-08-25 확인)
 >
-> [사고 조사](error.md) · [설계 검토](design.md) · [끊어짐의 지도](scenarios.md)
+> [사고 조사](error.md) · 설계 검토 · 끊어짐의 지도
 
 ---
 
@@ -145,7 +145,7 @@ gantt
 
 ### 이긴 타이머가 바뀐다
 
-[설계 검토](design.md) 에서 **「경주에서 이기려 하지 말고 경주를 없애야 한다」**고 적었다.
+설계 검토 에서 **「경주에서 이기려 하지 말고 경주를 없애야 한다」**고 적었다.
 **정확히는 「가장 짧은, 배수구 없는 타이머를 빼는 것」**이다.
 
 | | 20초 · Soniox | 30초 · heartbeat | 60초 · idle |
