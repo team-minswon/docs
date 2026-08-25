@@ -3,6 +3,7 @@
 > 갱신: 2026-08-25
 
 - 이슈: [APP-482](https://linear.app/minswon/issue/APP-482) — 짝 [APP-487](https://linear.app/minswon/issue/APP-487)
+- 순서: **구현은 마지막** — 프로젝트를 한 덩어리로 머지한다 · **배포는 먼저** — `extra="forbid"` 가 그렇게 만든다. 아래 제약
 - 프로젝트: [PRO-40 범위 지정 채팅 구현](../../prd.md) · 설계 [docs/](../../docs/README.md)
 - 영향받는 서비스: **heymoa-ai** 하나. server·web 은 이 이슈에서 안 만진다
 - 계약 변경: **있음** — 요청 스키마에 `noteIds` · `projectIds` · `turnId` 가 붙고, 승인이 별도 요청이 된다. `heymoa_ai` **스키마는 안 바뀐다**
@@ -27,6 +28,11 @@ ai 쪽에서 말하지 않으면 server 가 봉투로 감싸야 하고, 봉투�
 | `Wire` 기반 요청 스키마가 **`extra="forbid"`** (`presentation/schemas/base.py`) | 모르는 필드가 오면 **SSE 헤더가 나가기 전에 400**. **server 를 먼저 배포하는 순서가 불가능하다** → [03-계약 §2](../../docs/03-계약.md#세-레포를-같이-배포한다) |
 | eval 이 server 없이 ai 를 직접 부르는 경로가 있다 | `turnId` 가 비는 것이 정상이다. 형식을 못 박으면 그 경로가 전부 400 이 된다 |
 | 재개의 열쇠가 연결이 아니라 `thread_id` 다 | 승인 대기 중에 붙들 것이 하나도 없다. `thread_id` 는 `agent_chats.id` 그대로다 → [04-저장 · heymoa_ai](../../docs/04-저장/heymoa-ai.md) |
+
+**배포 순서와 구현 순서를 섞지 않는다.** 위 `extra="forbid"` 는 **배포**에만 걸린다 — ai 가 먼저
+나가야 한다. **구현으로는 이 이슈가 마지막이다**: 프로젝트를 한 덩어리로 머지하므로 저장소
+사이 순서가 머지를 막지 않고, server 쪽이 이것을 기다릴 이유가 없다
+→ [03-계약 §2](../../docs/03-계약.md#세-레포를-같이-배포한다).
 
 ### 이미 되어 있는 것
 

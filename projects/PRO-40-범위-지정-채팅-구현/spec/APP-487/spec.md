@@ -2,7 +2,7 @@
 
 > 갱신: 2026-08-25
 
-- 이슈: [APP-487](https://linear.app/minswon/issue/APP-487) — 앞 [APP-486](https://linear.app/minswon/issue/APP-486) · [APP-482](https://linear.app/minswon/issue/APP-482)
+- 이슈: [APP-487](https://linear.app/minswon/issue/APP-487) — 앞 [APP-486](https://linear.app/minswon/issue/APP-486). ai 쪽 짝은 [APP-482](https://linear.app/minswon/issue/APP-482) 이고 **이 이슈를 막지 않는다** — 구현으로는 ai 가 마지막이다
 - 프로젝트: [PRO-40 범위 지정 채팅 구현](../../prd.md) · 설계 [docs/](../../docs/README.md)
 - 영향받는 서비스: **heymoa-server** 하나. ai 쪽 분리는 [APP-482](https://linear.app/minswon/issue/APP-482)
 - 계약 변경: **있음** — 승인 엔드포인트가 SSE 를 돌려주고 `?after=` 를 받는다. `tool_call_start` 에 인자가 실리고, 히스토리의 `activeTurn` 이 `pendingApproval` 을 든다
