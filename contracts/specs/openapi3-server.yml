@@ -74,6 +74,9 @@ paths:
                     - content: "결제 실패율이 3%로 올랐다"
                       evidence:
                       - "0HZX2K7M9Q4AH"
+                      sourceCandidates:
+                      - candidateId: "0K9GVJT2C4Q2B"
+                        revision: 9
                   - kind: "ACTION_ITEM"
                     items:
                     - content: "이번 주 안에 원인을 좁힌다"
@@ -89,6 +92,144 @@ paths:
       responses:
         "204":
           description: "처리 성공"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - internalToken: []
+  /internal/v1/notes/{noteId}/classification-snapshot:
+    get:
+      tags:
+      - "ContextClassification"
+      summary: "분류 snapshot 조회"
+      description: "일관된 batch·context·후보 head를 조회합니다."
+      operationId: "getContextClassificationSnapshot"
+      parameters:
+      - name: "noteId"
+        in: "path"
+        description: "노트 식별자"
+        required: true
+        schema:
+          type: "string"
+          description: "노트 식별자"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AF"
+      - name: "afterSequence"
+        in: "query"
+        description: "batch 배타적 하한"
+        required: true
+        schema:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+      - name: "toSequence"
+        in: "query"
+        description: "batch 포함 상한"
+        required: true
+        schema:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+      - name: "contextFromSequence"
+        in: "query"
+        description: "beforeSequence inclusive 시작; batch.fromSequence=1이면 생략"
+        required: false
+        schema:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContextClassificationSnapshotResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      schemaVersion: 1
+                      snapshotKey: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                      noteId: "0HZX2K7M9Q4AF"
+                      meetingEnded: false
+                      maxSequence: 2
+                      boundarySequence: null
+                      batch:
+                        fromSequence: 2
+                        toSequence: 2
+                        segments:
+                        - segmentId: "0HZX2K7M9Q4AC"
+                          sequence: 2
+                          text: "결정합니다"
+                          startedAtMs: 101
+                          endedAtMs: 200
+                      beforeSequence:
+                      - segmentId: "0HZX2K7M9Q4AH"
+                        sequence: 1
+                        text: "앞 문맥 1"
+                        startedAtMs: 0
+                        endedAtMs: 100
+                      candidates:
+                      - candidateId: "0HZX2K7M9Q4AD"
+                        ordinal: 1
+                        revision: 1
+                        kind: "DECISION"
+                        status: "OPEN"
+                        closeReason: null
+                        content: "결정합니다"
+                        createdSequence: 1
+                        lastEvidenceSequence: 1
+                        aiSemanticRevisionCount: 0
+                    error: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOTE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "422":
+          description: "422"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                CONTEXT_SNAPSHOT_RANGE_INVALID:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "CONTEXT_SNAPSHOT_RANGE_INVALID"
+                      message: "문맥 구간이 올바르지 않습니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -136,6 +277,19 @@ paths:
                         overview: "배포 이슈 논의…"
                         actionItems: "- APP-123 수정…"
                         decisions: "- 릴리즈 주기…"
+                      candidateLedger:
+                        snapshotKey: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                        candidates:
+                        - candidateId: "0K9GVJT2C4Q2B"
+                          revision: 9
+                          kind: "DECISION"
+                          status: "OPEN"
+                          closeReason: null
+                          content: "목요일에 배포한다"
+                          evidenceLinks: []
+                          createdSequence: 1
+                          lastEvidenceSequence: 2
+                          aiSemanticRevisionCount: 0
                     error: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
@@ -312,6 +466,472 @@ paths:
                         createdAt: "2026-07-22T00:00:00Z"
                         hasAnalysis: true
                     error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - internalToken: []
+  /internal/v1/notes/{noteId}/classification-runs/{runKey}:
+    get:
+      tags:
+      - "ContextClassification"
+      summary: "분류 run 복구 조회"
+      description: "저장된 terminal 오류를 그대로 재생합니다."
+      operationId: "getContextClassificationRun"
+      parameters:
+      - name: "noteId"
+        in: "path"
+        description: "노트 식별자"
+        required: true
+        schema:
+          type: "string"
+          description: "노트 식별자"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AF"
+      - name: "runKey"
+        in: "path"
+        description: "멱등키. TSID 13자다"
+        required: true
+        schema:
+          type: "string"
+          description: "멱등키. TSID 13자다"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+      responses:
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                CONTEXT_SNAPSHOT_STALE:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "CONTEXT_SNAPSHOT_STALE"
+                      message: "분석 입력이 최신이 아닙니다."
+                      details: null
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContextClassificationRunResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      runKey: "0J00000000DCS"
+                      payloadHash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                      conflictingPayloadHash: null
+                      status: "IN_PROGRESS"
+                      appliedOperationCount: 0
+                      appliedSemanticUnitCount: 0
+                      appliedAt: null
+                    error: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                CONTEXT_RUN_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "CONTEXT_RUN_NOT_FOUND"
+                      message: "분석 실행을 찾을 수 없습니다."
+                      details: null
+        "422":
+          description: "422"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                CONTEXT_APPLY_INVALID:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "CONTEXT_APPLY_INVALID"
+                      message: "적용할 수 없는 요청입니다."
+                      details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - internalToken: []
+    put:
+      tags:
+      - "ContextClassification"
+      summary: "분류 run 적용"
+      description: "runKey 멱등 경계에서 후보 ledger와 outbox를 원자적으로 저장합니다."
+      operationId: "applyContextClassificationRun"
+      parameters:
+      - name: "noteId"
+        in: "path"
+        description: "노트 식별자"
+        required: true
+        schema:
+          type: "string"
+          description: "노트 식별자"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AF"
+      - name: "runKey"
+        in: "path"
+        description: "멱등키. TSID 13자다"
+        required: true
+        schema:
+          type: "string"
+          description: "멱등키. TSID 13자다"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyRunRequest"
+            examples:
+              applyContextClassificationRun_Success:
+                value:
+                  schemaVersion: 1
+                  snapshotKey: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  payloadHash: "79e20789b67622260f8065201c4f010f6db598a18e5a431c562a8e2ff708c77e"
+                  fromSequence: 1
+                  toSequence: 1
+                  contextFromSequence: null
+                  modelVersion: "model-v1"
+                  promptVersion: "prompt-v1"
+                  tokenizerVersion: "tokenizer-v1"
+                  shortlistVersion: "v1"
+                  renderedLineMap:
+                  - line: 1
+                    source: "BATCH"
+                    segmentId: "0HZX2K7M9Q4AH"
+                    sequence: 1
+                    startOffset: 0
+                    endOffset: 5
+                    renderedTextHash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  shortlist: []
+                  rawDeltaCount: 1
+                  semanticUnitCount: 1
+                  deltas:
+                  - outputOrdinal: 0
+                    operation: "CREATE"
+                    resultKind: "DECISION"
+                    content: "결정합니다"
+                    evidence:
+                    - role: "SUPPORTS"
+                      line: 1
+                    contextAnchors: []
+                  drops: []
+                  partialInvalid: false
+                  rawDeltaSaturated: false
+                  semanticUnitSaturated: false
+                  runStartedAt: "2026-08-21T01:02:03.123Z"
+                  runCompletedAt: "2026-08-21T01:02:03.456Z"
+              applyContextClassificationRun_NoteNotFoundException:
+                value:
+                  schemaVersion: 1
+                  snapshotKey: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  payloadHash: "79e20789b67622260f8065201c4f010f6db598a18e5a431c562a8e2ff708c77e"
+                  fromSequence: 1
+                  toSequence: 1
+                  contextFromSequence: null
+                  modelVersion: "model-v1"
+                  promptVersion: "prompt-v1"
+                  tokenizerVersion: "tokenizer-v1"
+                  shortlistVersion: "v1"
+                  renderedLineMap:
+                  - line: 1
+                    source: "BATCH"
+                    segmentId: "0HZX2K7M9Q4AH"
+                    sequence: 1
+                    startOffset: 0
+                    endOffset: 5
+                    renderedTextHash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  shortlist: []
+                  rawDeltaCount: 1
+                  semanticUnitCount: 1
+                  deltas:
+                  - outputOrdinal: 0
+                    operation: "CREATE"
+                    resultKind: "DECISION"
+                    content: "결정합니다"
+                    evidence:
+                    - role: "SUPPORTS"
+                      line: 1
+                    contextAnchors: []
+                  drops: []
+                  partialInvalid: false
+                  rawDeltaSaturated: false
+                  semanticUnitSaturated: false
+                  runStartedAt: "2026-08-21T01:02:03.123Z"
+                  runCompletedAt: "2026-08-21T01:02:03.456Z"
+              applyContextClassificationRun_ContextRunKeyNoteMismatchException:
+                value:
+                  schemaVersion: 1
+                  snapshotKey: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  payloadHash: "79e20789b67622260f8065201c4f010f6db598a18e5a431c562a8e2ff708c77e"
+                  fromSequence: 1
+                  toSequence: 1
+                  contextFromSequence: null
+                  modelVersion: "model-v1"
+                  promptVersion: "prompt-v1"
+                  tokenizerVersion: "tokenizer-v1"
+                  shortlistVersion: "v1"
+                  renderedLineMap:
+                  - line: 1
+                    source: "BATCH"
+                    segmentId: "0HZX2K7M9Q4AH"
+                    sequence: 1
+                    startOffset: 0
+                    endOffset: 5
+                    renderedTextHash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  shortlist: []
+                  rawDeltaCount: 1
+                  semanticUnitCount: 1
+                  deltas:
+                  - outputOrdinal: 0
+                    operation: "CREATE"
+                    resultKind: "DECISION"
+                    content: "결정합니다"
+                    evidence:
+                    - role: "SUPPORTS"
+                      line: 1
+                    contextAnchors: []
+                  drops: []
+                  partialInvalid: false
+                  rawDeltaSaturated: false
+                  semanticUnitSaturated: false
+                  runStartedAt: "2026-08-21T01:02:03.123Z"
+                  runCompletedAt: "2026-08-21T01:02:03.456Z"
+              applyContextClassificationRun_BadRequest:
+                value: "{"
+              applyContextClassificationRun_ContextSnapshotStaleException:
+                value:
+                  schemaVersion: 1
+                  snapshotKey: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  payloadHash: "79e20789b67622260f8065201c4f010f6db598a18e5a431c562a8e2ff708c77e"
+                  fromSequence: 1
+                  toSequence: 1
+                  contextFromSequence: null
+                  modelVersion: "model-v1"
+                  promptVersion: "prompt-v1"
+                  tokenizerVersion: "tokenizer-v1"
+                  shortlistVersion: "v1"
+                  renderedLineMap:
+                  - line: 1
+                    source: "BATCH"
+                    segmentId: "0HZX2K7M9Q4AH"
+                    sequence: 1
+                    startOffset: 0
+                    endOffset: 5
+                    renderedTextHash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  shortlist: []
+                  rawDeltaCount: 1
+                  semanticUnitCount: 1
+                  deltas:
+                  - outputOrdinal: 0
+                    operation: "CREATE"
+                    resultKind: "DECISION"
+                    content: "결정합니다"
+                    evidence:
+                    - role: "SUPPORTS"
+                      line: 1
+                    contextAnchors: []
+                  drops: []
+                  partialInvalid: false
+                  rawDeltaSaturated: false
+                  semanticUnitSaturated: false
+                  runStartedAt: "2026-08-21T01:02:03.123Z"
+                  runCompletedAt: "2026-08-21T01:02:03.456Z"
+              applyContextClassificationRun_ContextApplyInvalidException:
+                value:
+                  schemaVersion: 1
+                  snapshotKey: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  payloadHash: "79e20789b67622260f8065201c4f010f6db598a18e5a431c562a8e2ff708c77e"
+                  fromSequence: 1
+                  toSequence: 1
+                  contextFromSequence: null
+                  modelVersion: "model-v1"
+                  promptVersion: "prompt-v1"
+                  tokenizerVersion: "tokenizer-v1"
+                  shortlistVersion: "v1"
+                  renderedLineMap:
+                  - line: 1
+                    source: "BATCH"
+                    segmentId: "0HZX2K7M9Q4AH"
+                    sequence: 1
+                    startOffset: 0
+                    endOffset: 5
+                    renderedTextHash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  shortlist: []
+                  rawDeltaCount: 1
+                  semanticUnitCount: 1
+                  deltas:
+                  - outputOrdinal: 0
+                    operation: "CREATE"
+                    resultKind: "DECISION"
+                    content: "결정합니다"
+                    evidence:
+                    - role: "SUPPORTS"
+                      line: 1
+                    contextAnchors: []
+                  drops: []
+                  partialInvalid: false
+                  rawDeltaSaturated: false
+                  semanticUnitSaturated: false
+                  runStartedAt: "2026-08-21T01:02:03.123Z"
+                  runCompletedAt: "2026-08-21T01:02:03.456Z"
+              applyContextClassificationRun_ContextRunKeyPayloadMismatchException:
+                value:
+                  schemaVersion: 1
+                  snapshotKey: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  payloadHash: "79e20789b67622260f8065201c4f010f6db598a18e5a431c562a8e2ff708c77e"
+                  fromSequence: 1
+                  toSequence: 1
+                  contextFromSequence: null
+                  modelVersion: "model-v1"
+                  promptVersion: "prompt-v1"
+                  tokenizerVersion: "tokenizer-v1"
+                  shortlistVersion: "v1"
+                  renderedLineMap:
+                  - line: 1
+                    source: "BATCH"
+                    segmentId: "0HZX2K7M9Q4AH"
+                    sequence: 1
+                    startOffset: 0
+                    endOffset: 5
+                    renderedTextHash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  shortlist: []
+                  rawDeltaCount: 1
+                  semanticUnitCount: 1
+                  deltas:
+                  - outputOrdinal: 0
+                    operation: "CREATE"
+                    resultKind: "DECISION"
+                    content: "결정합니다"
+                    evidence:
+                    - role: "SUPPORTS"
+                      line: 1
+                    contextAnchors: []
+                  drops: []
+                  partialInvalid: false
+                  rawDeltaSaturated: false
+                  semanticUnitSaturated: false
+                  runStartedAt: "2026-08-21T01:02:03.123Z"
+                  runCompletedAt: "2026-08-21T01:02:03.456Z"
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContextClassificationRunResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      runKey: "0J00000000DCS"
+                      payloadHash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                      conflictingPayloadHash: null
+                      status: "APPLIED"
+                      appliedOperationCount: 1
+                      appliedSemanticUnitCount: 1
+                      appliedAt: "2026-08-21T01:02:04.000Z"
+                    error: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOTE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
+                      details: null
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                CONTEXT_RUN_KEY_NOTE_MISMATCH:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "CONTEXT_RUN_KEY_NOTE_MISMATCH"
+                      message: "다른 회의의 실행 키입니다."
+                      details: null
+                CONTEXT_SNAPSHOT_STALE:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "CONTEXT_SNAPSHOT_STALE"
+                      message: "분석 입력이 최신이 아닙니다."
+                      details: null
+                CONTEXT_RUN_KEY_PAYLOAD_MISMATCH:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "CONTEXT_RUN_KEY_PAYLOAD_MISMATCH"
+                      message: "같은 실행 키에 다른 요청이 왔습니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "422":
+          description: "422"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                CONTEXT_APPLY_INVALID:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "CONTEXT_APPLY_INVALID"
+                      message: "적용할 수 없는 요청입니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -5694,6 +6314,65 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    ContextClassificationRunResponse:
+      title: "ContextClassificationRunResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "runKey"
+          - "payloadHash"
+          - "conflictingPayloadHash"
+          - "status"
+          - "appliedOperationCount"
+          - "appliedSemanticUnitCount"
+          - "appliedAt"
+          type: "object"
+          properties:
+            runKey:
+              $ref: "#/components/schemas/RunKey"
+            payloadHash:
+              $ref: "#/components/schemas/Sha256"
+            conflictingPayloadHash:
+              $ref: "#/components/schemas/Sha256"
+              nullable: true
+            status:
+              type: "string"
+              enum:
+              - "IN_PROGRESS"
+              - "APPLIED"
+              - "PARTIAL_RECORDED"
+              - "REJECTED_OUTPUT"
+            appliedOperationCount:
+              type: "integer"
+              format: "int32"
+              minimum: 0
+              maximum: 7
+            appliedSemanticUnitCount:
+              type: "integer"
+              format: "int32"
+              minimum: 0
+              maximum: 7
+            appliedAt:
+              $ref: "#/components/schemas/UtcMillisTimestamp"
+              nullable: true
+          description: "성공 응답 데이터"
+          nullable: false
+          additionalProperties: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
     AgentChatV2Response:
       title: "AgentChatV2Response"
       required:
@@ -5951,6 +6630,190 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    AnalysisResultResponse:
+      title: "AnalysisResultResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "analysisId"
+          - "noteId"
+          - "sections"
+          - "status"
+          - "errorCode"
+          - "errorMessage"
+          type: "object"
+          properties:
+            errorMessage:
+              type: "string"
+              description: "에러 메시지 (FAILED일 때)"
+              nullable: true
+              example: "분석이 제한 시간을 초과했습니다."
+            errorCode:
+              type: "string"
+              description: "에러 코드 (FAILED일 때)"
+              nullable: true
+              example: "ANALYSIS_TIMEOUT"
+            analysisId:
+              type: "string"
+              description: "분석 잡의 13자리 TSID"
+              nullable: false
+              example: "0K9GVJT2C4Q1Z"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            noteId:
+              type: "string"
+              description: "노트의 13자리 TSID"
+              nullable: false
+              example: "0HZX2K7M9Q4AF"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            retry:
+              type: "object"
+              properties:
+                errorMessage:
+                  type: "string"
+                  description: "재요약 에러 메시지 (FAILED일 때)"
+                  nullable: true
+                  example: "분석이 제한 시간을 초과했습니다."
+                errorCode:
+                  type: "string"
+                  description: "재요약 에러 코드 (FAILED일 때)"
+                  nullable: true
+                  example: "ANALYSIS_TIMEOUT"
+                analysisId:
+                  type: "string"
+                  description: "재요약 잡의 13자리 TSID"
+                  nullable: false
+                  example: "0K9GVJT2C4Q1Z"
+                  pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  minLength: 13
+                  maxLength: 13
+                status:
+                  type: "string"
+                  description: "재요약 상태. 성공하면 그것이 요약 본문이 되므로 SUCCEEDED 는 여기 오지 않는다"
+                  nullable: false
+                  example: "RUNNING"
+                  enum:
+                  - "PENDING"
+                  - "RUNNING"
+                  - "FAILED"
+              description: "이 요약보다 나중에 시도된 재요약의 상태. 진행 중이거나 실패했을 때만 온다"
+              nullable: true
+              required:
+              - "analysisId"
+              - "status"
+              - "errorCode"
+              - "errorMessage"
+            sections:
+              type: "array"
+              description: "SUCCEEDED면 OVERVIEW → ACTION_ITEM → DECISION 세 섹션, 그 밖\
+                에는 빈 배열"
+              items:
+                required:
+                - "items"
+                - "kind"
+                type: "object"
+                properties:
+                  kind:
+                    type: "string"
+                    description: "항목 종류"
+                    nullable: false
+                    example: "OVERVIEW"
+                    enum:
+                    - "OVERVIEW"
+                    - "ACTION_ITEM"
+                    - "DECISION"
+                  items:
+                    type: "array"
+                    description: "그 섹션의 항목. 뽑을 것이 없었으면 빈 배열"
+                    items:
+                      required:
+                      - "content"
+                      - "evidence"
+                      - "itemId"
+                      type: "object"
+                      properties:
+                        itemId:
+                          type: "string"
+                          description: "항목의 13자리 TSID"
+                          nullable: false
+                          example: "0HZX2K7M9Q4AN"
+                          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                          minLength: 13
+                          maxLength: 13
+                        evidence:
+                          type: "array"
+                          description: "이 항목이 나온 전사 줄. 최대 3개, 근거를 못 찾았으면 빈 배열"
+                          items:
+                            required:
+                            - "segmentId"
+                            - "startedAtMs"
+                            - "text"
+                            type: "object"
+                            properties:
+                              segmentId:
+                                type: "string"
+                                description: "전사 세그먼트의 13자리 TSID"
+                                nullable: false
+                                example: "0HZX2K7M9Q4AH"
+                                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                                minLength: 13
+                                maxLength: 13
+                              text:
+                                type: "string"
+                                description: "그 세그먼트의 발화. `transcript_segments` join\
+                                  \ 결과이고 저장된 사본이 아니다"
+                                nullable: false
+                                example: "그럼 결제 쪽부터 보죠"
+                              startedAtMs:
+                                type: "number"
+                                description: "전사 세션 시작 기준 offset (ms)"
+                                nullable: false
+                                example: "252000"
+                          nullable: false
+                        sourceCandidates:
+                          type: "array"
+                          description: "이 항목이 요청 원장에서 채택한 후보 revision. 없으면 필드를 생략한\
+                            다"
+                          items:
+                            $ref: "#/components/schemas/CandidateRevisionReference"
+                          nullable: false
+                        content:
+                          type: "string"
+                          description: "항목 본문 한 줄"
+                          nullable: false
+                          example: "결제 실패율이 3%로 올랐다"
+                    nullable: false
+              nullable: false
+            status:
+              type: "string"
+              description: "분석 잡 상태"
+              nullable: false
+              example: "SUCCEEDED"
+              enum:
+              - "PENDING"
+              - "RUNNING"
+              - "SUCCEEDED"
+              - "FAILED"
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
     WorkspaceInvitationListResponse:
       title: "WorkspaceInvitationListResponse"
       required:
@@ -6163,100 +7026,6 @@ components:
                     enum:
                     - "WORKSPACE_INVITATION"
               nullable: false
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          nullable: true
-          enum:
-          - null
-          description: "성공 시 null인 오류 정보"
-    InternalNoteContextResponse:
-      title: "InternalNoteContextResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "meetingStatus"
-          - "noteId"
-          - "title"
-          - "analysis"
-          type: "object"
-          properties:
-            transcript:
-              type: "array"
-              items:
-                required:
-                - "startMs"
-                - "text"
-                type: "object"
-                properties:
-                  startMs:
-                    type: "integer"
-                    description: "발화 시작 시각 (ms)"
-                    nullable: false
-                    example: 0
-                    format: "int64"
-                  text:
-                    type: "string"
-                    description: "확정(final) 전사 본문, 시간순"
-                    nullable: false
-                    example: "이번 주 배포 이슈부터 볼게요"
-            meetingStatus:
-              type: "string"
-              description: "회의 상태 (NOT_STARTED·IN_PROGRESS·PAUSED·ENDED)"
-              nullable: false
-              example: "ENDED"
-              enum:
-              - "NOT_STARTED"
-              - "IN_PROGRESS"
-              - "PAUSED"
-              - "ENDED"
-            noteId:
-              type: "string"
-              description: "노트 식별자"
-              nullable: false
-              example: "0HZX2K7M9Q4AF"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            analysis:
-              type: "object"
-              properties:
-                overview:
-                  type: "string"
-                  description: "회의 개요 (markdown)"
-                  nullable: false
-                  example: "배포 이슈 논의…"
-                actionItems:
-                  type: "string"
-                  description: "action item 목록 (markdown)"
-                  nullable: false
-                  example: "- APP-123 수정…"
-                decisions:
-                  type: "string"
-                  description: "결정 목록 (markdown)"
-                  nullable: false
-                  example: "- 다음 주 배포로 정했다"
-              description: "요약 3종 — 성공한 분석이 없으면 null"
-              nullable: true
-              required:
-              - "overview"
-              - "actionItems"
-              - "decisions"
-            title:
-              type: "string"
-              description: "노트 제목"
-              nullable: false
-              example: "7월 3주차 스프린트 회의"
           description: "성공 응답 데이터"
           nullable: false
         success:
@@ -6872,6 +7641,102 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    InternalNoteContextResponse:
+      title: "InternalNoteContextResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "meetingStatus"
+          - "noteId"
+          - "title"
+          - "analysis"
+          type: "object"
+          properties:
+            candidateLedger:
+              $ref: "#/components/schemas/AnalysisCandidateLedger"
+            transcript:
+              type: "array"
+              items:
+                required:
+                - "startMs"
+                - "text"
+                type: "object"
+                properties:
+                  startMs:
+                    type: "integer"
+                    description: "발화 시작 시각 (ms)"
+                    nullable: false
+                    example: 0
+                    format: "int64"
+                  text:
+                    type: "string"
+                    description: "확정(final) 전사 본문, 시간순"
+                    nullable: false
+                    example: "이번 주 배포 이슈부터 볼게요"
+            meetingStatus:
+              type: "string"
+              description: "회의 상태 (NOT_STARTED·IN_PROGRESS·PAUSED·ENDED)"
+              nullable: false
+              example: "ENDED"
+              enum:
+              - "NOT_STARTED"
+              - "IN_PROGRESS"
+              - "PAUSED"
+              - "ENDED"
+            noteId:
+              type: "string"
+              description: "노트 식별자"
+              nullable: false
+              example: "0HZX2K7M9Q4AF"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            analysis:
+              type: "object"
+              properties:
+                overview:
+                  type: "string"
+                  description: "회의 개요 (markdown)"
+                  nullable: false
+                  example: "배포 이슈 논의…"
+                actionItems:
+                  type: "string"
+                  description: "action item 목록 (markdown)"
+                  nullable: false
+                  example: "- APP-123 수정…"
+                decisions:
+                  type: "string"
+                  description: "결정 목록 (markdown)"
+                  nullable: false
+                  example: "- 다음 주 배포로 정했다"
+              description: "요약 3종 — 성공한 분석이 없으면 null"
+              nullable: true
+              required:
+              - "overview"
+              - "actionItems"
+              - "decisions"
+            title:
+              type: "string"
+              description: "노트 제목"
+              nullable: false
+              example: "7월 3주차 스프린트 회의"
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
     RefreshTokensResponse:
       title: "RefreshTokensResponse"
       required:
@@ -7074,6 +7939,68 @@ components:
                     example: "7월 3주차 스프린트 회의"
           description: "성공 응답 데이터"
           nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    ContextClassificationSnapshotResponse:
+      title: "ContextClassificationSnapshotResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "schemaVersion"
+          - "snapshotKey"
+          - "noteId"
+          - "meetingEnded"
+          - "maxSequence"
+          - "boundarySequence"
+          - "batch"
+          - "beforeSequence"
+          - "candidates"
+          type: "object"
+          properties:
+            snapshotKey:
+              $ref: "#/components/schemas/Sha256"
+            noteId:
+              $ref: "#/components/schemas/Tsid"
+            batch:
+              $ref: "#/components/schemas/SnapshotBatch"
+            beforeSequence:
+              type: "array"
+              items:
+                $ref: "#/components/schemas/SnapshotSegment"
+            candidates:
+              type: "array"
+              items:
+                $ref: "#/components/schemas/CandidateHead"
+            maxSequence:
+              type: "integer"
+              format: "int64"
+              minimum: 0
+            schemaVersion:
+              type: "integer"
+              enum:
+              - 1
+            meetingEnded:
+              type: "boolean"
+            boundarySequence:
+              type: "integer"
+              format: "int64"
+              nullable: true
+          description: "성공 응답 데이터"
+          nullable: false
+          additionalProperties: false
         success:
           type: "boolean"
           description: "요청 성공 여부"
@@ -7312,6 +8239,16 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    AnalysisResultCallback:
+      title: "AnalysisResultCallback"
+      oneOf:
+      - $ref: "#/components/schemas/AnalysisSucceededCallback"
+      - $ref: "#/components/schemas/AnalysisFailedCallback"
+      discriminator:
+        propertyName: "status"
+        mapping:
+          SUCCEEDED: "#/components/schemas/AnalysisSucceededCallback"
+          FAILED: "#/components/schemas/AnalysisFailedCallback"
     NoteListResponse:
       title: "NoteListResponse"
       required:
@@ -7495,6 +8432,103 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    ApplyRunRequest:
+      type: "object"
+      additionalProperties: false
+      required:
+      - "schemaVersion"
+      - "snapshotKey"
+      - "payloadHash"
+      - "fromSequence"
+      - "toSequence"
+      - "contextFromSequence"
+      - "modelVersion"
+      - "promptVersion"
+      - "tokenizerVersion"
+      - "shortlistVersion"
+      - "renderedLineMap"
+      - "shortlist"
+      - "rawDeltaCount"
+      - "semanticUnitCount"
+      - "deltas"
+      - "drops"
+      - "partialInvalid"
+      - "rawDeltaSaturated"
+      - "semanticUnitSaturated"
+      - "runStartedAt"
+      - "runCompletedAt"
+      properties:
+        schemaVersion:
+          type: "integer"
+          enum:
+          - 1
+        snapshotKey:
+          $ref: "#/components/schemas/Sha256"
+        payloadHash:
+          $ref: "#/components/schemas/Sha256"
+        fromSequence:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        toSequence:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        contextFromSequence:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+          nullable: true
+        modelVersion:
+          type: "string"
+          minLength: 1
+        promptVersion:
+          type: "string"
+          minLength: 1
+        tokenizerVersion:
+          type: "string"
+          minLength: 1
+        shortlistVersion:
+          type: "string"
+          enum:
+          - "v1"
+        renderedLineMap:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/RenderedLine"
+        shortlist:
+          type: "array"
+          maxItems: 12
+          items:
+            $ref: "#/components/schemas/ShortlistedCandidate"
+        rawDeltaCount:
+          type: "integer"
+          minimum: 0
+          maximum: 7
+        semanticUnitCount:
+          type: "integer"
+          minimum: 0
+          maximum: 7
+        deltas:
+          type: "array"
+          maxItems: 7
+          items:
+            $ref: "#/components/schemas/ResolvedDelta"
+        drops:
+          type: "array"
+          maxItems: 7
+          items:
+            $ref: "#/components/schemas/DroppedDelta"
+        partialInvalid:
+          type: "boolean"
+        rawDeltaSaturated:
+          type: "boolean"
+        semanticUnitSaturated:
+          type: "boolean"
+        runStartedAt:
+          $ref: "#/components/schemas/UtcMillisTimestamp"
+        runCompletedAt:
+          $ref: "#/components/schemas/UtcMillisTimestamp"
     WorkspaceInvitationActionResponse:
       title: "WorkspaceInvitationActionResponse"
       required:
@@ -7836,183 +8870,6 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
-    AnalysisResultResponse:
-      title: "AnalysisResultResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "analysisId"
-          - "noteId"
-          - "sections"
-          - "status"
-          - "errorCode"
-          - "errorMessage"
-          type: "object"
-          properties:
-            errorMessage:
-              type: "string"
-              description: "에러 메시지 (FAILED일 때)"
-              nullable: true
-              example: "분석이 제한 시간을 초과했습니다."
-            errorCode:
-              type: "string"
-              description: "에러 코드 (FAILED일 때)"
-              nullable: true
-              example: "ANALYSIS_TIMEOUT"
-            analysisId:
-              type: "string"
-              description: "분석 잡의 13자리 TSID"
-              nullable: false
-              example: "0K9GVJT2C4Q1Z"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            noteId:
-              type: "string"
-              description: "노트의 13자리 TSID"
-              nullable: false
-              example: "0HZX2K7M9Q4AF"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            retry:
-              type: "object"
-              properties:
-                errorMessage:
-                  type: "string"
-                  description: "재요약 에러 메시지 (FAILED일 때)"
-                  nullable: true
-                  example: "분석이 제한 시간을 초과했습니다."
-                errorCode:
-                  type: "string"
-                  description: "재요약 에러 코드 (FAILED일 때)"
-                  nullable: true
-                  example: "ANALYSIS_TIMEOUT"
-                analysisId:
-                  type: "string"
-                  description: "재요약 잡의 13자리 TSID"
-                  nullable: false
-                  example: "0K9GVJT2C4Q1Z"
-                  pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                  minLength: 13
-                  maxLength: 13
-                status:
-                  type: "string"
-                  description: "재요약 상태. 성공하면 그것이 요약 본문이 되므로 SUCCEEDED 는 여기 오지 않는다"
-                  nullable: false
-                  example: "RUNNING"
-                  enum:
-                  - "PENDING"
-                  - "RUNNING"
-                  - "FAILED"
-              description: "이 요약보다 나중에 시도된 재요약의 상태. 진행 중이거나 실패했을 때만 온다"
-              nullable: true
-              required:
-              - "analysisId"
-              - "status"
-              - "errorCode"
-              - "errorMessage"
-            sections:
-              type: "array"
-              description: "SUCCEEDED면 OVERVIEW → ACTION_ITEM → DECISION 세 섹션, 그 밖\
-                에는 빈 배열"
-              items:
-                required:
-                - "items"
-                - "kind"
-                type: "object"
-                properties:
-                  kind:
-                    type: "string"
-                    description: "항목 종류"
-                    nullable: false
-                    example: "OVERVIEW"
-                    enum:
-                    - "OVERVIEW"
-                    - "ACTION_ITEM"
-                    - "DECISION"
-                  items:
-                    type: "array"
-                    description: "그 섹션의 항목. 뽑을 것이 없었으면 빈 배열"
-                    items:
-                      required:
-                      - "content"
-                      - "evidence"
-                      - "itemId"
-                      type: "object"
-                      properties:
-                        itemId:
-                          type: "string"
-                          description: "항목의 13자리 TSID"
-                          nullable: false
-                          example: "0HZX2K7M9Q4AN"
-                          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                          minLength: 13
-                          maxLength: 13
-                        evidence:
-                          type: "array"
-                          description: "이 항목이 나온 전사 줄. 최대 3개, 근거를 못 찾았으면 빈 배열"
-                          items:
-                            required:
-                            - "segmentId"
-                            - "startedAtMs"
-                            - "text"
-                            type: "object"
-                            properties:
-                              segmentId:
-                                type: "string"
-                                description: "전사 세그먼트의 13자리 TSID"
-                                nullable: false
-                                example: "0HZX2K7M9Q4AH"
-                                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                                minLength: 13
-                                maxLength: 13
-                              text:
-                                type: "string"
-                                description: "그 세그먼트의 발화. `transcript_segments` join\
-                                  \ 결과이고 저장된 사본이 아니다"
-                                nullable: false
-                                example: "그럼 결제 쪽부터 보죠"
-                              startedAtMs:
-                                type: "number"
-                                description: "전사 세션 시작 기준 offset (ms)"
-                                nullable: false
-                                example: "252000"
-                          nullable: false
-                        content:
-                          type: "string"
-                          description: "항목 본문 한 줄"
-                          nullable: false
-                          example: "결제 실패율이 3%로 올랐다"
-                    nullable: false
-              nullable: false
-            status:
-              type: "string"
-              description: "분석 잡 상태"
-              nullable: false
-              example: "SUCCEEDED"
-              enum:
-              - "PENDING"
-              - "RUNNING"
-              - "SUCCEEDED"
-              - "FAILED"
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          nullable: true
-          enum:
-          - null
-          description: "성공 시 null인 오류 정보"
     ChangeWorkspaceMemberRoleRequest:
       title: "ChangeWorkspaceMemberRoleRequest"
       required:
@@ -8027,16 +8884,6 @@ components:
           enum:
           - "ADMIN"
           - "MEMBER"
-    AnalysisResultCallback:
-      title: "AnalysisResultCallback"
-      oneOf:
-      - $ref: "#/components/schemas/AnalysisSucceededCallback"
-      - $ref: "#/components/schemas/AnalysisFailedCallback"
-      discriminator:
-        propertyName: "status"
-        mapping:
-          SUCCEEDED: "#/components/schemas/AnalysisSucceededCallback"
-          FAILED: "#/components/schemas/AnalysisFailedCallback"
     NoteParticipantListResponse:
       title: "NoteParticipantListResponse"
       required:
@@ -8155,6 +9002,28 @@ components:
             type: "string"
             pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
             example: "0HZX2K7M9Q4AH"
+        sourceCandidates:
+          type: "array"
+          description: "요청 원장에서 채택한 후보 revision. 생략 또는 빈 배열은 채택 없음이다"
+          items:
+            $ref: "#/components/schemas/CandidateRevisionReference"
+    CandidateRevisionReference:
+      title: "CandidateRevisionReference"
+      type: "object"
+      required:
+      - "candidateId"
+      - "revision"
+      additionalProperties: false
+      properties:
+        candidateId:
+          type: "string"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          example: "0K9GVJT2C4Q2B"
+        revision:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+          example: 9
     AnalysisFailedCallback:
       title: "AnalysisFailedCallback"
       type: "object"
@@ -8182,6 +9051,590 @@ components:
               type: "string"
               description: "에러 메시지"
               example: "분석이 제한 시간을 초과했습니다."
+    AnalysisCandidateEvidenceLink:
+      title: "AnalysisCandidateEvidenceLink"
+      type: "object"
+      additionalProperties: false
+      required:
+      - "segmentId"
+      - "sequence"
+      - "role"
+      properties:
+        segmentId:
+          $ref: "#/components/schemas/Tsid"
+        sequence:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        role:
+          type: "string"
+          enum:
+          - "SUPPORTS"
+          - "REFUTES"
+          - "CONDITIONS"
+          - "RETRACTS"
+          - "REFERENCES"
+    AnalysisCandidateLedgerEntry:
+      title: "AnalysisCandidateLedgerEntry"
+      type: "object"
+      additionalProperties: false
+      required:
+      - "candidateId"
+      - "revision"
+      - "kind"
+      - "status"
+      - "closeReason"
+      - "content"
+      - "evidenceLinks"
+      - "createdSequence"
+      - "lastEvidenceSequence"
+      - "aiSemanticRevisionCount"
+      properties:
+        candidateId:
+          $ref: "#/components/schemas/Tsid"
+        revision:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        kind:
+          type: "string"
+          enum:
+          - "AGENDA"
+          - "DECISION"
+          - "ACTION_ITEM"
+          - "ISSUE"
+          - "QUESTION"
+          - "STATUS_REPORT"
+          - "INSIGHT"
+        status:
+          type: "string"
+          enum:
+          - "OPEN"
+          - "CLOSED"
+        closeReason:
+          type: "string"
+          enum:
+          - "RETRACTED"
+          - "RESOLVED"
+          - null
+          nullable: true
+        content:
+          type: "string"
+          maxLength: 500
+        evidenceLinks:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/AnalysisCandidateEvidenceLink"
+        createdSequence:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+          nullable: true
+        lastEvidenceSequence:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+          nullable: true
+        aiSemanticRevisionCount:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+          nullable: true
+    AnalysisCandidateLedger:
+      title: "AnalysisCandidateLedger"
+      type: "object"
+      additionalProperties: false
+      required:
+      - "snapshotKey"
+      - "candidates"
+      properties:
+        snapshotKey:
+          $ref: "#/components/schemas/Sha256"
+        candidates:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/AnalysisCandidateLedgerEntry"
+    Sha256:
+      type: "string"
+      pattern: "^[0-9a-f]{64}$"
+    Tsid:
+      type: "string"
+      pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+      minLength: 13
+      maxLength: 13
+    RunKey:
+      type: "string"
+      pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+      minLength: 13
+      maxLength: 13
+      description: "heymoa-ai 가 만드는 멱등 키다. URL path 에 나가는 외부 식별자라 TSID 13자다."
+    UtcMillisTimestamp:
+      type: "string"
+      format: "date-time"
+      pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+    CandidateKind:
+      type: "string"
+      enum:
+      - "AGENDA"
+      - "DECISION"
+      - "ACTION_ITEM"
+      - "ISSUE"
+      - "QUESTION"
+      - "STATUS_REPORT"
+      - "INSIGHT"
+    DropReason:
+      type: "string"
+      enum:
+      - "SCHEMA_INVALID"
+      - "UNKNOWN_LINE"
+      - "INVALID_LINE_SOURCE"
+      - "UNKNOWN_ORDINAL"
+      - "CLOSED_TARGET"
+      - "INVALID_TARGET_KIND"
+      - "INVALID_TARGET_REVISION"
+      - "DUPLICATE_TARGET"
+      - "INVALID_EVIDENCE_ROLE"
+      - "OPERATION_INVARIANT"
+      - "SEMANTIC_UNIT_LIMIT"
+    SnapshotSegment:
+      type: "object"
+      additionalProperties: false
+      required:
+      - "segmentId"
+      - "sequence"
+      - "text"
+      properties:
+        segmentId:
+          $ref: "#/components/schemas/Tsid"
+        sequence:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        text:
+          type: "string"
+          minLength: 1
+    SnapshotBatch:
+      type: "object"
+      additionalProperties: false
+      required:
+      - "fromSequence"
+      - "toSequence"
+      - "segments"
+      properties:
+        fromSequence:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        toSequence:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        segments:
+          type: "array"
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/SnapshotSegment"
+    CandidateHead:
+      type: "object"
+      additionalProperties: false
+      required:
+      - "candidateId"
+      - "ordinal"
+      - "revision"
+      - "kind"
+      - "status"
+      - "closeReason"
+      - "content"
+      - "createdSequence"
+      - "lastEvidenceSequence"
+      - "aiSemanticRevisionCount"
+      properties:
+        candidateId:
+          $ref: "#/components/schemas/Tsid"
+        ordinal:
+          type: "integer"
+          minimum: 1
+        revision:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        kind:
+          $ref: "#/components/schemas/CandidateKind"
+        status:
+          type: "string"
+          enum:
+          - "OPEN"
+          - "CLOSED"
+        closeReason:
+          type: "string"
+          enum:
+          - "RETRACTED"
+          - "RESOLVED"
+          nullable: true
+        content:
+          type: "string"
+          minLength: 1
+          maxLength: 500
+        createdSequence:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        lastEvidenceSequence:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        aiSemanticRevisionCount:
+          type: "integer"
+          minimum: 0
+    RenderedLine:
+      type: "object"
+      additionalProperties: false
+      required:
+      - "line"
+      - "source"
+      - "segmentId"
+      - "sequence"
+      - "startOffset"
+      - "endOffset"
+      - "renderedTextHash"
+      properties:
+        line:
+          type: "integer"
+          minimum: 1
+        source:
+          type: "string"
+          enum:
+          - "WINDOW"
+          - "BATCH"
+        segmentId:
+          $ref: "#/components/schemas/Tsid"
+        sequence:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        startOffset:
+          type: "integer"
+          minimum: 0
+        endOffset:
+          type: "integer"
+          minimum: 1
+        renderedTextHash:
+          $ref: "#/components/schemas/Sha256"
+    ShortlistedCandidate:
+      type: "object"
+      additionalProperties: false
+      required:
+      - "ordinal"
+      - "candidateId"
+      - "channel"
+      properties:
+        ordinal:
+          type: "integer"
+          minimum: 1
+        candidateId:
+          $ref: "#/components/schemas/Tsid"
+        channel:
+          type: "string"
+          enum:
+          - "RECENT"
+          - "KIND_LEXICAL"
+          - "HYBRID"
+    Evidence:
+      type: "object"
+      additionalProperties: false
+      required:
+      - "role"
+      - "line"
+      properties:
+        role:
+          type: "string"
+          enum:
+          - "SUPPORTS"
+          - "REFUTES"
+          - "CONDITIONS"
+          - "RETRACTS"
+          - "REFERENCES"
+        line:
+          type: "integer"
+          minimum: 1
+    ContextAnchors:
+      type: "array"
+      maxItems: 3
+      items:
+        type: "integer"
+        minimum: 1
+    CreateDelta:
+      type: "object"
+      additionalProperties: false
+      required:
+      - "outputOrdinal"
+      - "operation"
+      - "resultKind"
+      - "content"
+      - "evidence"
+      - "contextAnchors"
+      properties:
+        outputOrdinal:
+          type: "integer"
+          minimum: 0
+          maximum: 6
+        operation:
+          type: "string"
+          enum:
+          - "CREATE"
+        resultKind:
+          $ref: "#/components/schemas/CandidateKind"
+        content:
+          type: "string"
+          minLength: 1
+          maxLength: 500
+        evidence:
+          type: "array"
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/Evidence"
+        contextAnchors:
+          $ref: "#/components/schemas/ContextAnchors"
+    AmendDelta:
+      type: "object"
+      additionalProperties: false
+      required:
+      - "outputOrdinal"
+      - "operation"
+      - "targetCandidateId"
+      - "expectedTargetRevision"
+      - "content"
+      - "evidence"
+      - "contextAnchors"
+      properties:
+        outputOrdinal:
+          type: "integer"
+          minimum: 0
+          maximum: 6
+        operation:
+          type: "string"
+          enum:
+          - "AMEND"
+        targetCandidateId:
+          $ref: "#/components/schemas/Tsid"
+        expectedTargetRevision:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        content:
+          type: "string"
+          minLength: 1
+          maxLength: 500
+        evidence:
+          type: "array"
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/Evidence"
+        contextAnchors:
+          $ref: "#/components/schemas/ContextAnchors"
+    CorrectDelta:
+      type: "object"
+      additionalProperties: false
+      required:
+      - "outputOrdinal"
+      - "operation"
+      - "targetCandidateId"
+      - "expectedTargetRevision"
+      - "content"
+      - "evidence"
+      - "contextAnchors"
+      properties:
+        outputOrdinal:
+          type: "integer"
+          minimum: 0
+          maximum: 6
+        operation:
+          type: "string"
+          enum:
+          - "CORRECT"
+        targetCandidateId:
+          $ref: "#/components/schemas/Tsid"
+        expectedTargetRevision:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        content:
+          type: "string"
+          minLength: 1
+          maxLength: 500
+        evidence:
+          type: "array"
+          minItems: 2
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/Evidence"
+        contextAnchors:
+          $ref: "#/components/schemas/ContextAnchors"
+    RetractDelta:
+      type: "object"
+      additionalProperties: false
+      required:
+      - "outputOrdinal"
+      - "operation"
+      - "targetCandidateId"
+      - "expectedTargetRevision"
+      - "evidence"
+      - "contextAnchors"
+      properties:
+        outputOrdinal:
+          type: "integer"
+          minimum: 0
+          maximum: 6
+        operation:
+          type: "string"
+          enum:
+          - "RETRACT"
+        targetCandidateId:
+          $ref: "#/components/schemas/Tsid"
+        expectedTargetRevision:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        evidence:
+          type: "array"
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/Evidence"
+        contextAnchors:
+          $ref: "#/components/schemas/ContextAnchors"
+    ResolveResult:
+      type: "object"
+      additionalProperties: false
+      required:
+      - "resultOrdinal"
+      - "resultKind"
+      - "content"
+      - "evidence"
+      - "contextAnchors"
+      properties:
+        resultOrdinal:
+          type: "integer"
+          minimum: 0
+          maximum: 2
+        resultKind:
+          type: "string"
+          enum:
+          - "AGENDA"
+          - "DECISION"
+          - "ACTION_ITEM"
+          - "ISSUE"
+          - "STATUS_REPORT"
+          - "INSIGHT"
+        content:
+          type: "string"
+          minLength: 1
+          maxLength: 500
+        evidence:
+          type: "array"
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/Evidence"
+        contextAnchors:
+          $ref: "#/components/schemas/ContextAnchors"
+    ResolveDelta:
+      type: "object"
+      additionalProperties: false
+      required:
+      - "outputOrdinal"
+      - "operation"
+      - "targetCandidateId"
+      - "expectedTargetRevision"
+      - "results"
+      properties:
+        outputOrdinal:
+          type: "integer"
+          minimum: 0
+          maximum: 6
+        operation:
+          type: "string"
+          enum:
+          - "RESOLVE"
+        targetCandidateId:
+          $ref: "#/components/schemas/Tsid"
+        expectedTargetRevision:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        results:
+          type: "array"
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/ResolveResult"
+    ReaffirmDelta:
+      type: "object"
+      additionalProperties: false
+      required:
+      - "outputOrdinal"
+      - "operation"
+      - "targetCandidateId"
+      - "expectedTargetRevision"
+      - "evidence"
+      - "contextAnchors"
+      properties:
+        outputOrdinal:
+          type: "integer"
+          minimum: 0
+          maximum: 6
+        operation:
+          type: "string"
+          enum:
+          - "REAFFIRM"
+        targetCandidateId:
+          $ref: "#/components/schemas/Tsid"
+        expectedTargetRevision:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+        evidence:
+          type: "array"
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/Evidence"
+        contextAnchors:
+          $ref: "#/components/schemas/ContextAnchors"
+    ResolvedDelta:
+      oneOf:
+      - $ref: "#/components/schemas/CreateDelta"
+      - $ref: "#/components/schemas/AmendDelta"
+      - $ref: "#/components/schemas/CorrectDelta"
+      - $ref: "#/components/schemas/RetractDelta"
+      - $ref: "#/components/schemas/ResolveDelta"
+      - $ref: "#/components/schemas/ReaffirmDelta"
+      discriminator:
+        propertyName: "operation"
+        mapping:
+          CREATE: "#/components/schemas/CreateDelta"
+          AMEND: "#/components/schemas/AmendDelta"
+          CORRECT: "#/components/schemas/CorrectDelta"
+          RETRACT: "#/components/schemas/RetractDelta"
+          RESOLVE: "#/components/schemas/ResolveDelta"
+          REAFFIRM: "#/components/schemas/ReaffirmDelta"
+    DroppedDelta:
+      type: "object"
+      additionalProperties: false
+      required:
+      - "outputOrdinal"
+      - "reason"
+      - "rawDelta"
+      properties:
+        outputOrdinal:
+          type: "integer"
+          minimum: 0
+          maximum: 6
+        reason:
+          $ref: "#/components/schemas/DropReason"
+        rawDelta: {}
     AppErrorDetail:
       type: "object"
       required:
