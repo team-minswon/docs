@@ -91,7 +91,7 @@
 ## 이슈
 
 여덟이다. **하나 = 저장소 하나.** 무엇을 하는 이슈인지와 순서는
-[docs/README.md](docs/README.md#이슈-여덟)에 있다 — 여기는 번호만 둔다.
+[docs/README.md](docs/README.md#이슈-아홉)에 있다 — 여기는 번호만 둔다.
 
 - APP-482
 - APP-483
