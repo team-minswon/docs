@@ -398,7 +398,10 @@ components:
           type: "integer"
         role:
           type: "string"
-          enum: ["SUPPORTS", "REFUTES"]
+          enum: ["SUPPORTS", "REFUTES", "CONDITIONS", "RETRACTS", "REFERENCES"]
+          description: |
+            근거가 그 후보에 대해 하는 역할이다. **간선 라벨이지 명제의 유효성이 아니다.**
+            heymoa-ai는 모르는 값이 오면 그 후보를 안 쓴다.
     TranscriptSegment:
       type: "object"
       required:
