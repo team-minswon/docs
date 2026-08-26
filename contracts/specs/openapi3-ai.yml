@@ -40,7 +40,7 @@ info:
     대칭으로 가려면 server 의 ai 호출 둘(`AgentChatSseClient`, `analysis` 클라이언트)이 헤더를
     실어야 하므로, **먼저 정한 뒤 양쪽을 같은 변경으로 맞춘다** — 여기만 고치면 모든 호출이
     401이 된다.
-  version: "2.0.0"
+  version: "2.1.0"
 servers:
   - url: "/"
     description: "내부 네트워크의 heymoa-ai 인스턴스"
@@ -306,6 +306,99 @@ components:
             계약에 적은 것이지 새 규칙이 아니다(APP-234).
           items:
             $ref: "#/components/schemas/TranscriptSegment"
+        candidateLedger:
+          $ref: "#/components/schemas/CandidateLedger"
+    CandidateLedger:
+      type: "object"
+      description: |
+        회의 중에 실시간 분류(APP-452)가 쌓아 둔 후보 원장. **보조 입력이라 없어도 분석이 돈다.**
+
+        **필드가 통째로 없는 것과 `candidates`가 빈 것은 다르다.** 앞은 원장을 못 읽었거나
+        아직 안 보내는 것이고, 뒤는 읽었는데 후보가 0건인 회의다.
+
+        **heymoa-ai는 이것을 관대하게 읽는다.** 후보 하나에 모르는 enum 값이 있거나 아래
+        `required`가 빠져 있으면 그 원장만 안 쓰고 분석은 전사만으로 계속한다. 요청 전체를
+        400으로 만들지 않는다 — 그 400은 재시도 없이 그 회의의 요약을 마감시킨다.
+      required:
+        - "snapshotKey"
+        - "candidates"
+      properties:
+        snapshotKey:
+          type: "string"
+          description: "이 원장이 어느 시점의 것인지 되짚는 값"
+        candidates:
+          type: "array"
+          description: "후보 전체. 빈 배열은 후보가 0건인 회의다"
+          items:
+            $ref: "#/components/schemas/LedgerCandidate"
+    LedgerCandidate:
+      type: "object"
+      required:
+        - "candidateId"
+        - "revision"
+        - "kind"
+        - "status"
+        - "closeReason"
+        - "content"
+        - "evidenceLinks"
+        - "createdSequence"
+        - "lastEvidenceSequence"
+        - "aiSemanticRevisionCount"
+      properties:
+        candidateId:
+          type: "string"
+          minLength: 1
+          maxLength: 32
+          description: "후보 id (13자 TSID)"
+        revision:
+          type: "integer"
+          minimum: 1
+          description: "이 후보의 revision. 내용이 바뀔 때마다 오른다"
+        kind:
+          type: "string"
+          enum: ["AGENDA", "DECISION", "ACTION_ITEM", "ISSUE", "QUESTION", "STATUS_REPORT", "INSIGHT"]
+        status:
+          type: "string"
+          enum: ["OPEN", "CLOSED"]
+        closeReason:
+          type: "string"
+          nullable: true
+          enum: ["RETRACTED", "RESOLVED"]
+          description: "닫힌 사유. 열려 있으면 `null`이다. **모르는 값은 `null`과 다르다** — 그 후보를 안 쓴다"
+        content:
+          type: "string"
+          minLength: 1
+          maxLength: 500
+        evidenceLinks:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/LedgerEvidence"
+        createdSequence:
+          type: "integer"
+          nullable: true
+        lastEvidenceSequence:
+          type: "integer"
+          nullable: true
+        aiSemanticRevisionCount:
+          type: "integer"
+          nullable: true
+          description: "AI가 의미를 고친 횟수. 렌더에는 안 쓰지만 계약에 있어야 한다"
+    LedgerEvidence:
+      type: "object"
+      required:
+        - "segmentId"
+        - "sequence"
+        - "role"
+      properties:
+        segmentId:
+          type: "string"
+          minLength: 1
+          maxLength: 32
+        sequence:
+          type: "integer"
+        role:
+          type: "string"
+          enum: ["SUPPORTS", "REFUTES"]
     TranscriptSegment:
       type: "object"
       required:
@@ -417,6 +510,30 @@ components:
             type: "string"
             minLength: 1
             maxLength: 32
+        sourceCandidates:
+          type: "array"
+          description: |
+            이 항목이 채택한 회의 중 후보(APP-452 원장). **채택이 없으면 이 키가 통째로 빠진다.**
+
+            비었을 때 키를 안 보내는 것이 배포 순서를 지켜 준다 — 이 키는 원장을 실제로 읽은
+            실행에서만 생기고, 원장은 heymoa-server가 보내야 오므로 **server가 준비되기 전에는
+            나갈 수가 없다.** 받는 쪽이 모르는 필드에 엄격해도 안전하다.
+          items:
+            $ref: "#/components/schemas/SourceCandidate"
+    SourceCandidate:
+      type: "object"
+      required:
+        - "candidateId"
+        - "revision"
+      properties:
+        candidateId:
+          type: "string"
+          minLength: 1
+          maxLength: 32
+        revision:
+          type: "integer"
+          minimum: 1
+          description: "채택한 시점의 revision. 뒤에 후보가 바뀌어도 무엇을 근거로 썼는지 남는다"
     AnalysisFailedCallback:
       type: "object"
       required:
