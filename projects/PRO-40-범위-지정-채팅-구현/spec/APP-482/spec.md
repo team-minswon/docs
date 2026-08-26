@@ -5,8 +5,8 @@
 - 이슈: [APP-482](https://linear.app/minswon/issue/APP-482) — 짝 [APP-487](https://linear.app/minswon/issue/APP-487)
 - 순서: **구현은 마지막** — 프로젝트를 한 덩어리로 머지한다 · **배포는 먼저** — `extra="forbid"` 가 그렇게 만든다. 아래 제약
 - 프로젝트: [PRO-40 범위 지정 채팅 구현](../../prd.md) · 설계 [docs/](../../docs/README.md)
-- 영향받는 서비스: **heymoa-ai** 하나. server·web 은 이 이슈에서 안 만진다
-- 계약 변경: **있음** — 요청 스키마에 `noteIds` · `projectIds` · `turnId` 가 붙고, 승인이 별도 요청이 된다. `heymoa_ai` **스키마는 안 바뀐다**
+- 영향받는 서비스: **heymoa-ai** 와 **heymoa-server**. 제목의 「턴 id 를 싣는다」가 **보내는 쪽까지**라 server 의 ai 클라이언트도 이 이슈 소속이다. web 은 안 만진다
+- 계약 변경: **있음** — 요청 스키마에 `noteIds` · `projectIds` · `turnId` 가 붙고(**ai 가 받고 server 가 싣는다**), 승인이 별도 요청이 된다. `heymoa_ai` **스키마는 안 바뀐다**
 - 관련 ADR: [ADR-0011](../../../../adr/0011-server-only-oauth-credentials.md) — 도구 토큰은 계속 server 가 조립해 요청 본문으로 실어 온다
 - 읽은 것: 이 저장소 `feat/pro-40-scope-chat @ 90eae99` · 코드 `heymoa-ai .../worktrees/scope-chat @ 38719ad`
 
@@ -94,6 +94,15 @@ ai 쪽에서 말하지 않으면 server 가 봉투로 감싸야 하고, 봉투�
 
 `turnId` 는 우리가 돌리는 데 필요한 값이 아니라 **로그와 trace 를 server 쪽 턴 행에 잇는
 열쇠**다. 그래서 형식을 강제하지 않고, 비어 있으면 대화 id 로 떨어진다(`agent/runner.py`).
+
+**싣는 쪽도 이 이슈다.** ai 가 optional 로 받게 만들어 두면 server 가 안 보내도 400 이 안 나서
+**빈 채로 조용히 지나간다** — 사고가 난 뒤에야 두 레포의 로그가 서로를 못 찾는 것으로 드러난다.
+그래서 server 의 ai 요청 DTO 둘(`AgentChatMessageApiRequest` · `ResumeApprovalApiRequest`)이
+`turnId` 를 들고, **재개도 1차 스트림과 같은 값**을 싣는다 — 값이 갈리면 한 턴의 로그가 두 줄이
+된다.
+
+검사는 두 층에서 본다. 클라이언트가 본문에 싣는가와, **DB 가 만든 진짜 턴 id 가 나가는가**다.
+앞의 것만 있으면 「조립하는 쪽이 값을 안 넘긴다」를 못 잡는다.
 
 **검사하는 id 는 따로 있다** — 승인 id 는 13자 TSID 패턴으로 막는다. 형식이 틀리면
 server 가 승인 행 등록을 건너뛰어 **카드는 뜨는데 눌러도 404** 이고, 스트림은 상한까지
@@ -198,6 +207,7 @@ server · ai 가 각자 다시 짜는 것이 이 자리의 위험이다. **ai �
 - [ ] **범위 밖 회의록을 지목해도 `notes.read` 가 연다.** 워크스페이스 밖은 그대로 거절한다
 - [ ] **범위가 붙은 턴의 `transcripts.search` 가 범위 밖 회의록도 결과에 낼 수 있다.** 워크스페이스 밖은 못 낸다
 - [ ] 범위 밖에서 읽은 회의록이 `message_end.refs` 에 **빠짐없이** 선다 — 근거 줄이 넓힌 사실을 나른다
+- [ ] **server 가 실제로 만든 턴 id 가 ai 요청 본문에 실린다** — 메시지도 재개도, 둘이 같은 값이다
 - [ ] `turnId` 가 비어도 턴이 돈다 (eval 경로)
 - [ ] 승인이 필요한 도구에서 **스트림이 정상 종료한다** — 매달린 연결도 붙들린 태스크도 없다
 - [ ] `resolve` 요청이 **새 스트림**을 열고 답의 나머지가 그 응답으로 온다
