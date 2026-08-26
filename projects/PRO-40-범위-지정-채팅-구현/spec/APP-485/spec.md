@@ -50,7 +50,7 @@
 | 컬럼 | 여기서 |
 |---|---|
 | `agent_chats.last_seq` (`BIGINT NOT NULL DEFAULT 0`) | **처음 쓴다.** 앞 이슈는 자리와 기본값까지였다 |
-| `agent_chat_turns.partial_text` (`TEXT`) | **걷는다** — `V36` |
+| `agent_chat_turns.partial_text` (`TEXT`) | **걷는다** — `V35` |
 
 ### 제약
 
@@ -76,7 +76,7 @@
 `updated_at` 을 같이 민다. 목록 정렬이 참이 되는 자리가 여기 하나이고 **쿼리가 안 늘어난다**
 → [APP-488](https://linear.app/minswon/issue/APP-488).
 
-### 좌표 없는 것을 스트림에서 걷는다 — Flyway `V36`
+### 좌표 없는 것을 스트림에서 걷는다 — Flyway `V35`
 
 누적 전문 컬럼을 뗀다. 덮어쓰는 글자 덩어리라 좌표가 없고, 번호 붙은 프레임과 섞이면 위의
 손계산이 되살아난다.

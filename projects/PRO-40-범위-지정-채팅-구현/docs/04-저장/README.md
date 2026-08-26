@@ -2,7 +2,7 @@
 
 > 갱신: 2026-08-25 · 다이어그램 색: [README](../README.md#다이어그램-색)
 >
-> 출처: Flyway `V34`~`V38` · alembic `0001`~`0006` · [참고 · agent chat ERD](../참고/agent-chat-ERD.md)
+> 출처: Flyway `V33`~`V37` · alembic `0001`~`0006` · [참고 · agent chat ERD](../참고/agent-chat-ERD.md)
 
 ## 어디를 볼 것인가
 
@@ -15,7 +15,7 @@
 
 |                     | DB                   | 마이그레이션 | 이 작업에서                    |
 | ------------------- | -------------------- | ------------ | ------------------------------ |
-| [heymoa](heymoa.md) | `heymoa` (Spring)    | Flyway       | **바뀐다** — `V34`~`V38`       |
+| [heymoa](heymoa.md) | `heymoa` (Spring)    | Flyway       | **바뀐다** — `V33`~`V37`       |
 | [heymoa-ai](heymoa-ai.md) | `heymoa_ai` (Python) | alembic  | **안 바뀐다**                  |
 
 ---
