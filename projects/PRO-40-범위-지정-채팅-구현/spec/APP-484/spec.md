@@ -53,13 +53,13 @@ ai 까지 전파된다 — 와이파이가 끊긴 것뿐인데 턴이 죽는다.
 | `status` | `VARCHAR(20)` | 아니오 | 아래 다섯 중 하나 |
 | `failure_code` | `VARCHAR(40)` | 예 | **`FAILED` 일 때만** 채운다 |
 | `start_seq` | `BIGINT` | 아니오 | 이 턴이 번호 블록을 떼기 **직전**의 대화 커서. 재진입이 여기서부터 이어받는다 |
-| `partial_text` | `TEXT` | 예 | 델타의 누적본. **자리를 여기서 만든다** |
 | `created_at` | `TIMESTAMP(6) WITH TIME ZONE` | 아니오 | `lastTurn` 정렬의 축 |
 | `updated_at` | `TIMESTAMP(6) WITH TIME ZONE` | 아니오 | **마지막 진전 시각.** 워치독의 유일한 근거 |
 
-> **`partial_text` 는 [APP-485](https://linear.app/minswon/issue/APP-485) 가 걷는다.** 좌표 없는
-> 글자 덩어리라 번호 붙은 프레임과 한 스트림에 못 섞이는데, 그 이유는 번호가 생긴 **뒤에야**
-> 성립한다. 여기서 안 만들면 그쪽 마이그레이션이 **없는 컬럼을 지우게 된다.**
+> **`partial_text` 컬럼은 만들지 않는다.** 구현 당시에는 여기서 만들고
+> [APP-485](https://linear.app/minswon/issue/APP-485) 가 걷었다 — 걷는 근거(좌표 없는 글자
+> 덩어리라 번호 붙은 프레임과 못 섞인다)가 번호가 생긴 **뒤에야** 성립했기 때문이다.
+> **한 배포로 나가면서 그 왕복을 접었다** — 만들고 지우는 두 마이그레이션이 하나가 됐다.
 
 **연결이 이 표 어디에도 안 나온다. 그게 요점이다** →
 [01-턴 §3](../../docs/01-턴.md#3-턴-상태-그래프).
@@ -290,7 +290,6 @@ POST /v1/agent-chats/{chatId}/turns/{turnId}/cancel   →  204 No Content (본�
 ## 범위 밖
 
 - **`seq` · 이벤트 로그 · 재생** — [APP-485](https://linear.app/minswon/issue/APP-485). 이 이슈의 `start_seq` · `last_seq` 는 자리와 기본값까지다
-- **`partial_text` 를 걷는 것** — [APP-485](https://linear.app/minswon/issue/APP-485). **컬럼은 여기서 만든다** — 걷는 근거(좌표 있는 프레임과 못 섞인다)가 번호가 생긴 뒤에야 성립하기 때문이고, 여기서 안 만들면 그쪽이 없는 컬럼을 지운다
 - **이어받기 엔드포인트** — [APP-486](https://linear.app/minswon/issue/APP-486)
 - **승인이 턴을 세우는 것** — [APP-487](https://linear.app/minswon/issue/APP-487). 이 이슈에서 `WAITING_APPROVAL` 은 인덱스에만 있다
 - **대화 목록** — [APP-488](https://linear.app/minswon/issue/APP-488)

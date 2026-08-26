@@ -52,10 +52,10 @@ message_end · turn_failed · turn_cancelled · tool_approval_request
 > 「블록된다」에 속으면 안 된다. 그래프 실행이 논리적으로 중단된다는 뜻이지 HTTP 가 매달린다는
 > 뜻이 아니다 → [참고 · 승인 실무 패턴](../../docs/참고/승인-실무-패턴.md).
 
-### 승인이 자기 턴을 든다 — Flyway `V36`
+### 승인이 자기 턴을 든다 — Flyway `V35`
 
 **아래 「인자」와 같은 파일이다.** 둘 다 `agent_chat_approvals` 에 컬럼을 붙이는 일이라
-`V36__agent_chat_approval_turn_and_args.sql` 하나로 나간다. 판단이 둘이라 절을 가른다.
+`V35__agent_chat_approval_turn_and_args.sql` 하나로 나간다. 판단이 둘이라 절을 가른다.
 
 승인 행에 `turn_id` **`VARCHAR(13)` nullable** 을 붙인다. FK → `agent_chat_turns(id)`
 **`ON DELETE CASCADE`** 이고 그 컬럼에 인덱스 하나(`ix_agent_chat_approvals_turn`)를 건다 —
@@ -70,7 +70,7 @@ message_end · turn_failed · turn_cancelled · tool_approval_request
 
 `chat_id` 도 남겨 두는 것은 대화 삭제 CASCADE 가 그 열쇠로 걸려 있어서다.
 
-### 승인 카드가 무엇을 승인하는지 말한다 — Flyway `V36` (위와 같은 파일)
+### 승인 카드가 무엇을 승인하는지 말한다 — Flyway `V35` (위와 같은 파일)
 
 승인 행에 인자를 `jsonb` 로 굳힌다. 모양이 도구마다 달라서다.
 
