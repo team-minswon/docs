@@ -72,6 +72,11 @@ ai 쪽에서 말하지 않으면 server 가 봉투로 감싸야 하고, 봉투�
 | `infrastructure/tools/notes.py:39-40` | 워크스페이스 밖이면 `NOT_IN_WORKSPACE` | **그대로 둔다.** 이것은 범위가 아니라 권한이다 |
 | `infrastructure/tools/transcripts.py:39` | `turn.note_ids or …` 라 범위가 붙는 순간 검색 집합이 그 안으로 **닫힌다** | 범위 안을 **먼저** 보되 워크스페이스 전체를 후보에서 빼지 않는다. 경계는 `NoteScope` 가 든 `workspace_id` 하나다 |
 | `infrastructure/tools/notes.py:41` · `presentation/schemas/chat.py:43` · `domain/entities/chat.py:20` | 주석·독스트링이 「**힌트가 아니라 경계입니다**」라고 못 박는다 | 문장도 같이 뒤집는다. 코드만 고치고 주석을 두면 다음 사람이 되돌린다 |
+| `infrastructure/config/prompts.yml` 의 `chat/scoped` | **시스템 프롬프트가 「범위 밖 회의록을 열려고 하지 마세요」라고 지시한다** | 여기도 같이 뒤집는다. **이 줄이 남으면 위를 다 고쳐도 동작이 안 바뀐다** — 도구가 열어 주는데 모델이 안 연다 |
+
+> **위 표는 목록이지 전부가 아니다.** 실제로 첫 구현이 표의 셋만 고치고 프롬프트를 빠뜨려
+> **커밋 하나가 주 경로에서 통째로 무효**였다(codex 1회차 P1). 표를 받고 나서 같은 규칙을
+> 말하는 자리를 한 번 더 훑는다 — `grep -rn "범위 밖" src/` 한 번이면 된다.
 
 **넓힌 것을 조용히 넓히지 않는다.** 넓히고 말이 없으면 사용자는 자기가 붙인 것만 봤다고 믿는다.
 알릴 자리는 이미 있다 — `message_end.refs` 가 「무엇을 봤나」를 나르고 그 원천이
