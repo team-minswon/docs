@@ -1,6 +1,6 @@
 # 통신 계약 (contracts)
 
-> 갱신 **2026-08-26** (2차 — PRO-40)
+> 갱신 **2026-08-28** (3차 — APP-459)
 
 heymoa-web · heymoa-server · heymoa-ai가 분리 작업하기 위한 **스키마의 단일 출처**다.
 `specs/`의 yml이 계약이고, 나머지 `.md`는 그 계약을 **어떻게 쓰고 어떻게 갱신하는가**를 적는다.
@@ -41,8 +41,8 @@ contracts/
 
 | 파일 | 경계 | owner | source (원본이 어디) | status | 규모 |
 |---|---|---|---|---|---|
-| [specs/openapi3-server.yml](specs/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 구현 반영됨 | 44경로 (public 37 / internal 7) · 57 operation · 84 schema · OpenAPI 3.0.1 · `info.version 1.0.0` |
-| [specs/asyncapi-web-server.yml](specs/asyncapi-web-server.yml) | web ↔ server 비동기 (전사·노트 토픽 STOMP + 채팅 SSE) | **합본 — 구간마다 다름** | 전사·노트 토픽 STOMP = `heymoa-server/asyncapi.yml` 미러 / **채팅 SSE = 이 파일이 원본** | 🟢 구현 반영됨 | 6채널 · 6 operation (STOMP 5 / SSE 1) · 2서버 · AsyncAPI 3.0.0 · `info.version 3.0.0` |
+| [specs/openapi3-server.yml](specs/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 구현 반영됨 | 46경로 (public 39 / internal 7) · 59 operation · 86 schema · OpenAPI 3.0.1 · `info.version 1.0.0` |
+| [specs/asyncapi-web-server.yml](specs/asyncapi-web-server.yml) | web ↔ server 비동기 (전사·노트 토픽 STOMP + 채팅 SSE) | **합본 — 구간마다 다름** | 전사·노트 토픽 STOMP = `heymoa-server/asyncapi.yml` 미러 / **채팅 SSE = 이 파일이 원본** | 🟢 구현 반영됨 | 6채널 · 6 operation (STOMP 5 / SSE 1) · noteTopic 메시지 8 · 2서버 · AsyncAPI 3.0.0 · `info.version 3.0.0` |
 | [specs/asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) | server ↔ ai 채팅 SSE | heymoa-ai | **계획 문서** — 이벤트 스키마는 web-server 파일을 `$ref` | 🟢 구현 반영됨 | 1채널 · 1 operation · 이벤트 **9종** 전부 `$ref` · AsyncAPI 3.0.0 · `info.version 2.0.0` |
 | [specs/openapi3-ai.yml](specs/openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | heymoa-ai | **수기 원본** — 계약이 먼저, 구현이 따라온다 | 🟢 구현 반영됨 | 3경로 · 3 operation + callback 1 · OpenAPI 3.1.0 · `info.version 2.0.0` |
 | [agent-chat-flow.md](agent-chat-flow.md) | web → server → ai 채팅 루프 | 공동 | **수기 서술** — 계약이 아니라 흐름·경계 규칙 요약 | 🟢 구현 반영됨 | 시퀀스 3종 + 경계 규칙 표 |
@@ -90,7 +90,7 @@ web 사본 복사 + `/internal` 삭제 → `pnpm orval`)은 사람이 한다.
 
 ⚠️ **생성은 `./gradlew clean openapi3`이다.** `clean`을 빼면 `build/generated-snippets/`의 옛
 스니펫이 섞여 **삭제된 경로가 계약에 되살아난다** — APP-214 작업 중 실제로 `meeting-pause`·
-`meeting-resume`가 부활한 산출물이 나왔다. 복사 전에 경로 수를 센다(현재 44).
+`meeting-resume`가 부활한 산출물이 나왔다. 복사 전에 경로 수를 센다(현재 46).
 
 ---
 
