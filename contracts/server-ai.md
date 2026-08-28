@@ -64,7 +64,7 @@ sequenceDiagram
 
 - ai가 `POST /internal/v1/agent-chats/{chatId}/messages`의 응답 본문으로 SSE를 스트리밍하고, server가 **변환 없이** web으로 통과시킨다.
 - 그래서 이벤트 정의를 두 곳에 두면 반드시 갈라진다. **단일 출처는 [asyncapi-web-server.yml](specs/asyncapi-web-server.yml)이고 `asyncapi-server-ai.yml`이 이를 `$ref`한다** — 실제 코드로 검증되는 쪽이 web 구간이기 때문이다.
-- **server는 이벤트 단위가 아니라 입력 행(line) 단위로 읽는다.** 행마다 클라이언트 취소를 확인하고 공유 챗의 입력 잠금을 갱신한다. 그래서 comment만 흐르는 구간도 server에겐 "살아 있는" 신호이고, 반대로 **행이 60초간 없으면 유휴로 판단해 끊는다**.
+- **server는 이벤트 단위가 아니라 입력 행(line) 단위로 읽는다.** 행마다 클라이언트 취소를 확인한다. 그래서 comment만 흐르는 구간도 server에겐 "살아 있는" 신호이고, 반대로 **행이 60초간 없으면 유휴로 판단해 끊는다**.
 
 **server가 스트림에서 tee하는 것은 셋이다.**
 
@@ -126,10 +126,12 @@ sequenceDiagram
 
 1. **인증 비대칭의 의도 여부가 정해지지 않았다** (§4). 계약이 미결로 등재한 상태이고 결정
    주체가 지정돼 있지 않다.
-2. **계약에만 있고 server가 보내지 않는 필드가 셋이다.** `AgentChatMessageRequest.chatKind`,
-   `CreateAnalysisRequest`의 `language`·`participants`. 전부 optional이라 실패 신호가 없다.
-   `chatKind`는 **각하된 결정**(`APP-172` Canceled, `APP-290` Duplicate)이므로 계약에서
-   지우거나 미사용으로 표시할지 정해야 한다.
+2. **계약에만 있고 server가 보내지 않는 필드가 둘이다.** `CreateAnalysisRequest`의
+   `language`·`participants`. 둘 다 optional이라 실패 신호가 없다. heymoa-ai 확인 결과
+   `participants`는 그쪽에서도 선언만 되고 아무도 안 쓰는 죽은 필드다.
+
+   > ~~`AgentChatMessageRequest.chatKind`~~ **닫혔다 (PRO-40).** 공유 챗봇을 걷어내면서
+   > 계약 셋과 server 코드 양쪽에서 사라졌다.
 
    > **`TranscriptSegment.speaker`는 닫혔다 (PRO-32).** server가 실제로 보낸다 —
    > `CreateAnalysisApiRequest`가 `speakerState`와 함께 싣는다. 무엇이 들어오는지는
