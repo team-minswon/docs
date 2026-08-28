@@ -97,7 +97,6 @@ flowchart LR
 | 분석 잡 유실 | 워치독 1분 주기 / 10분 타임아웃 → 재디스패치 → 재실패 시 `FAILED` | server 단독 |
 | 도구 승인 | `PENDING → RESOLVING` **원자적 claim**. 이 전이에 성공한 요청만 ai를 호출한다 (더블 클릭·중계 중 만료 배제). 확정은 스트림의 `tool_approval_resolved`가 한다 | server |
 | 승인 재개 | 이미 확정된 `approvalId` 재호출은 새 실행을 만들지 않는다. 대기 중이 아니면 404 | ai |
-| 공유 챗 동시 입력 | 입력 잠금 1명. 회의 ACTIVE 재검증 + 승인 claim을 **노트 행 락 하나의 트랜잭션**으로 묶는다. **ai 호출은 그 락 밖** — 외부 HTTP를 락 안에 두면 노트가 그만큼 잠긴다 | server |
 
 **"접수했다"와 "확정됐다"를 섞지 않는다.** 분석의 `202`, 승인 API의 `204`는 둘 다 *중계했다*는 뜻이다. 확정의 단일 출처는 각각 callback과 스트림 이벤트다.
 
@@ -157,9 +156,9 @@ flowchart TB
    `agent-chat-flow.md` 쪽이 정정 대상이다.
 3. **오류 봉투가 두 종류인 것이 의도인지 미확인**(§5) — web↔server는 `AppResponse`, server↔ai는
    `{code, message}`다. 내부 경계를 단순하게 둔 선택으로 보이나 근거가 문서화돼 있지 않다.
-4. **`chatKind`는 계약에 있고 server가 보내지 않는다.** 미결이 아니라 각하된 결정이다 —
-   `APP-172` Canceled, `APP-290` Duplicate. 팀은 대신 `note` profile에 Linear·GitHub를
-   바인딩하는 쪽을 택했다. 계약에 남은 서술의 처리는 [README.md](README.md) 미결 5.
+4. ~~`chatKind`~~ **닫혔다 (PRO-40).** 공유 챗봇을 걷어내면서 `chatKind`가 계약 셋과 server
+   코드 어디에도 없어졌다. 각하된 결정(`APP-172` Canceled, `APP-290` Duplicate)이 구현으로도
+   정리됐다.
 
 ---
 

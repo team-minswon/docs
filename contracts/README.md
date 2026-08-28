@@ -46,7 +46,7 @@ contracts/
 | [specs/asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) | server ↔ ai 채팅 SSE | heymoa-ai | **계획 문서** — 이벤트 스키마는 web-server 파일을 `$ref` | 🟢 구현 반영됨 | 1채널 · 1 operation · 이벤트 **9종** 전부 `$ref` · AsyncAPI 3.0.0 · `info.version 2.0.0` |
 | [specs/openapi3-ai.yml](specs/openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | heymoa-ai | **수기 원본** — 계약이 먼저, 구현이 따라온다 | 🟢 구현 반영됨 | 3경로 · 3 operation + callback 1 · OpenAPI 3.1.0 · `info.version 2.0.0` |
 | [agent-chat-flow.md](agent-chat-flow.md) | web → server → ai 채팅 루프 | 공동 | **수기 서술** — 계약이 아니라 흐름·경계 규칙 요약 | 🟢 구현 반영됨 | 시퀀스 3종 + 경계 규칙 표 |
-| `heymoa-web/openapi3.yml` (구현 레포) | web이 코드 생성에 쓰는 사본 | heymoa-web | **미러** — `openapi3-server.yml`에서 `/internal/**` 제거 | 🟢 구현 반영됨 | 37경로 · 49 operation · 45 schema |
+| `heymoa-web/openapi3.yml` (구현 레포) | web이 코드 생성에 쓰는 사본 | heymoa-web | **미러** — `openapi3-server.yml`에서 `/internal/**` 제거 | 🔴 **두 릴리스 뒤처짐** | 현재 37경로 · 49 operation · 45 schema / 미러하면 39경로 · 52 schema |
 
 **`asyncapi-web-server.yml`이 합본인 것이 여기서 가장 헷갈리는 지점이다.** 같은 파일 안에서
 전사·노트 토픽 STOMP 구간은 **미러**(고치면 덮인다), 채팅 SSE 구간은 **원본**(여기서 고쳐야
@@ -105,16 +105,61 @@ web 사본 복사 + `/internal` 삭제 → `pnpm orval`)은 사람이 한다.
 | ai 내부 REST 요청·응답 | **`specs/openapi3-ai.yml`** (수기 원본) | ai 구현이 따라간다 | 계약과 구현이 갈라진다 |
 | **server가 ai에 주는 응답 필드** | server 코드 → `specs/openapi3-server.yml` | **ai의 `infrastructure/server/schemas/`도 같은 PR에서** | 필드가 조용히 유실된다 — pydantic이 extra를 허용한다 |
 | 채팅 흐름의 경계 규칙 | **`agent-chat-flow.md`** | 필요하면 경계 문서도 | 규칙이 구두 전승으로 남는다 |
-| `/internal` 경로 추가 | server 코드 | `specs/openapi3-server.yml` 자동 반영 → **web 사본에서 아래 11개소를 전부 제거** | web 생성물에 내부 경로가 섞인다 |
+| `/internal` 경로 추가 | server 코드 | `specs/openapi3-server.yml` 자동 반영 → **web 사본에서 아래 42개소를 전부 제거** | web 생성물에 내부 경로가 섞인다 |
 
-**`/internal` 수기 제거 대상 11개소** — 경로만 지우면 나머지가 남는다.
+**`/internal` 수기 제거 대상 42개소** — 경로만 지우면 나머지가 남는다.
 
-| 종류 | 개수 | 무엇 | web 테스트가 잡나 |
-|---|---|---|---|
-| path | 3 | `/internal/v1/callbacks/analyses/{analysisId}` · `/internal/v1/notes/{noteId}/context` · `/internal/v1/workspaces/{workspaceId}/notes` | ✅ |
-| securityScheme | 1 | `internalToken` (`X-Internal-Token`) | ✅ |
-| schema | 3 | `AnalysisResultCallback` · `AnalysisSucceededCallback` · `AnalysisFailedCallback` | ✅ |
-| schema | 4 | `AnalysisSection` · `MeetingItem` · `InternalNoteContextResponse` · `InternalWorkspaceNotesResponse` | ❌ **잡지 않는다** |
+⚠️ **이 목록은 개수를 손으로 세지 말고 다시 계산한다.** 한때 11개소로 적혀 있었는데 APP-451과
+APP-453이 internal 경로 넷을 더하는 동안 따라오지 않았다. 경로가 늘면 그 경로만 참조하는 스키마도
+함께 느는데, 그것을 눈으로 세면 반드시 어긋난다.
+
+| 종류 | 개수 | 무엇 |
+|---|---|---|
+| path | 7 | `callbacks/analyses/{analysisId}` · `notes/transcript-cursors` · `notes/{noteId}/classification-runs/{runKey}` · `notes/{noteId}/classification-snapshot` · `notes/{noteId}/context` · `notes/{noteId}/transcript` · `workspaces/{workspaceId}/notes` |
+| securityScheme | 1 | `internalToken` (`X-Internal-Token`) |
+| schema | 34 | internal 경로에서만 참조되는 것 전부 — 아래 계산식으로 뽑는다 |
+
+**세는 법.** public 경로에서 도달하는 스키마 집합과 internal 경로에서 도달하는 집합을 각각
+`$ref`로 닫고, 후자에서 전자를 뺀다. 계약이 바뀔 때마다 다시 돌린다.
+
+```python
+import yaml
+d = yaml.safe_load(open("contracts/specs/openapi3-server.yml"))
+sch = d["components"]["schemas"]
+
+def refs(node, acc):
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k == "$ref" and isinstance(v, str) and "/schemas/" in v:
+                acc.add(v.rsplit("/", 1)[-1])
+            else:
+                refs(v, acc)
+    elif isinstance(node, list):
+        for x in node:
+            refs(x, acc)
+
+def closure(seed):
+    seen, stack = set(), list(seed)
+    while stack:
+        n = stack.pop()
+        if n in seen or n not in sch:
+            continue
+        seen.add(n)
+        a = set(); refs(sch[n], a); stack += list(a)
+    return seen
+
+pub, intr = set(), set()
+for p, v in d["paths"].items():
+    a = set(); refs(v, a)
+    (intr if p.startswith("/internal") else pub).update(a)
+
+print(sorted(closure(intr) - closure(pub)))
+```
+
+**web 테스트는 이 중 일부만 잡는다.** 예전 표는 `AnalysisSection`·`MeetingItem`·
+`InternalNoteContextResponse`·`InternalWorkspaceNotesResponse` 넷을 "잡지 않는다"로 표시했는데,
+그 넷은 지금 34개 안에 들어 있고 **안 잡히는 것이 넷보다 많다.** `pnpm orval` 통과를 "다 지웠다"의
+근거로 쓰지 않는다.
 
 `OpenApi3Normalizer`는 `/internal`을 **지우지 않는다.** 오히려 `internalToken` 인증과 401 응답을
 붙여 보존한다(`INTERNAL_PATH_PREFIX` 분기). 제거는 전적으로 수작업이다.
@@ -171,14 +216,13 @@ npx --yes @asyncapi/cli validate specs/asyncapi-web-server.yml
    정정이 필요하다.
 3. **채팅 SSE 구간에 계약↔구현 자동 검증이 없다.** passthrough 구조상 server에 DTO가 없어
    생성·검증 모두 불가능하다. 세 서비스 중 어느 쪽이 이 구간의 회귀를 막을지 정해져 있지 않다.
-4. **`/internal` 제거가 수작업 11개소다** (§3). `OpenApi3Normalizer`가 이미 모든 operation을
+4. **`/internal` 제거가 수작업 42개소다** (§3). `OpenApi3Normalizer`가 이미 모든 operation을
    순회하며 `/internal`을 식별하므로 거기서 public 판본을 하나 더 뱉으면 사라진다. 3개 레포가
    움직이는 변경이라 미뤄져 있다 (APP-305에서 `/internal 태그 정리 — 판단을 미루기로 하고 취소`).
-5. **`chatKind`는 계약에 있고 server가 보내지 않는다.** 미결이 아니라 **각하된 결정**이다 —
-   `APP-172` Canceled, `APP-290` Duplicate. 팀은 대신 `note` profile에 Linear·GitHub를 바인딩하는
-   쪽을 택했다. 계약에 남은 서술을 지우거나 "미사용"으로 표시할지 정해야 한다.
-   `CreateAnalysisRequest`의 `language`·`participants`, `TranscriptSegment`의 `speaker`도 같은
-   상태다 — `speaker`는 화자 분리가 붙으면 쓰이므로 판단이 갈릴 수 있다.
+5. ~~`chatKind`~~ **닫혔다 (PRO-40).** 공유 챗봇을 걷어내면서 `chatKind`가 계약 셋과 server
+   코드 어디에도 없어졌다. 남은 같은 종류는 `CreateAnalysisRequest`의 `language`·`participants`
+   둘이다 — heymoa-ai 확인 결과 `participants`는 그쪽에서도 선언만 되고 아무도 안 쓴다.
+   `TranscriptSegment.speaker`는 PRO-32에서 닫혔다(server가 실제로 보낸다).
 6. **오류 봉투가 두 종류인 것이 의도인지 미확인.** web↔server는 `AppResponse`, server↔ai는
    `{code, message}`다. 내부 경계를 단순하게 둔 선택으로 보이나 근거가 문서화돼 있지 않다.
 7. **`ANALYSIS_WORKERS`와 provider rate limit의 관계가 미측정이다.** 동시 LLM 요청이 이 값의
