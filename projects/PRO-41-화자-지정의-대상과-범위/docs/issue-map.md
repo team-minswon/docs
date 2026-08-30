@@ -44,25 +44,36 @@ flowchart LR
 
 ## 초안
 
-| 초안 | 제품 결과 | 대상 레포 | 선행 초안 | Linear |
-|---|---|---|---|---|
-| [`PRO-41-I01`](issues/PRO-41-I01-참여-기록을-계정에서-뗀다.md) | 계정 없는 사람을 이름만으로 회의 참여자에 넣고, 다음 회의에서 다시 고른다 | `heymoa-server` | 없음 | [APP-490](https://linear.app/minswon/issue/APP-490) |
-| [`PRO-41-I02`](issues/PRO-41-I02-화자-지정-대상-전환.md) | 화자에 임시 참여자를 붙인다 | `heymoa-server` | `I01` | [APP-491](https://linear.app/minswon/issue/APP-491) |
-| [`PRO-41-I03`](issues/PRO-41-I03-화자-지정-범위.md) | 한 사람이 화자 여럿을 맡고, 발화 한 줄만 따로 고친다 | `heymoa-server` | `I02` | [APP-509](https://linear.app/minswon/issue/APP-509) |
-| [`PRO-41-I04`](issues/PRO-41-I04-임시-참여자-연동.md) | 계정과 이으면 모든 회의록이 이어지고, 실행 전에 영향 범위를 본다 | `heymoa-server` | `I01` | [APP-492](https://linear.app/minswon/issue/APP-492) |
-| [`PRO-41-I05`](issues/PRO-41-I05-떠난-멤버-참여자-유지.md) | 떠난 참여자가 있는 회의록도 참여자를 고친다 | `heymoa-server` | `I01` | [APP-510](https://linear.app/minswon/issue/APP-510) |
-| [`PRO-41-I06`](issues/PRO-41-I06-참석자-필드와-아바타.md) | 회의 정보에서 임시 참여자를 만들고 고르며, 떠난 참여자도 다룬다 | `heymoa-web` | `I01` · `I05` | [APP-493](https://linear.app/minswon/issue/APP-493) |
-| [`PRO-41-I07`](issues/PRO-41-I07-전사-화면-지정과-범위.md) | 읽던 자리에서 이름을 만들어 붙이고 적용 범위를 고른다 | `heymoa-web` | `I03` · `I06` | [APP-494](https://linear.app/minswon/issue/APP-494) |
-| [`PRO-41-I08`](issues/PRO-41-I08-설정-임시-참여자-목록과-연동.md) | 설정에서 임시 참여자를 보고 ADMIN이 잇는다 | `heymoa-web` | `I04` · `I06` | [APP-495](https://linear.app/minswon/issue/APP-495) |
-| [`PRO-41-I09`](issues/PRO-41-I09-한글-조합-입력.md) | 한글 이름을 끝까지 친 그대로 만든다 | `heymoa-web` | `I06` | [APP-511](https://linear.app/minswon/issue/APP-511) |
-| [`PRO-41-I10`](issues/PRO-41-I10-겸용-필드-제거.md) | 응답이 사람 하나를 한 번만 말한다 | `heymoa-server` | `I07` · `I12` | [APP-496](https://linear.app/minswon/issue/APP-496) |
-| [`PRO-41-I11`](issues/PRO-41-I11-참석자가-아니어도-화자를-고친다.md) | 참여자로 안 골라진 멤버도 화자를 **고친다** | `heymoa-server` | `I03` | [APP-513](https://linear.app/minswon/issue/APP-513) ※`I12`와 한 이슈 |
-| [`PRO-41-I12`](issues/PRO-41-I12-화자-후보-멤버-전원.md) | 워크스페이스 사람 전체에서 **고르고**, 고르면 참여자로도 체크된다. 같은 이름이 하나 더 안 생긴다 | `heymoa-server` | `I01` · `I02` · `I11` | [APP-513](https://linear.app/minswon/issue/APP-513) ※`I11`과 한 이슈 |
+| 초안 | 제품 결과 | 대상 레포 | 선행 초안 | Linear | spec |
+|---|---|---|---|---|---|
+| [`PRO-41-I01`](issues/PRO-41-I01-참여-기록을-계정에서-뗀다.md) | 계정 없는 사람을 이름만으로 회의 참여자에 넣고, 다음 회의에서 다시 고른다 | `heymoa-server` | 없음 | [APP-490](https://linear.app/minswon/issue/APP-490) | [spec](../spec/APP-490/spec.md) |
+| [`PRO-41-I02`](issues/PRO-41-I02-화자-지정-대상-전환.md) | 화자에 임시 참여자를 붙인다 | `heymoa-server` | `I01` | [APP-491](https://linear.app/minswon/issue/APP-491) | [spec](../spec/APP-491/spec.md) |
+| [`PRO-41-I03`](issues/PRO-41-I03-화자-지정-범위.md) | 한 사람이 화자 여럿을 맡고, 발화 한 줄만 따로 고친다 | `heymoa-server` | `I02` | [APP-509](https://linear.app/minswon/issue/APP-509) | [spec](../spec/APP-509/spec.md) |
+| [`PRO-41-I04`](issues/PRO-41-I04-임시-참여자-연동.md) | 계정과 이으면 모든 회의록이 이어지고, 실행 전에 영향 범위를 본다 | `heymoa-server` | `I01` | [APP-492](https://linear.app/minswon/issue/APP-492) | [spec](../spec/APP-492/spec.md) |
+| [`PRO-41-I05`](issues/PRO-41-I05-떠난-멤버-참여자-유지.md) | 떠난 참여자가 있는 회의록도 참여자를 고친다 | `heymoa-server` | `I01` | [APP-510](https://linear.app/minswon/issue/APP-510) | [spec](../spec/APP-510/spec.md) |
+| [`PRO-41-I06`](issues/PRO-41-I06-참석자-필드와-아바타.md) | 회의 정보에서 임시 참여자를 만들고 고르며, 떠난 참여자도 다룬다 | `heymoa-web` | `I01` · `I05` | [APP-493](https://linear.app/minswon/issue/APP-493) | [spec](../spec/APP-493/spec.md) |
+| [`PRO-41-I07`](issues/PRO-41-I07-전사-화면-지정과-범위.md) | 읽던 자리에서 이름을 만들어 붙이고 적용 범위를 고른다 | `heymoa-web` | `I03` · `I06` | [APP-494](https://linear.app/minswon/issue/APP-494) | [spec](../spec/APP-494/spec.md) |
+| [`PRO-41-I08`](issues/PRO-41-I08-설정-임시-참여자-목록과-연동.md) | 설정에서 임시 참여자를 보고 ADMIN이 잇는다 | `heymoa-web` | `I04` · `I06` | [APP-495](https://linear.app/minswon/issue/APP-495) | [spec](../spec/APP-495/spec.md) |
+| [`PRO-41-I09`](issues/PRO-41-I09-한글-조합-입력.md) | 한글 이름을 끝까지 친 그대로 만든다 | `heymoa-web` | `I06` | [APP-511](https://linear.app/minswon/issue/APP-511) | [spec](../spec/APP-511/spec.md) |
+| [`PRO-41-I10`](issues/PRO-41-I10-겸용-필드-제거.md) | 응답이 사람 하나를 한 번만 말한다 | `heymoa-server` | `I07` · `I12` | [APP-496](https://linear.app/minswon/issue/APP-496) | [spec](../spec/APP-496/spec.md) |
+| [`PRO-41-I11`](issues/PRO-41-I11-참석자가-아니어도-화자를-고친다.md) | 참여자로 안 골라진 멤버도 화자를 **고친다** | `heymoa-server` | `I03` | [APP-513](https://linear.app/minswon/issue/APP-513) ※`I12`와 한 이슈 | [spec](../spec/APP-513/spec.md) |
+| [`PRO-41-I12`](issues/PRO-41-I12-화자-후보-멤버-전원.md) | 워크스페이스 사람 전체에서 **고르고**, 고르면 참여자로도 체크된다. 같은 이름이 하나 더 안 생긴다 | `heymoa-server` | `I01` · `I02` · `I11` | [APP-513](https://linear.app/minswon/issue/APP-513) ※`I11`과 한 이슈 | [spec](../spec/APP-513/spec.md) |
 
 **`I06`이 web 초안 넷 중 참여자 타입을 바꾸는 유일한 자리입니다.** 나머지 셋이 같은 타입을
 건드리면 충돌하므로 전부 선행에 넣었습니다.
 
 ## Linear와의 대응
+
+**초안과 spec은 다른 문서입니다.** 초안은 Linear 발행 **전**에 무엇을 왜 가르는지를 정한 것이고
+`PRO-41-I{n}`이 고정 ID입니다. spec은 발행 **뒤**에 이슈 하나의 설계를 적은 것이고 `APP-N`이
+키입니다. 초안은 지우지 않습니다 — 왜 이렇게 갈랐는지를 그것만 답니다.
+
+| | 초안 `docs/issues/` | spec `spec/APP-N/` |
+|---|---|---|
+| 키 | `PRO-41-I01` ~ `I12` | `APP-490` ~ `APP-513` |
+| 언제 | 발행 전 | 발행 후, 구현 착수 전 |
+| 무엇 | 무엇을 왜 갈랐나 | 이슈 하나를 어떻게 만드나 |
+| 개수 | **열둘** | **열하나** — `I11`·`I12`가 `APP-513` 하나 |
 
 **초안 열둘이 Linear 이슈 열하나입니다.** `I11`과 `I12`가 한 이슈([APP-513](https://linear.app/minswon/issue/APP-513))로 합쳐졌습니다.
 

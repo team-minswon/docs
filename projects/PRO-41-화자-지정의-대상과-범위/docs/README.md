@@ -86,20 +86,20 @@ flowchart LR
 **이슈 하나 = 저장소 하나입니다.** 리뷰 단위와 배포 단위가 어긋나면 「어디까지 나갔나」를
 아무도 못 답합니다. 상태·담당·일정은 Linear가 갖습니다 — 여기 베껴 두면 어긋납니다.
 
-|                        | 저장소 | 무엇                                              | Linear |
-| ---------------------- | ------ | ------------------------------------------------- | ------ |
-| [`PRO-41-I01`](issues/PRO-41-I01-참여-기록을-계정에서-뗀다.md) | server | 참여 기록의 주인을 계정에서 뗀다                  | [APP-490](https://linear.app/minswon/issue/APP-490) |
-| [`PRO-41-I02`](issues/PRO-41-I02-화자-지정-대상-전환.md) | server | 화자 지정이 계정이 아니라 참여 기록을 가리킨다    | [APP-491](https://linear.app/minswon/issue/APP-491) |
-| [`PRO-41-I03`](issues/PRO-41-I03-화자-지정-범위.md) | server | 한 사람이 화자 여럿을, 발화 한 줄만 따로          | [APP-509](https://linear.app/minswon/issue/APP-509) |
-| [`PRO-41-I04`](issues/PRO-41-I04-임시-참여자-연동.md) | server | 계정과 이으면 지난 회의록이 전부 이어진다         | [APP-492](https://linear.app/minswon/issue/APP-492) |
-| [`PRO-41-I05`](issues/PRO-41-I05-떠난-멤버-참여자-유지.md) | server | 떠난 사람이 낀 회의록도 참여자를 고칠 수 있다     | [APP-510](https://linear.app/minswon/issue/APP-510) |
-| [`PRO-41-I06`](issues/PRO-41-I06-참석자-필드와-아바타.md) | web    | 참석자 필드와 아바타가 계정 없는 사람을 그린다    | [APP-493](https://linear.app/minswon/issue/APP-493) |
-| [`PRO-41-I07`](issues/PRO-41-I07-전사-화면-지정과-범위.md) | web    | 읽던 자리에서 이름을 만들고 적용 범위를 고른다    | [APP-494](https://linear.app/minswon/issue/APP-494) |
-| [`PRO-41-I08`](issues/PRO-41-I08-설정-임시-참여자-목록과-연동.md) | web    | 설정에서 보고 ADMIN이 잇는다                      | [APP-495](https://linear.app/minswon/issue/APP-495) |
-| [`PRO-41-I09`](issues/PRO-41-I09-한글-조합-입력.md) | web    | 한글 이름을 끝까지 친 그대로 만든다               | [APP-511](https://linear.app/minswon/issue/APP-511) |
-| [`PRO-41-I10`](issues/PRO-41-I10-겸용-필드-제거.md) | server | 응답이 사람 하나를 한 번만 말한다                  | [APP-496](https://linear.app/minswon/issue/APP-496) |
-| [`PRO-41-I11`](issues/PRO-41-I11-참석자가-아니어도-화자를-고친다.md) | server | 참여자로 안 골라진 멤버도 화자를 **고친다**        | [APP-513](https://linear.app/minswon/issue/APP-513) ※`I12`와 한 이슈 |
-| [`PRO-41-I12`](issues/PRO-41-I12-화자-후보-멤버-전원.md) | server | 워크스페이스 사람 전체에서 **고르고**, 고르면 참여자로도 체크된다 | [APP-513](https://linear.app/minswon/issue/APP-513) ※`I11`과 한 이슈 |
+|                        | 저장소 | 무엇                                              | Linear | spec |
+| ---------------------- | ------ | ------------------------------------------------- | ------ | ---- |
+| [`PRO-41-I01`](issues/PRO-41-I01-참여-기록을-계정에서-뗀다.md) | server | 참여 기록의 주인을 계정에서 뗀다                  | [APP-490](https://linear.app/minswon/issue/APP-490) | [spec](../spec/APP-490/spec.md) |
+| [`PRO-41-I02`](issues/PRO-41-I02-화자-지정-대상-전환.md) | server | 화자 지정이 계정이 아니라 참여 기록을 가리킨다    | [APP-491](https://linear.app/minswon/issue/APP-491) | [spec](../spec/APP-491/spec.md) |
+| [`PRO-41-I03`](issues/PRO-41-I03-화자-지정-범위.md) | server | 한 사람이 화자 여럿을, 발화 한 줄만 따로          | [APP-509](https://linear.app/minswon/issue/APP-509) | [spec](../spec/APP-509/spec.md) |
+| [`PRO-41-I04`](issues/PRO-41-I04-임시-참여자-연동.md) | server | 계정과 이으면 지난 회의록이 전부 이어진다         | [APP-492](https://linear.app/minswon/issue/APP-492) | [spec](../spec/APP-492/spec.md) |
+| [`PRO-41-I05`](issues/PRO-41-I05-떠난-멤버-참여자-유지.md) | server | 떠난 사람이 낀 회의록도 참여자를 고칠 수 있다     | [APP-510](https://linear.app/minswon/issue/APP-510) | [spec](../spec/APP-510/spec.md) |
+| [`PRO-41-I06`](issues/PRO-41-I06-참석자-필드와-아바타.md) | web    | 참석자 필드와 아바타가 계정 없는 사람을 그린다    | [APP-493](https://linear.app/minswon/issue/APP-493) | [spec](../spec/APP-493/spec.md) |
+| [`PRO-41-I07`](issues/PRO-41-I07-전사-화면-지정과-범위.md) | web    | 읽던 자리에서 이름을 만들고 적용 범위를 고른다    | [APP-494](https://linear.app/minswon/issue/APP-494) | [spec](../spec/APP-494/spec.md) |
+| [`PRO-41-I08`](issues/PRO-41-I08-설정-임시-참여자-목록과-연동.md) | web    | 설정에서 보고 ADMIN이 잇는다                      | [APP-495](https://linear.app/minswon/issue/APP-495) | [spec](../spec/APP-495/spec.md) |
+| [`PRO-41-I09`](issues/PRO-41-I09-한글-조합-입력.md) | web    | 한글 이름을 끝까지 친 그대로 만든다               | [APP-511](https://linear.app/minswon/issue/APP-511) | [spec](../spec/APP-511/spec.md) |
+| [`PRO-41-I10`](issues/PRO-41-I10-겸용-필드-제거.md) | server | 응답이 사람 하나를 한 번만 말한다                  | [APP-496](https://linear.app/minswon/issue/APP-496) | [spec](../spec/APP-496/spec.md) |
+| [`PRO-41-I11`](issues/PRO-41-I11-참석자가-아니어도-화자를-고친다.md) | server | 참여자로 안 골라진 멤버도 화자를 **고친다**        | [APP-513](https://linear.app/minswon/issue/APP-513) ※`I12`와 한 이슈 | [spec](../spec/APP-513/spec.md) |
+| [`PRO-41-I12`](issues/PRO-41-I12-화자-후보-멤버-전원.md) | server | 워크스페이스 사람 전체에서 **고르고**, 고르면 참여자로도 체크된다 | [APP-513](https://linear.app/minswon/issue/APP-513) ※`I11`과 한 이슈 | [spec](../spec/APP-513/spec.md) |
 
 **다섯이 나중에 붙었습니다.** `I03`·`I05`·`I09`·`I11`·`I12`는 설계 문서 넷과 처음 갈랐던 이슈
 일곱 어디에도 없었습니다. **Linear에는 넷으로 올라갔습니다** — `I11`과 `I12`가 한 이슈입니다.
