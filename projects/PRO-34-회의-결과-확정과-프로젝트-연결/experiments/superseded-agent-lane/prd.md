@@ -41,5 +41,5 @@
 
 ## 관련 문서
 
-- [문서 안내](docs/README.md)
-- [이슈 지도](docs/issue-map.md)
+- [문서 안내](README-old.md)
+- [이슈 지도](issue-map.md)

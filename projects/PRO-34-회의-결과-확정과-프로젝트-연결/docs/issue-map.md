@@ -20,11 +20,13 @@ flowchart LR
 
 | 초안 | 제품 결과 | 대상 레포 | 선행 초안 | Linear |
 |---|---|---|---|---|
-| [PRO-34-I01](issues/PRO-34-I01-project-level-links.md) | 이전 확정 명제 대비 프로젝트 레벨 연결 제안 | heymoa-ai | 없음 | 미발행 |
-| [PRO-34-I02](issues/PRO-34-I02-in-meeting-links.md) | 회의 안 명제 연결 제안 | heymoa-ai | 없음 | 미발행 |
-| [PRO-34-I03](issues/PRO-34-I03-proposal-store-review.md) | 연결 제안 수용과 검토 조회·수정 | heymoa-server | I01, I02 | 미발행 |
-| [PRO-34-I04](issues/PRO-34-I04-meeting-commit.md) | 회의 단위 원자적 확정과 프로젝트 기억 반영 | heymoa-server | I03 | 미발행 |
-| [PRO-34-I05](issues/PRO-34-I05-review-and-commit-ui.md) | 확정 검토·수정 화면 | heymoa-web | I03, I04 | 미발행 |
+| [PRO-34-I01](issues/PRO-34-I01-project-level-links.md) | 이전 확정 명제 대비 프로젝트 레벨 연결 제안 | heymoa-ai | 없음 | [APP-461](https://linear.app/minswon/issue/APP-461) |
+| [PRO-34-I02](issues/PRO-34-I02-in-meeting-links.md) | 회의 안 명제 연결 제안 | heymoa-ai | 없음 | [APP-463](https://linear.app/minswon/issue/APP-463) |
+| [PRO-34-I03](issues/PRO-34-I03-proposal-store-review.md) | 연결 제안 수용과 검토 조회·수정 | heymoa-server | I01, I02 | [APP-460](https://linear.app/minswon/issue/APP-460) |
+| [PRO-34-I04](issues/PRO-34-I04-meeting-commit.md) | 회의 단위 원자적 확정과 프로젝트 기억 반영 | heymoa-server | I03 | [APP-462](https://linear.app/minswon/issue/APP-462) |
+| [PRO-34-I05](issues/PRO-34-I05-review-and-commit-ui.md) | 확정 검토·수정 화면 | heymoa-web | I03, I04 | [APP-464](https://linear.app/minswon/issue/APP-464) |
+
+프로젝트 마감은 Linear의 [PRO-34](https://linear.app/minswon/project/pro-34-회의-결과-확정과-프로젝트-연결-565e2db88c6d)가 정본이다.
 
 ## 먼저 낼 수 있는 것
 
