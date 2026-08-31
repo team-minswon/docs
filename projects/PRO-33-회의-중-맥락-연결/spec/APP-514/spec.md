@@ -1,4 +1,4 @@
-# shortlist 선별이 서버 재전송 없이 ai 자기 색인의 3축으로 돈다
+# 전사 파생 단위가 하나의 표준 행이 되고, shortlist 선별이 그 색인의 3축으로 돈다
 
 - 이슈: [APP-514](https://linear.app/minswon/issue/APP-514)
 - 프로젝트: [PRO-33 회의 중 맥락 연결](../../prd.md)
@@ -22,32 +22,61 @@ APP-497이 그 재료(후보 operation 증분 피드)를 열었다 — 행별 �
 `candidateIds`(그 배치가 만든·갱신한 후보)는 아무 데도 적지 않는다. 명제 추출이
 돈 단위(배치)와 그 결과의 연결이 이미 손에 있는데 기록만 없는 상태다.
 
+전사에서 파생한 단위도 표현이 갈라져 있다. live의 window(맥락)·batch(명제
+추출)는 sequence 범위인데, 회의 후 검색의 chunk(`transcript_embeddings`)만
+500토큰 절단에 `chunk_index + start_ms`로 남아 segment와 조인이 안 된다. live가
+전사 전체를 배치로 이미 빈틈없이 분할해 임베딩까지 마쳤는데, 회의가 끝나면
+`transcript_indexing`이 같은 전사를 처음부터 다시 자르고 다시 임베딩한다 —
+색인을 두는 목적(후처리 제거)과 정반대다.
+
 ## 이렇게 만든다
 
-색인 둘을 두고, 선별이 둘을 읽는다.
+테이블 둘을 두고 — 표준 단위와 후보 — 선별과 검색이 그것만 읽는다.
 
 ```mermaid
 flowchart LR
     F["서버 피드<br/>(APP-497)"] -->|"백그라운드 drain"| CI["후보 색인<br/>DB (pgvector + trgm)"]
-    CY["cycle (8초 예산)"] -->|"apply 성공 후<br/>warm 경로 임베딩"| BI["배치 색인<br/>DB (pgvector)"]
+    CY["live cycle<br/>(8초 예산)"] -->|"apply 성공 후<br/>warm 경로 임베딩"| UI["표준 단위 색인<br/>DB (pgvector + trgm)<br/>kind=BATCH"]
+    AN["전체 분석 lane"] -->|"커터가 자른 chunk"| UI2["kind=CHUNK"]
+    UI2 -.같은 테이블.- UI
     CI --> R["3축 선별<br/>(`retrieve.py`)"]
-    BI --> R
+    UI --> R
+    UI --> S["회의 후 채팅 검색<br/>(transcripts tool)"]
     R -->|"shortlist ≤12<br/>신고 계약 유지"| CY
 ```
 
-**색인 둘 다 DB다.** `transcript_embeddings` 이웃 모양으로 테이블 둘을 두고,
-표면형은 trgm GIN, 의미는 pgvector가 재도록 전건 임베딩한다.
+**표준 단위 행 하나로 전사 파생 단위를 통일한다.**
 
-- **후보 색인** — note_id · candidate_id · revision · kind · status · content ·
-  evidence(segmentId·sequence·role) · 임베딩. 피드를 cycle 밖 백그라운드 루프가
-  소비해 upsert한다 — 마지막 행의 `cursor`를 다음 `since`로, 행 수가 `limit`
-  미만이면 drain 완료, 빈 결과면 커서 유지. 재기동하면 저장된 커서부터 이어
-  받고, 색인이 비어 있으면 `since` 없이 백필한다. 임베딩이 남아 있어 재기동에
-  재구매가 없다.
-- **배치 색인** — note_id · run_key · from_sequence · to_sequence · 배치 원문 ·
-  임베딩 · candidate_ids. 쓰는 시점은 apply 성공 응답 뒤이고, 임베딩은 배치
-  원문만 따로 후보 warm과 같은 deadline 밖 경로로 만든다 — 질의 임베딩은
+    { note_id, kind, segment_ids, from_sequence?, to_sequence?, text, embedding, candidate_ids, metadata }
+
+- 정본 연결은 `segment_ids`다. sequence는 live 확정 전사에만 있는 값이라(전체
+  분석 요청의 segment에는 `segment_id`뿐이다) 범위 컬럼은 live가 채우고 분석
+  lane은 비운다. 텍스트 정본은 server이고 우리 행의 `text`는 구체화다 — 범위나
+  id로 언제든 다시 받아올 수 있다.
+- `metadata`는 jsonb다. **이 표준화를 끝으로 속성 추가가 마이그레이션이 되지
+  않게** 부가 속성(run_key, 커터 판, 화자 요약 같은 것)은 여기로 들어간다. 단
+  검색이 재는 축 — 임베딩·trgm 대상 text·sequence 범위·kind — 은 정식 컬럼이다.
+  질의 축이 jsonb로 새면 색인을 못 걸고, 그 순간 이 테이블의 존재 이유가
+  사라진다. 후보 색인의 evidence·부가 속성도 같은 규율로 jsonb에 둔다.
+- **끊는 기준과 행 모양을 분리한다.** 지금은 gate(시간·토큰)와 500토큰 커터가
+  자르지만, 기준이 clustering으로 바뀌어도 행은 그대로다 — 기준 교체가
+  마이그레이션이 아니라 커터 교체가 된다.
+- **kind=BATCH** — live cycle이 apply 성공 뒤에 쓴다. run_key와 apply 응답의
+  `candidate_ids`를 실어 "이 순간이 이 명제를 낳았다"가 행에 남는다. 임베딩은
+  배치 원문만 따로 후보 warm과 같은 deadline 밖 경로로 만든다 — 질의 임베딩은
   window가 겹쳐 이웃 cycle과 near-duplicate라 재사용하지 않는다.
+- **kind=CHUNK** — 전체 분석 lane의 `transcript_indexing`이 같은 테이블에 쓴다.
+  live로 돈 회의는 BATCH 행이 전사를 이미 빈틈없이 덮으므로 chunk 커터를 돌리지
+  않는다 — 회의 후 재절단·재임베딩이 사라진다. 회의 후 채팅 검색(transcripts
+  tool)은 이 테이블을 읽고, `transcript_embeddings`는 기존 행을 (segment 연결
+  없이) 복사 이관한 뒤 폐기한다 — 검색 연속성은 유지되고 id 연결은 새 행부터다.
+
+**후보 색인** — note_id · candidate_id · revision · kind · status · content ·
+evidence(segmentId·sequence·role) · 임베딩. 피드를 cycle 밖 백그라운드 루프가
+소비해 upsert한다 — 마지막 행의 `cursor`를 다음 `since`로, 행 수가 `limit`
+미만이면 drain 완료, 빈 결과면 커서 유지. 재기동하면 저장된 커서부터 이어 받고,
+색인이 비어 있으면 `since` 없이 백필한다. 임베딩이 남아 있어 재기동에 재구매가
+없다.
 
 **선별은 3축이고, 세 축을 SQL이 잰다.** 표면형(trgm `similarity` — 후보·배치
 content 대 현재 배치 텍스트), 의미(질의 임베딩 대 후보·배치 임베딩 cosine.
@@ -76,11 +105,14 @@ head의 revision이 색인의 revision보다 크면 그 후보는 그 cycle의 s
 | 색인 둘을 in-process로 | 임베딩은 과금이라 재기동마다 다시 사면 긴 회의일수록 비싸다. pgvector와 `transcript_embeddings` 선례가 이미 DB에 있다 |
 | 질의 임베딩을 저장해 재사용 | window 겹침으로 이웃 cycle 벡터가 near-duplicate가 되어 의미 축을 오염시킨다. 배치 원문만 따로 임베딩한다 |
 | snapshot 후보 전문 소비를 곧장 끊기 | 대조 실측 전에 끊으면 선별 품질 회귀를 잴 기준이 없다. 이 이슈에서는 이중으로 돌려 대조하고, 끊는 것은 후속(snapshot `candidates` 축소, 서버 계약 변경) |
+| chunk 이관을 후속 이슈로 분리 | 마이그레이션을 두 번 하게 되고, 그 사이 단위 표현이 두 벌로 산다. 어차피 테이블을 파는 김에 한 번에 간다 — 사용자 결정이다 |
+| 분석 lane 전사에 sequence를 요구 | server 계약 변경이다. `segment_ids` 배열이 두 lane 모두에서 정본 연결을 주고, sequence 범위는 live의 식별자 축에만 필요하다 |
+| 속성마다 정식 컬럼 추가 | 속성이 늘 때마다 마이그레이션이 된다. 질의 축만 컬럼으로 두고 나머지는 `metadata` jsonb로 받는다 — 사용자 결정이다 |
 
 ## 범위 밖
 
 - snapshot `candidates` 축소 — 서버 계약 변경, 이 색인이 실측으로 안정된 뒤 별도 이슈
-- 회의 후 채팅 검색의 chunk 색인(`transcript_embeddings`) — 소비자가 다르고 전체 분석 lane에는 배치가 없다
+- 끊는 기준 자체의 개선(clustering 등) — 이 이슈는 행 모양의 표준화까지다. 기준 교체는 커터만 갈면 되는 구조를 남긴다
 - 축별 가중치·RRF 상수 튜닝 — 구현 실측 영역
 - 피드 자체의 변경 — server 소유(APP-497로 종결)
 
@@ -105,6 +137,12 @@ head의 revision이 색인의 revision보다 크면 그 후보는 그 cycle의 s
 2축으로 돌아간다. 색인 둘은 부가물이라 남아 있어도 해가 없다. 대조 실측(이슈
 완료 기준)이 병합 전 관문이다.
 
+**chunk 이관이 채팅 검색을 깨뜨리면** — 이관은 기존 `transcript_embeddings`
+행의 복사라 검색 결과가 달라질 이유가 절단 기준이 아니라 조회 경로뿐이다.
+transcripts tool의 기존 테스트가 회귀 관문이고, 깨지면 tool의 조회 대상 전환
+커밋만 revert한다. `transcript_embeddings` 폐기는 이관 검증이 초록이 된 뒤
+같은 PR의 마지막 커밋이다.
+
 ## 열린 질문
 
 - [x] 없습니다 — 가중치는 열린 질문이 아니라 실측으로 정하는 값이다
@@ -115,6 +153,8 @@ head의 revision이 색인의 revision보다 크면 그 후보는 그 cycle의 s
 - [ ] snapshot 후보 전문 없이 피드·색인만으로 기존 선별과 대조한 실측이 있다
 - [ ] 재기동 뒤 백필로 색인이 재구축되고 선별이 이어진다
 - [ ] 피드가 뒤처진 후보가 shortlist에서 제외되는 경로가 테스트로 덮이고, 제외 건수가 지표로 나온다
+- [ ] live로 돈 회의는 chunk 커터 없이 BATCH 행만으로 채팅 검색이 되고, 분석 lane 회의는 CHUNK 행으로 된다 — transcripts tool 기존 테스트가 초록이다
+- [ ] `transcript_embeddings`의 기존 행이 표준 단위 테이블로 이관되어 기존 회의 검색이 회귀 없이 돈다
 
 ---
 
