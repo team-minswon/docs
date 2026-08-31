@@ -1,6 +1,6 @@
 # 통신 계약 (contracts)
 
-> 갱신 **2026-08-28** (3차 — APP-459)
+> 갱신 **2026-08-31** (4차 — 계약 확정 순서)
 
 heymoa-web · heymoa-server · heymoa-ai가 분리 작업하기 위한 **스키마의 단일 출처**다.
 `specs/`의 yml이 계약이고, 나머지 `.md`는 그 계약을 **어떻게 쓰고 어떻게 갱신하는가**를 적는다.
@@ -44,7 +44,7 @@ contracts/
 | [specs/openapi3-server.yml](specs/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 구현 반영됨 | 46경로 (public 39 / internal 7) · 59 operation · 86 schema · OpenAPI 3.0.1 · `info.version 1.0.0` |
 | [specs/asyncapi-web-server.yml](specs/asyncapi-web-server.yml) | web ↔ server 비동기 (전사·노트 토픽 STOMP + 채팅 SSE) | **합본 — 구간마다 다름** | 전사·노트 토픽 STOMP = `heymoa-server/asyncapi.yml` 미러 / **채팅 SSE = 이 파일이 원본** | 🟢 구현 반영됨 | 6채널 · 6 operation (STOMP 5 / SSE 1) · noteTopic 메시지 8 · 2서버 · AsyncAPI 3.0.0 · `info.version 3.0.0` |
 | [specs/asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) | server ↔ ai 채팅 SSE | heymoa-ai | **계획 문서** — 이벤트 스키마는 web-server 파일을 `$ref` | 🟢 구현 반영됨 | 1채널 · 1 operation · 이벤트 **9종** 전부 `$ref` · AsyncAPI 3.0.0 · `info.version 2.0.0` |
-| [specs/openapi3-ai.yml](specs/openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | heymoa-ai | **수기 원본** — 계약이 먼저, 구현이 따라온다 | 🟢 구현 반영됨 | 3경로 · 3 operation + callback 1 · OpenAPI 3.1.0 · `info.version 2.1.0` |
+| [specs/openapi3-ai.yml](specs/openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | heymoa-ai | **수기 기록** — 구현이 먼저, 계약이 따라온다 (2.1절) | 🟢 구현 반영됨 | 3경로 · 3 operation + callback 1 · OpenAPI 3.1.0 · `info.version 2.1.0` |
 | [agent-chat-flow.md](agent-chat-flow.md) | web → server → ai 채팅 루프 | 공동 | **수기 서술** — 계약이 아니라 흐름·경계 규칙 요약 | 🟢 구현 반영됨 | 시퀀스 3종 + 경계 규칙 표 |
 | `heymoa-web/openapi3.yml` (구현 레포) | web이 코드 생성에 쓰는 사본 | heymoa-web | **미러** — `openapi3-server.yml`에서 `/internal/**` 제거 | 🔴 **두 릴리스 뒤처짐** | 현재 37경로 · 49 operation · 45 schema / 미러하면 39경로 · 52 schema |
 
@@ -74,7 +74,7 @@ flowchart TB
     C2 -.->|"채팅 SSE 구간은 여기가 원본"| C2
     C2 -->|"$ref"| C3["contracts/specs/asyncapi-server-ai.yml"]
 
-    C4["contracts/specs/openapi3-ai.yml<br/>수기 원본"] -->|"구현이 따라간다"| AI["heymoa-ai"]
+    AI["heymoa-ai 구현"] -->|"내부 경계가 굳으면 수기 반영"| C4["contracts/specs/openapi3-ai.yml"]
 
     style C1 fill:#f5f5f5
     style W1 fill:#f5f5f5
@@ -91,6 +91,39 @@ web 사본 복사 + `/internal` 삭제 → `pnpm orval`)은 사람이 한다.
 ⚠️ **생성은 `./gradlew clean openapi3`이다.** `clean`을 빼면 `build/generated-snippets/`의 옛
 스니펫이 섞여 **삭제된 경로가 계약에 되살아난다** — APP-214 작업 중 실제로 `meeting-pause`·
 `meeting-resume`가 부활한 산출물이 나왔다. 복사 전에 경로 수를 센다(현재 46).
+
+---
+
+## 2.1. 계약이 먼저인 경계와 구현이 먼저인 경계
+
+**네 경계 중 셋은 이미 구현이 먼저다.** `openapi3-server.yml`은 빌드 생성물이고
+`asyncapi-web-server.yml`의 STOMP 구간은 미러다. 둘 다 코드가 바뀐 뒤 계약이 따라온다.
+
+`openapi3-ai.yml`만 오래 "계약이 먼저"로 선언돼 있었으나 실제로는 지켜지지 않았다. 2026-07 이후
+`contracts/`를 건드린 커밋 50건이 전부 `구현 → 계약` 방향이고, 그중에는 「계약 문서가 PRO-40 을 못
+따라간 자리 넷을 고칩니다」처럼 뒤처짐을 사후에 메운 것도 있다. ai 경계의 모양이 구현 도중 크게
+바뀌는 것이 원인이다. 선언과 실제가 다르면 둘 다 신뢰를 잃으므로 **선언을 실제에 맞춘다.**
+
+| 경계 | 방향 | 언제 계약을 고치나 |
+|---|---|---|
+| `openapi3-server.yml` | 구현 → 계약 | 병합 뒤 생성물을 복사 |
+| `asyncapi-web-server.yml` STOMP 구간 | 구현 → 계약 | 병합 뒤 미러 갱신 |
+| `asyncapi-web-server.yml` 채팅 SSE 구간 | 계약 → 구현 | 이 파일이 원본 |
+| **`openapi3-ai.yml`** | **구현 → 계약** | **아래 「얼리는 시점」** |
+
+### 얼리는 시점 — 두 번째 소비자
+
+계약을 먼저 쓰지 않는 대신 **언제 얼리는지**를 정한다. 그러지 않으면 web처럼 순수 소비자인 쪽이
+영원히 움직이는 표적을 본다. 그 비용은 이미 나타나 있다 — 1절 표의 `heymoa-web/openapi3.yml`이
+**두 릴리스 뒤처짐**이다.
+
+- ai ↔ server **내부 경계**는 구현 중 자유롭게 바꾼다. 이슈마다 계약을 미리 합의하지 않는다.
+- 그 경계가 **web이 소비하는 public REST로 나가는 순간 얼린다.** 확정 시점은 두 번째 소비자가
+  생기는 시점이다.
+- 얼린 뒤의 변경은 계약을 먼저 고치고 소비자에게 알린다.
+
+이슈 순서에도 같은 규칙이 걸린다. **AI 구현이 필요한 모양을 확정한 뒤 server 이슈의 spec을 쓴다.**
+이슈마다 spec을 먼저 쓰는 규율은 그대로다. 바뀌는 것은 이슈 사이의 순서뿐이다.
 
 ---
 
