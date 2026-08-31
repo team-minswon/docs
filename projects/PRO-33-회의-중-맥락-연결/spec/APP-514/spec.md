@@ -156,8 +156,8 @@ head의 revision이 색인의 revision보다 크면 그 후보는 그 cycle의 s
 **chunk 이관이 채팅 검색을 깨뜨리면** — 이관은 기존 `transcript_embeddings`
 행의 복사라 검색 결과가 달라질 이유가 절단 기준이 아니라 조회 경로뿐이다.
 transcripts tool의 기존 테스트가 회귀 관문이고, 깨지면 tool의 조회 대상 전환
-커밋만 revert한다. `transcript_embeddings` 폐기는 이관 검증이 초록이 된 뒤
-같은 PR의 마지막 커밋이다.
+커밋만 revert한다. 구 테이블 폐기는 이 배포에 넣지 않고
+[APP-522](https://linear.app/minswon/issue/APP-522)에서 처리한다.
 
 ## 열린 질문
 
