@@ -61,6 +61,7 @@ flowchart LR
 
 ## 관련 문서
 
+- [프로젝트 문서 색인](docs/README.md) — 이 프로젝트의 외부 연동 계약, 책임 경계, 전사가 나가는 범위, 관측 계획, 검증 시나리오
 - [adr/0009-langfuse-over-langsmith.md](../../adr/0009-langfuse-over-langsmith.md) — 토큰과 비용이 모이는 곳. 비용 단위를 다시 잇는 대상이 여기다
 - [adr/0013-pgvector-over-vector-db.md](../../adr/0013-pgvector-over-vector-db.md) — 임베딩 벡터를 우리 DB에 두기로 한 결정. 재색인 여부 판단이 여기에 걸린다
 - `heymoa-ai`의 결정 `responses-api-without-server-state` — 서버에 대화 상태를 남기지 않기로 한 판단. 게이트웨이의 stateless 제약과 같은 방향이라 전환에서 되돌릴 것이 없는지 확인한다
