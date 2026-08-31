@@ -28,31 +28,39 @@ APP-497이 그 재료(후보 operation 증분 피드)를 열었다 — 행별 �
 
 ```mermaid
 flowchart LR
-    F["서버 피드<br/>(APP-497)"] -->|"백그라운드 drain"| CI["후보 색인<br/>in-process"]
+    F["서버 피드<br/>(APP-497)"] -->|"백그라운드 drain"| CI["후보 색인<br/>DB (pgvector + trgm)"]
     CY["cycle (8초 예산)"] -->|"apply 성공 후<br/>warm 경로 임베딩"| BI["배치 색인<br/>DB (pgvector)"]
     CI --> R["3축 선별<br/>(`retrieve.py`)"]
     BI --> R
     R -->|"shortlist ≤12<br/>신고 계약 유지"| CY
 ```
 
-**후보 색인은 in-process다.** 노트별로 candidateId → revision·content·evidence
-(segmentId·sequence·role)를 든다. 피드를 cycle 밖 백그라운드 루프가 소비한다 —
-마지막 행의 `cursor`를 다음 `since`로, 행 수가 `limit` 미만이면 drain 완료, 빈
-결과면 커서 유지. 재기동하면 `since` 없이 백필한다. 행이 불변이라 재구축이
-결정적이고, 회의 하나의 후보가 100~200이라 색인 구조가 필요 없다 —
-`vectors.py`가 이미 세운 원칙이다.
+**색인 둘 다 DB다.** `transcript_embeddings` 이웃 모양으로 테이블 둘을 두고,
+표면형은 trgm GIN, 의미는 pgvector가 재도록 전건 임베딩한다.
 
-**배치 색인은 DB 테이블이다.** `transcript_embeddings` 이웃 모양으로
-note_id · run_key · from_sequence · to_sequence · 배치 원문 · 임베딩 ·
-candidate_ids를 한 행에 둔다. 쓰는 시점은 apply 성공 응답 뒤이고, 임베딩은 배치
-원문만 따로 후보 warm과 같은 deadline 밖 경로로 만든다 — 질의 임베딩은 window가
-겹쳐 이웃 cycle과 near-duplicate라 재사용하지 않는다.
+- **후보 색인** — note_id · candidate_id · revision · kind · status · content ·
+  evidence(segmentId·sequence·role) · 임베딩. 피드를 cycle 밖 백그라운드 루프가
+  소비해 upsert한다 — 마지막 행의 `cursor`를 다음 `since`로, 행 수가 `limit`
+  미만이면 drain 완료, 빈 결과면 커서 유지. 재기동하면 저장된 커서부터 이어
+  받고, 색인이 비어 있으면 `since` 없이 백필한다. 임베딩이 남아 있어 재기동에
+  재구매가 없다.
+- **배치 색인** — note_id · run_key · from_sequence · to_sequence · 배치 원문 ·
+  임베딩 · candidate_ids. 쓰는 시점은 apply 성공 응답 뒤이고, 임베딩은 배치
+  원문만 따로 후보 warm과 같은 deadline 밖 경로로 만든다 — 질의 임베딩은
+  window가 겹쳐 이웃 cycle과 near-duplicate라 재사용하지 않는다.
 
-**선별은 3축이다.** 표면형(후보 content와 현재 배치의 어휘 겹침 — 지금 축 유지),
-의미(질의 임베딩 대 후보 임베딩, 그리고 배치 색인에서 비슷한 과거 순간을 찾아
-그 `candidate_ids`를 후보로 되살리는 축), 식별자(후보 evidence의 sequence와 현재
-구간의 근접). RRF로 합친다. 축별 가중치와 상수는 구현 실측 영역이고 spec이
-정하지 않는다.
+**선별은 3축이고, 세 축을 SQL이 잰다.** 표면형(trgm `similarity` — 후보·배치
+content 대 현재 배치 텍스트), 의미(질의 임베딩 대 후보·배치 임베딩 cosine.
+비슷한 과거 배치의 `candidate_ids`를 후보로 되살리는 경로 포함), 식별자(후보
+evidence의 sequence와 현재 구간의 근접 — 범위 질의). 축별 순위를 RRF로 합치는
+것만 파이썬이다. 어휘 3-gram 수제 함수는 trgm으로 대체되어 사라진다. 축별
+가중치와 상수는 구현 실측 영역이고 spec이 정하지 않는다.
+
+cycle이 기다리는 임베딩은 지금처럼 질의 하나뿐이다. `vectors.py`의
+"회의 하나 안에서는 in-process cosine이 더 빠르다"는 참이지만, lane은 이미 매
+tick Postgres(progress·attempts)를 치고 있고, 세 축을 한 저장소에서 묻는 단순함과
+회의 간 검색으로 가는 길이 ms 차이보다 크다 — 같은 파일이 pgvector를 "회의 간
+검색이 필요로 하는 것"으로 이미 지목해 두었다.
 
 **신선도 판정.** 피드는 비동기라 색인이 snapshot보다 늦을 수 있다. snapshot
 head의 revision이 색인의 revision보다 크면 그 후보는 그 cycle의 shortlist에서
@@ -64,8 +72,8 @@ head의 revision이 색인의 revision보다 크면 그 후보는 그 cycle의 s
 
 | 대안 | 왜 안 골랐나 |
 |---|---|
-| 후보 색인도 DB에 영속 | 백필이 결정적이고 회의당 100~200건이라 재구축이 싸다. 테이블은 마이그레이션과 청소 의무만 더한다 |
-| 배치 색인을 in-process로 | 임베딩은 과금이라 재기동마다 다시 사면 긴 회의일수록 비싸다. pgvector와 `transcript_embeddings` 선례가 이미 DB에 있다 |
+| 후보 색인을 in-process로 (초안의 선택) | 재기동마다 후보 임베딩을 다시 사고, 어휘 축을 파이썬 수제 3-gram으로 유지해야 하며, 저장 패턴이 후보=메모리·배치=DB로 갈라진다. 전건 DB로 통일하면 세 축이 SQL 하나로 잰다 — 사용자가 통일을 결정했다 |
+| 색인 둘을 in-process로 | 임베딩은 과금이라 재기동마다 다시 사면 긴 회의일수록 비싸다. pgvector와 `transcript_embeddings` 선례가 이미 DB에 있다 |
 | 질의 임베딩을 저장해 재사용 | window 겹침으로 이웃 cycle 벡터가 near-duplicate가 되어 의미 축을 오염시킨다. 배치 원문만 따로 임베딩한다 |
 | snapshot 후보 전문 소비를 곧장 끊기 | 대조 실측 전에 끊으면 선별 품질 회귀를 잴 기준이 없다. 이 이슈에서는 이중으로 돌려 대조하고, 끊는 것은 후속(snapshot `candidates` 축소, 서버 계약 변경) |
 
@@ -83,8 +91,11 @@ head의 revision이 색인의 revision보다 크면 그 후보는 그 cycle의 s
 지표가 상시로 뜨면 drain 주기를 줄인다. 후보 원장은 서버에 있으므로 데이터가
 깨지지는 않는다.
 
-**배치 색인 쓰기·임베딩이 실패하면** 그 축만 빠지고 cycle은 계속 돈다 —
+**색인 쓰기·임베딩이 실패하면** 그 행 또는 그 축만 빠지고 cycle은 계속 돈다 —
 `vectors.py`의 "축 하나가 빠지는 것이 cycle 실패보다 낫다"와 같은 원칙이다.
+임베딩이 아직 없는 후보는 의미 축 점수 없이 나머지 두 축으로 선다. DB 자체가
+죽으면 lane 전체가 이미 서는 환경이라(progress·attempts가 같은 DB) 새 실패
+모드가 아니다.
 
 **긴 회의의 재기동 백필이 몰리면** limit 페이지네이션이 상한이고, drain이 끝나기
 전에는 신선도 판정이 안전망이다 — 색인이 덜 찬 동안은 선별이 좁아질 뿐 틀리지
