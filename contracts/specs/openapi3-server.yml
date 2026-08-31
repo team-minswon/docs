@@ -102,7 +102,7 @@ paths:
       tags:
       - "ContextClassification"
       summary: "분류 snapshot 조회"
-      description: "일관된 batch·context·후보 head를 조회합니다."
+      description: "노트가 없으면 snapshot을 중단합니다."
       operationId: "getContextClassificationSnapshot"
       parameters:
       - name: "noteId"
@@ -142,6 +142,21 @@ paths:
           format: "int64"
           minimum: 1
       responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOTE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
+                      details: null
         "200":
           description: "요청 성공"
           content:
@@ -186,20 +201,20 @@ paths:
                         lastEvidenceSequence: 1
                         aiSemanticRevisionCount: 0
                     error: null
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
+        "422":
+          description: "422"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/AppErrorResponse"
               examples:
-                NOTE_NOT_FOUND:
+                CONTEXT_SNAPSHOT_RANGE_INVALID:
                   value:
                     success: false
                     data: null
                     error:
-                      code: "NOTE_NOT_FOUND"
-                      message: "노트를 찾을 수 없습니다."
+                      code: "CONTEXT_SNAPSHOT_RANGE_INVALID"
+                      message: "문맥 구간이 올바르지 않습니다."
                       details: null
         "400":
           description: "잘못된 요청"
@@ -215,21 +230,6 @@ paths:
                     error:
                       code: "BAD_REQUEST"
                       message: "잘못된 요청입니다."
-                      details: null
-        "422":
-          description: "422"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                CONTEXT_SNAPSHOT_RANGE_INVALID:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "CONTEXT_SNAPSHOT_RANGE_INVALID"
-                      message: "문맥 구간이 올바르지 않습니다."
                       details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -326,6 +326,124 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       security:
       - internalToken: []
+  /internal/v1/notes/{noteId}/context-candidate-operations:
+    get:
+      tags:
+      - "InternalContextCandidateOperations"
+      summary: "AI 내부 — 후보 operation 증분 피드"
+      description: "heymoa-ai가 후보 색인을 증분으로 쌓는 피드. 커서 이후의 operation을 오래된 순으로 준다. 각\
+        \ 행은 불변이라 같은 커서는 언제 읽어도 같은 내용을 낸다. X-Internal-Token 공유 시크릿 필요."
+      operationId: "getContextCandidateOperations"
+      parameters:
+      - name: "noteId"
+        in: "path"
+        description: "노트 식별자"
+        required: true
+        schema:
+          type: "string"
+          description: "노트 식별자"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AF"
+      - name: "since"
+        in: "query"
+        description: "이 커서 이후의 operation만 반환. 생략하면 처음부터. 마지막 행의 cursor를 그대로 넘긴다 —\
+          \ 불투명 문자열이라 내용을 해석하지 않는다"
+        required: false
+        schema:
+          type: "string"
+          description: "커서 형식"
+          nullable: false
+          pattern: "^[A-Za-z0-9_-]{1,64}$"
+        example: "1024"
+      - name: "limit"
+        in: "query"
+        description: "반환 건수; 1..500, 기본 100"
+        required: false
+        schema:
+          type: "integer"
+          description: "1..500"
+          nullable: false
+          format: "int32"
+          minimum: 1
+          maximum: 500
+        example: 100
+      responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOTE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
+                      details: null
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContextCandidateOperationsResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      operations:
+                      - cursor: "1025"
+                        operation: "CREATE"
+                        candidateId: "0K9GVJT2C4Q2A"
+                        revisions:
+                        - candidateId: "0K9GVJT2C4Q2A"
+                          revision: 1
+                          kind: "DECISION"
+                          status: "OPEN"
+                          closeReason: null
+                          content: "금요일에 배포한다"
+                          createdSequence: 8
+                          evidence:
+                          - segmentId: "0HZX2K7M9Q4AH"
+                            sequence: 8
+                            role: "SUPPORTS"
+                        addedEvidenceRevision: null
+                        addedEvidence: []
+                      - cursor: "1026"
+                        operation: "REAFFIRM"
+                        candidateId: "0K9GVJT2C4Q2A"
+                        revisions: []
+                        addedEvidenceRevision: 1
+                        addedEvidence:
+                        - segmentId: "0HZX2K7M9Q4AH"
+                          sequence: 9
+                          role: "SUPPORTS"
+                    error: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - internalToken: []
   /internal/v1/notes/{noteId}/transcript:
     get:
       tags:
@@ -371,6 +489,8 @@ paths:
           maximum: 500
         example: 100
       responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "400":
           description: "잘못된 요청"
           content:
@@ -386,8 +506,6 @@ paths:
                       code: "BAD_REQUEST"
                       message: "잘못된 요청입니다."
                       details: null
-        "401":
-          $ref: "#/components/responses/Unauthorized"
         "200":
           description: "요청 성공"
           content:
@@ -476,7 +594,7 @@ paths:
       tags:
       - "ContextClassification"
       summary: "분류 run 복구 조회"
-      description: "저장된 terminal 오류를 그대로 재생합니다."
+      description: "PUT 결과가 불명일 때 IN_PROGRESS 또는 terminal 결과를 회수합니다."
       operationId: "getContextClassificationRun"
       parameters:
       - name: "noteId"
@@ -503,21 +621,6 @@ paths:
           minLength: 13
           maxLength: 13
       responses:
-        "409":
-          description: "요청 상태 충돌"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                CONTEXT_SNAPSHOT_STALE:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "CONTEXT_SNAPSHOT_STALE"
-                      message: "분석 입력이 최신이 아닙니다."
-                      details: null
         "200":
           description: "요청 성공"
           content:
@@ -537,6 +640,21 @@ paths:
                       appliedSemanticUnitCount: 0
                       appliedAt: null
                     error: null
+        "422":
+          description: "422"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                CONTEXT_APPLY_INVALID:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "CONTEXT_APPLY_INVALID"
+                      message: "적용할 수 없는 요청입니다."
+                      details: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
           content:
@@ -552,20 +670,20 @@ paths:
                       code: "CONTEXT_RUN_NOT_FOUND"
                       message: "분석 실행을 찾을 수 없습니다."
                       details: null
-        "422":
-          description: "422"
+        "409":
+          description: "요청 상태 충돌"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/AppErrorResponse"
               examples:
-                CONTEXT_APPLY_INVALID:
+                CONTEXT_SNAPSHOT_STALE:
                   value:
                     success: false
                     data: null
                     error:
-                      code: "CONTEXT_APPLY_INVALID"
-                      message: "적용할 수 없는 요청입니다."
+                      code: "CONTEXT_SNAPSHOT_STALE"
+                      message: "분석 입력이 최신이 아닙니다."
                       details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -645,6 +763,44 @@ paths:
                   semanticUnitSaturated: false
                   runStartedAt: "2026-08-21T01:02:03.123Z"
                   runCompletedAt: "2026-08-21T01:02:03.456Z"
+              applyContextClassificationRun_ContextRunKeyNoteMismatchException:
+                value:
+                  schemaVersion: 1
+                  snapshotKey: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  payloadHash: "79e20789b67622260f8065201c4f010f6db598a18e5a431c562a8e2ff708c77e"
+                  fromSequence: 1
+                  toSequence: 1
+                  contextFromSequence: null
+                  modelVersion: "model-v1"
+                  promptVersion: "prompt-v1"
+                  tokenizerVersion: "tokenizer-v1"
+                  shortlistVersion: "v1"
+                  renderedLineMap:
+                  - line: 1
+                    source: "BATCH"
+                    segmentId: "0HZX2K7M9Q4AH"
+                    sequence: 1
+                    startOffset: 0
+                    endOffset: 5
+                    renderedTextHash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                  shortlist: []
+                  rawDeltaCount: 1
+                  semanticUnitCount: 1
+                  deltas:
+                  - outputOrdinal: 0
+                    operation: "CREATE"
+                    resultKind: "DECISION"
+                    content: "결정합니다"
+                    evidence:
+                    - role: "SUPPORTS"
+                      line: 1
+                    contextAnchors: []
+                  drops: []
+                  partialInvalid: false
+                  rawDeltaSaturated: false
+                  semanticUnitSaturated: false
+                  runStartedAt: "2026-08-21T01:02:03.123Z"
+                  runCompletedAt: "2026-08-21T01:02:03.456Z"
               applyContextClassificationRun_NoteNotFoundException:
                 value:
                   schemaVersion: 1
@@ -683,7 +839,7 @@ paths:
                   semanticUnitSaturated: false
                   runStartedAt: "2026-08-21T01:02:03.123Z"
                   runCompletedAt: "2026-08-21T01:02:03.456Z"
-              applyContextClassificationRun_ContextRunKeyNoteMismatchException:
+              applyContextClassificationRun_ContextSnapshotStaleException:
                 value:
                   schemaVersion: 1
                   snapshotKey: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -723,7 +879,7 @@ paths:
                   runCompletedAt: "2026-08-21T01:02:03.456Z"
               applyContextClassificationRun_BadRequest:
                 value: "{"
-              applyContextClassificationRun_ContextSnapshotStaleException:
+              applyContextClassificationRun_ContextRunKeyPayloadMismatchException:
                 value:
                   schemaVersion: 1
                   snapshotKey: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -799,44 +955,6 @@ paths:
                   semanticUnitSaturated: false
                   runStartedAt: "2026-08-21T01:02:03.123Z"
                   runCompletedAt: "2026-08-21T01:02:03.456Z"
-              applyContextClassificationRun_ContextRunKeyPayloadMismatchException:
-                value:
-                  schemaVersion: 1
-                  snapshotKey: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-                  payloadHash: "79e20789b67622260f8065201c4f010f6db598a18e5a431c562a8e2ff708c77e"
-                  fromSequence: 1
-                  toSequence: 1
-                  contextFromSequence: null
-                  modelVersion: "model-v1"
-                  promptVersion: "prompt-v1"
-                  tokenizerVersion: "tokenizer-v1"
-                  shortlistVersion: "v1"
-                  renderedLineMap:
-                  - line: 1
-                    source: "BATCH"
-                    segmentId: "0HZX2K7M9Q4AH"
-                    sequence: 1
-                    startOffset: 0
-                    endOffset: 5
-                    renderedTextHash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-                  shortlist: []
-                  rawDeltaCount: 1
-                  semanticUnitCount: 1
-                  deltas:
-                  - outputOrdinal: 0
-                    operation: "CREATE"
-                    resultKind: "DECISION"
-                    content: "결정합니다"
-                    evidence:
-                    - role: "SUPPORTS"
-                      line: 1
-                    contextAnchors: []
-                  drops: []
-                  partialInvalid: false
-                  rawDeltaSaturated: false
-                  semanticUnitSaturated: false
-                  runStartedAt: "2026-08-21T01:02:03.123Z"
-                  runCompletedAt: "2026-08-21T01:02:03.456Z"
       responses:
         "200":
           description: "요청 성공"
@@ -857,21 +975,6 @@ paths:
                       appliedSemanticUnitCount: 1
                       appliedAt: "2026-08-21T01:02:04.000Z"
                     error: null
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                NOTE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "NOTE_NOT_FOUND"
-                      message: "노트를 찾을 수 없습니다."
-                      details: null
         "409":
           description: "요청 상태 충돌"
           content:
@@ -902,6 +1005,21 @@ paths:
                     error:
                       code: "CONTEXT_RUN_KEY_PAYLOAD_MISMATCH"
                       message: "같은 실행 키에 다른 요청이 왔습니다."
+                      details: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOTE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
                       details: null
         "400":
           description: "잘못된 요청"
@@ -1125,6 +1243,21 @@ paths:
           type: "string"
         example: "203.0.113.10, 10.0.0.1"
       responses:
+        "401":
+          description: "인증 필요"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                INVALID_REFRESH_TOKEN:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "INVALID_REFRESH_TOKEN"
+                      message: "세션이 만료되었습니다. 다시 로그인해 주세요."
+                      details: null
         "200":
           description: "요청 성공"
           headers:
@@ -1143,21 +1276,6 @@ paths:
                     data:
                       message: "토큰이 갱신되었습니다."
                     error: null
-        "401":
-          description: "인증 필요"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                INVALID_REFRESH_TOKEN:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "INVALID_REFRESH_TOKEN"
-                      message: "세션이 만료되었습니다. 다시 로그인해 주세요."
-                      details: null
       security: []
   /v1/invitations/accept-by-token:
     post:
@@ -1173,10 +1291,10 @@ paths:
             schema:
               $ref: "#/components/schemas/AcceptInvitationByTokenRequest"
             examples:
-              acceptInvitationByToken_AlreadyWorkspaceMemberException:
+              acceptInvitationByToken_InvitationExpiredException:
                 value:
                   token: "3q2wF0rQvXzYbA1cD2eF3gH4iJ5kL6mN7oP8rS9tUvw"
-              acceptInvitationByToken_InvitationEmailMismatchException:
+              acceptInvitationByToken_AlreadyWorkspaceMemberException:
                 value:
                   token: "3q2wF0rQvXzYbA1cD2eF3gH4iJ5kL6mN7oP8rS9tUvw"
               acceptInvitationByToken_InvitationNotFoundException:
@@ -1191,7 +1309,7 @@ paths:
               acceptInvitationByToken_InvitationNotPendingException:
                 value:
                   token: "3q2wF0rQvXzYbA1cD2eF3gH4iJ5kL6mN7oP8rS9tUvw"
-              acceptInvitationByToken_InvitationExpiredException:
+              acceptInvitationByToken_InvitationEmailMismatchException:
                 value:
                   token: "3q2wF0rQvXzYbA1cD2eF3gH4iJ5kL6mN7oP8rS9tUvw"
       responses:
@@ -1202,6 +1320,14 @@ paths:
               schema:
                 $ref: "#/components/schemas/AppErrorResponse"
               examples:
+                INVITATION_EXPIRED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "INVITATION_EXPIRED"
+                      message: "만료된 초대입니다."
+                      details: null
                 ALREADY_WORKSPACE_MEMBER:
                   value:
                     success: false
@@ -1217,29 +1343,6 @@ paths:
                     error:
                       code: "INVITATION_NOT_PENDING"
                       message: "이미 처리된 초대입니다."
-                      details: null
-                INVITATION_EXPIRED:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "INVITATION_EXPIRED"
-                      message: "만료된 초대입니다."
-                      details: null
-        "403":
-          description: "권한 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                INVITATION_EMAIL_MISMATCH:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "INVITATION_EMAIL_MISMATCH"
-                      message: "초대 대상 이메일이 아닙니다."
                       details: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
@@ -1287,6 +1390,21 @@ paths:
                       role: "MEMBER"
                       status: "ACCEPTED"
                     error: null
+        "403":
+          description: "권한 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                INVITATION_EMAIL_MISMATCH:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "INVITATION_EMAIL_MISMATCH"
+                      message: "초대 대상 이메일이 아닙니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -1319,14 +1437,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/AppErrorResponse"
               examples:
-                NOTE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "NOTE_NOT_FOUND"
-                      message: "노트를 찾을 수 없습니다."
-                      details: null
                 PROJECT_NOT_FOUND:
                   value:
                     success: false
@@ -1342,6 +1452,29 @@ paths:
                     error:
                       code: "WORKSPACE_NOT_FOUND"
                       message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+                NOTE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
                       details: null
         "200":
           description: "요청 성공"
@@ -1374,21 +1507,6 @@ paths:
                         email: "hong@example.com"
                         image: "https://cdn.example.com/avatars/hong.png"
                     error: null
-        "400":
-          description: "잘못된 요청"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                BAD_REQUEST:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
-                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -1428,6 +1546,8 @@ paths:
                       code: "MEETING_IN_PROGRESS"
                       message: "기록 중인 회의는 삭제할 수 없습니다."
                       details: null
+        "204":
+          description: "처리 성공"
         "404":
           description: "요청한 리소스를 찾을 수 없음"
           content:
@@ -1435,6 +1555,14 @@ paths:
               schema:
                 $ref: "#/components/schemas/AppErrorResponse"
               examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
                 NOTE_NOT_FOUND:
                   value:
                     success: false
@@ -1451,16 +1579,6 @@ paths:
                       code: "PROJECT_NOT_FOUND"
                       message: "프로젝트를 찾을 수 없습니다."
                       details: null
-                WORKSPACE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "WORKSPACE_NOT_FOUND"
-                      message: "워크스페이스를 찾을 수 없습니다."
-                      details: null
-        "204":
-          description: "처리 성공"
         "400":
           description: "잘못된 요청"
           content:
@@ -1505,68 +1623,22 @@ paths:
             schema:
               $ref: "#/components/schemas/NoteRequest"
             examples:
-              updateNote_NoteNotFoundException:
-                value:
-                  title: "주간 회의"
-              updateNote_ProjectNotFoundException:
+              updateNote_Success:
                 value:
                   title: "주간 회의"
               updateNote_WorkspaceNotFoundException:
                 value:
                   title: "주간 회의"
+              updateNote_ProjectNotFoundException:
+                value:
+                  title: "주간 회의"
+              updateNote_NoteNotFoundException:
+                value:
+                  title: "주간 회의"
               updateNote_BadRequest:
                 value:
                   title: ""
-              updateNote_Success:
-                value:
-                  title: "주간 회의"
       responses:
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                NOTE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "NOTE_NOT_FOUND"
-                      message: "노트를 찾을 수 없습니다."
-                      details: null
-                PROJECT_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "PROJECT_NOT_FOUND"
-                      message: "프로젝트를 찾을 수 없습니다."
-                      details: null
-                WORKSPACE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "WORKSPACE_NOT_FOUND"
-                      message: "워크스페이스를 찾을 수 없습니다."
-                      details: null
-        "400":
-          description: "잘못된 요청"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                BAD_REQUEST:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
-                      details: null
         "200":
           description: "요청 성공"
           content:
@@ -1598,6 +1670,52 @@ paths:
                         email: "hong@example.com"
                         image: "https://cdn.example.com/avatars/hong.png"
                     error: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+                PROJECT_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "PROJECT_NOT_FOUND"
+                      message: "프로젝트를 찾을 수 없습니다."
+                      details: null
+                NOTE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -1624,6 +1742,21 @@ paths:
           maxLength: 13
         example: "0HZX2K7M9Q4AG"
       responses:
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
           content:
@@ -1631,6 +1764,14 @@ paths:
               schema:
                 $ref: "#/components/schemas/AppErrorResponse"
               examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
                 TRANSCRIPTION_SESSION_NOT_FOUND:
                   value:
                     success: false
@@ -1655,14 +1796,6 @@ paths:
                       code: "PROJECT_NOT_FOUND"
                       message: "프로젝트를 찾을 수 없습니다."
                       details: null
-                WORKSPACE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "WORKSPACE_NOT_FOUND"
-                      message: "워크스페이스를 찾을 수 없습니다."
-                      details: null
         "200":
           description: "요청 성공"
           content:
@@ -1682,21 +1815,6 @@ paths:
                       endedAt: "2026-07-14T01:02:03Z"
                       endReason: "CLIENT_DISCONNECTED"
                     error: null
-        "400":
-          description: "잘못된 요청"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                BAD_REQUEST:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
-                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -1709,6 +1827,21 @@ paths:
       description: "현재 인증된 사용자의 기본 정보를 조회한다."
       operationId: "getCurrentUser"
       responses:
+        "404":
+          description: "사용자를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                USER_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "USER_NOT_FOUND"
+                      message: "사용자를 찾을 수 없습니다."
+                      details: null
         "200":
           description: "현재 사용자 조회 성공"
           content:
@@ -1725,21 +1858,6 @@ paths:
                       email: "hong@example.com"
                       image: "https://cdn.heymoa.com/profiles/member.png"
                     error: null
-        "404":
-          description: "사용자를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                USER_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "USER_NOT_FOUND"
-                      message: "사용자를 찾을 수 없습니다."
-                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -1765,36 +1883,6 @@ paths:
           maxLength: 13
         example: "0HZX2K7M9Q4AD"
       responses:
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                WORKSPACE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "WORKSPACE_NOT_FOUND"
-                      message: "워크스페이스를 찾을 수 없습니다."
-                      details: null
-        "400":
-          description: "잘못된 요청"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                BAD_REQUEST:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
-                      details: null
         "200":
           description: "요청 성공"
           content:
@@ -1811,6 +1899,36 @@ paths:
                       description: "제품을 만드는 팀의 워크스페이스"
                       role: "ADMIN"
                     error: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -1840,7 +1958,11 @@ paths:
             schema:
               $ref: "#/components/schemas/UpdateWorkspaceRequest"
             examples:
-              updateWorkspace_WorkspaceAccessDeniedException:
+              updateWorkspace_BadRequest:
+                value:
+                  name: ""
+                  description: null
+              updateWorkspace_Success:
                 value:
                   name: "제품 팀"
                   description: "제품을 만드는 팀의 워크스페이스"
@@ -1848,44 +1970,25 @@ paths:
                 value:
                   name: "제품 팀"
                   description: "제품을 만드는 팀의 워크스페이스"
-              updateWorkspace_Success:
+              updateWorkspace_WorkspaceAccessDeniedException:
                 value:
                   name: "제품 팀"
                   description: "제품을 만드는 팀의 워크스페이스"
-              updateWorkspace_BadRequest:
-                value:
-                  name: ""
-                  description: null
       responses:
-        "403":
-          description: "권한 없음"
+        "400":
+          description: "잘못된 요청"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/AppErrorResponse"
               examples:
-                WORKSPACE_ACCESS_DENIED:
+                BAD_REQUEST:
                   value:
                     success: false
                     data: null
                     error:
-                      code: "WORKSPACE_ACCESS_DENIED"
-                      message: "워크스페이스를 변경할 권한이 없습니다."
-                      details: null
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                WORKSPACE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "WORKSPACE_NOT_FOUND"
-                      message: "워크스페이스를 찾을 수 없습니다."
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
                       details: null
         "200":
           description: "요청 성공"
@@ -1902,20 +2005,35 @@ paths:
                       name: "제품 팀"
                       description: "제품을 만드는 팀의 워크스페이스"
                     error: null
-        "400":
-          description: "잘못된 요청"
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/AppErrorResponse"
               examples:
-                BAD_REQUEST:
+                WORKSPACE_NOT_FOUND:
                   value:
                     success: false
                     data: null
                     error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+        "403":
+          description: "권한 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_ACCESS_DENIED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_ACCESS_DENIED"
+                      message: "워크스페이스를 변경할 권한이 없습니다."
                       details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -1957,6 +2075,16 @@ paths:
           minimum: 0
         example: 128
       responses:
+        "200":
+          description: "요청 성공"
+          content:
+            text/event-stream:
+              schema:
+                type: "string"
+                description: "SSE 이벤트 스트림. 이벤트별 payload는 AsyncAPI 계약을 따른다."
+              examples:
+                subscribeAgentChatEvents_Success:
+                  value: "id:129\nevent:token\ndata:{\"delta\":\"지난 \"}\n\n"
         "404":
           description: "요청한 리소스를 찾을 수 없음"
           content:
@@ -1972,31 +2100,6 @@ paths:
                       code: "AGENT_CHAT_NOT_FOUND"
                       message: "채팅 세션을 찾을 수 없습니다."
                       details: null
-        "503":
-          description: "503"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                AGENT_CHAT_CAPACITY_EXCEEDED:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "AGENT_CHAT_CAPACITY_EXCEEDED"
-                      message: "지금은 연결이 많아 스트림을 열 수 없습니다."
-                      details: null
-        "200":
-          description: "요청 성공"
-          content:
-            text/event-stream:
-              schema:
-                type: "string"
-                description: "SSE 이벤트 스트림. 이벤트별 payload는 AsyncAPI 계약을 따른다."
-              examples:
-                subscribeAgentChatEvents_Success:
-                  value: "id:129\nevent:token\ndata:{\"delta\":\"지난 \"}\n\n"
         "400":
           description: "잘못된 요청"
           content:
@@ -2011,6 +2114,21 @@ paths:
                     error:
                       code: "BAD_REQUEST"
                       message: "잘못된 요청입니다."
+                      details: null
+        "503":
+          description: "503"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                AGENT_CHAT_CAPACITY_EXCEEDED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "AGENT_CHAT_CAPACITY_EXCEEDED"
+                      message: "지금은 연결이 많아 스트림을 열 수 없습니다."
                       details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -2118,8 +2236,8 @@ paths:
       tags:
       - "AgentChat"
       summary: "메시지 전송 (SSE 중계)"
-      description: "이미 도는 턴이 있다. **실패가 아니라 재진입 신호다** — details[0] 에 activeTurnId 가\
-        \ 실리므로 화면은 그 턴을 이어받으면 된다. 오류 배너로 그리면 눌러도 또 막혀 무한 루프가 된다."
+      description: "동시 구독 상한을 넘겼다. **턴은 계속 돈다** — 거부된 것은 이 연결뿐이고, 잠시 뒤 다시 붙으면 버퍼에\
+        \ 쌓인 것부터 이어받는다. 턴을 실패로 그리면 안 된다."
       operationId: "sendAgentChatMessage"
       parameters:
       - name: "chatId"
@@ -2140,15 +2258,23 @@ paths:
             schema:
               $ref: "#/components/schemas/SendAgentChatMessageRequest"
             examples:
+              sendAgentChatMessage_AgentChatSubscriptionRejectedException:
+                value:
+                  message: "안녕"
               sendAgentChatMessage_AgentChatTurnInProgressException:
                 value:
                   message: "안녕"
-              sendAgentChatMessage_ScopeOutOfWorkspaceException:
+              sendAgentChatMessage_Success:
                 value:
                   message: "안녕"
                   noteIds:
                   - "0HZX2K7M9Q4AF"
-              sendAgentChatMessage_Success:
+              sendAgentChatMessage_BadRequest:
+                value:
+                  message: "안녕"
+                  projectIds:
+                  - "짧다"
+              sendAgentChatMessage_ScopeOutOfWorkspaceException:
                 value:
                   message: "안녕"
                   noteIds:
@@ -2156,15 +2282,22 @@ paths:
               sendAgentChatMessage_AgentChatNotFoundException:
                 value:
                   message: "안녕"
-              sendAgentChatMessage_BadRequest:
-                value:
-                  message: "안녕"
-                  projectIds:
-                  - "짧다"
-              sendAgentChatMessage_AgentChatSubscriptionRejectedException:
-                value:
-                  message: "안녕"
       responses:
+        "503":
+          description: "503"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                AGENT_CHAT_CAPACITY_EXCEEDED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "AGENT_CHAT_CAPACITY_EXCEEDED"
+                      message: "지금은 연결이 많아 스트림을 열 수 없습니다."
+                      details: null
         "409":
           description: "요청 상태 충돌"
           content:
@@ -2182,29 +2315,6 @@ paths:
                       details:
                       - field: "activeTurnId"
                         message: "0K9GVJT2C4Q3B"
-        "400":
-          description: "잘못된 요청"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                SCOPE_OUT_OF_WORKSPACE:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "SCOPE_OUT_OF_WORKSPACE"
-                      message: "이 워크스페이스에서 찾을 수 없는 범위가 있습니다."
-                      details: null
-                BAD_REQUEST:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
-                      details: null
         "200":
           description: "요청 성공"
           content:
@@ -2218,6 +2328,29 @@ paths:
                     ,\"startSeq\":0}\n\nid:2\nevent:token\ndata:{\"delta\":\"안\"}\n\
                     \nid:3\nevent:message_end\ndata:{\"messageId\":\"m1\",\"content\"\
                     :\"안녕하세요\"}\n\n"
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+                SCOPE_OUT_OF_WORKSPACE:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "SCOPE_OUT_OF_WORKSPACE"
+                      message: "이 워크스페이스에서 찾을 수 없는 범위가 있습니다."
+                      details: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
           content:
@@ -2232,21 +2365,6 @@ paths:
                     error:
                       code: "AGENT_CHAT_NOT_FOUND"
                       message: "채팅 세션을 찾을 수 없습니다."
-                      details: null
-        "503":
-          description: "503"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                AGENT_CHAT_CAPACITY_EXCEEDED:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "AGENT_CHAT_CAPACITY_EXCEEDED"
-                      message: "지금은 연결이 많아 스트림을 열 수 없습니다."
                       details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -2337,36 +2455,6 @@ paths:
           maxLength: 13
         example: "0HZX2K7M9Q4AK"
       responses:
-        "409":
-          description: "요청 상태 충돌"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                INVITATION_NOT_PENDING:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "INVITATION_NOT_PENDING"
-                      message: "이미 처리된 초대입니다."
-                      details: null
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                INVITATION_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "INVITATION_NOT_FOUND"
-                      message: "초대를 찾을 수 없습니다."
-                      details: null
         "403":
           description: "권한 없음"
           content:
@@ -2398,6 +2486,36 @@ paths:
                       role: "MEMBER"
                       status: "ACCEPTED"
                     error: null
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                INVITATION_NOT_PENDING:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "INVITATION_NOT_PENDING"
+                      message: "이미 처리된 초대입니다."
+                      details: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                INVITATION_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "INVITATION_NOT_FOUND"
+                      message: "초대를 찾을 수 없습니다."
+                      details: null
         "400":
           description: "잘못된 요청"
           content:
@@ -2539,21 +2657,6 @@ paths:
           maxLength: 13
         example: "0HZX2K7M9Q4AF"
       responses:
-        "202":
-          description: "202"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AnalysisResponse"
-              examples:
-                SUCCESS:
-                  value:
-                    success: true
-                    data:
-                      analysisId: "0K9GVJT2C4Q1Z"
-                      noteId: "0HZX2K7M9Q4AF"
-                      status: "PENDING"
-                    error: null
         "409":
           description: "요청 상태 충돌"
           content:
@@ -2584,13 +2687,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/AppErrorResponse"
               examples:
-                NOTE_NOT_FOUND:
+                WORKSPACE_NOT_FOUND:
                   value:
                     success: false
                     data: null
                     error:
-                      code: "NOTE_NOT_FOUND"
-                      message: "노트를 찾을 수 없습니다."
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
                       details: null
                 PROJECT_NOT_FOUND:
                   value:
@@ -2600,14 +2703,29 @@ paths:
                       code: "PROJECT_NOT_FOUND"
                       message: "프로젝트를 찾을 수 없습니다."
                       details: null
-                WORKSPACE_NOT_FOUND:
+                NOTE_NOT_FOUND:
                   value:
                     success: false
                     data: null
                     error:
-                      code: "WORKSPACE_NOT_FOUND"
-                      message: "워크스페이스를 찾을 수 없습니다."
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
                       details: null
+        "202":
+          description: "202"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      analysisId: "0K9GVJT2C4Q1Z"
+                      noteId: "0HZX2K7M9Q4AF"
+                      status: "PENDING"
+                    error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -2633,6 +2751,23 @@ paths:
           maxLength: 13
         example: "0HZX2K7M9Q4AF"
       responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOTE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
+                      details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "200":
           description: "요청 성공"
           content:
@@ -2675,23 +2810,6 @@ paths:
                         semanticUnitSaturated: true
                         appliedAt: "2026-07-14T01:02:03.123Z"
                     error: null
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                NOTE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "NOTE_NOT_FOUND"
-                      message: "노트를 찾을 수 없습니다."
-                      details: null
-        "401":
-          $ref: "#/components/responses/Unauthorized"
       security:
       - accessCookie: []
   /v1/notes/{noteId}/meeting-end:
@@ -2716,6 +2834,37 @@ paths:
           maxLength: 13
         example: "0HZX2K7M9Q4AF"
       responses:
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                ACTIVE_TRANSCRIPTION_SESSION:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "ACTIVE_TRANSCRIPTION_SESSION"
+                      message: "이미 진행 가능한 전사 세션이 있습니다."
+                      details: null
+                MEETING_NOT_STARTED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "MEETING_NOT_STARTED"
+                      message: "아직 시작하지 않은 회의입니다."
+                      details: null
+                MEETING_ALREADY_ENDED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "MEETING_ALREADY_ENDED"
+                      message: "이미 종료된 회의입니다."
+                      details: null
         "403":
           description: "권한 없음"
           content:
@@ -2731,37 +2880,6 @@ paths:
                       code: "NOT_MEETING_STARTER"
                       message: "회의 시작자만 조작할 수 있습니다."
                       details: null
-        "409":
-          description: "요청 상태 충돌"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                MEETING_ALREADY_ENDED:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "MEETING_ALREADY_ENDED"
-                      message: "이미 종료된 회의입니다."
-                      details: null
-                MEETING_NOT_STARTED:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "MEETING_NOT_STARTED"
-                      message: "아직 시작하지 않은 회의입니다."
-                      details: null
-                ACTIVE_TRANSCRIPTION_SESSION:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "ACTIVE_TRANSCRIPTION_SESSION"
-                      message: "이미 진행 가능한 전사 세션이 있습니다."
-                      details: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
           content:
@@ -2769,14 +2887,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/AppErrorResponse"
               examples:
-                NOTE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "NOTE_NOT_FOUND"
-                      message: "노트를 찾을 수 없습니다."
-                      details: null
                 PROJECT_NOT_FOUND:
                   value:
                     success: false
@@ -2784,6 +2894,14 @@ paths:
                     error:
                       code: "PROJECT_NOT_FOUND"
                       message: "프로젝트를 찾을 수 없습니다."
+                      details: null
+                NOTE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
                       details: null
                 WORKSPACE_NOT_FOUND:
                   value:
@@ -2844,14 +2962,6 @@ paths:
                   userIds:
                   - "0HZX2K7M9Q4AC"
               replaceNoteParticipants_NotWorkspaceMemberException:
-                value:
-                  userIds:
-                  - "0HZX2K7M9Q4AC"
-              replaceNoteParticipants_NoteNotFoundException:
-                value:
-                  userIds:
-                  - "0HZX2K7M9Q4AC"
-              replaceNoteParticipants_WorkspaceNotFoundException:
                 value:
                   userIds:
                   - "0HZX2K7M9Q4AC"
@@ -3059,6 +3169,14 @@ paths:
                   - "0HZX2K7M9Q4AC"
                   - "0HZX2K7M9Q4AC"
                   - "0HZX2K7M9Q4AC"
+              replaceNoteParticipants_NoteNotFoundException:
+                value:
+                  userIds:
+                  - "0HZX2K7M9Q4AC"
+              replaceNoteParticipants_WorkspaceNotFoundException:
+                value:
+                  userIds:
+                  - "0HZX2K7M9Q4AC"
       responses:
         "200":
           description: "요청 성공"
@@ -3148,52 +3266,6 @@ paths:
           maxLength: 13
         example: "0HZX2K7M9Q4AF"
       responses:
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                NOTE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "NOTE_NOT_FOUND"
-                      message: "노트를 찾을 수 없습니다."
-                      details: null
-                PROJECT_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "PROJECT_NOT_FOUND"
-                      message: "프로젝트를 찾을 수 없습니다."
-                      details: null
-                WORKSPACE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "WORKSPACE_NOT_FOUND"
-                      message: "워크스페이스를 찾을 수 없습니다."
-                      details: null
-        "400":
-          description: "잘못된 요청"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                BAD_REQUEST:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
-                      details: null
         "200":
           description: "요청 성공"
           content:
@@ -3235,6 +3307,52 @@ paths:
                         startedAt: "2026-08-18T10:10:12Z"
                         endedAt: "2026-08-18T10:19:41Z"
                     error: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                PROJECT_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "PROJECT_NOT_FOUND"
+                      message: "프로젝트를 찾을 수 없습니다."
+                      details: null
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+                NOTE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -3283,14 +3401,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/AppErrorResponse"
               examples:
-                NOTE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "NOTE_NOT_FOUND"
-                      message: "노트를 찾을 수 없습니다."
-                      details: null
                 PROJECT_NOT_FOUND:
                   value:
                     success: false
@@ -3298,6 +3408,14 @@ paths:
                     error:
                       code: "PROJECT_NOT_FOUND"
                       message: "프로젝트를 찾을 수 없습니다."
+                      details: null
+                NOTE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
                       details: null
                 WORKSPACE_NOT_FOUND:
                   value:
@@ -3314,14 +3432,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/AppErrorResponse"
               examples:
-                ACTIVE_TRANSCRIPTION_SESSION:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "ACTIVE_TRANSCRIPTION_SESSION"
-                      message: "이미 진행 가능한 전사 세션이 있습니다."
-                      details: null
                 MEETING_ALREADY_ENDED:
                   value:
                     success: false
@@ -3329,6 +3439,14 @@ paths:
                     error:
                       code: "MEETING_ALREADY_ENDED"
                       message: "이미 종료된 회의입니다."
+                      details: null
+                ACTIVE_TRANSCRIPTION_SESSION:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "ACTIVE_TRANSCRIPTION_SESSION"
+                      message: "이미 진행 가능한 전사 세션이 있습니다."
                       details: null
         "201":
           description: "생성 성공"
@@ -3363,7 +3481,7 @@ paths:
       parameters:
       - name: "notificationId"
         in: "path"
-        description: ""
+        description: "읽음 처리할 알림 식별자"
         required: true
         schema:
           type: "string"
@@ -3374,21 +3492,19 @@ paths:
           maxLength: 13
         example: "0HZX2K7M9Q4AJ"
       responses:
-        "400":
-          description: "잘못된 요청"
+        "200":
+          description: "요청 성공"
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AppErrorResponse"
+                $ref: "#/components/schemas/MarkNotificationReadResponse"
               examples:
-                BAD_REQUEST:
+                SUCCESS:
                   value:
-                    success: false
-                    data: null
-                    error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
-                      details: null
+                    success: true
+                    data:
+                      notificationId: "0HZX2K7M9Q4AJ"
+                    error: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
           content:
@@ -3404,19 +3520,21 @@ paths:
                       code: "NOTIFICATION_NOT_FOUND"
                       message: "알림을 찾을 수 없습니다."
                       details: null
-        "200":
-          description: "요청 성공"
+        "400":
+          description: "잘못된 요청"
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/MarkNotificationReadResponse"
+                $ref: "#/components/schemas/AppErrorResponse"
               examples:
-                SUCCESS:
+                BAD_REQUEST:
                   value:
-                    success: true
-                    data:
-                      notificationId: "0HZX2K7M9Q4AJ"
-                    error: null
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -3443,6 +3561,29 @@ paths:
           maxLength: 13
         example: "0HZX2K7M9Q4AE"
       responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                PROJECT_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "PROJECT_NOT_FOUND"
+                      message: "프로젝트를 찾을 수 없습니다."
+                      details: null
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
         "200":
           description: "요청 성공"
           content:
@@ -3476,29 +3617,6 @@ paths:
                           email: "hong@example.com"
                           image: "https://cdn.example.com/avatars/hong.png"
                     error: null
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                PROJECT_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "PROJECT_NOT_FOUND"
-                      message: "프로젝트를 찾을 수 없습니다."
-                      details: null
-                WORKSPACE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "WORKSPACE_NOT_FOUND"
-                      message: "워크스페이스를 찾을 수 없습니다."
-                      details: null
         "400":
           description: "잘못된 요청"
           content:
@@ -3543,57 +3661,19 @@ paths:
             schema:
               $ref: "#/components/schemas/NoteRequest"
             examples:
-              createNote_BadRequest:
-                value:
-                  title: ""
-              createNote_ProjectNotFoundException:
-                value:
-                  title: "주간 회의"
-              createNote_WorkspaceNotFoundException:
-                value:
-                  title: "주간 회의"
               createNote_Success:
                 value:
                   title: "주간 회의"
+              createNote_BadRequest:
+                value:
+                  title: ""
+              createNote_WorkspaceNotFoundException:
+                value:
+                  title: "주간 회의"
+              createNote_ProjectNotFoundException:
+                value:
+                  title: "주간 회의"
       responses:
-        "400":
-          description: "잘못된 요청"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                BAD_REQUEST:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
-                      details: null
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                PROJECT_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "PROJECT_NOT_FOUND"
-                      message: "프로젝트를 찾을 수 없습니다."
-                      details: null
-                WORKSPACE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "WORKSPACE_NOT_FOUND"
-                      message: "워크스페이스를 찾을 수 없습니다."
-                      details: null
         "201":
           description: "생성 성공"
           content:
@@ -3621,6 +3701,44 @@ paths:
                         email: "hong@example.com"
                         image: "https://cdn.example.com/avatars/hong.png"
                     error: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+                PROJECT_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "PROJECT_NOT_FOUND"
+                      message: "프로젝트를 찾을 수 없습니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -3854,21 +3972,6 @@ paths:
                       code: "WORKSPACE_ACCESS_DENIED"
                       message: "워크스페이스를 변경할 권한이 없습니다."
                       details: null
-        "400":
-          description: "잘못된 요청"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                BAD_REQUEST:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
-                      details: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
           content:
@@ -3905,6 +4008,21 @@ paths:
                         createdAt: "2026-07-14T01:02:03Z"
                         expiresAt: "2026-07-15T01:02:03Z"
                     error: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -3935,11 +4053,15 @@ paths:
             schema:
               $ref: "#/components/schemas/CreateWorkspaceInvitationRequest"
             examples:
+              createWorkspaceInvitation_DuplicatePendingInvitationException:
+                value:
+                  email: "kim@example.com"
+                  role: "MEMBER"
               createWorkspaceInvitation_BadRequest:
                 value:
                   email: "not-an-email"
                   role: "MEMBER"
-              createWorkspaceInvitation_WorkspaceNotFoundException:
+              createWorkspaceInvitation_Success:
                 value:
                   email: "kim@example.com"
                   role: "MEMBER"
@@ -3947,7 +4069,7 @@ paths:
                 value:
                   email: "kim@example.com"
                   role: "MEMBER"
-              createWorkspaceInvitation_DuplicatePendingInvitationException:
+              createWorkspaceInvitation_WorkspaceNotFoundException:
                 value:
                   email: "kim@example.com"
                   role: "MEMBER"
@@ -3955,11 +4077,30 @@ paths:
                 value:
                   email: "kim@example.com"
                   role: "MEMBER"
-              createWorkspaceInvitation_Success:
-                value:
-                  email: "kim@example.com"
-                  role: "MEMBER"
       responses:
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                DUPLICATE_PENDING_INVITATION:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "DUPLICATE_PENDING_INVITATION"
+                      message: "이미 대기 중인 초대가 있습니다."
+                      details: null
+                ALREADY_WORKSPACE_MEMBER:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "ALREADY_WORKSPACE_MEMBER"
+                      message: "이미 워크스페이스 멤버입니다."
+                      details: null
         "400":
           description: "잘못된 요청"
           content:
@@ -3974,59 +4115,6 @@ paths:
                     error:
                       code: "BAD_REQUEST"
                       message: "잘못된 요청입니다."
-                      details: null
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                WORKSPACE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "WORKSPACE_NOT_FOUND"
-                      message: "워크스페이스를 찾을 수 없습니다."
-                      details: null
-        "409":
-          description: "요청 상태 충돌"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                ALREADY_WORKSPACE_MEMBER:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "ALREADY_WORKSPACE_MEMBER"
-                      message: "이미 워크스페이스 멤버입니다."
-                      details: null
-                DUPLICATE_PENDING_INVITATION:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "DUPLICATE_PENDING_INVITATION"
-                      message: "이미 대기 중인 초대가 있습니다."
-                      details: null
-        "403":
-          description: "권한 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                WORKSPACE_ACCESS_DENIED:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "WORKSPACE_ACCESS_DENIED"
-                      message: "워크스페이스를 변경할 권한이 없습니다."
                       details: null
         "201":
           description: "생성 성공"
@@ -4044,6 +4132,36 @@ paths:
                       role: "MEMBER"
                       status: "PENDING"
                     error: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+        "403":
+          description: "권한 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_ACCESS_DENIED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_ACCESS_DENIED"
+                      message: "워크스페이스를 변경할 권한이 없습니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -4058,7 +4176,7 @@ paths:
       parameters:
       - name: "workspaceId"
         in: "path"
-        description: "조회할 워크스페이스 식별자"
+        description: ""
         required: true
         schema:
           type: "string"
@@ -4069,6 +4187,36 @@ paths:
           maxLength: 13
         example: "0HZX2K7M9Q4AD"
       responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
         "200":
           description: "요청 성공"
           content:
@@ -4088,36 +4236,6 @@ paths:
                         role: "ADMIN"
                         joinedAt: "2026-07-14T01:02:03Z"
                     error: null
-        "400":
-          description: "잘못된 요청"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                BAD_REQUEST:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
-                      details: null
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                WORKSPACE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "WORKSPACE_NOT_FOUND"
-                      message: "워크스페이스를 찾을 수 없습니다."
-                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -4143,36 +4261,6 @@ paths:
           maxLength: 13
         example: "0HZX2K7M9Q4AD"
       responses:
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                WORKSPACE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "WORKSPACE_NOT_FOUND"
-                      message: "워크스페이스를 찾을 수 없습니다."
-                      details: null
-        "400":
-          description: "잘못된 요청"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                BAD_REQUEST:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
-                      details: null
         "200":
           description: "요청 성공"
           content:
@@ -4192,6 +4280,36 @@ paths:
                         createdAt: "2026-07-14T01:02:03Z"
                         updatedAt: "2026-07-14T01:02:03Z"
                     error: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -4221,6 +4339,10 @@ paths:
             schema:
               $ref: "#/components/schemas/ProjectRequest"
             examples:
+              createProject_WorkspaceNotFoundException:
+                value:
+                  name: "모바일 앱"
+                  description: "Heymoa 모바일 앱 프로젝트"
               createProject_BadRequest:
                 value:
                   name: ""
@@ -4229,11 +4351,22 @@ paths:
                 value:
                   name: "모바일 앱"
                   description: "Heymoa 모바일 앱 프로젝트"
-              createProject_WorkspaceNotFoundException:
-                value:
-                  name: "모바일 앱"
-                  description: "Heymoa 모바일 앱 프로젝트"
       responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
         "400":
           description: "잘못된 요청"
           content:
@@ -4267,21 +4400,6 @@ paths:
                       createdAt: "2026-07-14T01:02:03Z"
                       updatedAt: "2026-07-14T01:02:03Z"
                     error: null
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                WORKSPACE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "WORKSPACE_NOT_FOUND"
-                      message: "워크스페이스를 찾을 수 없습니다."
-                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -4307,6 +4425,21 @@ paths:
           maxLength: 13
         example: "0HZX2K7M9Q4AF"
       responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                ANALYSIS_JOB_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "ANALYSIS_JOB_NOT_FOUND"
+                      message: "분석 잡을 찾을 수 없습니다."
+                      details: null
         "200":
           description: "요청 성공"
           content:
@@ -4345,21 +4478,6 @@ paths:
                         errorCode: null
                         errorMessage: null
                     error: null
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                ANALYSIS_JOB_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "ANALYSIS_JOB_NOT_FOUND"
-                      message: "분석 잡을 찾을 수 없습니다."
-                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -4401,19 +4519,34 @@ paths:
             schema:
               $ref: "#/components/schemas/AssignSpeakerRequest"
             examples:
-              assignNoteSpeaker_Forbidden:
+              assignNoteSpeaker_SpeakerLabelNotFoundException:
                 value:
-                  userId: "0HZX2K7M9Q4AC"
-              assignNoteSpeaker_Success:
+                  userId: null
+              assignNoteSpeaker_Forbidden:
                 value:
                   userId: "0HZX2K7M9Q4AC"
               assignNoteSpeaker_ParticipantNotInNoteException:
                 value:
                   userId: "0HZX2K7M9Q4AM"
-              assignNoteSpeaker_SpeakerLabelNotFoundException:
+              assignNoteSpeaker_Success:
                 value:
-                  userId: null
+                  userId: "0HZX2K7M9Q4AC"
       responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                SPEAKER_LABEL_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "SPEAKER_LABEL_NOT_FOUND"
+                      message: "그 화자를 찾을 수 없습니다."
+                      details: null
         "403":
           description: "권한 없음"
           content:
@@ -4428,6 +4561,21 @@ paths:
                     error:
                       code: "NOT_NOTE_PARTICIPANT"
                       message: "회의 참석자만 화자를 확인할 수 있습니다."
+                      details: null
+        "422":
+          description: "422"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                PARTICIPANT_NOT_IN_NOTE:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "PARTICIPANT_NOT_IN_NOTE"
+                      message: "이 회의의 참석자가 아닙니다."
                       details: null
         "200":
           description: "요청 성공"
@@ -4449,36 +4597,6 @@ paths:
                         assignedName: "홍길동"
                         confirmed: true
                     error: null
-        "422":
-          description: "422"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                PARTICIPANT_NOT_IN_NOTE:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "PARTICIPANT_NOT_IN_NOTE"
-                      message: "이 회의의 참석자가 아닙니다."
-                      details: null
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                SPEAKER_LABEL_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "SPEAKER_LABEL_NOT_FOUND"
-                      message: "그 화자를 찾을 수 없습니다."
-                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -4505,6 +4623,52 @@ paths:
           maxLength: 13
         example: "0HZX2K7M9Q4AF"
       responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+                NOTE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
+                      details: null
+                PROJECT_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "PROJECT_NOT_FOUND"
+                      message: "프로젝트를 찾을 수 없습니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
         "200":
           description: "요청 성공"
           content:
@@ -4522,52 +4686,6 @@ paths:
                       readyExpiresAt: "2026-07-14T01:02:03Z"
                       startedAt: null
                     error: null
-        "400":
-          description: "잘못된 요청"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                BAD_REQUEST:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
-                      details: null
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                NOTE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "NOTE_NOT_FOUND"
-                      message: "노트를 찾을 수 없습니다."
-                      details: null
-                PROJECT_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "PROJECT_NOT_FOUND"
-                      message: "프로젝트를 찾을 수 없습니다."
-                      details: null
-                WORKSPACE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "WORKSPACE_NOT_FOUND"
-                      message: "워크스페이스를 찾을 수 없습니다."
-                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -4605,6 +4723,8 @@ paths:
           - "GITHUB"
         example: "LINEAR"
       responses:
+        "204":
+          description: "처리 성공"
         "403":
           description: "권한 없음"
           content:
@@ -4620,23 +4740,6 @@ paths:
                       code: "WORKSPACE_ACCESS_DENIED"
                       message: "워크스페이스를 변경할 권한이 없습니다."
                       details: null
-        "204":
-          description: "처리 성공"
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                INTEGRATION_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "INTEGRATION_NOT_FOUND"
-                      message: "연동을 찾을 수 없습니다."
-                      details: null
         "400":
           description: "잘못된 요청"
           content:
@@ -4651,6 +4754,21 @@ paths:
                     error:
                       code: "BAD_REQUEST"
                       message: "잘못된 요청입니다."
+                      details: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                INTEGRATION_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "INTEGRATION_NOT_FOUND"
+                      message: "연동을 찾을 수 없습니다."
                       details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -4689,36 +4807,6 @@ paths:
           maxLength: 13
         example: "0HZX2K7M9Q4AK"
       responses:
-        "403":
-          description: "권한 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                WORKSPACE_ACCESS_DENIED:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "WORKSPACE_ACCESS_DENIED"
-                      message: "워크스페이스를 변경할 권한이 없습니다."
-                      details: null
-        "409":
-          description: "요청 상태 충돌"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                INVITATION_NOT_PENDING:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "INVITATION_NOT_PENDING"
-                      message: "이미 처리된 초대입니다."
-                      details: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
           content:
@@ -4742,20 +4830,20 @@ paths:
                       code: "WORKSPACE_NOT_FOUND"
                       message: "워크스페이스를 찾을 수 없습니다."
                       details: null
-        "400":
-          description: "잘못된 요청"
+        "403":
+          description: "권한 없음"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/AppErrorResponse"
               examples:
-                BAD_REQUEST:
+                WORKSPACE_ACCESS_DENIED:
                   value:
                     success: false
                     data: null
                     error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
+                      code: "WORKSPACE_ACCESS_DENIED"
+                      message: "워크스페이스를 변경할 권한이 없습니다."
                       details: null
         "200":
           description: "요청 성공"
@@ -4773,6 +4861,36 @@ paths:
                       role: "MEMBER"
                       status: "CANCELED"
                     error: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                INVITATION_NOT_PENDING:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "INVITATION_NOT_PENDING"
+                      message: "이미 처리된 초대입니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -4787,7 +4905,7 @@ paths:
       parameters:
       - name: "workspaceId"
         in: "path"
-        description: "나갈 워크스페이스 식별자"
+        description: ""
         required: true
         schema:
           type: "string"
@@ -4798,8 +4916,6 @@ paths:
           maxLength: 13
         example: "0HZX2K7M9Q4AD"
       responses:
-        "204":
-          description: "처리 성공"
         "404":
           description: "요청한 리소스를 찾을 수 없음"
           content:
@@ -4830,6 +4946,8 @@ paths:
                       code: "LAST_WORKSPACE_ADMIN"
                       message: "워크스페이스에는 관리자가 최소 한 명 있어야 합니다."
                       details: null
+        "204":
+          description: "처리 성공"
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -4867,6 +4985,46 @@ paths:
           maxLength: 13
         example: "0HZX2K7M9Q4AM"
       responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+                WORKSPACE_MEMBER_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_MEMBER_NOT_FOUND"
+                      message: "워크스페이스 멤버를 찾을 수 없습니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "204":
+          description: "처리 성공"
         "403":
           description: "권한 없음"
           content:
@@ -4882,46 +5040,6 @@ paths:
                       code: "WORKSPACE_ACCESS_DENIED"
                       message: "워크스페이스를 변경할 권한이 없습니다."
                       details: null
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                WORKSPACE_MEMBER_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "WORKSPACE_MEMBER_NOT_FOUND"
-                      message: "워크스페이스 멤버를 찾을 수 없습니다."
-                      details: null
-                WORKSPACE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "WORKSPACE_NOT_FOUND"
-                      message: "워크스페이스를 찾을 수 없습니다."
-                      details: null
-        "400":
-          description: "잘못된 요청"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                BAD_REQUEST:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
-                      details: null
-        "204":
-          description: "처리 성공"
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -4936,7 +5054,7 @@ paths:
       parameters:
       - name: "workspaceId"
         in: "path"
-        description: "워크스페이스 식별자"
+        description: ""
         required: true
         schema:
           type: "string"
@@ -4948,7 +5066,7 @@ paths:
         example: "0HZX2K7M9Q4AD"
       - name: "userId"
         in: "path"
-        description: "역할을 바꿀 멤버의 사용자 식별자"
+        description: ""
         required: true
         schema:
           type: "string"
@@ -4964,65 +5082,25 @@ paths:
             schema:
               $ref: "#/components/schemas/ChangeWorkspaceMemberRoleRequest"
             examples:
-              changeWorkspaceMemberRole_Success:
-                value:
-                  role: "ADMIN"
-              changeWorkspaceMemberRole_BadRequest:
-                value:
-                  role: "OWNER"
-              changeWorkspaceMemberRole_WorkspaceNotFoundException:
-                value:
-                  role: "ADMIN"
-              changeWorkspaceMemberRole_WorkspaceMemberNotFoundException:
-                value:
-                  role: "ADMIN"
               changeWorkspaceMemberRole_Forbidden:
                 value:
                   role: "ADMIN"
               changeWorkspaceMemberRole_LastWorkspaceAdminException:
                 value:
                   role: "MEMBER"
+              changeWorkspaceMemberRole_Success:
+                value:
+                  role: "ADMIN"
+              changeWorkspaceMemberRole_WorkspaceNotFoundException:
+                value:
+                  role: "ADMIN"
+              changeWorkspaceMemberRole_BadRequest:
+                value:
+                  role: "OWNER"
+              changeWorkspaceMemberRole_WorkspaceMemberNotFoundException:
+                value:
+                  role: "ADMIN"
       responses:
-        "204":
-          description: "처리 성공"
-        "400":
-          description: "잘못된 요청"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                BAD_REQUEST:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
-                      details: null
-        "404":
-          description: "요청한 리소스를 찾을 수 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                WORKSPACE_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "WORKSPACE_NOT_FOUND"
-                      message: "워크스페이스를 찾을 수 없습니다."
-                      details: null
-                WORKSPACE_MEMBER_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "WORKSPACE_MEMBER_NOT_FOUND"
-                      message: "워크스페이스 멤버를 찾을 수 없습니다."
-                      details: null
         "403":
           description: "권한 없음"
           content:
@@ -5052,6 +5130,46 @@ paths:
                     error:
                       code: "LAST_WORKSPACE_ADMIN"
                       message: "워크스페이스에는 관리자가 최소 한 명 있어야 합니다."
+                      details: null
+        "204":
+          description: "처리 성공"
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+                WORKSPACE_MEMBER_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_MEMBER_NOT_FOUND"
+                      message: "워크스페이스 멤버를 찾을 수 없습니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
                       details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -5090,24 +5208,6 @@ paths:
           maxLength: 13
         example: "0HZX2K7M9Q4AE"
       responses:
-        "200":
-          description: "요청 성공"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ProjectResponse"
-              examples:
-                SUCCESS:
-                  value:
-                    success: true
-                    data:
-                      projectId: "0HZX2K7M9Q4AE"
-                      workspaceId: "0HZX2K7M9Q4AD"
-                      name: "모바일 앱"
-                      description: "Heymoa 모바일 앱 프로젝트"
-                      createdAt: "2026-07-14T01:02:03Z"
-                      updatedAt: "2026-07-14T01:02:03Z"
-                    error: null
         "400":
           description: "잘못된 요청"
           content:
@@ -5146,6 +5246,24 @@ paths:
                       code: "PROJECT_NOT_FOUND"
                       message: "프로젝트를 찾을 수 없습니다."
                       details: null
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      projectId: "0HZX2K7M9Q4AE"
+                      workspaceId: "0HZX2K7M9Q4AD"
+                      name: "모바일 앱"
+                      description: "Heymoa 모바일 앱 프로젝트"
+                      createdAt: "2026-07-14T01:02:03Z"
+                      updatedAt: "2026-07-14T01:02:03Z"
+                    error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -5187,15 +5305,7 @@ paths:
             schema:
               $ref: "#/components/schemas/ProjectRequest"
             examples:
-              updateProject_BadRequest:
-                value:
-                  name: ""
-                  description: null
               updateProject_Success:
-                value:
-                  name: "모바일 앱"
-                  description: "Heymoa 모바일 앱 프로젝트"
-              updateProject_WorkspaceNotFoundException:
                 value:
                   name: "모바일 앱"
                   description: "Heymoa 모바일 앱 프로젝트"
@@ -5203,22 +5313,15 @@ paths:
                 value:
                   name: "모바일 앱"
                   description: "Heymoa 모바일 앱 프로젝트"
+              updateProject_BadRequest:
+                value:
+                  name: ""
+                  description: null
+              updateProject_WorkspaceNotFoundException:
+                value:
+                  name: "모바일 앱"
+                  description: "Heymoa 모바일 앱 프로젝트"
       responses:
-        "400":
-          description: "잘못된 요청"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                BAD_REQUEST:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
-                      details: null
         "200":
           description: "요청 성공"
           content:
@@ -5244,6 +5347,14 @@ paths:
               schema:
                 $ref: "#/components/schemas/AppErrorResponse"
               examples:
+                PROJECT_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "PROJECT_NOT_FOUND"
+                      message: "프로젝트를 찾을 수 없습니다."
+                      details: null
                 WORKSPACE_NOT_FOUND:
                   value:
                     success: false
@@ -5252,13 +5363,20 @@ paths:
                       code: "WORKSPACE_NOT_FOUND"
                       message: "워크스페이스를 찾을 수 없습니다."
                       details: null
-                PROJECT_NOT_FOUND:
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
                   value:
                     success: false
                     data: null
                     error:
-                      code: "PROJECT_NOT_FOUND"
-                      message: "프로젝트를 찾을 수 없습니다."
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
                       details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -5298,20 +5416,20 @@ paths:
       responses:
         "204":
           description: "처리 성공"
-        "400":
-          description: "잘못된 요청"
+        "409":
+          description: "요청 상태 충돌"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/AppErrorResponse"
               examples:
-                BAD_REQUEST:
+                PROJECT_HAS_NOTES:
                   value:
                     success: false
                     data: null
                     error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
+                      code: "PROJECT_HAS_NOTES"
+                      message: "노트가 있는 프로젝트는 삭제할 수 없습니다."
                       details: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
@@ -5336,6 +5454,21 @@ paths:
                       code: "PROJECT_NOT_FOUND"
                       message: "프로젝트를 찾을 수 없습니다."
                       details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
         "403":
           description: "권한 없음"
           content:
@@ -5350,21 +5483,6 @@ paths:
                     error:
                       code: "WORKSPACE_ACCESS_DENIED"
                       message: "워크스페이스를 변경할 권한이 없습니다."
-                      details: null
-        "409":
-          description: "요청 상태 충돌"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                PROJECT_HAS_NOTES:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "PROJECT_HAS_NOTES"
-                      message: "노트가 있는 프로젝트는 삭제할 수 없습니다."
                       details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -5429,15 +5547,15 @@ paths:
               resolveToolApproval_BadRequest:
                 value:
                   decision: "MAYBE"
-              resolveToolApproval_NotApprovalOwnerException:
-                value:
-                  decision: "APPROVED"
               resolveToolApproval_SubscriptionRejected:
                 value:
                   decision: "APPROVED"
               resolveToolApproval_ApprovalNotFoundException:
                 value:
                   decision: "REJECTED"
+              resolveToolApproval_NotApprovalOwnerException:
+                value:
+                  decision: "APPROVED"
       responses:
         "200":
           description: "요청 성공"
@@ -5463,21 +5581,6 @@ paths:
                     error:
                       code: "BAD_REQUEST"
                       message: "잘못된 요청입니다."
-                      details: null
-        "403":
-          description: "권한 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                NOT_APPROVAL_OWNER:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "NOT_APPROVAL_OWNER"
-                      message: "승인 권한이 없습니다."
                       details: null
         "503":
           description: "503"
@@ -5509,6 +5612,21 @@ paths:
                       code: "APPROVAL_NOT_FOUND"
                       message: "승인 요청을 찾을 수 없습니다."
                       details: null
+        "403":
+          description: "권한 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOT_APPROVAL_OWNER:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOT_APPROVAL_OWNER"
+                      message: "승인 권한이 없습니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -5518,8 +5636,8 @@ paths:
       tags:
       - "AgentChat"
       summary: "턴 중지"
-      description: "존재하지 않거나 소유하지 않은 대화다. 소유권 판정이 턴 판정보다 먼저 지나므로 남의 대화의 턴 존재가 새지 않\
-        는다."
+      description: "도는 턴을 세운다. **멱등이다** — 이미 끝난 턴에 눌러도 204다. 답이 막 끝난 순간에 누른 것은 경합이\
+        지 오류가 아니다. DELETE 로 쓰지 않는 이유: 턴 행은 CANCELLED 로 남고 lastTurn 이 그것을 읽는다."
       operationId: "cancelAgentChatTurn"
       parameters:
       - name: "chatId"
@@ -5547,6 +5665,8 @@ paths:
           maxLength: 13
         example: "0K9GVJT2C4Q3B"
       responses:
+        "204":
+          description: "처리 성공"
         "404":
           description: "요청한 리소스를 찾을 수 없음"
           content:
@@ -5554,14 +5674,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/AppErrorResponse"
               examples:
-                AGENT_CHAT_NOT_FOUND:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "AGENT_CHAT_NOT_FOUND"
-                      message: "채팅 세션을 찾을 수 없습니다."
-                      details: null
                 AGENT_CHAT_TURN_NOT_FOUND:
                   value:
                     success: false
@@ -5570,8 +5682,14 @@ paths:
                       code: "AGENT_CHAT_TURN_NOT_FOUND"
                       message: "요청한 턴을 찾을 수 없습니다."
                       details: null
-        "204":
-          description: "처리 성공"
+                AGENT_CHAT_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "AGENT_CHAT_NOT_FOUND"
+                      message: "채팅 세션을 찾을 수 없습니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -5694,32 +5812,6 @@ paths:
           - "GITHUB"
         example: "LINEAR"
       responses:
-        "400":
-          description: "잘못된 요청"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                BAD_REQUEST:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
-                      details: null
-        "302":
-          description: "302"
-          headers:
-            Location:
-              description: "provider의 OAuth authorize URL"
-              schema:
-                type: "string"
-            Set-Cookie:
-              description: "CSRF 방지용 nonce 쿠키(HttpOnly)"
-              schema:
-                type: "string"
         "403":
           description: "권한 없음"
           content:
@@ -5735,6 +5827,17 @@ paths:
                       code: "WORKSPACE_ACCESS_DENIED"
                       message: "워크스페이스를 변경할 권한이 없습니다."
                       details: null
+        "302":
+          description: "302"
+          headers:
+            Location:
+              description: "provider의 OAuth authorize URL"
+              schema:
+                type: "string"
+            Set-Cookie:
+              description: "CSRF 방지용 nonce 쿠키(HttpOnly)"
+              schema:
+                type: "string"
         "404":
           description: "요청한 리소스를 찾을 수 없음"
           content:
@@ -5749,6 +5852,21 @@ paths:
                     error:
                       code: "WORKSPACE_NOT_FOUND"
                       message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
                       details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -7190,6 +7308,39 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    MarkNotificationReadResponse:
+      title: "MarkNotificationReadResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "notificationId"
+          type: "object"
+          properties:
+            notificationId:
+              type: "string"
+              description: "읽음 처리된 알림 식별자"
+              nullable: false
+              example: "0HZX2K7M9Q4AJ"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
     ProjectResponse:
       title: "ProjectResponse"
       required:
@@ -7245,39 +7396,6 @@ components:
               description: "워크스페이스의 13자리 TSID"
               nullable: false
               example: "0HZX2K7M9Q4AD"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          nullable: true
-          enum:
-          - null
-          description: "성공 시 null인 오류 정보"
-    MarkNotificationReadResponse:
-      title: "MarkNotificationReadResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "notificationId"
-          type: "object"
-          properties:
-            notificationId:
-              type: "string"
-              description: "읽음 처리된 알림 식별자"
-              nullable: false
-              example: "0HZX2K7M9Q4AJ"
               pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
               minLength: 13
               maxLength: 13
@@ -8066,6 +8184,232 @@ components:
               - "ACTIVE"
               - "COMPLETED"
               - "INTERRUPTED"
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    ContextCandidateOperationsResponse:
+      title: "ContextCandidateOperationsResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "operations"
+          type: "object"
+          properties:
+            operations:
+              type: "array"
+              description: "커서 이후의 operation 목록. 오래된 것부터, 각 행은 불변이다"
+              items:
+                required:
+                - "addedEvidence"
+                - "candidateId"
+                - "cursor"
+                - "operation"
+                - "revisions"
+                - "addedEvidenceRevision"
+                type: "object"
+                properties:
+                  cursor:
+                    type: "string"
+                    description: "이 행의 커서. 다음 조회의 since로 그대로 넘긴다. 불투명 문자열이라 내용을 해석\
+                      하지 않는다"
+                    nullable: false
+                    example: "1024"
+                    pattern: "^[A-Za-z0-9_-]{1,64}$"
+                  addedEvidence:
+                    type: "array"
+                    description: "REAFFIRM이 addedEvidenceRevision revision에 추가한 근거\
+                      . REAFFIRM이 아니면 빈 배열"
+                    items:
+                      required:
+                      - "role"
+                      - "segmentId"
+                      - "sequence"
+                      type: "object"
+                      properties:
+                        sequence:
+                          type: "integer"
+                          description: "근거 segment의 전사 sequence"
+                          nullable: false
+                          example: 9
+                          format: "int64"
+                          minimum: 1
+                        role:
+                          type: "string"
+                          description: "근거 역할"
+                          nullable: false
+                          example: "SUPPORTS"
+                          enum:
+                          - "SUPPORTS"
+                          - "REFUTES"
+                          - "CONDITIONS"
+                          - "RETRACTS"
+                          - "REFERENCES"
+                        segmentId:
+                          type: "string"
+                          description: "근거 전사 segment"
+                          nullable: false
+                          example: "0HZX2K7M9Q4AH"
+                          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                          minLength: 13
+                          maxLength: 13
+                    nullable: false
+                  revisions:
+                    type: "array"
+                    description: "이 operation이 만든 revision들. REAFFIRM이면 빈 배열, RESOLVE면\
+                      \ 질문을 닫는 revision 뒤에 결과 후보 revision들이 온다"
+                    items:
+                      required:
+                      - "candidateId"
+                      - "content"
+                      - "createdSequence"
+                      - "evidence"
+                      - "kind"
+                      - "revision"
+                      - "status"
+                      - "closeReason"
+                      type: "object"
+                      properties:
+                        evidence:
+                          type: "array"
+                          description: "이 operation이 이 revision에 붙인 근거. 이후 REAFFIRM이\
+                            \ 더한 근거는 안 실린다"
+                          items:
+                            required:
+                            - "role"
+                            - "segmentId"
+                            - "sequence"
+                            type: "object"
+                            properties:
+                              sequence:
+                                type: "integer"
+                                description: "근거 segment의 전사 sequence"
+                                nullable: false
+                                example: 8
+                                format: "int64"
+                                minimum: 1
+                              role:
+                                type: "string"
+                                description: "근거 역할"
+                                nullable: false
+                                example: "SUPPORTS"
+                                enum:
+                                - "SUPPORTS"
+                                - "REFUTES"
+                                - "CONDITIONS"
+                                - "RETRACTS"
+                                - "REFERENCES"
+                              segmentId:
+                                type: "string"
+                                description: "근거 전사 segment"
+                                nullable: false
+                                example: "0HZX2K7M9Q4AH"
+                                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                                minLength: 13
+                                maxLength: 13
+                          nullable: false
+                        createdSequence:
+                          type: "integer"
+                          description: "후보가 태어난 전사 sequence"
+                          nullable: false
+                          example: 8
+                          format: "int64"
+                          minimum: 1
+                        kind:
+                          type: "string"
+                          description: "후보 종류"
+                          nullable: false
+                          example: "DECISION"
+                          enum:
+                          - "AGENDA"
+                          - "DECISION"
+                          - "ACTION_ITEM"
+                          - "ISSUE"
+                          - "QUESTION"
+                          - "STATUS_REPORT"
+                          - "INSIGHT"
+                        closeReason:
+                          type: "string"
+                          description: "닫힌 이유; OPEN이면 null"
+                          nullable: true
+                          example: "RETRACTED"
+                          enum:
+                          - "RETRACTED"
+                          - "RESOLVED"
+                        candidateId:
+                          type: "string"
+                          description: "revision이 속한 후보"
+                          nullable: false
+                          example: "0K9GVJT2C4Q2A"
+                          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                          minLength: 13
+                          maxLength: 13
+                        content:
+                          type: "string"
+                          description: "revision 시점의 후보 본문"
+                          nullable: false
+                          example: "금요일에 배포한다"
+                          minLength: 1
+                          maxLength: 500
+                        status:
+                          type: "string"
+                          description: "revision 시점의 후보 상태"
+                          nullable: false
+                          example: "OPEN"
+                          enum:
+                          - "OPEN"
+                          - "CLOSED"
+                        revision:
+                          type: "integer"
+                          description: "후보 내 revision 번호"
+                          nullable: false
+                          example: 1
+                          format: "int64"
+                          minimum: 1
+                    nullable: false
+                  addedEvidenceRevision:
+                    type: "integer"
+                    description: "addedEvidence가 붙은 revision 번호 — REAFFIRM 시점 후보의\
+                      \ head revision이다. REAFFIRM이 아니면 null(revision 정보는 revisions[]에\
+                      \ 있다)"
+                    nullable: true
+                    example: 1
+                    format: "int64"
+                    minimum: 1
+                  candidateId:
+                    type: "string"
+                    description: "operation의 대상 후보. RESOLVE면 닫힌 질문 후보다"
+                    nullable: false
+                    example: "0K9GVJT2C4Q2A"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    minLength: 13
+                    maxLength: 13
+                  operation:
+                    type: "string"
+                    description: "후보 원장 operation 종류"
+                    nullable: false
+                    example: "CREATE"
+                    enum:
+                    - "CREATE"
+                    - "AMEND"
+                    - "CORRECT"
+                    - "RETRACT"
+                    - "RESOLVE"
+                    - "REAFFIRM"
+              nullable: false
           description: "성공 응답 데이터"
           nullable: false
         success:
