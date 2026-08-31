@@ -1,6 +1,6 @@
 # server ↔ ai 인터페이스
 
-> 갱신일 **2026-08-13** · 기준: [openapi3-ai.yml](specs/openapi3-ai.yml) · [asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) · [openapi3-server.yml](specs/openapi3-server.yml)
+> 갱신일 **2026-08-31** · 기준: [openapi3-ai.yml](specs/openapi3-ai.yml) · [asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) · [openapi3-server.yml](specs/openapi3-server.yml)
 > 공통 규칙(인증·오류·식별자·시간)은 [common-conventions.md](common-conventions.md)에 있다.
 > 흐름의 시퀀스 원문은 [agent-chat-flow.md](agent-chat-flow.md)가 정본이다. 여기서는 **경계 규칙만** 적는다.
 
@@ -23,10 +23,11 @@ flowchart LR
     S -->|"③ POST .../approvals/{approvalId}<br/>interrupt 재개 · 인증 없음"| A
     A -->|"④ 분석 결과 callback<br/>X-Internal-Token"| F
     A -->|"⑤ 컨텍스트 pull (매 턴)<br/>X-Internal-Token"| F
+    A -->|"⑥ 실시간 분류 — 전사 pull·apply·피드<br/>X-Internal-Token"| F
     F --> S
 ```
 
-**server → ai 3경로는 인증이 없고, ai → server 2종은 인증이 있다.** 이 비대칭이 §4다.
+**server → ai 3경로는 인증이 없고, ai → server(callback·컨텍스트 pull·실시간 분류)는 전부 인증이 있다.** 이 비대칭이 §4다.
 
 ### 1. 분석 — 202 + callback
 
@@ -119,6 +120,37 @@ sequenceDiagram
 - **`message_end.content`는 비어 있지 않은 문자열이어야 한다.** 비면 server가 저장을 건너뛰는 게 아니라 **스트림을 실패시킨다.**
 - **`approvalId`는 13자 TSID여야 한다.** 아니면 승인 row가 등록되지 않아 카드는 뜨는데 승인 API가 404가 되고 300초 대기 후 REJECTED로 끝난다 — 조용히 깨지는 경로다.
 - **`toolCallId`는 시작 이벤트와 결과 이벤트에서 짝이 맞아야 한다.** 어긋나면 도구 이름이 `unknown`으로 남는다.
+
+### 6. 실시간 분류 — pull 삼면과 증분 피드 (PRO-33)
+
+**여기서도 server는 알림을 보내지 않는다.** heymoa-ai가 폴링해 당겨가고, 버퍼·배치 마감
+판정·워터마크·워치독·회의별 직렬화는 전부 ai 소유다 (APP-451 결정 — 배치 정책의 지배
+변수인 LLM 왕복을 ai만 관측한다).
+
+| 표면 | 역할 |
+|---|---|
+| `GET /internal/v1/notes/transcript-cursors` | discovery — 어느 노트에 일이 있나. **힌트**다 |
+| `GET /internal/v1/notes/{noteId}/transcript` | 확정 전사와 종료 경계. **정본**이다 (`after`·`limit`) |
+| `GET /internal/v1/notes/{noteId}/classification-snapshot` | 분류 입력 스냅샷 — batch·context window·후보 head |
+| `PUT /internal/v1/notes/{noteId}/classification-runs/{runKey}` | 분류 결과 apply. `runKey`가 멱등 키다 |
+| `GET /internal/v1/notes/{noteId}/classification-runs/{runKey}` | terminal 결과 복구 조회 |
+| `GET /internal/v1/notes/{noteId}/context-candidate-operations` | 후보 operation 증분 피드 (APP-497) — ai가 cycle 밖에서 당겨 색인에 append |
+
+경계 규칙 넷:
+
+1. **apply는 노트당 직렬화된다.** server가 Note 행 락으로 순서를 보장하므로 ai는 같은
+   노트에 apply를 동시에 보내지 않는 것만 지키면 된다.
+2. **거절은 terminal이다.** 같은 `runKey` 재시도는 저장된 응답을 그대로 재생한다(422·409).
+   거절 사유 식별자는 server 내부(로그·`rejection_reason`)에만 남고 **응답 계약에는 없다**
+   (APP-507) — ai는 payload를 보내기 전에 operation별 evidence role 규칙을 스스로 검사해
+   위반 delta를 drop하는 쪽이 맞다.
+3. **피드 커서는 불투명 문자열이다.** 마지막 행의 `cursor`를 다음 조회의 `since`로 그대로
+   넘기고 내용을 해석하지 않는다 — 내부 포맷은 server가 계약 변경 없이 바꿀 수 있다.
+4. **REAFFIRM 근거는 피드로만 나간다.** revision을 안 만들어 outbox·WebSocket에는 실리지
+   않는다. 각 피드 행은 불변이라 같은 커서는 언제 읽어도 같은 내용을 낸다.
+
+스키마·필드는 [openapi3-server.yml](specs/openapi3-server.yml)이 정본이고, 설계 근거는
+docs `projects/PRO-33-회의-중-맥락-연결/spec/`의 이슈별 spec에 있다.
 
 ---
 

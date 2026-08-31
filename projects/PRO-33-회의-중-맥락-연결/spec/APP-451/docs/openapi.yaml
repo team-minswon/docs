@@ -1,3 +1,7 @@
+# ⚠️ 초안 시점 기록이다. 경로 이름 둘은 병합 직전 개명됐다 —
+#   /internal/v1/transcript-updates                     → /internal/v1/notes/transcript-cursors
+#   /internal/v1/notes/{noteId}/transcript-segments     → /internal/v1/notes/{noteId}/transcript
+# 정본은 생성 계약 contracts/specs/openapi3-server.yml 이다 (APP-451 완료 댓글 참조).
 # 검토용 제안이다. 정본이 아니다.
 #
 # heymoa-server 의 REST 계약 정본은 코드에서 나온다 — Spring REST Docs 와
