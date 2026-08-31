@@ -115,9 +115,9 @@ APP-453이 internal 경로 넷을 더하는 동안 따라오지 않았다. 경�
 
 | 종류 | 개수 | 무엇 |
 |---|---|---|
-| path | 7 | `callbacks/analyses/{analysisId}` · `notes/transcript-cursors` · `notes/{noteId}/classification-runs/{runKey}` · `notes/{noteId}/classification-snapshot` · `notes/{noteId}/context` · `notes/{noteId}/transcript` · `workspaces/{workspaceId}/notes` |
+| path | 8 | `callbacks/analyses/{analysisId}` · `notes/transcript-cursors` · `notes/{noteId}/classification-runs/{runKey}` · `notes/{noteId}/classification-snapshot` · `notes/{noteId}/context` · `notes/{noteId}/context-candidate-operations` · `notes/{noteId}/transcript` · `workspaces/{workspaceId}/notes` |
 | securityScheme | 1 | `internalToken` (`X-Internal-Token`) |
-| schema | 34 | internal 경로에서만 참조되는 것 전부 — 아래 계산식으로 뽑는다 |
+| schema | 35 | internal 경로에서만 참조되는 것 전부 — 아래 계산식으로 뽑는다 |
 
 **세는 법.** public 경로에서 도달하는 스키마 집합과 internal 경로에서 도달하는 집합을 각각
 `$ref`로 닫고, 후자에서 전자를 뺀다. 계약이 바뀔 때마다 다시 돌린다.
