@@ -41,7 +41,7 @@ payload와 server 검증 코드를 대조해서만 알 수 있었다.
 ```mermaid
 flowchart LR
     A[모델 출력] --> B["투영<br/>(`project.py`)<br/>CORRECT에 SUPPORTS 파생"]
-    B --> C["검증<br/>(`wire.py`)<br/>어긴 항목만 drop"]
+    B --> C["검증<br/>(`validation.py`)<br/>어긴 항목만 drop"]
     C --> D[apply]
     D -->|"422 거절"| E["시도 ABANDONED<br/>다음 배치 진행"]
     D -->|"스키마 위반 응답"| F[lane BLOCKED_CONTRACT]
@@ -52,21 +52,24 @@ flowchart LR
    그 구간 끝으로 전진, lane은 산다. 거절 사유(`error.code`)와 구간이 dispatch
    관측 로그에 남는다. 지금은 `error_type=none`으로 찍혀 거절이 있었다는 사실
    자체가 ai 로그에 없다.
-2. **연산별 role 검증 복원.** `wire.py`의 delta 모델에 server
-   `ContextApplyValidator`와 같은 규칙을 되돌린다 — CREATE·REAFFIRM·RESOLVE
-   결과는 SUPPORTS 1건 이상, CORRECT는 SUPPORTS와 REFUTES 둘 다, RETRACT는
-   RETRACTS만, AMEND에는 REFUTES·RETRACTS 금지. 어긴 항목은 `resolve.py`에 이미
-   있는 경로로 `INVALID_EVIDENCE_ROLE` drop이 된다 — payload가 아니라 항목
-   하나만 죽고, drop은 server 계약의 정식 어휘로 신고된다.
+2. **연산별 role 규칙을 한 곳의 표로.** `reading/validation.py`에 연산 →
+   허용·필수 role 표와 검사 함수 하나를 두고, delta를 확정하는 기존 경로에서
+   부른다. 값은 server `ContextApplyValidator`와 1:1이다 — CREATE·REAFFIRM·
+   RESOLVE 결과는 SUPPORTS 1건 이상, CORRECT는 SUPPORTS와 REFUTES 둘 다,
+   RETRACT는 RETRACTS만, AMEND에는 REFUTES·RETRACTS 금지. 어긴 항목은 다른
+   drop 사유들과 같은 자리에서 `INVALID_EVIDENCE_ROLE`로 drop된다 — payload가
+   아니라 항목 하나만 죽고, drop은 server 계약의 정식 어휘로 신고된다.
+   wire 모델(문법)에는 손대지 않는다 — 규칙이 모델 여섯에 흩어지면 server
+   표와 대조할 수 없고, 다음 규칙 변경이 여섯 곳을 고치게 된다.
 3. **CORRECT의 SUPPORTS 파생.** 투영에서 REPLACE에 REFUTES만 있으면 같은 batch
    줄에 SUPPORTS를 함께 단다. 정정의 정의상 옛 내용을 뒤집는 그 발화가 새
    내용의 근거다 — 모델에게 두 번 묻지 않고 파생한다는 기존 원칙의 연장이다.
    evidence가 이미 상한(3건)이면 파생하지 않고 검증이 drop한다.
 
-2가 걷어낸 검증의 복원이므로, 걷어낼 때의 근거(라벨은 간선이지 노드의 유효조건이
-아니다)는 `wire.py` 설명에서 지우고 이 spec을 가리킨다. 그 철학이 틀려서가
-아니라, server가 강제하는 한 클라이언트만 완화하면 손실이 항목에서 lane으로
-커지기 때문이다.
+걷어낼 때의 근거(라벨은 간선이지 노드의 유효조건이 아니다)는 그래프 관점에서
+여전히 참이다. 그래도 거르는 것은, server가 강제하는 한 클라이언트만 완화하면
+손실이 항목에서 lane으로 커지기 때문이다. `wire.py`의 role 설명에는 검증이 사는
+자리를 가리키는 문장만 더한다.
 
 ## 무엇을 포기했나
 
@@ -91,7 +94,7 @@ flowchart LR
 돌아간다 — 무엇을 잃는지가 바뀔 뿐 쌓인 데이터가 깨지지는 않는다. 정정 delta를
 통째로 잃는 쪽이 더 큰 손실이라는 판단은 사용자가 확인했다.
 
-**복원한 검증이 server보다 엄격하면** server가 받았을 항목을 ai가 미리 죽인다.
+**옮긴 규칙이 server보다 엄격하면** server가 받았을 항목을 ai가 미리 죽인다.
 규칙을 `ContextApplyValidator`에서 1:1로 옮기고 pair 검사로 대조해 감지한다.
 
 **ABANDONED는 되돌릴 수 없다.** watermark가 전진하므로 거절된 배치의 변경은
