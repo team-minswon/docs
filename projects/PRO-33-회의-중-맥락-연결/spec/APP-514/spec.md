@@ -61,22 +61,38 @@ flowchart LR
 - **끊는 기준과 행 모양을 분리한다.** 지금은 gate(시간·토큰)와 500토큰 커터가
   자르지만, 기준이 clustering으로 바뀌어도 행은 그대로다 — 기준 교체가
   마이그레이션이 아니라 커터 교체가 된다.
-- **kind=BATCH** — live cycle이 apply 성공 뒤에 쓴다. run_key와 apply 응답의
-  `candidate_ids`를 실어 "이 순간이 이 명제를 낳았다"가 행에 남는다. 임베딩은
-  배치 원문만 따로 후보 warm과 같은 deadline 밖 경로로 만든다 — 질의 임베딩은
-  window가 겹쳐 이웃 cycle과 near-duplicate라 재사용하지 않는다.
+- **kind=BATCH** — live cycle이 apply 성공 뒤에 쓴다. 첫 발화의 시각
+  (`startedAtMs`)과 run_key를 metadata에 싣고, 후보와의 연결(`candidate_ids`)은
+  **피드가 주는 `createdSequence`와 삽입 시점의 역방향 조회, 양방향 랑데부**로
+  잇는다 — apply 응답의 `candidateIds`는 계약에 없는 필드라 쓰지 않는다. 임베딩은
+  배치 원문만 따로 피드 worker의 같은 pass가 채운다 — 질의 임베딩은 window가
+  겹쳐 이웃 cycle과 near-duplicate라 재사용하지 않는다. 분석이 CHUNK로 정본을
+  세운 노트에는 늦은 배치 기록이 no-op이 된다(advisory per-note 잠금 + 조건부
+  삽입).
 - **kind=CHUNK** — 전체 분석 lane의 `transcript_indexing`이 같은 테이블에 쓴다.
-  live로 돈 회의는 BATCH 행이 전사를 이미 빈틈없이 덮으므로 chunk 커터를 돌리지
-  않는다 — 회의 후 재절단·재임베딩이 사라진다. 회의 후 채팅 검색(transcripts
-  tool)은 이 테이블을 읽고, `transcript_embeddings`는 기존 행을 (segment 연결
-  없이) 복사 이관한 뒤 폐기한다 — 검색 연속성은 유지되고 id 연결은 새 행부터다.
+  커터 스킵 판정은 최종형 둘이다: **BATCH 행들의 segment_ids 합집합이 현재
+  전사의 집합과 같고, 모든 BATCH의 임베딩이 채워져 있을 때만** 건너뛴다 — 어느
+  방향의 어긋남이든(꼬리 유실·축소 재분석·임베딩 미완·포기 행) 커터가 전량을
+  다시 잘라 공백도 중복도 없다. 회의 후 채팅 검색(transcripts tool)은 이
+  테이블을 읽고, `transcript_embeddings`는 기존 행을 복사 이관(metadata에
+  legacy 표식)한다. **폐기(drop)는 이 배포에서 하지 않는다** — 파괴적
+  마이그레이션은 두 배포로 분리하는 배포 규약에 따라 다음 배포의 후속 이슈다.
+  배포 교체 창에 옛 앱이 쓴 행과 지운 노트는 새 앱 기동 시 델타 복사·회수가
+  양방향으로 따라잡는다.
 
 **후보 색인** — note_id · candidate_id · revision · kind · status · content ·
-evidence(segmentId·sequence·role) · 임베딩. 피드를 cycle 밖 백그라운드 루프가
-소비해 upsert한다 — 마지막 행의 `cursor`를 다음 `since`로, 행 수가 `limit`
-미만이면 drain 완료, 빈 결과면 커서 유지. 재기동하면 저장된 커서부터 이어 받고,
-색인이 비어 있으면 `since` 없이 백필한다. 임베딩이 남아 있어 재기동에 재구매가
-없다.
+evidence_sequences(정식 컬럼, 누적 합집합) · 임베딩 · metadata(evidence 상세).
+피드를 cycle 밖 **별도 worker**(ACTIVE lane 전용, 소요 계측)가 소비해 upsert한다
+— 마지막 행의 `cursor`를 다음 `since`로, 커서는 행 반영 뒤에만 전진, 행 수가
+`limit` 미만이면 drain 완료. 재기동하면 저장된 커서부터 이어 받고, 색인이 비어
+있으면 `since` 없이 백필한다. 피드 행은 operation·status·대상 불변식을 전부
+검증하고, **계약 위반은 lane을 세우며(BLOCKED_CONTRACT) 인증 실패는
+BLOCKED_AUTH로 간다** — 피드만 멈추고 낡은 색인으로 분류를 계속하는 판은
+기각됐다. 회의가 끝나면 마지막 operation과 임베딩까지 소비한 뒤 동결한다
+(`feed_stopped`). 임베딩 실패는 갈래다: 일시(연결·429·5xx)는 다음 tick 재시도,
+인증은 lane 전이, **결정적 4xx만 행 단위 포기 표식** — 무한 유료 재시도를 끊되
+본문이 바뀌면 표식을 지우고 다시 시도하며, 포기 행은 커버리지 미완으로 커터가
+받는다.
 
 **선별은 3축이고, 세 축을 SQL이 잰다.** 표면형(trgm `similarity` — 후보·배치
 content 대 현재 배치 텍스트), 의미(질의 임베딩 대 후보·배치 임베딩 cosine.
