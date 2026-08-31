@@ -2,7 +2,7 @@
 
 > 갱신: 2026-08-31
 
-- 이슈: [APP-496](https://linear.app/minswon/issue/APP-496) — 앞 [APP-494](https://linear.app/minswon/issue/APP-494) · [APP-513](https://linear.app/minswon/issue/APP-513)
+- 이슈: [APP-496](https://linear.app/minswon/issue/APP-496) — 설계 선후는 [issue-map.md](../../docs/issue-map.md#구현-순서)
 - 프로젝트: [PRO-41 화자 지정의 대상과 범위](../../prd.md) · 설계 [docs/](../../docs/README.md)
 - 영향받는 서비스: **heymoa-server** 하나
 - 계약 변경: 있음 — 응답에서 `assignedUserId` 를 뗀다(깨는 변경)

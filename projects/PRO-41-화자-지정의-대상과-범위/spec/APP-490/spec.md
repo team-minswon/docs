@@ -2,7 +2,7 @@
 
 > 갱신: 2026-08-31
 
-- 이슈: [APP-490](https://linear.app/minswon/issue/APP-490) — 뒤 [APP-491](https://linear.app/minswon/issue/APP-491) · [APP-492](https://linear.app/minswon/issue/APP-492) · [APP-493](https://linear.app/minswon/issue/APP-493) · [APP-510](https://linear.app/minswon/issue/APP-510)
+- 이슈: [APP-490](https://linear.app/minswon/issue/APP-490) — 설계 선후는 [issue-map.md](../../docs/issue-map.md#구현-순서)
 - 프로젝트: [PRO-41 화자 지정의 대상과 범위](../../prd.md) · 설계 [docs/](../../docs/README.md)
 - 영향받는 서비스: **heymoa-server** 하나
 - 계약 변경: 있음 — 임시 참여자 API 다섯 신설 · 참여자 응답에 계정 없는 사람이 섞인다

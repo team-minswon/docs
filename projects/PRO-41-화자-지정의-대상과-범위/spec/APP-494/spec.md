@@ -2,7 +2,7 @@
 
 > 갱신: 2026-08-31
 
-- 이슈: [APP-494](https://linear.app/minswon/issue/APP-494) — 앞 [APP-509](https://linear.app/minswon/issue/APP-509) · [APP-493](https://linear.app/minswon/issue/APP-493) · [APP-513](https://linear.app/minswon/issue/APP-513) · 뒤 [APP-496](https://linear.app/minswon/issue/APP-496)
+- 이슈: [APP-493](https://linear.app/minswon/issue/APP-493) — 발행 번호 `APP-494` → 여기로 접혔다 ([왜](../../docs/issue-map.md#왜-linear만-셋인가)) · 설계 선후는 [issue-map.md](../../docs/issue-map.md#구현-순서)
 - 프로젝트: [PRO-41 화자 지정의 대상과 범위](../../prd.md) · 설계 [docs/](../../docs/README.md)
 - 영향받는 서비스: **heymoa-web** 하나
 - 계약 변경: 없음 — server 계약을 소비하는 쪽이다

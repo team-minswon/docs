@@ -2,7 +2,7 @@
 
 > 갱신: 2026-08-31
 
-- 이슈: [APP-511](https://linear.app/minswon/issue/APP-511) — 앞 [APP-493](https://linear.app/minswon/issue/APP-493)
+- 이슈: [APP-493](https://linear.app/minswon/issue/APP-493) — 발행 번호 `APP-511` → 여기로 접혔다 ([왜](../../docs/issue-map.md#왜-linear만-셋인가)) · 설계 선후는 [issue-map.md](../../docs/issue-map.md#구현-순서)
 - 프로젝트: [PRO-41 화자 지정의 대상과 범위](../../prd.md) · 설계 [docs/](../../docs/README.md)
 - 영향받는 서비스: **heymoa-web** 하나
 - 계약 변경: 없음 — 입력 컴포넌트만 고친다

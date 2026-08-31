@@ -2,7 +2,7 @@
 
 > 갱신: 2026-08-31
 
-- 이슈: [APP-492](https://linear.app/minswon/issue/APP-492) — 앞 [APP-490](https://linear.app/minswon/issue/APP-490) · [APP-509](https://linear.app/minswon/issue/APP-509) · 뒤 [APP-495](https://linear.app/minswon/issue/APP-495)
+- 이슈: [APP-490](https://linear.app/minswon/issue/APP-490) — 발행 번호 `APP-492` → 여기로 접혔다 ([왜](../../docs/issue-map.md#왜-linear만-셋인가)) · 설계 선후는 [issue-map.md](../../docs/issue-map.md#구현-순서)
 - 프로젝트: [PRO-41 화자 지정의 대상과 범위](../../prd.md) · 설계 [docs/](../../docs/README.md)
 - 영향받는 서비스: **heymoa-server** 하나
 - 계약 변경: 있음 — 연동 미리보기·실행 경로 신설
