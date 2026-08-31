@@ -36,5 +36,5 @@ PRO-33 후보 revision이 누락·중복 없이 Agent lane에 전달되고 실�
 
 ## 관련 문서
 
-- [PRD](../../prd.md)
+- [PRD](../prd.md)
 - [이슈 지도](../issue-map.md)

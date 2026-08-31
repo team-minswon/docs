@@ -36,5 +36,5 @@ dependsOn: [PRO-34-I05]
 
 ## 관련 문서
 
-- [PRD](../../prd.md)
+- [PRD](../prd.md)
 - [이슈 지도](../issue-map.md)
