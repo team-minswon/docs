@@ -6313,6 +6313,9 @@ paths:
               linkWorkspaceGuest_WorkspaceAccessDeniedException:
                 value:
                   targetUserId: "0HZX2K7M9Q4AM"
+              linkWorkspaceGuest_ConcurrentGuestLinkException:
+                value:
+                  targetUserId: "0HZX2K7M9Q4AM"
               linkWorkspaceGuest_WorkspaceMemberNotFoundException:
                 value:
                   targetUserId: "0HZX2K7M9Q4AM"
@@ -6337,6 +6340,21 @@ paths:
                     error:
                       code: "WORKSPACE_ACCESS_DENIED"
                       message: "워크스페이스를 변경할 권한이 없습니다."
+                      details: null
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                CONCURRENT_GUEST_LINK:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "CONCURRENT_GUEST_LINK"
+                      message: "연동 중에 회의가 바뀌었습니다. 다시 시도해 주세요."
                       details: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
