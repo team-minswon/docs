@@ -36,5 +36,5 @@ Agent가 후보 변화를 `NEW`, `AMENDS`, `CONFLICTS`, `WITHDRAWS`, `UNCHANGED`
 
 ## 관련 문서
 
-- [PRD](../../prd.md)
+- [PRD](../prd.md)
 - [이슈 지도](../issue-map.md)

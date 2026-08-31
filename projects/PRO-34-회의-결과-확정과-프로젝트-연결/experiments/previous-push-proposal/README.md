@@ -2,7 +2,7 @@
 
 갱신: 2026-08-19
 
-> 정본: [PRD](../prd.md)
+> 정본: [PRD](../superseded-agent-lane/prd.md)
 
 | 문서 | 내용 |
 |---|---|

@@ -8,6 +8,12 @@
 - 계약 변경: `/internal/v1` 조회 엔드포인트 둘 신설. `notes` 에 컬럼 하나 추가
 - 읽은 문서: docs `origin/main @ 25a152e`
 
+> ⚠️ **경로 이름 둘은 병합 직전 개명됐다** — `/internal/v1/transcript-updates` →
+> `/internal/v1/notes/transcript-cursors`, `/internal/v1/notes/{noteId}/transcript-segments` →
+> `/internal/v1/notes/{noteId}/transcript`. 본문의 경로 문자열은 초안 시점 기록으로 남긴다
+> (APP-451 완료 댓글의 결정 — 근거도 거기 있다). 정본은 생성 계약
+> [contracts/specs/openapi3-server.yml](../../../../contracts/specs/openapi3-server.yml)이다.
+
 **이 문서는 델타만 적는다.** 토큰 누적, 발화 확정, 저장, 화면 팬아웃은 이미 코드에 있고 이
 작업에서 바뀌지 않는다. 여기 적는 것은 새로 생기는 계약과 그 계약이 **선언하는 의미**다.
 
