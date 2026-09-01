@@ -39,7 +39,7 @@ flowchart LR
 
 | 초안 | 제품 결과 | 대상 레포 | 선행 초안 | Linear |
 |---|---|---|---|---|
-| [PRO-33-I07](issues/PRO-33-I07-correction-evidence-direction.md) | 정정 근거가 무엇을 뒤집었는지 가리킨다 | heymoa-ai | 없음 | 미발행 |
+| [PRO-33-I07](issues/PRO-33-I07-evidence-addressable-range.md) | 근거로 가리킬 수 있는 범위를 앞 맥락까지 넓힌다 | heymoa-ai | 없음 | 미발행 |
 | [PRO-33-I08](issues/PRO-33-I08-retraction-operation.md) | 취소된 결정이 철회로 닫힌다 | heymoa-ai | 없음 | 미발행 |
 | [PRO-33-I09](issues/PRO-33-I09-shortlist-ledger.md) | 후보 선별 결과가 원장에 남는다 | heymoa-ai | 없음 | 미발행 |
 
@@ -53,4 +53,5 @@ flowchart LR
 | 회의 후 재분류 lane | 2026-09-01 실측에서 근거가 안 나왔다. 원장 안 유사 후보가 211건 중 1쌍이고, 실시간이 451 seq 뒤까지 정정에 성공했다. `APP-458`이 Backlog로 서 있으므로 필요가 생기면 그것을 연다 |
 | 후보 수정 이력 조회 | `APP-459`가 이미 냈다. `GET /v1/notes/{noteId}/context-candidates/{candidateId}/revisions`가 있고 web에 훅과 스키마도 생성돼 있다. 남은 것은 화면 렌더뿐이라 `PRO-33-I05` 범위다 |
 | 후보 선별 회수율 개선 | 무엇이 밀리는지는 보이지만 왜 밀리는지는 `PRO-33-I09`가 서야 갈린다. 그 뒤에 연다 |
-| 전사 조각 검색을 모델 입력에 싣기 | 검색은 이미 cycle 안에서 돌고 조각의 후보 참조만 쓰며 본문은 버린다. 범위를 정하지 않았다 |
+| 전사 조각 검색을 모델 입력에 싣기 | 검색은 이미 cycle 안에서 돌고 조각의 후보 참조만 쓰며 본문은 버린다. `PRO-33-I07`이 넓히는 것은 앞 맥락 예산 안까지이고, 그 밖의 옛 전사는 이쪽 몫이다. 범위를 정하지 않았다 |
+| 후보 수정 이력을 화면에 편다 | 관계는 `(candidate_id, revision_no)`로 원장에 이미 완전하고 조회 경로도 있다. 남은 것은 렌더뿐이라 `PRO-33-I05` 범위다 |
