@@ -663,13 +663,16 @@ aws elasticache describe-cache-parameters --cache-parameter-group-name default.v
 | | |
 |---|---|
 | 이름 | `heymoa-valkey-sg` · `sg-07ab0940ddd5cccf6` · VPC `vpc-00a27b208cb814690` |
-| 인바운드 | **지금은 비운다.** 3단계에서 ECS 태스크 SG 가 생기면 `6379 ← <ecs-task-sg>` 를 추가 |
+| 인바운드 | ✅ **둘 다 열려 있다** (2026-09-01) |
 
-현재 SG 는 다섯이다 — `heymoa-alb-sg` · `heymoa-app-sg` · `heymoa-ai-sg` ·
-`heymoa-database-sg` · `default`. **태스크 SG 는 없다.**
+| 규칙 | 소스 | |
+|---|---|---|
+| `sgr-039ba9662ee69b1b5` | `heymoa-app-sg` | 현재 EC2. **4단계 코드를 여기서 검증한다** |
+| `sgr-07930736fa210cbe6` | `heymoa-ecs-task-sg` (`sg-089179d9e8038f959`) | 태스크가 뜨면 바로 |
 
-⚠️ 4단계 코드를 현재 EC2 에서 먼저 검증한다면 그동안만 `6379 ← heymoa-app-sg` 를 열고,
-Fargate 로 옮긴 뒤 지운다. **규칙 추가·삭제는 언제든 되므로 이것은 순서를 안 막는다.**
+태스크 SG 를 **먼저 만들어 뒀다.** 규칙 없는 껍데기로 시작한 이 SG 가 이제 소스를 둘 다
+가진다. Fargate 로 옮긴 뒤 옛 규칙 한 줄만 지우면 끝이다 —
+**규칙 추가·삭제는 언제든 되므로 이것은 순서를 안 막는다.**
 
 ### ④ ✅ 복제 그룹 — 여기서부터 과금이다 *(2026-09-01 생성)*
 
