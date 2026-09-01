@@ -48,9 +48,9 @@ flowchart LR
 
 | 초안 | 제품 결과 | 대상 레포 | 선행 초안 | Linear |
 |---|---|---|---|---|
-| [PRO-33-I07](issues/PRO-33-I07-prior-utterance-materials.md) | 배치 밖 발화를 모델 입력과 검색 반환에 싣는다 | heymoa-ai | 없음 | 미발행 |
-| [PRO-33-I08](issues/PRO-33-I08-retraction-operation.md) | 취소된 결정이 철회로 닫힌다 | heymoa-ai | 없음 | 미발행 |
-| [PRO-33-I09](issues/PRO-33-I09-shortlist-ledger.md) | 후보 선별 결과가 원장에 남는다 | heymoa-server | 없음 | 미발행 |
+| [PRO-33-I07](issues/PRO-33-I07-prior-utterance-materials.md) | 모델에게 후보의 원래 발화까지 보여준다 | heymoa-ai | 없음 | [APP-538](https://linear.app/minswon/issue/APP-538) |
+| [PRO-33-I08](issues/PRO-33-I08-retraction-operation.md) | 취소한 결정이 철회로 닫힌다 | heymoa-ai | 없음 | [APP-539](https://linear.app/minswon/issue/APP-539) |
+| [PRO-33-I09](issues/PRO-33-I09-shortlist-ledger.md) | 모델에게 보인 후보 목록이 원장에 남는다 | heymoa-server | 없음 | [APP-540](https://linear.app/minswon/issue/APP-540) |
 
 `PRO-33-I09`는 선별 방식을 바꾸지 않는다. 바꾸려는 쪽이 무엇을 재야 하는지 정해 두는
 초안이고, 선별 회수율을 다루는 후속은 이것이 선 뒤에 연다. 선별 목록은 apply payload로
@@ -61,7 +61,7 @@ flowchart LR
 셋 다 선행 관계가 없지만 실제로 손대는 순서는 있다.
 
 ```
-I09 선별 원장 → I07 재료 → I08 철회 판정
+I09(APP-540) 선별 원장 → I07(APP-538) 재료 → I08(APP-539) 철회 판정
                     ↓
       배치 밖 발화를 가리키는 후속 작업
 

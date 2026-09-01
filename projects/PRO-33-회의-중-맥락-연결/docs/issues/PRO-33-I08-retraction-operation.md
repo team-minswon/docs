@@ -1,6 +1,6 @@
 ---
 draftId: PRO-33-I08
-title: 취소된 결정이 철회로 닫힌다
+title: 취소한 결정이 철회로 닫히지 않고 유효한 항목으로 남습니다
 repository: heymoa-ai
 dependsOn: []
 ---

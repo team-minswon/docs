@@ -1,6 +1,6 @@
 ---
 draftId: PRO-33-I09
-title: 후보 선별 결과가 원장에 남는다
+title: 모델에게 보인 후보 목록 남기기
 repository: heymoa-server
 dependsOn: []
 ---

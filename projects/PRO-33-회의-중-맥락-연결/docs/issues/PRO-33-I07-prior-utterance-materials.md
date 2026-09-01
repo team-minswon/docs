@@ -1,6 +1,6 @@
 ---
 draftId: PRO-33-I07
-title: 배치 밖 발화를 모델 입력과 검색 반환에 싣는다
+title: 모델에게 후보의 원래 발화까지 보여주기
 repository: heymoa-ai
 dependsOn: []
 ---
