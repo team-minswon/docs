@@ -189,10 +189,21 @@ image: heymoa-app:local
 |---|---|---|
 | ~~1~~ | ✅ ECR 저장소 + 수명주기 규칙 | 2026-09-01 |
 | ~~2~~ | ✅ `heymoa-server-deploy-role` | 2026-09-01. `dev`·`main` 둘 다 |
-| **3** | 워크플로 — `ubuntu-24.04-arm` 에서 빌드·push | ⬅️ **여기부터** |
-| 4 | 🔴 **`heymoa-ec2-role` 에 ECR pull 권한** | **문서에 없던 단계.** 아래 |
-| 5 | `compose.yml` `build:` → `image:` + `deploy.sh` | |
-| 6 | **현재 EC2 에서 그 이미지를 받아 띄운다** | ECS 없이 완결이라는 증거 |
+| ~~3~~ | ✅ 워크플로 `cd.yml`·`ci.yml` | `pro-43` `b7397800` |
+| ~~4~~ | ✅ `heymoa-ec2-role` 에 ECR pull | 2026-09-01. **문서에 없던 단계였다** |
+| ~~5~~ | ✅ `compose.yml` `build:` → `image:` + `deploy.sh` | `pro-43` `b7397800` |
+| **6** | 현재 EC2 에서 그 이미지를 받아 띄운다 | 📌 **안 한다** — 아래 |
+
+> 📌 **6 을 건너뛴다** (2026-09-01 사용자 결정: *"될거라서 확인 안해도 됨"*).
+>
+> 그래서 **이 문서에서 실행으로 확인된 것은 없다.** ECR 저장소가 비어 있고
+> (`describe-images` 0건), 워크플로는 실행 0회, 박스가 ECR 이미지로 뜬 적도 없다.
+> 확인된 것은 **정적인 것뿐**이다 — 권한 시뮬레이션, compose 보간, `bash -n`,
+> `./gradlew spotlessCheck build`.
+>
+> ⚠️ **`pro-43` 에서는 확인이 애초에 불가능하다.** `cd.yml` 이 `dev`·`main` push 에만
+> 걸리고, 수동 실행도 OIDC `sub` 가 `…:ref:refs/heads/pro-43` 이라 신뢰 정책과 안 맞아
+> 역할을 못 빌린다. **처음 도는 순간은 `pro-43` 이 `dev` 에 들어갈 때다.**
 
 ## 착수 전 검토 — 2026-09-01
 
