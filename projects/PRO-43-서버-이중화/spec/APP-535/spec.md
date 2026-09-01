@@ -69,3 +69,18 @@ server 는 여기에 `NoteContextCandidateChanged` · `NoteContextClassification
 - **테스트 먼저**: 재연결 후 `ackThrough` 다음 청크부터 순서대로 다시 나간다
 - 녹음 중 서버를 재시작해 **전사가 이어지는지** 눈으로 본다
 - 여덟 종 각각 파싱이 성공하는 계약 테스트 · `contract-consistency.test.ts` 통과
+
+
+---
+
+## 🔴 남긴 결함 — 재개가 첫 거절에 포기한다
+
+이 이슈가 넣은 `reopen` 은 `startSession` 이 한 번 던지면 그 자리에서 `fail()` 한다.
+`MAX_REOPEN_ATTEMPTS = 5` 는 **재개에 성공한 뒤 또 끊긴 횟수**를 세는 것이라 이 경로를 안 덮는다.
+
+**서버가 disconnect 를 못 본 경우**(서버 사망·네트워크 분리 — 이중화가 대비하는 그 경우)에
+옛 세션이 `ACTIVE` 로 남아 `startSession` 이 `ActiveTranscriptionSessionException` 을 던지고,
+그러면 재개가 죽는다. **고치려던 바로 그 경우다.**
+
+`stale-after` 를 줄이는 것과 **짝**이라 [실행 순서](../../docs/실행-순서.md)의
+「`stale-after` 를 줄인다」 절에 둘을 같이 적었다. `pro-43` 에서 처리한다.
