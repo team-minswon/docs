@@ -1,6 +1,6 @@
 # PRO-33 이슈 지도
 
-갱신: 2026-09-01
+갱신: 2026-08-31
 
 > 이 표가 초안 의존 관계의 정본이다. 상태·담당·일정은 Linear에서 관리한다.
 
@@ -18,7 +18,7 @@ flowchart LR
     I06 --> I05["I05 · 후보·차이 표시"]
 ```
 
-## 초안
+## 발행된 이슈
 
 | 초안 | 제품 결과 | 대상 레포 | 선행 초안 | Linear |
 |---|---|---|---|---|
@@ -29,8 +29,17 @@ flowchart LR
 | [PRO-33-I05](issues/PRO-33-I05-candidate-diff-ui.md) | 회의 중 후보와 후처리 차이 확인 | heymoa-web | I06 | [APP-454](https://linear.app/minswon/issue/APP-454) |
 | [PRO-33-I06](issues/PRO-33-I06-candidate-delivery.md) | 후보 revision 조회와 실시간 전달 | heymoa-server | I03, I04 | [APP-459](https://linear.app/minswon/issue/APP-459) |
 
-> 2026-09-01 정정 — 위 표의 Linear 번호를 고쳤다. 2026-08-19 발행분(APP-429·430·431·
-> 433·445·447)은 전부 아카이브됐고, 08-20에 다시 발행된 것이 정본이다.
+## 후속 이슈
+
+| Linear | 결과 | 대상 레포 |
+|---|---|---|
+| [APP-466](https://linear.app/minswon/issue/APP-466) | 실시간 분석 배치 조율과 진행 상태 관리 | heymoa-ai |
+| [APP-497](https://linear.app/minswon/issue/APP-497) | 후보 operation 증분 조회 | heymoa-server |
+| [APP-506](https://linear.app/minswon/issue/APP-506) | apply 거절 뒤 다음 배치 재개 | heymoa-ai |
+| [APP-507](https://linear.app/minswon/issue/APP-507) | apply 거절 사유 보존 | heymoa-server |
+| [APP-514](https://linear.app/minswon/issue/APP-514) | 3축 후보 선별과 전사 파생 단위 색인 | heymoa-ai |
+| [APP-515](https://linear.app/minswon/issue/APP-515) | 계약 미러의 DocsTest description 안정화 | heymoa-server |
+| [APP-522](https://linear.app/minswon/issue/APP-522) | 옛 전사 임베딩 테이블 폐기 | heymoa-ai |
 
 ## QA 초안
 
@@ -41,24 +50,27 @@ flowchart LR
 |---|---|---|---|---|
 | [PRO-33-I07](issues/PRO-33-I07-prior-utterance-materials.md) | 배치 밖 발화를 모델 입력과 검색 반환에 싣는다 | heymoa-ai | 없음 | 미발행 |
 | [PRO-33-I08](issues/PRO-33-I08-retraction-operation.md) | 취소된 결정이 철회로 닫힌다 | heymoa-ai | 없음 | 미발행 |
-| [PRO-33-I09](issues/PRO-33-I09-shortlist-ledger.md) | 후보 선별 결과가 원장에 남는다 | heymoa-ai | 없음 | 미발행 |
+| [PRO-33-I09](issues/PRO-33-I09-shortlist-ledger.md) | 후보 선별 결과가 원장에 남는다 | heymoa-server | 없음 | 미발행 |
 
 `PRO-33-I09`는 선별 방식을 바꾸지 않는다. 바꾸려는 쪽이 무엇을 재야 하는지 정해 두는
-초안이고, 선별 회수율을 다루는 후속은 이것이 선 뒤에 연다.
+초안이고, 선별 회수율을 다루는 후속은 이것이 선 뒤에 연다. 선별 목록은 apply payload로
+이미 server까지 오므로 저장 자리를 여는 것이 범위이고, 그래서 대상 레포가 heymoa-server다.
 
 ## 착수 순서
 
 셋 다 선행 관계가 없지만 실제로 손대는 순서는 있다.
 
 ```
-관측 전송 복구(이 프로젝트 밖) → I09 선별 원장 → I07 재료 → I08 철회 판정
-                                                     ↓
-                                        배치 밖 발화를 가리키는 후속 작업
+I09 선별 원장 → I07 재료 → I08 철회 판정
+                    ↓
+      배치 밖 발화를 가리키는 후속 작업
+
+관측 전송 복구(이 프로젝트 밖)는 I07·I08의 선행이다
 ```
 
 `I09`를 앞에 두는 이유는 나머지가 개선인지 재려면 선별이 원장에 남아 있어야 하기
-때문이다. 배포에서 로그·트레이스 전송이 끊겨 있으면 그 기록도 못 읽으므로, 이 프로젝트
-밖이지만 관측 복구가 실제로는 맨 앞이다.
+때문이다. `I09`는 DB에 남기므로 관측 전송과 무관하게 읽히지만, `I08`의 기준선과 `I07`의
+지연 영향은 지표로 재야 해서 관측 복구가 그 둘의 선행이다.
 
 `I07`은 배치 밖 발화를 **가리키게** 만드는 후속 작업의 배관을 미리 까는 것이다. 그
 후속은 모델 문법과 계약 자리(`contextAnchors`)를 함께 열어야 하고, 저장 테이블과 이벤트
@@ -75,3 +87,5 @@ payload는 이미 서 있으나 값이 한 건도 없다. 화면이 그 값을 �
 | 정정 근거가 대체 대상을 가리키게 하기 | 관계는 `(candidate_id, revision_no)`로 원장에 이미 완전하다(`CORRECT` 35/35). 조회 경로도 `APP-459`가 냈다. 남은 것은 렌더뿐이라 `PRO-33-I05` 범위다 |
 | 회의 후 재분류 lane | 원장 안 유사 후보가 211건 중 1쌍이고, 실시간이 451 순번 뒤까지 정정에 성공했다. `APP-458`이 Backlog로 서 있으므로 필요가 생기면 그것을 연다 |
 | 후보 선별 회수율 개선 | 무엇이 밀리는지는 보이지만 왜 밀리는지는 `PRO-33-I09`가 서야 갈린다 |
+| 색인이 낡아 제외된 후보 수를 원장에 남기기 | heymoa-ai가 이미 로그와 지표로 내보낸다. apply payload에는 안 실려 오므로 원장에 담으려면 계약을 열어야 하고, 회의 단위로 되짚을 필요가 실제로 설 때까지 미룬다 |
+| `RETRACTS` 근거 역할 손대기 | 지난번 `CLOSE` 남발이 그 역할을 지웠을 때 났다. `PRO-33-I08`은 문턱만 옮기고 역할 집합은 그대로 둔다 |

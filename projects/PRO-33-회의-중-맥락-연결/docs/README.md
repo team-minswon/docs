@@ -7,6 +7,8 @@ PRO-33은 final 전사를 실시간 맥락 후보로 분류하고 회의 뒤 전
 1. [PRD](../prd.md)
 2. [이슈 지도](issue-map.md)
 3. `issues/`의 repo별 구현 초안
+4. 프로젝트 공통 문서 — [구현 구조](architecture.md) · [계약 안내](contracts/README.md) ·
+   [데이터 구조](data/erd.md) · [검증 기준](qa.md) · `sequences/` · `states/`
 
 `experiments/previous-project-memory-proposal/`에는 Slack 합의 전에 작성한 승인 지식 그래프·검색 제안을 보존한다. 현재 구현 범위의 정본으로 사용하지 않는다.
 
