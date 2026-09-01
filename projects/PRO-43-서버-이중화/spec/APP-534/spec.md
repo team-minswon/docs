@@ -237,3 +237,59 @@ ECR pull 과 **같은 함정**이다 — `AmazonECSTaskExecutionRolePolicy` 는 
 
 📌 **회전을 켤지는 이 이슈가 정하지 않는다.** 켠다면 태스크를 회전에 맞춰 다시 띄우는
 장치가 같이 필요하고, 그건 별건이다. **다만 주석이 거짓인 것은 지금 고친다.**
+
+### 리서치 — Spring 에서 Secrets Manager 를 쓰는 길 넷 (2026-09-01)
+
+**지금은 앱이 Secrets Manager 를 아예 모른다.** 셸이 읽어서 env 로 넣어 준다. 바꾸는 길이
+넷인데 **푸는 문제가 서로 다르다.**
+
+| | 무엇을 푸나 | 회전을 푸나 | 비용 |
+|---|---|---|---|
+| **A. ECS `secrets` valueFrom** | env 노출 · `deploy.sh` 스물넷 | ❌ 태스크 기동 시 1회 | **거의 0** — 이 이슈에서 어차피 task definition 을 쓴다 |
+| B. Spring Cloud AWS 프로퍼티 소스 | 위와 같음 | ❌ 기동 시 1회 | 의존 하나 + 기동 시 네트워크 호출 |
+| **C. AWS Advanced JDBC Wrapper** | **DB 자격증명만** | ✅ **제대로** | 드라이버 교체 |
+| D. RDS IAM 인증 | DB 비밀번호를 **없앤다** | ✅ (토큰이 15분) | C + DB 쪽 `rds_iam` 부여 |
+
+#### 🔴 B 를 안 고른다 — A 와 같은 것을 풀면서 더 비싸다
+
+`spring.config.import=aws-secretsmanager:heymoa/server/prod` 한 줄이면 JSON 키가 그대로
+프로퍼티가 된다. 깔끔해 보이지만 **A 와 푸는 문제가 같다** — 둘 다 「기동 시 1회 주입」이다.
+
+그런데 B 만 더 무는 것이 셋이다.
+
+- 의존이 하나 는다 (`spring-cloud-aws-starter-secrets-manager`, Boot 3.5 와 맞는 3.x 계열.
+  ⚠️ **정확한 버전 조합은 안 봤다**)
+- **기동 경로에 네트워크 호출이 생긴다.** Secrets Manager 가 느리면 기동이 느려진다
+- 🔴 **Fargate 에서 권한 주체가 갈린다** — A 는 **실행 역할**이 태스크 밖에서 받아 주입하고,
+  B 는 **태스크 역할**로 앱이 직접 받는다. 둘을 헷갈리면 3-1 과 같은 함정을 한 번 더 밟는다
+
+A 를 쓰면 **애플리케이션 코드가 한 줄도 안 바뀐다.** `${DB_PASSWORD}` 를 읽는 자리가 그대로다.
+
+#### C 는 회전을 켤 때만 — 그리고 그때는 이것뿐이다
+
+`awsSecretsManager2` 플러그인이 자격증명을 캐시하고 **stale-while-revalidate** 로 갱신한다.
+핵심은 뒷부분이다: **캐시된 값으로 로그인이 실패하면 동기로 다시 받아 재시도한다.**
+
+```
+secretsManagerSecretId          rds!db-…
+secretsManagerRegion            ap-northeast-2
+secretsManagerExpirationTimeSec (최소 300)
+```
+
+**A·B 로는 이게 안 된다.** 둘 다 기동 시 주입이라, 도는 중에 회전하면 **새 커넥션만
+실패해서** 증상이 천천히 이상하게 온다.
+
+⚠️ **Aurora 전용이 아니다** — 일반 RDS PostgreSQL 에서도 쓴다. 다만 드라이버를 래퍼로
+바꾸는 일이라 **이 이슈 범위 밖**이다.
+
+#### 그래서 이 이슈가 하는 것 / 안 하는 것
+
+| | |
+|---|---|
+| ✅ **A 를 쓴다** | task definition 이 `environment` 대신 `secrets`. 실행 역할에 `GetSecretValue` |
+| ❌ B | A 와 겹치고 더 비싸다 |
+| 📌 C·D | **회전을 켤 때** 별건으로. 지금은 회전이 꺼져 있어 살 것이 없다 |
+
+**순서가 이렇게 되는 이유:** 지금 진짜로 깨져 있는 것은 회전이 아니라 `deploy.sh` 주석이
+거짓인 것 하나다. 회전을 켜기로 정하면 그때 C 가 필요하고, **A 를 먼저 해 둬도 C 가
+버려지지 않는다** — A 는 전달 경로이고 C 는 DB 자격증명 하나의 갱신이라 층이 다르다.
