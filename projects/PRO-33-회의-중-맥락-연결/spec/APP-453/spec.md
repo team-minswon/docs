@@ -1,22 +1,23 @@
 # heymoa-ai 가 만든 맥락 후보 결과를 heymoa-server 가 정본으로 커밋하고, 커밋된 의미 변화만 outbox 로 남긴다
 
+갱신: 2026-08-28
+
 - 이슈: [APP-453](https://linear.app/minswon/issue/APP-453) — 선행 [APP-451](https://linear.app/minswon/issue/APP-451) · [APP-452](https://linear.app/minswon/issue/APP-452)
 - 프로젝트: [PRO-33 실시간 회의 맥락 분류](../../prd.md)
 - 영향받는 서비스: heymoa-server
-- 계약 변경: heymoa-server 내부 API 세 개 신설. **APP-451 이 확정한 조회 계약 두 개는 바뀌지 않는다**
-- 읽은 문서: docs `origin/main @ 25a152e`
+- 구현 상태: heymoa-server `dev @ 11d2ea01`에 병합
+- 계약 변경: heymoa-server 내부 snapshot·apply·recovery API. 정본은 [server 생성 OpenAPI](../../../../contracts/specs/openapi3-server.yml)다
 
 ## 무엇이 문제인가
 
-회의 중 맥락 후보를 담을 정본이 heymoa-server 에 없다. heymoa-ai 가 분류 결과를 만들어도
-그것을 받아 적을 자리가 없어서, 같은 결과가 다시 오면 후보가 중복되고 늦게 도착한 결과가
-최신 후보를 덮는다. 어떤 전사와 어떤 분석 실행 때문에 후보가 바뀌었는지도 설명할 수 없다.
+이 이슈는 회의 중 맥락 후보의 server 정본, 멱등 적용, revision·근거 계보와 outbox를 만들었다.
+아래 설계는 현재 `dev` 구현을 설명하며 정확한 wire schema는 생성 OpenAPI를 따른다.
 
 ### 확인한 사실
 
 | 무엇 | 값 | 어떻게 확인했나 |
 |---|---|---|
-| outbox 패턴 | 레포에 없다 | `src/` 전체에서 `outbox` 무매치 |
+| 후보·배치 outbox | V37과 relay 구현이 있다 | server `dev` 코드·마이그레이션 |
 | 회의 종료의 락 | `EndMeetingService` 가 `NoteAccessHandler.requireNoteMemberForUpdate` 로 Note 행 `PESSIMISTIC_WRITE` 를 잡은 트랜잭션 안에서 세션 정리·종료·`AnalysisJob` 생성·`NoteMeetingEndedEvent` 발행을 전부 한다 | 코드 |
 | 같은 방향 락 중첩 선례 | `NoteSharedChatLockHandler` 가 Note 락 다음에 챗 행 락 | 코드 |
 | 전사 순서 | `transcript_segments` 에 `uk_transcript_segments_note_sequence UNIQUE (note_id, sequence)` | `V25` |
@@ -29,7 +30,7 @@
 
 아래는 잰 적이 없다. 값을 정하는 데는 썼지만 사실로 쌓으면 안 된다.
 
-- 실시간 분류 lane 의 왕복 시간 — 그 lane 이 아직 없다
+- 실제 운영에서 실시간 분류 lane 의 왕복 시간
 - 회의 하나가 만드는 후보 수와 revision 빈도
 - outbox 행이 쌓이는 속도
 
@@ -41,15 +42,15 @@
 |---|---|
 | [`docs/domain-erd.md`](docs/domain-erd.md) | 엔티티와 관계, 컬럼, 제약과 인덱스, 어느 트랜잭션이 어느 테이블을 쓰나, 마이그레이션 주의 |
 | [`docs/workflow.md`](docs/workflow.md) | 전체 경로와 소유 경계, snapshot 의 일관된 읽기, apply 의 두 단계와 락, run 상태 기계, 복구 결정, REAFFIRM, resolution, outbox |
-| [`docs/openapi.yaml`](docs/openapi.yaml) | 세 엔드포인트의 검토용 REST 계약 제안. 정본은 구현 뒤 `./gradlew clean openapi3` 가 만든다 |
+| [server 생성 OpenAPI](../../../../contracts/specs/openapi3-server.yml) | 현재 내부 API wire 계약의 단일 출처 |
 
 ### 조회는 세 단계로 나뉘고 각 단계의 소유가 다르다
 
 | 표면 | 소유 | 무엇을 답하나 |
 |---|---|---|
-| `GET /internal/v1/transcript-updates` | APP-451 | 어느 note 에 변화가 있나 |
-| `GET /internal/v1/notes/{noteId}/transcript-segments` | APP-451 | 그 note 의 미처리 확정 전사를 page 로 |
-| `GET /internal/v1/notes/{noteId}/context-classification/snapshot` | **APP-453** | heymoa-ai 가 고른 batch 를 후보 material 과 함께 하나의 일관된 분석 입력으로 고정 |
+| `GET /internal/v1/notes/transcript-cursors` | APP-451 | 어느 note 에 변화가 있나 |
+| `GET /internal/v1/notes/{noteId}/transcript` | APP-451 | 그 note 의 미처리 확정 전사를 page 로 |
+| `GET /internal/v1/notes/{noteId}/classification-snapshot` | **APP-453** | heymoa-ai 가 고른 batch 를 후보 material 과 함께 하나의 일관된 분석 입력으로 고정 |
 
 배치 범위와 워터마크는 heymoa-ai 가 소유한다. snapshot 은 `noteId` 를 요구하므로 discovery 를
 대체할 수 없고, `toSequence` 를 요구하므로 segments 조회도 대체할 수 없다. 세 표면은 서로를
@@ -115,6 +116,9 @@ classify p95 5.33초 · max 6.93초이고 재시도 예산이 0이라, 결정과
 둘은 **응답에는 그대로 싣는다** — 소비자가 마감을 알아야 하기 때문이고, 정합성 판단에는 쓰지
 않는다. `maxSequence` 가 같은 이유로 이미 빠져 있었으므로 같은 판단을 넓힌 것이다.
 `snapshotKey` 값은 소비자에게 불투명하므로(받아서 되돌려주기만 한다) 계약 모양은 바뀌지 않는다.
+구현이 이 판단을 그대로 담고 있다 — `ContextSnapshotKeyCalculator` 의 hash material 은
+`afterSequence` · `batch` · `candidateHeads` · `contextWindow` · `noteId` · `schemaVersion` ·
+`toSequence` 일곱이고 셋은 빠져 있다.
 
 후보 head 에는 분류와 낙관적 동시성에 필요한 현재 값만 싣는다 — `candidateId`,
 snapshot 범위의 `ordinal`, 현재 `revisionNo`, `kind`, `status`, `closeReason`, 정규화된 현재
@@ -160,15 +164,11 @@ heymoa-ai 는 모델을 다시 부를지 판단할 수 없다. 두 단계면 GET
 
 거절되면 business row 는 전체 0건이다. 부분 구제를 하지 않는다.
 
-### runKey 는 server 가 해석하지 않는 멱등키다
+### runKey 는 canonical TSID 멱등키다
 
-heymoa-ai 가 발급하고 server 는 받은 문자열을 그대로 비교한다. 파싱·정규화·재발급을 하지
-않는다. 형식만 `^[A-Za-z0-9_-]{1,64}$` 로 검증한다. 저장에서는 전역 unique 로 두고 `noteId` 를
-함께 보존해, 같은 runKey 를 다른 note 에 재사용하면 계약 오류로 드러낸다.
-
-TSID 규칙의 예외다. 이 레포는 URL 경로와 응답의 **식별자**를 canonical TSID 로 못박는데,
-runKey 는 리소스 식별자가 아니라 요청의 멱등키다. APP-467 이 조이는 strict TSID 검증의
-대상에서 제외한다.
+heymoa-ai 가 canonical TSID를 발급하고 server는 경로에서 TSID 형식을 강제한 뒤 받은 값을
+정확히 비교한다. 저장에서는 전역 unique로 두고 `noteId`를 함께 보존해, 같은 runKey를 다른
+note에 재사용하면 계약 오류로 드러낸다.
 
 재시도 규칙을 양쪽에서 다르게 적는다.
 
@@ -283,8 +283,8 @@ REAFFIRM 은 아니다. 행은 apply 트랜잭션 안에서 만들어지고 불�
 
 발행은 별도 스케줄러가 커밋된 행을 읽어서 한다. 새 broker 를 만들지 않고 기존
 `ApplicationEventPublisher` 를 쓴다 — `EndMeetingService` 가 `NoteMeetingEndedEvent` 로 이미
-쓰는 방식이다. 발행이 실패해도 커밋된 후보를 되돌리지 않고 같은 행을 다시 시도한다.
-소비자는 아직 없다. APP-458 · APP-459 · APP-460 이 붙는다.
+쓰는 방식이다. 후보 저장은 전달 실패로 되돌리지 않는다. APP-459 구현은 이 outbox를
+기존 Note topic message로 변환하며, 잘못된 row는 격리하고 다음 row를 계속 처리한다.
 
 ### 인증
 
@@ -295,8 +295,8 @@ REAFFIRM 은 아니다. 행은 apply 트랜잭션 안에서 만들어지고 불�
 
 | 대안 | 왜 안 골랐나 |
 |---|---|
-| snapshot 이 APP-451 의 `transcript-segments` 를 대체한다 | heymoa-ai 가 snapshot 을 부르기 전에 `toSequence` 를 정할 입력이 없어진다. 그러면 server 가 배치 범위를 고르게 되어 "server 는 묶지 않고 워터마크는 ai 가 소유한다" 는 결정과 충돌한다 |
-| runKey 를 canonical TSID 로 강제한다 | server 가 해석할 이유가 없는 값이고, 강제하면 heymoa-ai 가 payloadHash 파생 키를 못 쓰고 발급기를 따로 붙여야 한다. opaque + exact compare 로 충분하다 |
+| snapshot 이 APP-451 의 transcript 조회를 대체한다 | heymoa-ai 가 snapshot 을 부르기 전에 `toSequence` 를 정할 입력이 없어진다. 그러면 server 가 배치 범위를 고르게 되어 "server 는 묶지 않고 워터마크는 ai 가 소유한다" 는 결정과 충돌한다 |
+| runKey 를 payload hash에서 파생한다 | 현재 구현은 AI가 canonical TSID를 발급하고 payloadHash를 별도로 비교한다. 식별 형식과 멱등 내용 검증을 분리한다 |
 | REAFFIRM 에 `EVIDENCE_ONLY` revision kind 를 둔다 | `revisionNo` 가 `expectedTargetRevision` 의 비교 단위라, 의미 없는 증가를 섞으면 한 값이 의미 변경 카운터와 낙관적 락 카운터를 겸한다. revision 대신 operation event를 만들고 evidence·anchor가 `(runId, outputOrdinal)`을 참조하면 provenance가 완전하다 |
 | evidence unique 를 `(candidateId, segmentId)` 로 둔다 | 후보를 고쳐 새 revision 이 된 뒤 같은 segment 가 그 revision 도 근거 지을 때 provenance 를 못 남긴다 |
 | apply 를 단일 트랜잭션으로 두고 recovery GET 은 404 로 답한다 | "아직 커밋 안 됐다" 와 "영영 없다" 가 같은 코드로 나온다. heymoa-ai 가 모델을 다시 부를지 판단할 수 없다 |
@@ -305,8 +305,8 @@ REAFFIRM 은 아니다. 행은 apply 트랜잭션 안에서 만들어지고 불�
 | server 가 이전 문맥 구간 크기를 정책으로 고정한다 | tokenizer 와 모델별 상한을 heymoa-ai 가 소유한다. server 가 고르면 모델이 바뀔 때마다 server 를 고치게 된다 |
 | `speakerLabel` 을 `snapshotKey` material 에 넣는다 | `MapSpeakersToSegmentsHandler` 가 Note 락 밖에서 그 값을 덮으므로, material 로 삼으면 이번 범위를 넘는 fencing 규칙을 새로 만들어야 한다 |
 | `IN_PROGRESS` 에 lease 를 붙인다 | 같은 key 와 hash 의 재전송이 그 행 락을 잡고 완주하므로 만료 관리가 없어도 복구된다 |
-| 새 broker 나 알림 채널을 도입한다 | PRD 가 금지하고 소비자가 아직 없다. 기존 `ApplicationEventPublisher` 로 충분하다 |
-| 검토용 `docs/openapi.yaml` 을 구현 정본으로 취급한다 | 이 파일은 APP-452 apply schema v1을 담지만, 정본은 server 구현 뒤 DocsTest가 생성한 OpenAPI다 |
+| 새 broker 나 알림 채널을 도입한다 | APP-459가 기존 Note topic과 `ApplicationEventPublisher`를 사용하므로 새 전달 경계가 필요 없다 |
+| 이 spec의 예시를 구현 정본으로 취급한다 | 정본은 server DocsTest가 생성해 루트에 미러한 OpenAPI다 |
 
 ## 범위 밖
 
@@ -314,7 +314,7 @@ REAFFIRM 은 아니다. 행은 apply 트랜잭션 안에서 만들어지고 불�
 - 회의 종료 후 전체 전사 재분류와 차이 산출 — [APP-458](https://linear.app/minswon/issue/APP-458)
 - 후보 분류와 수정 판정 자체 — [APP-452](https://linear.app/minswon/issue/APP-452)
 - 충돌 판정, 사용자 검토와 승인 상태, 프로젝트 기억 — PRO-34
-- outbox 소비자. 이번에는 행을 만들고 발행까지만 하고 받는 쪽을 만들지 않는다
+- public 조회와 Note topic relay 자체 — APP-459가 구현한다
 - 실시간 분류가 화자를 입력으로 쓰게 되는 경우의 `sourceRevision` 과 fencing. 그때 별도로
   계약한다
 
@@ -327,9 +327,9 @@ REAFFIRM 은 아니다. 행은 apply 트랜잭션 안에서 만들어지고 불�
 | 늦게 도착한 결과가 최신 revision 을 덮는다 | `snapshotKey` 비교가 `REJECTED_STALE` 로 막는다. 그 비율을 지표로 본다 | 덮인 뒤에는 못 되돌린다. 그래서 CAS 를 apply 트랜잭션 안에서 다시 계산한다 |
 | 같은 runKey 에 다른 payload 가 통과한다 | `payloadHash` exact compare 가 fail-closed 로 막는다 | 통과하면 못 되돌린다. hash 대상에서 필드를 빼지 않는 이유다 |
 | outbox 행이 쌓이기만 하고 발행이 안 된다 | 미발행 행 수와 최고 지연을 지표로 본다 | 발행만 재개하면 된다. 행이 불변이라 유실이 없다 |
-| 같은 event 가 두 번 발행된다 | outbox 행 id 가 멱등 키다. 소비자가 아직 없어 지금은 영향이 없다 | 소비자가 붙기 전에 멱등 소비 규칙을 APP-458·459·460 에서 정한다 |
-| `IN_PROGRESS` 행이 남아 회의가 막힌다 | 오래된 `IN_PROGRESS` 건수를 지표로 본다 | heymoa-ai 가 같은 key·hash 를 재전송하면 완주한다. 재전송이 없으면 그 batch 만 빠지고 APP-458 이 회수한다 |
-| 화자 분리가 snapshot 을 무효로 만들지 않아 회의 후 경로가 낡은 값을 본다 | 지금은 감지하지 않는다. `speakerLabel` 이 v1 material 이 아니라고 계약에 적어 둔다 | 회의 후 재분류가 전체를 다시 보므로 실시간 결과에는 영향이 없다. **수용한 위험이다** |
+| 같은 event 가 두 번 발행된다 | outbox 행 id와 `(candidateId, revision)`·`eventId` 중복 제거가 잡는다 | APP-459 REST snapshot을 다시 읽는다 |
+| `IN_PROGRESS` 행이 남아 회의가 막힌다 | 오래된 `IN_PROGRESS` 건수를 지표로 본다 | heymoa-ai가 같은 key·hash를 재전송하면 완주한다. 재전송이 없으면 자동 회수 경로가 없어 운영 경보가 필요하다 |
+| 화자 분리가 snapshot 을 무효로 만들지 않아 회의 후 경로가 낡은 값을 본다 | 지금은 감지하지 않는다. `speakerLabel` 이 v1 material 이 아니라고 계약에 적어 둔다 | 종료 분석은 전체 전사를 정본으로 읽지만 별도 후보 재분류는 하지 않는다. 후보 출처 해석의 위험으로 남긴다 |
 | 저장·발행 장애가 전사 저장과 회의 종료를 막는다 | apply 는 별도 트랜잭션이고 조회는 부작용이 없다. Note 락을 잡는 시간이 길어지면 회의 종료가 대기할 수 있어 apply 트랜잭션의 소요 시간을 지표로 본다 | 락 보유 시간이 문제가 되면 검증을 락 밖으로 빼고 락 안에서 재확인만 한다 |
 
 `deploy/` 아래와 `application-prod.yml`, `logback-spring.xml` 은 어떤 도구도 검사하지 않는다.
@@ -337,8 +337,7 @@ REAFFIRM 은 아니다. 행은 apply 트랜잭션 안에서 만들어지고 불�
 
 ## 열린 질문
 
-- [ ] APP-451 의 조회 계약·인터페이스 PR #156이 부모 브랜치에 병합되어야 한다. DAO 구현은 이 PR의
-      선행 조건에 넣지 않는다
+- 실제 배포에서 `LIVE_CONTEXT_ENABLED`를 언제 켰는지는 이번 코드 동기화만으로 확인하지 못했다.
 
 ## 다 됐다고 판단하는 기준
 

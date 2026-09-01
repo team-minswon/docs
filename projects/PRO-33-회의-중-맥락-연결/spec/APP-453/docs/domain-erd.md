@@ -1,5 +1,7 @@
 # APP-453 이 추가하는 도메인
 
+갱신: 2026-08-28
+
 heymoa-server 의 새 도메인 `com.heymoa.contextclassification` 이 추가하는 엔티티와 관계다.
 이번 변경 범위만 그린다. `transcript_segments` 와 `notes` 는 이미 있는 것이고, 참조를 보이려고
 넣었다.

@@ -1,5 +1,7 @@
 # APP-453 흐름과 상태
 
+갱신: 2026-08-28
+
 [spec](../spec.md) 의 결정을 흐름·상태·락 관점으로 펼친 문서다. 계약의 정본은 spec 이고,
 여기서는 그 계약이 실행 시점에 어떤 순서로 도는지를 본다.
 
@@ -11,14 +13,14 @@
 ```mermaid
 flowchart TD
     subgraph AI["heymoa-ai 소유 · 배치 범위와 워터마크"]
-        T["tick"] --> D["GET /internal/v1/transcript-updates"]
+        T["tick"] --> D["GET /internal/v1/notes/transcript-cursors"]
         D --> C{"watermark &lt; maxSequence?"}
         C -->|아니오| T
-        C -->|예| P["GET .../transcript-segments?after=watermark"]
+        C -->|예| P["GET .../transcript?afterSequence=watermark"]
         P --> G{"토큰 임계 · 시간 임계<br/>· 종료 경계 중 하나"}
         G -->|미달| T
         G -->|마감| B["afterSequence · toSequence 확정<br/>이전 문맥 범위 선택"]
-        B --> SNAP["GET .../context-classification/snapshot"]
+        B --> SNAP["GET .../classification-snapshot"]
         SNAP --> CLS["분류 호출"]
         CLS --> MK["runKey 발급 · canonical payload 구성<br/>payloadHash 계산"]
         MK --> PUT["PUT .../runs/{runKey}"]
@@ -33,7 +35,7 @@ flowchart TD
         RELAY --> EV["ApplicationEventPublisher"]
     end
 
-    EV -.->|"아직 없다"| CONS["APP-458 · APP-459 · APP-460"]
+    EV -.->|"APP-459가 변환"| CONS["Note topic 후보 변경·배치 적용 message"]
 ```
 
 heymoa-server 는 아무것도 밀지 않는다. 세 조회 표면은 서로를 대체하지 않는다 — snapshot 은

@@ -1,11 +1,14 @@
-# 검토용 제안이다. 정본이 아니다.
+# 조사일: 2026-08-28
+# 구현 전 검토안을 보존한 스냅샷이다. 현재 계약이나 구현 입력으로 사용하지 않는다.
 #
 # heymoa-server 의 REST 계약 정본은 코드에서 나온다 — Spring REST Docs 와
 # restdocs-api-spec 기반 DocsTest 가 `./gradlew clean openapi3` 로
-# `build/api-spec/openapi3.yml` 을 만든다. 이 파일은 APP-453 을 리뷰하려고
-# 손으로 쓴 제안이고, 구현이 끝나면 생성물이 정본이 된다.
+# `build/api-spec/openapi3.yml` 을 만든다. 현재 정본은 루트
+# `contracts/specs/openapi3-server.yml`이다.
 #
 # PUT body 는 APP-452 apply schema v1 과 payload hash golden 을 반영했다.
+# 이 제안은 `contextFromSequence`를 포함하는 신규 producer 형식만 기술한다. 현재 server 구현은
+# 필드를 생략한 legacy body도 원문 그대로 hash해 받는다. 호환 경계는 spec과 루트 계약을 따른다.
 openapi: 3.0.3
 
 info:
@@ -470,6 +473,9 @@ components:
     ApplyRunRequest:
       type: object
       description: |
+        이 schema는 `contextFromSequence`를 명시하는 신규 형식이다. legacy consumer의 필드 생략은
+        server가 별도 호환 경로로 받으며, 생략과 명시 null은 payload hash가 다르다.
+
         `payloadHash` 의 대상은 canonical JSON body 전체에서 `payloadHash` 필드만 뺀
         값이다. 경로 변수와 헤더, 전송 메타데이터는 뺀다. 부분집합을 두지 않는다 —
         빠지는 필드가 있으면 같은 runKey 와 같은 hash 로 의미가 다른 재시도가 통과한다.
