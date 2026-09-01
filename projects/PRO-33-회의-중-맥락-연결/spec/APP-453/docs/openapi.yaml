@@ -1,0 +1,764 @@
+# 조사일: 2026-08-28
+# 구현 전 검토안을 보존한 스냅샷이다. 현재 계약이나 구현 입력으로 사용하지 않는다.
+#
+# heymoa-server 의 REST 계약 정본은 코드에서 나온다 — Spring REST Docs 와
+# restdocs-api-spec 기반 DocsTest 가 `./gradlew clean openapi3` 로
+# `build/api-spec/openapi3.yml` 을 만든다. 현재 정본은 루트
+# `contracts/specs/openapi3-server.yml`이다.
+#
+# PUT body 는 APP-452 apply schema v1 과 payload hash golden 을 반영했다.
+# 이 제안은 `contextFromSequence`를 포함하는 신규 producer 형식만 기술한다. 현재 server 구현은
+# 필드를 생략한 legacy body도 원문 그대로 hash해 받는다. 호환 경계는 spec과 루트 계약을 따른다.
+openapi: 3.0.3
+
+info:
+  title: heymoa-server 맥락 후보 저장 내부 API 제안
+  version: 0.1.0-draft
+  description: |
+    heymoa-ai 전용 내부 API 세 개. APP-451 이 확정한 조회 두 개는 이 파일에 없고 바뀌지도 않는다.
+
+    호출자 검증은 `InternalTokenAuthenticationFilter` 가 `/internal/**` 전 경로에서
+    `X-Internal-Token` 공유 시크릿으로 이미 한다. 컨트롤러가 따로 검증하지 않는다.
+
+servers:
+  - url: https://api.heymoa.example
+    description: 자리표시자. 실제 주소는 배포 설정이 정한다
+
+security:
+  - InternalToken: []
+
+tags:
+  - name: context-classification
+    description: 맥락 후보의 분류 입력 조회와 결과 커밋
+
+paths:
+  /internal/v1/notes/{noteId}/context-classification/snapshot:
+    get:
+      tags: [context-classification]
+      operationId: getContextClassificationSnapshot
+      summary: 분류 입력을 하나의 일관된 읽기로 고정한다
+      description: |
+        heymoa-ai 가 정한 batch 범위와 이전 문맥 범위를 받아, 그 batch 와 이전 문맥,
+        열린 후보의 현재 head, 그리고 이 셋에서 결정적으로 계산한 `snapshotKey` 를
+        한 번의 일관된 읽기로 돌려준다.
+
+        구현은 단일 CTE 를 먼저 검토하고, 조립이 과하면 이 조회 전용
+        `REPEATABLE READ` 로 간다. 여러 `READ COMMITTED` SELECT 를 조합하지 않는다.
+
+        `speakerLabel` 은 v1 응답에 싣지 않는다. 실시간 분류의 입력이 아니고,
+        응답에 있으면 `snapshotKey` material 인지가 모호해진다.
+      parameters:
+        - $ref: '#/components/parameters/NoteId'
+        - name: afterSequence
+          in: query
+          required: true
+          description: 이 값보다 큰 `sequence` 부터가 batch 다. 배타적 하한
+          schema: { type: integer, format: int64, minimum: 0 }
+        - name: toSequence
+          in: query
+          required: true
+          description: batch 의 포함적 상한. heymoa-ai 가 정한다
+          schema: { type: integer, format: int64, minimum: 1 }
+        - name: contextFromSequence
+          in: query
+          required: false
+          description: |
+            이전 문맥 구간의 시작 `sequence`. 생략하면 이전 문맥 없이 batch 만 돌려준다.
+            server 는 이 범위가 batch 바로 앞의 연속 구간인지와 전송 안전 상한 두 개를
+            검증한다.
+          schema: { type: integer, format: int64, minimum: 1 }
+      responses:
+        '200':
+          description: 일관된 snapshot
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/AppResponse'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ContextClassificationSnapshot' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: 노트가 없다
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppErrorResponse' }
+              example:
+                success: false
+                data: null
+                error: { code: NOTE_NOT_FOUND, message: 노트를 찾을 수 없습니다. }
+        '422':
+          description: |
+            요청 범위가 batch 바로 앞의 연속 구간이 아니거나, 전송 안전 상한을 넘었다.
+            apply 단계의 `CONTEXT_APPLY_INVALID` 와 구분한다.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppErrorResponse' }
+              example:
+                success: false
+                data: null
+                error:
+                  code: CONTEXT_SNAPSHOT_RANGE_INVALID
+                  message: 문맥 구간이 올바르지 않습니다.
+
+  /internal/v1/notes/{noteId}/context-classification/runs/{runKey}:
+    put:
+      tags: [context-classification]
+      operationId: applyContextClassificationRun
+      summary: 분류 결과를 정본으로 커밋한다
+      description: |
+        후보, revision, evidence, context anchor, resolution, drop 감사, terminal run,
+        그리고 불변 outbox 행을 **한 트랜잭션**으로 저장한다. 거절되면 business row 는
+        전체 0건이고 부분 구제를 하지 않는다.
+
+        경로의 `noteId` 와 `runKey` 가 정본이라 body 에 중복시키지 않는다.
+
+        서버는 canonical payload 로 `payloadHash` 를 재계산하고, `snapshotKey` 와
+        target revision, provenance, 불변식을 다시 검증한다.
+
+        같은 `runKey` 와 같은 `payloadHash` 의 재전송은 **언제든** 멱등하게 받는다.
+        `IN_PROGRESS` 면 이어서 완주하고, terminal 이면 최초 응답의 HTTP status 와
+        code, body 를 결정적으로 replay 한다. payload 가 바뀌는 새 시도는 반드시 새
+        `runKey` 여야 한다.
+      parameters:
+        - $ref: '#/components/parameters/NoteId'
+        - $ref: '#/components/parameters/RunKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplyRunRequest' }
+      responses:
+        '200':
+          description: |
+            모델 출력에 대한 terminal 의미 결과. `status` 로 갈린다 —
+            `APPLIED` · `PARTIAL_RECORDED` · `REJECTED_OUTPUT`
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/AppResponse'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/RunResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: |
+            전제가 깨졌거나 멱등키가 다른 의미로 재사용됐다.
+            `CONTEXT_SNAPSHOT_STALE` · `CONTEXT_RUN_KEY_PAYLOAD_MISMATCH` ·
+            `CONTEXT_RUN_KEY_NOTE_MISMATCH`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppErrorResponse' }
+              examples:
+                stale:
+                  summary: 참조한 snapshot 이 낡았다
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: CONTEXT_SNAPSHOT_STALE
+                      message: 분석 입력이 최신이 아닙니다.
+                payloadMismatch:
+                  summary: 같은 runKey 에 다른 payload
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: CONTEXT_RUN_KEY_PAYLOAD_MISMATCH
+                      message: 같은 실행 키에 다른 요청이 왔습니다.
+                noteMismatch:
+                  summary: 다른 노트의 runKey 재사용
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: CONTEXT_RUN_KEY_NOTE_MISMATCH
+                      message: 다른 회의의 실행 키입니다.
+        '422':
+          description: apply 요청 자체가 불변식을 어겼다. business row 0건
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppErrorResponse' }
+              example:
+                success: false
+                data: null
+                error:
+                  code: CONTEXT_APPLY_INVALID
+                  message: 적용할 수 없는 요청입니다.
+    get:
+      tags: [context-classification]
+      operationId: getContextClassificationRun
+      summary: PUT 결과가 불명일 때 terminal 결과를 조회한다
+      description: |
+        heymoa-ai 가 모델을 다시 부르지 않고 결과를 회수하는 복구 표면이다.
+        같은 `runKey` 의 committed 결과만 돌려준다.
+
+        세 답이 갈린다 — 행이 없으면 `404 CONTEXT_RUN_NOT_FOUND`, tx1 만 커밋됐으면
+        `200` 에 `status: IN_PROGRESS`, 끝났으면 `200` 에 terminal `status` 다.
+        두 단계 트랜잭션을 쓰는 이유가 이 구분이다.
+
+        이 조회는 runKey 행만 잡고 Note 락을 잡지 않는다. 전역 락 순서
+        `Note 행 → runKey 행` 의 부분집합이다.
+      parameters:
+        - $ref: '#/components/parameters/NoteId'
+        - $ref: '#/components/parameters/RunKey'
+      responses:
+        '200':
+          description: 진행 중이거나 terminal 인 run
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/AppResponse'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/RunResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: 그 runKey 의 run 이 없다. 재시도 가능한 답이다
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppErrorResponse' }
+              example:
+                success: false
+                data: null
+                error:
+                  code: CONTEXT_RUN_NOT_FOUND
+                  message: 분석 실행을 찾을 수 없습니다.
+
+components:
+  securitySchemes:
+    InternalToken:
+      type: apiKey
+      in: header
+      name: X-Internal-Token
+      description: heymoa-ai 와 공유하는 시크릿. `InternalTokenAuthenticationFilter` 가 경로 단위로 검사한다
+
+  parameters:
+    NoteId:
+      name: noteId
+      in: path
+      required: true
+      description: canonical TSID 13자
+      schema: { $ref: '#/components/schemas/Tsid' }
+    RunKey:
+      name: runKey
+      in: path
+      required: true
+      description: |
+        heymoa-ai 가 발급하는 멱등키. **리소스 식별자가 아니라서 TSID 규칙의 예외다.**
+        server 는 파싱·정규화·재발급을 하지 않고 받은 문자열을 exact compare 한다.
+        저장에서는 전역 unique 이고 `noteId` 를 함께 보존해, 같은 키를 다른 회의에
+        재사용하면 계약 오류로 드러낸다.
+      schema: { $ref: '#/components/schemas/RunKey' }
+
+  responses:
+    Unauthorized:
+      description: X-Internal-Token 이 없거나 틀리다
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AppErrorResponse' }
+          example:
+            success: false
+            data: null
+            error: { code: UNAUTHORIZED, message: 인증이 필요합니다. }
+
+  schemas:
+    Tsid:
+      type: string
+      minLength: 13
+      maxLength: 13
+      description: canonical TSID. 계약에서 문자열로 다루고 숫자로 직렬화하지 않는다
+
+    RunKey:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{1,64}$'
+      minLength: 1
+      maxLength: 64
+
+    Sha256:
+      type: string
+      pattern: '^[0-9a-f]{64}$'
+
+    UtcMillisTimestamp:
+      type: string
+      format: date-time
+      pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z$'
+
+    CandidateKind:
+      type: string
+      enum: [AGENDA, DECISION, ACTION_ITEM, ISSUE, QUESTION, STATUS_REPORT, INSIGHT]
+
+    DropReason:
+      type: string
+      enum: [SCHEMA_INVALID, UNKNOWN_LINE, INVALID_LINE_SOURCE, UNKNOWN_ORDINAL, CLOSED_TARGET, INVALID_TARGET_KIND, INVALID_TARGET_REVISION, DUPLICATE_TARGET, INVALID_EVIDENCE_ROLE, OPERATION_INVARIANT, SEMANTIC_UNIT_LIMIT]
+
+    AppResponse:
+      type: object
+      required: [success]
+      properties:
+        success: { type: boolean }
+        data: {}
+        error:
+          allOf:
+            - $ref: '#/components/schemas/AppErrorBody'
+          nullable: true
+
+    AppErrorResponse:
+      type: object
+      required: [success, error]
+      properties:
+        success: { type: boolean, enum: [false] }
+        data: { nullable: true }
+        error: { $ref: '#/components/schemas/AppErrorBody' }
+
+    AppErrorBody:
+      type: object
+      required: [code, message]
+      description: 코드는 `AppErrorType` enum 의 이름이다. 이 enum 이 HTTP status 를 함께 든다
+      properties:
+        code:
+          type: string
+          enum:
+            - CONTEXT_SNAPSHOT_RANGE_INVALID
+            - CONTEXT_SNAPSHOT_STALE
+            - CONTEXT_APPLY_INVALID
+            - CONTEXT_RUN_KEY_PAYLOAD_MISMATCH
+            - CONTEXT_RUN_KEY_NOTE_MISMATCH
+            - CONTEXT_RUN_NOT_FOUND
+            - NOTE_NOT_FOUND
+            - UNAUTHORIZED
+        message: { type: string }
+        details:
+          type: array
+          nullable: true
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
+
+    ContextClassificationSnapshot:
+      type: object
+      required:
+        - snapshotKey
+        - schemaVersion
+        - afterSequence
+        - toSequence
+        - batch
+        - contextWindow
+        - candidateHeads
+        - meetingEnded
+        - maxSequence
+      properties:
+        schemaVersion:
+          type: integer
+          description: 이 값과 상한 두 개가 바뀌면 snapshot contract version 을 올린다
+        snapshotKey:
+          type: string
+          description: |
+            batch 의 의미 내용, 요청·반환한 이전 문맥, 후보 head 집합과 ordinal mapping,
+            `meetingEnded` 와 `boundarySequence` 에서 결정적으로 계산한다.
+            `maxSequence`, `toSequence` 를 넘는 segment, `runKey`, outbox 상태,
+            생성·수정 시각, `speakerLabel` 은 넣지 않는다.
+        afterSequence: { type: integer, format: int64 }
+        toSequence: { type: integer, format: int64 }
+        maxSequence:
+          type: integer
+          format: int64
+          description: material 이 아니다. 이 값이 늘어도 진행 중인 apply 를 무효로 만들지 않는다
+        meetingEnded: { type: boolean }
+        boundarySequence:
+          type: integer
+          format: int64
+          nullable: true
+          description: 회의가 끝났을 때만 값이 있다. null 여부까지 material 이다
+        contextWindow:
+          type: object
+          description: |
+            이전 문맥 구간. 범위는 heymoa-ai 가 정하고 server 는 batch 바로 앞의 연속
+            구간인지와 상한 두 개를 검증한다. 상한을 넘으면
+            `CONTEXT_SNAPSHOT_RANGE_INVALID` 다
+          required: [segments, maxSegments, maxCodePoints]
+          properties:
+            segments:
+              type: array
+              items: { $ref: '#/components/schemas/SnapshotSegment' }
+            maxSegments:
+              type: integer
+              enum: [40]
+              description: v1 계약 상수
+            maxCodePoints:
+              type: integer
+              enum: [20000]
+              description: NFC 정규화 후 합계. v1 계약 상수
+        batch:
+          type: array
+          description: '`afterSequence` 초과 `toSequence` 이하를 `sequence` 오름차순으로'
+          items: { $ref: '#/components/schemas/SnapshotSegment' }
+        candidateHeads:
+          type: array
+          description: 열린 후보의 현재 head 만. revision 이력과 evidence 목록은 싣지 않는다
+          items: { $ref: '#/components/schemas/CandidateHead' }
+
+    SnapshotSegment:
+      type: object
+      required: [segmentId, sequence, text, startedAtMs, endedAtMs]
+      properties:
+        segmentId:
+          allOf: [{ $ref: '#/components/schemas/Tsid' }]
+          description: 근거 앵커의 단위다
+        sequence: { type: integer, format: int64 }
+        text: { type: string }
+        startedAtMs:
+          type: integer
+          format: int64
+          description: 회의 축 좌표다. 정렬 기준으로 쓰지 않는다 — 재연결 drain 때문에 `sequence` 와 어긋날 수 있다
+        endedAtMs: { type: integer, format: int64 }
+
+    CandidateHead:
+      type: object
+      required:
+        - candidateId
+        - ordinal
+        - revisionNo
+        - kind
+        - status
+        - closeReason
+        - content
+        - createdSequence
+        - lastEvidenceSequence
+        - aiSemanticRevisionCount
+      properties:
+        candidateId: { $ref: '#/components/schemas/Tsid' }
+        ordinal:
+          type: integer
+          description: |
+            이 snapshot 안에서만 유효한 지역 번호. 모델 프롬프트가 쓰는 값이고
+            **저장 identity 도 변경 대상도 아니다.** 다만 재현 자료라
+            `snapshotKey` material 에는 들어간다
+        revisionNo:
+          type: integer
+          format: int64
+          description: '`expectedTargetRevision` 의 비교 단위. REAFFIRM 은 이 값을 올리지 않는다'
+        kind: { type: string, description: 'DECISION · TODO · QUESTION 등' }
+        status: { type: string, enum: [OPEN, CLOSED] }
+        closeReason:
+          type: string
+          nullable: true
+          enum: [RETRACTED, RESOLVED, null]
+          description: OPEN이면 null, CLOSED이면 RETRACTED이며 QUESTION 해결만 RESOLVED다
+        content: { type: string, description: 정규화된 현재 내용 }
+        createdSequence: { type: integer, format: int64 }
+        lastEvidenceSequence:
+          type: integer
+          format: int64
+          description: REAFFIRM 으로도 전진한다. context anchor 는 이 계산에서 뺀다
+        aiSemanticRevisionCount: { type: integer }
+      oneOf:
+        - properties:
+            status: { type: string, enum: [OPEN] }
+            closeReason: { type: string, nullable: true, enum: [null] }
+        - properties:
+            status: { type: string, enum: [CLOSED] }
+            closeReason: { type: string, enum: [RETRACTED] }
+        - properties:
+            kind: { type: string, enum: [QUESTION] }
+            status: { type: string, enum: [CLOSED] }
+            closeReason: { type: string, enum: [RESOLVED] }
+
+    ApplyRunRequest:
+      type: object
+      description: |
+        이 schema는 `contextFromSequence`를 명시하는 신규 형식이다. legacy consumer의 필드 생략은
+        server가 별도 호환 경로로 받으며, 생략과 명시 null은 payload hash가 다르다.
+
+        `payloadHash` 의 대상은 canonical JSON body 전체에서 `payloadHash` 필드만 뺀
+        값이다. 경로 변수와 헤더, 전송 메타데이터는 뺀다. 부분집합을 두지 않는다 —
+        빠지는 필드가 있으면 같은 runKey 와 같은 hash 로 의미가 다른 재시도가 통과한다.
+
+        v1 은 object key 와 string value 를 NFC 로 정규화한 뒤 RFC 8785 JCS bytes 에
+        SHA-256 을 적용한다. timestamp 는 UTC millisecond 형식만 받는다. Kotlin 과 Python 은
+        이 spec 의 `payload-hash-v1.yml` golden vector 로 대조한다.
+      additionalProperties: false
+      required: [schemaVersion, snapshotKey, payloadHash, fromSequence, toSequence, contextFromSequence, modelVersion, promptVersion, tokenizerVersion, shortlistVersion, renderedLineMap, shortlist, rawDeltaCount, semanticUnitCount, deltas, drops, partialInvalid, rawDeltaSaturated, semanticUnitSaturated, runStartedAt, runCompletedAt]
+      properties:
+        schemaVersion: { type: integer, enum: [1] }
+        snapshotKey: { $ref: '#/components/schemas/Sha256' }
+        payloadHash: { $ref: '#/components/schemas/Sha256' }
+        fromSequence: { type: integer, format: int64, minimum: 1 }
+        toSequence: { type: integer, format: int64, minimum: 1 }
+        contextFromSequence:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+          description: snapshot GET에 쓴 원 이전 문맥 시작 sequence. 이전 문맥이 없으면 null.
+        modelVersion: { type: string, minLength: 1 }
+        promptVersion: { type: string, minLength: 1 }
+        tokenizerVersion: { type: string, minLength: 1 }
+        shortlistVersion: { type: string, enum: [v1] }
+        renderedLineMap:
+          type: array
+          items: { $ref: '#/components/schemas/RenderedLine' }
+        shortlist:
+          type: array
+          maxItems: 12
+          items: { $ref: '#/components/schemas/ShortlistedCandidate' }
+        rawDeltaCount: { type: integer, minimum: 0, maximum: 7 }
+        semanticUnitCount: { type: integer, minimum: 0, maximum: 7 }
+        deltas:
+          type: array
+          maxItems: 7
+          items: { $ref: '#/components/schemas/ResolvedDelta' }
+        drops:
+          type: array
+          maxItems: 7
+          items: { $ref: '#/components/schemas/DroppedDelta' }
+        partialInvalid: { type: boolean }
+        rawDeltaSaturated: { type: boolean }
+        semanticUnitSaturated: { type: boolean }
+        runStartedAt: { $ref: '#/components/schemas/UtcMillisTimestamp' }
+        runCompletedAt: { $ref: '#/components/schemas/UtcMillisTimestamp' }
+
+    RenderedLine:
+      type: object
+      additionalProperties: false
+      required: [line, source, segmentId, sequence, startOffset, endOffset, renderedTextHash]
+      properties:
+        line: { type: integer, minimum: 1 }
+        source: { type: string, enum: [WINDOW, BATCH] }
+        segmentId: { $ref: '#/components/schemas/Tsid' }
+        sequence: { type: integer, format: int64, minimum: 1 }
+        startOffset: { type: integer, minimum: 0 }
+        endOffset: { type: integer, minimum: 1 }
+        renderedTextHash: { $ref: '#/components/schemas/Sha256' }
+
+    ShortlistedCandidate:
+      type: object
+      additionalProperties: false
+      required: [ordinal, candidateId, channel]
+      properties:
+        ordinal: { type: integer, minimum: 1 }
+        candidateId: { $ref: '#/components/schemas/Tsid' }
+        channel: { type: string, enum: [RECENT, KIND_LEXICAL, HYBRID] }
+
+    Evidence:
+      type: object
+      additionalProperties: false
+      required: [role, line]
+      properties:
+        role: { type: string, enum: [SUPPORTS, REFUTES, CONDITIONS, RETRACTS, REFERENCES] }
+        line: { type: integer, minimum: 1 }
+
+    SupportsOrReferencesEvidence:
+      allOf:
+        - $ref: '#/components/schemas/Evidence'
+        - type: object
+          properties: { role: { type: string, enum: [SUPPORTS, REFERENCES] } }
+
+    AmendmentEvidence:
+      allOf:
+        - $ref: '#/components/schemas/Evidence'
+        - type: object
+          properties: { role: { type: string, enum: [SUPPORTS, CONDITIONS, REFERENCES] } }
+
+    CorrectionEvidence:
+      allOf:
+        - $ref: '#/components/schemas/Evidence'
+        - type: object
+          properties: { role: { type: string, enum: [SUPPORTS, REFUTES, REFERENCES] } }
+
+    RetractEvidence:
+      allOf:
+        - $ref: '#/components/schemas/Evidence'
+        - type: object
+          properties: { role: { type: string, enum: [RETRACTS] } }
+
+    ReferencesOnlyEvidence:
+      type: object
+      required: [role]
+      properties: { role: { type: string, enum: [REFERENCES] } }
+
+    RefutesOrReferencesEvidence:
+      type: object
+      required: [role]
+      properties: { role: { type: string, enum: [REFUTES, REFERENCES] } }
+
+    SupportsOrReferencesOnlyEvidence:
+      type: object
+      required: [role]
+      properties: { role: { type: string, enum: [SUPPORTS, REFERENCES] } }
+
+    ContextAnchors:
+      type: array
+      maxItems: 3
+      items: { type: integer, minimum: 1 }
+
+    ResolvedDelta:
+      oneOf:
+        - $ref: '#/components/schemas/CreateDelta'
+        - $ref: '#/components/schemas/AmendDelta'
+        - $ref: '#/components/schemas/CorrectDelta'
+        - $ref: '#/components/schemas/RetractDelta'
+        - $ref: '#/components/schemas/ResolveDelta'
+        - $ref: '#/components/schemas/ReaffirmDelta'
+      discriminator:
+        propertyName: operation
+        mapping:
+          CREATE: '#/components/schemas/CreateDelta'
+          AMEND: '#/components/schemas/AmendDelta'
+          CORRECT: '#/components/schemas/CorrectDelta'
+          RETRACT: '#/components/schemas/RetractDelta'
+          RESOLVE: '#/components/schemas/ResolveDelta'
+          REAFFIRM: '#/components/schemas/ReaffirmDelta'
+
+    CreateDelta:
+      type: object
+      additionalProperties: false
+      required: [outputOrdinal, operation, resultKind, content, evidence, contextAnchors]
+      properties:
+        outputOrdinal: { type: integer, minimum: 0, maximum: 6 }
+        operation: { type: string, enum: [CREATE] }
+        resultKind: { $ref: '#/components/schemas/CandidateKind' }
+        content: { type: string, minLength: 1, maxLength: 500 }
+        evidence:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items: { $ref: '#/components/schemas/SupportsOrReferencesEvidence' }
+          not: { items: { $ref: '#/components/schemas/ReferencesOnlyEvidence' } }
+        contextAnchors: { $ref: '#/components/schemas/ContextAnchors' }
+
+    AmendDelta:
+      type: object
+      additionalProperties: false
+      required: [outputOrdinal, operation, targetCandidateId, expectedTargetRevision, content, evidence, contextAnchors]
+      properties:
+        outputOrdinal: { type: integer, minimum: 0, maximum: 6 }
+        operation: { type: string, enum: [AMEND] }
+        targetCandidateId: { $ref: '#/components/schemas/Tsid' }
+        expectedTargetRevision: { type: integer, minimum: 1 }
+        content: { type: string, minLength: 1, maxLength: 500 }
+        evidence:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items: { $ref: '#/components/schemas/AmendmentEvidence' }
+          not: { items: { $ref: '#/components/schemas/ReferencesOnlyEvidence' } }
+        contextAnchors: { $ref: '#/components/schemas/ContextAnchors' }
+
+    CorrectDelta:
+      type: object
+      additionalProperties: false
+      required: [outputOrdinal, operation, targetCandidateId, expectedTargetRevision, content, evidence, contextAnchors]
+      properties:
+        outputOrdinal: { type: integer, minimum: 0, maximum: 6 }
+        operation: { type: string, enum: [CORRECT] }
+        targetCandidateId: { $ref: '#/components/schemas/Tsid' }
+        expectedTargetRevision: { type: integer, minimum: 1 }
+        content: { type: string, minLength: 1, maxLength: 500 }
+        evidence:
+          type: array
+          minItems: 2
+          maxItems: 3
+          items: { $ref: '#/components/schemas/CorrectionEvidence' }
+          allOf:
+            - not: { items: { $ref: '#/components/schemas/RefutesOrReferencesEvidence' } }
+            - not: { items: { $ref: '#/components/schemas/SupportsOrReferencesOnlyEvidence' } }
+        contextAnchors: { $ref: '#/components/schemas/ContextAnchors' }
+
+    RetractDelta:
+      type: object
+      additionalProperties: false
+      required: [outputOrdinal, operation, targetCandidateId, expectedTargetRevision, evidence, contextAnchors]
+      properties:
+        outputOrdinal: { type: integer, minimum: 0, maximum: 6 }
+        operation: { type: string, enum: [RETRACT] }
+        targetCandidateId: { $ref: '#/components/schemas/Tsid' }
+        expectedTargetRevision: { type: integer, minimum: 1 }
+        evidence: { type: array, minItems: 1, maxItems: 3, items: { $ref: '#/components/schemas/RetractEvidence' } }
+        contextAnchors: { $ref: '#/components/schemas/ContextAnchors' }
+
+    ResolveDelta:
+      type: object
+      additionalProperties: false
+      required: [outputOrdinal, operation, targetCandidateId, expectedTargetRevision, results]
+      properties:
+        outputOrdinal: { type: integer, minimum: 0, maximum: 6 }
+        operation: { type: string, enum: [RESOLVE] }
+        targetCandidateId: { $ref: '#/components/schemas/Tsid' }
+        expectedTargetRevision: { type: integer, minimum: 1 }
+        results: { type: array, minItems: 1, maxItems: 3, items: { $ref: '#/components/schemas/ResolveResult' } }
+
+    ResolveResult:
+      type: object
+      additionalProperties: false
+      required: [resultOrdinal, resultKind, content, evidence, contextAnchors]
+      properties:
+        resultOrdinal: { type: integer, minimum: 0, maximum: 2 }
+        resultKind: { type: string, enum: [AGENDA, DECISION, ACTION_ITEM, ISSUE, STATUS_REPORT, INSIGHT] }
+        content: { type: string, minLength: 1, maxLength: 500 }
+        evidence:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items: { $ref: '#/components/schemas/SupportsOrReferencesEvidence' }
+          not: { items: { $ref: '#/components/schemas/ReferencesOnlyEvidence' } }
+        contextAnchors: { $ref: '#/components/schemas/ContextAnchors' }
+
+    ReaffirmDelta:
+      type: object
+      additionalProperties: false
+      required: [outputOrdinal, operation, targetCandidateId, expectedTargetRevision, evidence, contextAnchors]
+      properties:
+        outputOrdinal: { type: integer, minimum: 0, maximum: 6 }
+        operation: { type: string, enum: [REAFFIRM] }
+        targetCandidateId: { $ref: '#/components/schemas/Tsid' }
+        expectedTargetRevision: { type: integer, minimum: 1 }
+        evidence:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items: { $ref: '#/components/schemas/SupportsOrReferencesEvidence' }
+          not: { items: { $ref: '#/components/schemas/ReferencesOnlyEvidence' } }
+        contextAnchors: { $ref: '#/components/schemas/ContextAnchors' }
+
+    DroppedDelta:
+      type: object
+      additionalProperties: false
+      required: [outputOrdinal, reason, rawDelta]
+      properties:
+        outputOrdinal: { type: integer, minimum: 0, maximum: 6 }
+        reason: { $ref: '#/components/schemas/DropReason' }
+        rawDelta: {}
+
+    RunResult:
+      type: object
+      required: [runKey, noteId, status]
+      properties:
+        runKey: { $ref: '#/components/schemas/RunKey' }
+        noteId: { $ref: '#/components/schemas/Tsid' }
+        status:
+          type: string
+          enum:
+            - IN_PROGRESS
+            - APPLIED
+            - PARTIAL_RECORDED
+            - REJECTED_OUTPUT
+            - REJECTED_STALE
+            - REJECTED_INVALID
+          description: |
+            `REJECTED_STALE` 과 `REJECTED_INVALID` 도 run 에는 terminal 로 기록되지만
+            HTTP 로는 각각 409 와 422 로 나간다. 이 200 응답의 `status` 로는
+            `IN_PROGRESS` 와 terminal 의미 결과 셋만 나타난다
+        appliedCount: { type: integer, nullable: true }
+        dropCount: { type: integer, nullable: true }
+        candidateIds:
+          type: array
+          nullable: true
+          description: 이 실행이 만들거나 고친 후보
+          items: { $ref: '#/components/schemas/Tsid' }

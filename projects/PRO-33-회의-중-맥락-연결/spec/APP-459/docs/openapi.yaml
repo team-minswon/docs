@@ -1,0 +1,312 @@
+# 조사일: 2026-08-28
+# 구현 전 검토안을 보존한 스냅샷이다. 현재 정본은 루트 contracts/specs/openapi3-server.yml이다.
+openapi: 3.0.3
+info:
+  title: HeyMoa Context Candidate Viewer API proposal
+  version: 1.0.0
+  description: Note 멤버가 candidate snapshot과 revision history를 조회하는 APP-459 public 계약 제안
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+
+paths:
+  /v1/notes/{noteId}/context-candidates:
+    get:
+      operationId: getContextCandidates
+      summary: Note의 candidate head와 성공 적용 범위를 조회한다
+      parameters:
+        - $ref: '#/components/parameters/NoteId'
+      responses:
+        '200':
+          description: OPEN/CLOSED head 전체와 successful applied range
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextCandidateSnapshotResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NoteUnavailable' }
+
+  /v1/notes/{noteId}/context-candidates/{candidateId}/revisions:
+    get:
+      operationId: getContextCandidateRevisions
+      summary: candidate의 revision history와 근거를 조회한다
+      parameters:
+        - $ref: '#/components/parameters/NoteId'
+        - $ref: '#/components/parameters/CandidateId'
+      responses:
+        '200':
+          description: revision 오름차순 history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextCandidateRevisionHistoryResponse'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/CandidateUnavailable' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    NoteId:
+      name: noteId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Tsid' }
+    CandidateId:
+      name: candidateId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Tsid' }
+
+  responses:
+    Unauthorized:
+      description: 인증이 없거나 유효하지 않다
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AppErrorResponse' }
+    NoteUnavailable:
+      description: 노트가 없거나 현재 사용자가 멤버가 아니다. 후보 존재와 개수를 구분하지 않는다
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AppErrorResponse' }
+    CandidateUnavailable:
+      description: 노트·candidate가 없거나 현재 사용자가 노트 멤버가 아니다
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AppErrorResponse' }
+
+  schemas:
+    Tsid:
+      type: string
+      pattern: '^[0-9A-F][0-9A-HJKMNP-TV-Z]{12}$'
+      minLength: 13
+      maxLength: 13
+      description: canonical 64-bit TSID
+
+    RunKey:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{1,64}$'
+      minLength: 1
+      maxLength: 64
+      description: server가 파싱·정규화하지 않고 exact compare하는 opaque key
+
+    ContextCandidateKind:
+      type: string
+      enum: [AGENDA, DECISION, ACTION_ITEM, ISSUE, QUESTION, STATUS_REPORT, INSIGHT]
+
+    ContextCandidateOperation:
+      type: string
+      enum: [CREATE, AMEND, CORRECT, RETRACT, RESOLVE]
+      description: |
+        revision을 만든 operation event다. RESOLVE result revision도 CREATE가 아니라 RESOLVE다.
+        status와 closeReason을 이 값에서 유도하지 않는다.
+
+    ContextCandidateRevisionSource:
+      type: string
+      enum: [LIVE]
+      description: |
+        v1 생산값은 LIVE다. POSTPROCESS는 실제 producer 이슈와 web parser의
+        선행 수용이 준비된 뒤 additive change로 추가한다.
+
+    ContextCandidateStatus:
+      type: string
+      enum: [OPEN, CLOSED]
+
+    ContextCandidateCloseReason:
+      type: string
+      nullable: true
+      enum: [RETRACTED, RESOLVED, null]
+
+    ContextCandidateEvidenceRole:
+      type: string
+      enum: [SUPPORTS, REFUTES, CONDITIONS, RETRACTS, REFERENCES]
+
+    ContextCandidateEvidence:
+      type: object
+      additionalProperties: false
+      required: [segmentId, sequence, startedAtMs, text, role]
+      properties:
+        segmentId: { $ref: '#/components/schemas/Tsid' }
+        sequence: { type: integer, format: int64, minimum: 1 }
+        startedAtMs:
+          type: integer
+          format: int64
+          minimum: 0
+          description: 회의 축 좌표
+        text:
+          type: string
+          description: 현재 권한으로 조회한 불변 final transcript text
+        role: { $ref: '#/components/schemas/ContextCandidateEvidenceRole' }
+
+    ContextCandidateRevision:
+      type: object
+      additionalProperties: false
+      required:
+        - candidateId
+        - revision
+        - operation
+        - revisionSource
+        - kind
+        - status
+        - closeReason
+        - content
+        - createdSequence
+        - lastEvidenceSequence
+        - aiSemanticRevisionCount
+        - resolvesCandidateId
+        - evidence
+      properties:
+        candidateId: { $ref: '#/components/schemas/Tsid' }
+        revision: { type: integer, format: int64, minimum: 1 }
+        operation: { $ref: '#/components/schemas/ContextCandidateOperation' }
+        revisionSource: { $ref: '#/components/schemas/ContextCandidateRevisionSource' }
+        kind: { $ref: '#/components/schemas/ContextCandidateKind' }
+        status: { $ref: '#/components/schemas/ContextCandidateStatus' }
+        closeReason: { $ref: '#/components/schemas/ContextCandidateCloseReason' }
+        content:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: NFC이며 classifier `tiktoken:0.13.0:o200k_base` 기준 512 tokens 이하다
+        createdSequence: { type: integer, format: int64, minimum: 1 }
+        lastEvidenceSequence:
+          type: integer
+          format: int64
+          minimum: 1
+          description: |
+            목록 head에서는 후보 전체에 붙은 근거 중 가장 큰 sequence다.
+            revision history에서는 해당 revision 시점의 값이다. 같은 필드명이지만 조회 문맥에 따라
+            의미가 다르므로 소비자는 head 집계값을 과거 revision 값으로 해석하지 않는다.
+        aiSemanticRevisionCount: { type: integer, minimum: 0 }
+        resolvesCandidateId:
+          type: string
+          nullable: true
+          pattern: '^[0-9A-F][0-9A-HJKMNP-TV-Z]{12}$'
+          minLength: 13
+          maxLength: 13
+          description: RESOLVE result면 닫힌 Question candidate ID, 아니면 null
+        evidence:
+          type: array
+          items: { $ref: '#/components/schemas/ContextCandidateEvidence' }
+      oneOf:
+        - title: OpenCandidate
+          required: [status, closeReason]
+          properties:
+            status: { type: string, enum: [OPEN] }
+            closeReason: { type: string, nullable: true, enum: [null] }
+        - title: RetractedCandidate
+          required: [status, closeReason]
+          properties:
+            status: { type: string, enum: [CLOSED] }
+            closeReason: { type: string, enum: [RETRACTED] }
+        - title: ResolvedQuestion
+          required: [kind, status, closeReason]
+          properties:
+            kind: { type: string, enum: [QUESTION] }
+            status: { type: string, enum: [CLOSED] }
+            closeReason: { type: string, enum: [RESOLVED] }
+
+    ContextClassificationApplyStatus:
+      type: string
+      enum: [APPLIED, PARTIAL_RECORDED]
+
+    ContextClassificationAppliedRange:
+      type: object
+      additionalProperties: false
+      required:
+        - runKey
+        - applyStatus
+        - fromSequence
+        - toSequence
+        - fromStartedAtMs
+        - toEndedAtMs
+        - rawDeltaSaturated
+        - semanticUnitSaturated
+        - appliedAt
+      properties:
+        runKey: { $ref: '#/components/schemas/RunKey' }
+        applyStatus: { $ref: '#/components/schemas/ContextClassificationApplyStatus' }
+        fromSequence: { type: integer, format: int64, minimum: 1 }
+        toSequence: { type: integer, format: int64, minimum: 1 }
+        fromStartedAtMs: { type: integer, format: int64, minimum: 0 }
+        toEndedAtMs: { type: integer, format: int64, minimum: 0 }
+        rawDeltaSaturated:
+          type: boolean
+          description: raw delta가 상한에 닿아 추가 항목이 있을 수 있다. 추가 항목이 반드시 있다는 뜻은 아니다.
+        semanticUnitSaturated:
+          type: boolean
+          description: semantic unit가 상한에 닿거나 limit drop이 있어 추가 항목이 있을 수 있다.
+        appliedAt: { type: string, format: date-time }
+
+    ContextCandidateSnapshot:
+      type: object
+      additionalProperties: false
+      required: [candidates, appliedRanges]
+      properties:
+        candidates:
+          type: array
+          description: "(createdSequence, candidateId) 오름차순. OPEN/CLOSED를 모두 포함한다."
+          items: { $ref: '#/components/schemas/ContextCandidateRevision' }
+        appliedRanges:
+          type: array
+          description: "(fromSequence, toSequence, runKey) 오름차순. successful run 전체다."
+          items: { $ref: '#/components/schemas/ContextClassificationAppliedRange' }
+
+    ContextCandidateRevisionHistory:
+      type: object
+      additionalProperties: false
+      required: [candidateId, revisions]
+      properties:
+        candidateId: { $ref: '#/components/schemas/Tsid' }
+        revisions:
+          type: array
+          description: revision 오름차순
+          items: { $ref: '#/components/schemas/ContextCandidateRevision' }
+
+    ContextCandidateSnapshotResponse:
+      type: object
+      additionalProperties: false
+      required: [success, data, error]
+      properties:
+        success: { type: boolean, enum: [true] }
+        data: { $ref: '#/components/schemas/ContextCandidateSnapshot' }
+        error: { type: object, nullable: true, enum: [null] }
+
+    ContextCandidateRevisionHistoryResponse:
+      type: object
+      additionalProperties: false
+      required: [success, data, error]
+      properties:
+        success: { type: boolean, enum: [true] }
+        data: { $ref: '#/components/schemas/ContextCandidateRevisionHistory' }
+        error: { type: object, nullable: true, enum: [null] }
+
+    AppErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [success, data, error]
+      properties:
+        success: { type: boolean, enum: [false] }
+        data: { type: object, nullable: true, enum: [null] }
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details:
+              type: array
+              nullable: true
+              items:
+                type: object
+                additionalProperties: false
+                required: [field, message]
+                properties:
+                  field: { type: string }
+                  message: { type: string }

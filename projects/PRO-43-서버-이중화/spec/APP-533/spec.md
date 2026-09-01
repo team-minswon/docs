@@ -3,7 +3,8 @@
 - 이슈: [APP-533](https://linear.app/minswon/issue/APP-533) · **heymoa-server**
 - 프로젝트: [PRO-43 서버 이중화](../../prd.md)
 - 계약 변경: 없음 — **인터페이스가 이미 갈라져 있어 부르는 쪽은 한 줄도 안 바뀐다**
-- 선행: 🔴 [APP-527](../APP-527/spec.md) (Valkey) · [APP-535](../APP-535/spec.md) (스키마 8종이 **먼저**)
+- 선행: ✅ [APP-527](../APP-527/spec.md) (2026-09-01 완료) · ✅ [APP-535](../APP-535/spec.md) (완료 — 스키마는 APP-454 가 이미 고쳐 둬서 할 일이 없었다)
+- **ECS 를 안 기다린다.** 현재 EC2 두 대가 `sgr-039ba9662ee69b1b5` (`6379 ← heymoa-app-sg`) 로 Valkey 에 이미 닿는다
 
 ## 무엇이 문제인가
 
@@ -36,8 +37,27 @@ cursor = activeTurn?.startSeq ?: eventLog.maxSeq(chatId) ?: 0
 **② SSE 교차 인스턴스 알림** — ①의 채널을 재사용한다. **Pub/Sub 은 알림만 나르고 내용은
 ZSet 에서 읽는다.** 그래서 Pub/Sub 이 하나 놓쳐도 다음 알림에서 커서가 메운다.
 
-⚠️ **상한 셋 중 하나만 Valkey 가 대신한다.** `LOG_RETENTION 5분` 은 `EXPIRE` 로 가지만,
-`SETTLED_EVENTS_KEPT 2_000` 은 「굳었고 조용하다」라 **개수로 표현이 안 되므로 앱에 남는다.**
+> 🔴 **2026-09-01 정정 — 「`LOG_RETENTION` 은 `EXPIRE` 로 간다」가 틀렸다.**
+> `deleteSettledBefore` 는 조용한 것만으로 안 지운다. **도는 턴이 있으면 조용해도 안 지운다**
+> (`turnRepository.findLiveByChatId(chatId) != null`). TTL 은 그걸 모른다.
+>
+> 그리고 **그 둘이 겹치는 자리가 정확히 이 규칙이 지키려던 경우다** — 승인 카드를 띄운 채
+> 오래 나갔다 온 사람. 턴은 살아 있고 프레임은 안 나오므로 **조용하다.** 순수 TTL 로 옮기면
+> 그 사람의 재생이 사라진다. `InMemoryAgentChatEventLog` KDoc 이 이걸 명시해 뒀다.
+>
+> **그래서 TTL 은 정책이 아니라 안전망이다.** 프로세스가 죽어 청소부가 못 돈 키를 위해
+> 길게(시간 단위) 걸어 두고, 5분 정책은 **청소부가 그대로 들고 간다.**
+
+⚠️ **상한 셋 중 Valkey 가 대신할 수 있는 것이 없다.**
+
+| 상한 | 인메모리 | Valkey 로 옮기면 |
+|---|---|---|
+| `LOG_RETENTION` 5분 | 조용함 **AND** 도는 턴 없음 | ⚠️ TTL 로 못 옮긴다 (위) |
+| `SETTLED_EVENTS_KEPT` 2_000 | **굳은 프레임만** 앞에서 버린다 | ⚠️ `ZREMRANGEBYRANK` 로 개수는 되는데 **「굳은 데까지만」이 안 된다** |
+| `SAFETY_VALVE_EVENTS` 20_000 | 살아 있는 것도 버린다 | ✅ `ZREMRANGEBYRANK` 로 그대로 |
+
+가운데 것 때문에 **`settledThrough` 를 키로 들어야 한다.** 인메모리는 그것을 덱의 인덱스로
+들고 있는데, ZSet 에는 인덱스가 없으므로 **마지막 종료 프레임의 seq** 를 따로 저장한다.
 
 ## 무엇을 포기했나
 
@@ -115,8 +135,28 @@ ActiveMQ 같은 STOMP 브로커를 전제한다. simple broker 를 그대로 두
 구독 → 받으면 자기 JVM 의 simple broker 로 convertAndSend
 ```
 
-🔴 **발행자가 자기 메시지를 받는다.** 안 거르면 자기에게 붙은 브라우저가 **같은 프레임을 두 번**
-받는다. 한 대에서도 재현되므로 이 문서 뒤 **한 대에서 먼저 검증한다.**
+> 🔴 **2026-09-01 정정 — 「자기 발행을 걸러야 한다」가 틀렸다. 안 거르는 쪽이 맞다.**
+>
+> 발행 자리가 **하나뿐이다** — `NoteTopicEventListener.publish` 의
+> `messagingTemplate.convertAndSend("/topic/notes/{id}", message)` 한 줄
+> (`NoteTopicEventListener.kt:34`). 그 한 줄을 `PUBLISH` 로 **바꾸면**(더하는 게 아니라)
+> 로컬 전달이 사라지고, 구독 쪽이 **자기 것까지 포함해** 전부 배달한다.
+>
+> ```
+> 걸러야 하는 설계:  로컬 convertAndSend + PUBLISH  → 구독자가 instanceId 로 자기 것 제외
+> 안 걸러도 되는 설계:            PUBLISH          → 구독자가 전부 convertAndSend
+> ```
+>
+> 아래가 `instanceId` 도, 필터도, 이중 수신 버그도 **없다.** 발행 자리가 여럿이었으면
+> 이 선택지가 없었을 텐데 하나다.
+>
+> **대가:** Valkey 가 죽으면 **자기 인스턴스 뷰어도** 멈춘다. 위 설계면 절반은 살았다.
+> 절반만 도는 화면이 더 낫다고 보지 않는다 — 어느 쪽 사용자가 보이고 안 보이는지가
+> 붙은 인스턴스로 갈려서 **증상이 사람마다 다르다.** 그리고 **녹음하는 사람은 어느 쪽이든
+> 무사하다**: `/user/queue` 는 `convertAndSendToUser` 라 이 경로를 안 탄다.
+>
+> ⚠️ 그래도 **한 대에서 프레임이 두 번 안 오는지는 본다.** 설계로 없앴다는 것과 실제로
+> 없다는 것은 다르다.
 
 ⚠️ **`traceparent` 를 메시지에 실어 구독 쪽에서 컨텍스트를 복원한다.** 안 하면 트레이스가
 서버 #1 의 발행에서 끝나고 서버 #2 가 새 트레이스를 연다 — 하필 「뷰어에게 전사가 안 갔다」를
@@ -153,3 +193,90 @@ ActiveMQ 같은 STOMP 브로커를 전제한다. simple broker 를 그대로 두
 - **2대에서**: 시크릿 창 둘로 같은 노트를 열어 한쪽에서 녹음하면 **다른 쪽 화면이 움직인다**
 - 뷰어에게 전사가 가는 경로를 Tempo 에서 **한 트레이스로** 볼 수 있다
 
+---
+
+## 착수 계획 — 2026-09-01
+
+**지금 시작할 수 있다.** Valkey 가 섰고(APP-527) 현재 EC2 가 이미 닿는다. ECS 를 안 기다린다.
+
+### 순서 — 쉬운 것부터가 아니라 함정이 적은 것부터
+
+```mermaid
+flowchart LR
+    P0["0. 붙는다<br/>Lettuce + testcontainers"] --> PA["1. A 릴레이<br/>발행 한 줄 + 구독"]
+    P0 --> PC["2. C 채팅 로그<br/>Lua + 키 셋"]
+    PC --> PD["3. D SSE 알림<br/>C 의 채널 재사용"]
+
+    classDef s fill:#fff3e0,stroke:#e65100,color:#000
+    class P0,PA,PC,PD s
+```
+
+⚠️ **이전 판은 C → D → A 였다(「A 가 가장 넓게 퍼지니 마지막」).** 뒤집는다. A 는 **파일
+하나에 한 줄**이고 C 는 상태 셋을 Lua 로 옮기는 일이다. **A 를 먼저 내면 Valkey 배선
+자체가 프로덕션에서 검증된 채로 C 를 시작한다.**
+
+| | 무엇 | 크기 |
+|---|---|---|
+| **0** | 의존성·연결·`ValkeyContainerInitializer` | 배선만 |
+| **1 · A** | 노트 토픽 릴레이 | 발행 **한 줄 교체** + 구독 리스너 |
+| **2 · C** | `ValkeyAgentChatEventLog` | **여기가 이 이슈의 전부다.** 아래 함정 셋 |
+| **3 · D** | SSE 교차 인스턴스 알림 | C 의 채널을 재사용 |
+
+### C 의 함정 셋 — 코드를 읽고 찾았다
+
+**① 키가 하나가 아니라 셋이다.**
+
+`InMemoryAgentChatEventLog.ChatLog` 가 드는 상태가 넷인데 ZSet 하나로 안 접힌다.
+
+| 인메모리 | Valkey |
+|---|---|
+| `events: ArrayDeque` | ZSet `heymoa:chat:{id}:log` (score = seq) |
+| `floor` (버려진 마지막 번호) | String `…:floor` — **`readAfter` 가 목록과 같이 돌려준다** |
+| `settledThrough` (덱 인덱스) | String `…:settled` — **인덱스가 아니라 seq 로** 바꿔 든다 |
+| `lastAppendedAt` | ZSet 의 TTL 로 대신한다 (안전망용) |
+
+**② `compute` 가 주던 원자성이 사라진다 — Lua 로 되산다.**
+
+인메모리는 `ConcurrentHashMap.compute` 안에서 **넣고·트림하고·`floor` 를 올리는 셋을 한
+임계 구역**에서 한다. KDoc 이 *"밖에서 읽는 상태가 하나도 없는 것이 그 성립 조건"* 이라고
+못 박아 뒀다. Valkey 에서 명령 셋으로 흩으면:
+
+```
+append 가 트림하는 사이에 readAfter 가 끼어든다
+→ 목록은 트림 전, floor 는 트림 후를 뜬다
+→ 브라우저가 「floor 아래는 없다」고 믿고 이미 받은 것을 버린다
+```
+
+`appendAll` 과 `readAfter` **둘 다 Lua 스크립트**여야 한다. 명령이 몇 개냐가 아니라
+**「목록과 바닥을 한 값으로 준다」는 인터페이스 계약**이 원자성을 요구한다.
+
+**③ `deleteSettledBefore` 는 TTL 이 아니다.** 위 정정 참고. 청소부가 정책을 그대로 들고
+가고 TTL 은 **프로세스가 죽어 청소부를 못 돈 키**를 위한 안전망(시간 단위)이다.
+`logs.keys` 순회가 `SCAN` 이 된다.
+
+### A 의 함정 하나 — 순서
+
+`setPreservePublishOrder(true)` 가 켜져 있다 (`TranscriptionStompConfig.kt:36`). 그런데
+Pub/Sub 을 끼우면 **구독 쪽 배달 순서가 새 변수**가 된다.
+
+`RedisMessageListenerContainer` 에 풀을 물리면 같은 노트의 partial 둘이 **뒤바뀌어**
+`convertAndSend` 될 수 있다. 그러면 화면의 글자가 **뒤로 간다.** 오류는 안 난다.
+
+**구독 배달은 노트 단위로 순서를 지켜야 한다.** 가장 싼 답은 리스너를 단일 스레드로 두는
+것이고, 그게 병목이면 노트 id 로 해싱한다. ⚠️ **어느 쪽이 필요한지 안 쟀다** — 지금
+프레임 율(초당 partial 수)을 모른다.
+
+### 무엇을 먼저 재나
+
+- 프레임 율 — 릴레이 순서 설계가 여기 달렸다
+- 턴 하나의 `eventCount` — `SETTLED_EVENTS_KEPT 2_000` 이 여태 **안 잰 값**이다
+  (`InMemoryAgentChatEventLog` KDoc 이 재는 법까지 적어 뒀다: 릴레이가 턴마다 찍는다)
+
+### 열린 결정 하나 — 채팅 로그를 Postgres 로 둘 수도 있다
+
+⚠️ **위 함정 셋 중 둘(원자성·상한)이 Postgres 에서는 공짜다.** 트랜잭션이 있고 `DELETE
+… WHERE` 가 「굳은 데까지만」을 그대로 쓴다. 대신 5분 뒤 버릴 프레임이 WAL·백업·복제에
+다 실린다.
+
+**A 를 먼저 내면 이 결정을 미룰 수 있다** — A 는 Postgres 로 못 하므로 Valkey 는 어차피
+쓰이고, C 의 저장소 선택은 A 가 프로덕션에서 도는 것을 보고 정하면 된다.

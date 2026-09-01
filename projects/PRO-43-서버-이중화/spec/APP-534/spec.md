@@ -12,7 +12,8 @@
 없다. **이 이슈는 문제를 고치는 것이 아니라 자리를 옮기는 것이다.**
 한 대인 채로 옮겨서, 2대로 늘릴 때([APP-537](../APP-537/spec.md)) **바뀌는 변수를 하나로 줄인다.**
 
-현재: ECS 클러스터 **0개**, NAT **0개**, 태스크 SG **없음** (2026-09-01 실측).
+현재: ECS 클러스터 **0개**, NAT **0개** (2026-09-01 실측).
+✅ **태스크 SG 는 있다** — `heymoa-ecs-task-sg` (`sg-089179d9e8038f959`). 3단계를 미리 했다.
 
 ## 만드는 순서
 
@@ -21,9 +22,10 @@
 
 | # | 만든다 | 이게 없으면 다음이 안 된다 | 되돌리기 |
 |---|---|---|---|
-| 1 | **ECR 저장소** `heymoa-server` · 태그 없는 이미지 정리 규칙 | push 할 곳이 없다 | 지운다. 아무도 안 본다 |
-| 2 | **GitHub OIDC 역할** (server 용) — `heymoa-ai-deploy-role` 옆에. 저장소·브랜치로 좁힌다 | [APP-532](../APP-532/spec.md) 가 push 를 못 한다 | 지운다. 워크플로가 실패로 돌아갈 뿐 |
-| 3 | **태스크 SG** — 인바운드 8080·8081 ← `heymoa-alb` SG. 그리고 `heymoa-valkey-sg` 에 `6379 ← 태스크 SG` 를 **더한다** | 태스크가 Valkey 에 못 붙는다 | 더한 규칙을 지운다. **옛 규칙 `sgr-039ba9662ee69b1b5`(`6379 ← heymoa-app-sg`)는 9단계까지 안 지운다** |
+| ~~1~~ | ✅ **ECR 저장소** — [APP-532](../APP-532/spec.md) 가 가져갔다. 2026-09-01 완료 | — | — |
+| ~~2~~ | ✅ **GitHub OIDC 역할** `heymoa-server-deploy-role` — 마찬가지로 APP-532 가 가져갔다. 2026-09-01 완료 | — | — |
+| ~~3~~ | ✅ **완료 (2026-09-01).** `heymoa-ecs-task-sg` `sg-089179d9e8038f959` — 인바운드 `8080`·`8081` ← `heymoa-alb-sg`. `heymoa-valkey-sg` 에 `6379 ←` 도 더했다 (`sgr-07930736fa210cbe6`). **옛 규칙 `sgr-039ba9662ee69b1b5` 는 9단계까지 안 지운다.** ⚠️ `8080 ← heymoa-ai-sg` 는 **일부러 뺐다** — 태스크는 IP 가 바뀌어 사설 IP 호출이 성립을 안 한다. [APP-536](../APP-536/spec.md) 이 답이다 | — | 규칙을 지운다 |
+| 3-1 | 🔴 **태스크 실행 역할에 ECR pull** — `AmazonECSTaskExecutionRolePolicy` 가 덮지만 **확인하고 넘어간다** | 태스크가 이미지를 못 받아 `CannotPullContainerError` 로 죽는다 | 정책을 뗀다 |
 | 4 | **새 대상 그룹** — `TargetType: ip` · 헬스 `/actuator/health` **포트 8081** | 🔴 `heymoa-app-tg` 는 `instance` 타입이라 **awsvpc 태스크를 못 받는다** | 빈 대상 그룹은 무해하다. 지운다 |
 | 5 | **task definition** — 아래 표 그대로 | — | revision 은 쌓이기만 한다. 되돌릴 것이 없다 |
 | 6 | **클러스터 `heymoa` + 서비스** `desiredCount: 1` · 4단계 대상 그룹에 등록 | — | `desiredCount: 0` 또는 서비스 삭제. **여기까지 트래픽은 여전히 EC2 다** |
@@ -164,3 +166,148 @@ ACM 인증서가 `api.heymoa.app` 이라 SNI 도 그대로 통과한다.
 7. **되돌아간다** — `update-service --task-definition <이전 revision>` 으로 이전 이미지가 실제로 뜬다
 8. **8단계를 되돌려 본다** — 리스너를 `heymoa-app-tg` 로 되돌렸을 때 EC2 가 트래픽을 받는다.
    ⚠️ 이것을 **전환 당일에** 확인한다. 나중에 필요할 때 처음 해 보는 일이 되면 안 된다
+
+---
+
+## 시크릿 전달을 여기서 바꾼다 — 2026-09-01 검토
+
+**지금은 셸을 지나 컨테이너 env 로 들어간다.** 앱은 Secrets Manager 를 **직접 안 부른다**
+(`src/main` 에 `secretsmanager` 참조 0건, `spring-cloud-aws` 의존 없음).
+
+```
+deploy.sh  →  GetSecretValue ×2  →  export ×24  →  compose ${VAR}  →  컨테이너 env
+```
+
+### 실측 — 컨테이너 env 에 평문으로 있다
+
+SSM 으로 박스에서 확인했다 (2026-09-01, **값은 안 읽고 개수만 셌다**).
+
+```
+docker inspect heymoa-app --format '{{range .Config.Env}}{{println .}}{{end}}' \
+  | grep -c -E '^DB_PASSWORD=|^ACCESS_TOKEN_SECRET=|^INTERNAL_API_TOKEN='
+→ 3        (전체 env 43개 중)
+```
+
+**`ssm:SendCommand` 권한이 있는 사람은 누구나 읽는다.** 이 프로젝트에서 실제로 그 경로로
+RDS 에 붙은 적이 있다 — 가정이 아니라 해 본 일이다.
+
+### Fargate 로 가면 거의 공짜로 고쳐진다
+
+task definition 이 `environment` 대신 `secrets` 를 쓴다.
+
+```json
+"secrets": [
+  { "name": "DB_PASSWORD",
+    "valueFrom": "arn:aws:secretsmanager:…:secret:rds!db-…:password::" },
+  { "name": "ACCESS_TOKEN_SECRET",
+    "valueFrom": "arn:aws:secretsmanager:…:secret:heymoa/server/prod:ACCESS_TOKEN_SECRET::" }
+]
+```
+
+> 🔴 **2026-09-01 정정 — 앞 판이 `secrets` 의 공을 잘못 돌렸다.**
+> `docker inspect` 로 못 보는 것은 **Fargate 라서**지 `secrets` 라서가 아니다. 호스트가
+> 없으니 `environment` 로 둬도 못 본다. **`secrets` 가 실제로 막는 것은 다른 구멍이다.**
+
+| | 값이 평문으로 남는 곳 | 그걸 보려면 |
+|---|---|---|
+| 지금 (EC2 + env) | 컨테이너 env | 박스에 SSM 셸 |
+| 🔴 Fargate + `environment` | **task definition** | `ecs:DescribeTaskDefinition` |
+| ✅ Fargate + `secrets` | 아무 데도 (ARN 만) | Secrets Manager 읽기 권한 |
+
+**가운데 줄이 지금보다 나쁘다.** `DescribeTaskDefinition` 은 읽기 권한이라 셸 접근보다
+훨씬 넓게 주는 권한이고, 콘솔에서 태스크 정의를 열면 그냥 보인다. **그래서 `secrets` 는
+개선이 아니라 회귀를 막는 쪽이다** — Fargate 로 옮기면서 `environment` 를 그대로 들고 가면
+노출이 오히려 넓어진다.
+
+| | 지금 (EC2) | Fargate `secrets` |
+|---|---|---|
+| 값이 지나는 곳 | 셸 → compose → env | **ECS 에이전트가 컨테이너 밖에서 주입** |
+| `deploy.sh` | 시크릿 스물넷을 export | **그 코드가 통째로 사라진다** |
+| 컨테이너 안에서는 | env | **여전히 env** — 앱은 차이를 모른다 |
+
+⚠️ **자동이 아니다.** task definition 에 `secrets` 배열을 직접 쓰고 실행 역할에 권한을
+붙여야 한다. 「거의 0」이라고 한 것은 **task definition 을 어차피 쓰기 때문**이지 ECS 가
+알아서 해준다는 뜻이 아니다.
+
+🔴 **실행 역할에 `secretsmanager:GetSecretValue` 가 있어야 한다.** 이것이 3-1 의
+ECR pull 과 **같은 함정**이다 — `AmazonECSTaskExecutionRolePolicy` 는 ECR·로그만 덮고
+**Secrets Manager 는 안 덮는다.** 시크릿 두 개의 ARN 으로 좁힌 인라인 정책을 따로 붙인다.
+
+✅ KMS 는 추가로 안 걸린다 — `heymoa/server/prod` 의 `KmsKeyId` 가 `null` 이라 AWS 관리형
+키(`aws/secretsmanager`)를 쓴다. 고객 관리 키였으면 `kms:Decrypt` 도 필요했다.
+
+### ⚠️ 이걸로도 안 풀리는 것 — 회전
+
+`secrets` 도 **태스크가 뜰 때 한 번** 주입한다. 도는 중에 값이 바뀌면 모른다.
+
+🔴 **그리고 `deploy.sh` 의 주석이 지금 거짓이다.**
+
+```
+# RDS 마스터 자격증명은 7일마다 회전한다. 앱 시크릿에 복사해두면 회전 즉시 낡으므로
+# 매 배포에 관리형 Secret에서 직접 읽는다.
+```
+
+**회전이 꺼져 있다** (2026-09-01 실측: `RotationEnabled: false`, 마지막 회전
+2026-08-02). `AutomaticallyAfterDays: 7` 규칙은 있지만 안 돈다. 한 달째 같은 값이다.
+
+그래서 지금은 **문제가 안 나는데, 켜는 순간 난다** — 배포 때 구운 비밀번호가 3일 뒤
+낡고, 살아 있는 커넥션 풀은 버티는데 **새 커넥션만 실패해서** 증상이 천천히 이상하게 온다.
+
+📌 **회전을 켤지는 이 이슈가 정하지 않는다.** 켠다면 태스크를 회전에 맞춰 다시 띄우는
+장치가 같이 필요하고, 그건 별건이다. **다만 주석이 거짓인 것은 지금 고친다.**
+
+### 리서치 — Spring 에서 Secrets Manager 를 쓰는 길 넷 (2026-09-01)
+
+**지금은 앱이 Secrets Manager 를 아예 모른다.** 셸이 읽어서 env 로 넣어 준다. 바꾸는 길이
+넷인데 **푸는 문제가 서로 다르다.**
+
+| | 무엇을 푸나 | 회전을 푸나 | 비용 |
+|---|---|---|---|
+| **A. ECS `secrets` valueFrom** | env 노출 · `deploy.sh` 스물넷 | ❌ 태스크 기동 시 1회 | **거의 0** — 이 이슈에서 어차피 task definition 을 쓴다 |
+| B. Spring Cloud AWS 프로퍼티 소스 | 위와 같음 | ❌ 기동 시 1회 | 의존 하나 + 기동 시 네트워크 호출 |
+| **C. AWS Advanced JDBC Wrapper** | **DB 자격증명만** | ✅ **제대로** | 드라이버 교체 |
+| D. RDS IAM 인증 | DB 비밀번호를 **없앤다** | ✅ (토큰이 15분) | C + DB 쪽 `rds_iam` 부여 |
+
+#### 🔴 B 를 안 고른다 — A 와 같은 것을 풀면서 더 비싸다
+
+`spring.config.import=aws-secretsmanager:heymoa/server/prod` 한 줄이면 JSON 키가 그대로
+프로퍼티가 된다. 깔끔해 보이지만 **A 와 푸는 문제가 같다** — 둘 다 「기동 시 1회 주입」이다.
+
+그런데 B 만 더 무는 것이 셋이다.
+
+- 의존이 하나 는다 (`spring-cloud-aws-starter-secrets-manager`, Boot 3.5 와 맞는 3.x 계열.
+  ⚠️ **정확한 버전 조합은 안 봤다**)
+- **기동 경로에 네트워크 호출이 생긴다.** Secrets Manager 가 느리면 기동이 느려진다
+- 🔴 **Fargate 에서 권한 주체가 갈린다** — A 는 **실행 역할**이 태스크 밖에서 받아 주입하고,
+  B 는 **태스크 역할**로 앱이 직접 받는다. 둘을 헷갈리면 3-1 과 같은 함정을 한 번 더 밟는다
+
+A 를 쓰면 **애플리케이션 코드가 한 줄도 안 바뀐다.** `${DB_PASSWORD}` 를 읽는 자리가 그대로다.
+
+#### C 는 회전을 켤 때만 — 그리고 그때는 이것뿐이다
+
+`awsSecretsManager2` 플러그인이 자격증명을 캐시하고 **stale-while-revalidate** 로 갱신한다.
+핵심은 뒷부분이다: **캐시된 값으로 로그인이 실패하면 동기로 다시 받아 재시도한다.**
+
+```
+secretsManagerSecretId          rds!db-…
+secretsManagerRegion            ap-northeast-2
+secretsManagerExpirationTimeSec (최소 300)
+```
+
+**A·B 로는 이게 안 된다.** 둘 다 기동 시 주입이라, 도는 중에 회전하면 **새 커넥션만
+실패해서** 증상이 천천히 이상하게 온다.
+
+⚠️ **Aurora 전용이 아니다** — 일반 RDS PostgreSQL 에서도 쓴다. 다만 드라이버를 래퍼로
+바꾸는 일이라 **이 이슈 범위 밖**이다.
+
+#### 그래서 이 이슈가 하는 것 / 안 하는 것
+
+| | |
+|---|---|
+| ✅ **A 를 쓴다** | task definition 이 `environment` 대신 `secrets`. 실행 역할에 `GetSecretValue` |
+| ❌ B | A 와 겹치고 더 비싸다 |
+| 📌 C·D | **회전을 켤 때** 별건으로. 지금은 회전이 꺼져 있어 살 것이 없다 |
+
+**순서가 이렇게 되는 이유:** 지금 진짜로 깨져 있는 것은 회전이 아니라 `deploy.sh` 주석이
+거짓인 것 하나다. 회전을 켜기로 정하면 그때 C 가 필요하고, **A 를 먼저 해 둬도 C 가
+버려지지 않는다** — A 는 전달 경로이고 C 는 DB 자격증명 하나의 갱신이라 층이 다르다.
