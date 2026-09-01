@@ -190,8 +190,70 @@ image: heymoa-app:local
 | ~~1~~ | ✅ ECR 저장소 + 수명주기 규칙 | 2026-09-01 |
 | ~~2~~ | ✅ `heymoa-server-deploy-role` | 2026-09-01. `dev`·`main` 둘 다 |
 | **3** | 워크플로 — `ubuntu-24.04-arm` 에서 빌드·push | ⬅️ **여기부터** |
-| 4 | `compose.yml` 의 `build:` 를 `image:` 로 | ④ |
-| 5 | **현재 EC2 에서 그 이미지를 받아 띄운다** | ECS 없이 완결이라는 증거 |
+| 4 | 🔴 **`heymoa-ec2-role` 에 ECR pull 권한** | **문서에 없던 단계.** 아래 |
+| 5 | `compose.yml` `build:` → `image:` + `deploy.sh` | |
+| 6 | **현재 EC2 에서 그 이미지를 받아 띄운다** | ECS 없이 완결이라는 증거 |
+
+## 착수 전 검토 — 2026-09-01
+
+### 🔴 박스가 ECR 에서 못 받는다 — 단계가 하나 빠져 있었다
+
+완료 기준이 *"그 이미지를 현재 EC2 에서 받아 띄워 본다"* 인데 **그 권한이 없다.**
+`heymoa-ec2-role` 을 `simulate-principal-policy` 로 확인한 결과:
+
+| 액션 | |
+|---|---|
+| `ecr:GetAuthorizationToken` | 🔒 implicitDeny |
+| `ecr:BatchGetImage` | 🔒 implicitDeny |
+| `ecr:GetDownloadUrlForLayer` | 🔒 implicitDeny |
+
+붙어 있는 것은 `AmazonSSMManagedInstanceCore` 와 인라인 다섯(`heymoa-rds-secret-read` ·
+`heymoa-s3-audio` · `heymoa-server-secret-read` · `heymoa-ses-send` ·
+`heymoa-valkey-secret-read`)뿐이다. **ECR 은 하나도 없다.**
+
+**밀어넣는 쪽(Actions)만 보고 받는 쪽(EC2)을 안 봤다.** [APP-527](../APP-527/spec.md) 때
+EC2 가 `heymoa/valkey/auth` 를 못 읽던 것과 **같은 종류의 누락**이다.
+
+⚠️ [APP-534](../APP-534/spec.md) 의 **태스크 실행 역할도 같은 함정에 걸린다** — Fargate 가
+이미지를 받으려면 그 역할에 ECR pull 이 있어야 한다. 거기서 또 안 빠뜨리게 적어 둔다.
+
+### 워크플로를 둘로 가른다
+
+| | 언제 | 무엇 |
+|---|---|---|
+| `ci.yml` | `pull_request` | 게이트 — `spotlessCheck` · `build` (지금 있는 그대로, 트리거만 되돌린다) |
+| `cd.yml` | `push` → `dev`·`main` | 이미지 빌드 · ECR push |
+
+**한 파일에 넣으면 PR 마다 이미지를 만든다.** 올리지도 못하는데(아래) 시간만 쓴다.
+
+그리고 `cd.yml` 은 **테스트를 다시 안 돌린다.** PR 게이트가 이미 돌았고, 컴파일이 깨진
+커밋은 `Dockerfile` 의 `bootJar` 단계에서 어차피 죽는다.
+
+> ✅ **PR 은 이 역할을 아예 못 빌린다.** GitHub 이 PR 실행에 넣는 `sub` 는
+> `…:pull_request` 라 `…:ref:refs/heads/dev`·`main` 과 안 맞는다. **포크에서 온 PR 이
+> 우리 ECR 에 못 쓴다** — 의도해서 얻은 것은 아니지만 지켜야 할 성질이라 적어 둔다.
+
+### 태그를 어디서 맞추나
+
+박스는 지금도 `git pull --ff-only origin dev` 를 한다 (`deploy/app/README.md`).
+그래서 **박스가 자기 `HEAD` 를 이미지 태그로 쓴다.**
+
+```
+Actions:  이미지를 github.sha 로 태그해 push
+박스:     git pull → git rev-parse HEAD → 그 태그를 받아 띄운다
+```
+
+**돌아가는 코드와 돌아가는 이미지가 정의상 같아진다.** 되돌리기도 「옛 커밋으로 체크아웃하고
+다시 배포」 하나로 통일된다 — 옛 이미지가 그 태그로 ECR 에 있다.
+
+⚠️ CI 가 아직 안 끝났거나 이미지가 없는 커밋이면 `docker compose pull` 이 실패한다.
+**조용히 옛 컨테이너로 돌아가지 말고 크게 죽어야 한다.**
+
+### `IMMUTABLE` 을 워크플로가 다뤄야 한다
+
+같은 커밋을 두 번 push 하면 실패한다 — **워크플로 재실행이 정확히 그 모양이다.**
+push 전에 `DescribeImages` 로 보고 이미 있으면 건너뛴다. 역할에 그 권한을 넣어 뒀다.
+
 
 ⚠️ **관계없는 발견 하나:** `heymoa-ai` 의 CD 가 2026-09-01 05:12 실행에서 **실패**했다
 (`APP-521` 머지분). 이 이슈와 무관하지만 ai 프로덕션이 그 커밋을 못 받았을 수 있다.
