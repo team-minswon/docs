@@ -166,3 +166,74 @@ ACM 인증서가 `api.heymoa.app` 이라 SNI 도 그대로 통과한다.
 7. **되돌아간다** — `update-service --task-definition <이전 revision>` 으로 이전 이미지가 실제로 뜬다
 8. **8단계를 되돌려 본다** — 리스너를 `heymoa-app-tg` 로 되돌렸을 때 EC2 가 트래픽을 받는다.
    ⚠️ 이것을 **전환 당일에** 확인한다. 나중에 필요할 때 처음 해 보는 일이 되면 안 된다
+
+---
+
+## 시크릿 전달을 여기서 바꾼다 — 2026-09-01 검토
+
+**지금은 셸을 지나 컨테이너 env 로 들어간다.** 앱은 Secrets Manager 를 **직접 안 부른다**
+(`src/main` 에 `secretsmanager` 참조 0건, `spring-cloud-aws` 의존 없음).
+
+```
+deploy.sh  →  GetSecretValue ×2  →  export ×24  →  compose ${VAR}  →  컨테이너 env
+```
+
+### 실측 — 컨테이너 env 에 평문으로 있다
+
+SSM 으로 박스에서 확인했다 (2026-09-01, **값은 안 읽고 개수만 셌다**).
+
+```
+docker inspect heymoa-app --format '{{range .Config.Env}}{{println .}}{{end}}' \
+  | grep -c -E '^DB_PASSWORD=|^ACCESS_TOKEN_SECRET=|^INTERNAL_API_TOKEN='
+→ 3        (전체 env 43개 중)
+```
+
+**`ssm:SendCommand` 권한이 있는 사람은 누구나 읽는다.** 이 프로젝트에서 실제로 그 경로로
+RDS 에 붙은 적이 있다 — 가정이 아니라 해 본 일이다.
+
+### Fargate 로 가면 거의 공짜로 고쳐진다
+
+task definition 이 `environment` 대신 `secrets` 를 쓴다.
+
+```json
+"secrets": [
+  { "name": "DB_PASSWORD",
+    "valueFrom": "arn:aws:secretsmanager:…:secret:rds!db-…:password::" },
+  { "name": "ACCESS_TOKEN_SECRET",
+    "valueFrom": "arn:aws:secretsmanager:…:secret:heymoa/server/prod:ACCESS_TOKEN_SECRET::" }
+]
+```
+
+| | 지금 (EC2) | Fargate `secrets` |
+|---|---|---|
+| 값이 지나는 곳 | 셸 → compose → env | **에이전트가 직접 주입** |
+| `docker inspect` | 🔴 평문으로 보인다 | 호스트 접근 자체가 없다 |
+| `deploy.sh` | 시크릿 스물넷을 export | **그 코드가 통째로 사라진다** |
+| task definition 에 값이 | — | **안 들어간다.** ARN 만 |
+
+🔴 **실행 역할에 `secretsmanager:GetSecretValue` 가 있어야 한다.** 이것이 3-1 의
+ECR pull 과 **같은 함정**이다 — `AmazonECSTaskExecutionRolePolicy` 는 ECR·로그만 덮고
+**Secrets Manager 는 안 덮는다.** 시크릿 두 개의 ARN 으로 좁힌 인라인 정책을 따로 붙인다.
+
+✅ KMS 는 추가로 안 걸린다 — `heymoa/server/prod` 의 `KmsKeyId` 가 `null` 이라 AWS 관리형
+키(`aws/secretsmanager`)를 쓴다. 고객 관리 키였으면 `kms:Decrypt` 도 필요했다.
+
+### ⚠️ 이걸로도 안 풀리는 것 — 회전
+
+`secrets` 도 **태스크가 뜰 때 한 번** 주입한다. 도는 중에 값이 바뀌면 모른다.
+
+🔴 **그리고 `deploy.sh` 의 주석이 지금 거짓이다.**
+
+```
+# RDS 마스터 자격증명은 7일마다 회전한다. 앱 시크릿에 복사해두면 회전 즉시 낡으므로
+# 매 배포에 관리형 Secret에서 직접 읽는다.
+```
+
+**회전이 꺼져 있다** (2026-09-01 실측: `RotationEnabled: false`, 마지막 회전
+2026-08-02). `AutomaticallyAfterDays: 7` 규칙은 있지만 안 돈다. 한 달째 같은 값이다.
+
+그래서 지금은 **문제가 안 나는데, 켜는 순간 난다** — 배포 때 구운 비밀번호가 3일 뒤
+낡고, 살아 있는 커넥션 풀은 버티는데 **새 커넥션만 실패해서** 증상이 천천히 이상하게 온다.
+
+📌 **회전을 켤지는 이 이슈가 정하지 않는다.** 켠다면 태스크를 회전에 맞춰 다시 띄우는
+장치가 같이 필요하고, 그건 별건이다. **다만 주석이 거짓인 것은 지금 고친다.**

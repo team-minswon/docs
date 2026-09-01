@@ -257,3 +257,156 @@ push 전에 `DescribeImages` 로 보고 이미 있으면 건너뛴다. 역할에
 
 ⚠️ **관계없는 발견 하나:** `heymoa-ai` 의 CD 가 2026-09-01 05:12 실행에서 **실패**했다
 (`APP-521` 머지분). 이 이슈와 무관하지만 ai 프로덕션이 그 커밋을 못 받았을 수 있다.
+
+---
+
+## 코드 변경 — 파일 여섯
+
+**어디로 보내나:** `dev` 로 **별도 PR**이다. `pro-43` 에 안 얹는다 — 그 브랜치는 전사 세션
+수명(APP-531)을 담고 있고, **배포 경로와 되돌리기가 섞이면 안 된다.** 배포가 잘못됐을 때
+되돌리면 전사 수정까지 같이 빠진다.
+
+### ① `.github/workflows/cd.yml` — 새 파일
+
+```yaml
+on:
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # OIDC. 저장된 AWS 키가 없다
+  contents: read
+
+concurrency:
+  group: cd-image-${{ github.ref }}
+  cancel-in-progress: false      # ← 취소하면 그 커밋으로 못 되돌린다
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04-arm
+```
+
+단계 다섯이다.
+
+| | 무엇 | 왜 |
+|---|---|---|
+| 1 | `configure-aws-credentials` → `heymoa-server-deploy-role` | |
+| 2 | `amazon-ecr-login` | `registry` 출력을 뒤에서 쓴다 |
+| 3 | **`describe-images` 로 이 SHA 가 이미 있나 본다** | 저장소가 `IMMUTABLE` 이라 재실행이 실패한다. **덮어쓰기를 켜는 게 아니라 건너뛴다** |
+| 4 | `build-push-action` — `file: deploy/app/Dockerfile`, `provenance: false` | 아래 |
+| 5 | 요약에 이미지 주소를 찍는다 | 배포하는 사람이 복사할 것 |
+
+🔴 **`provenance: false` 가 없으면 수명주기 규칙과 물린다.** 기본값이면 buildx 가 이미지
+인덱스와 **태그 없는** attestation manifest 를 같이 올리는데, 규칙 1번이 「태그 없는 것은
+1일 뒤 삭제」라 그 자식을 지워 **태그는 남고 내용이 깨질** 수 있다. 증명이 필요 없으므로
+아예 안 만든다.
+
+⚠️ **레이어 캐시를 안 넣는다.** `cache-to: type=gha` 를 넣어도 Dockerfile 의
+`--mount=type=cache,target=/root/.gradle` 는 안 실려서 **정작 비싼 Gradle 다운로드가 안
+줄고**, 남는 이득은 `apt-get install ffmpeg` 층뿐이다. **빌드 시간을 안 쟀다** — 재고 나서
+정한다.
+
+### ② `.github/workflows/ci.yml` — 트리거만
+
+```diff
+ on:
+-  workflow_dispatch:
++  pull_request:
++  push:
++    branches: [dev, main]
++  workflow_dispatch:
+```
+
+**나머지 잡은 한 줄도 안 고친다.** `spotlessCheck` · `build` · 테스트 리포트 · 커버리지
+코멘트가 그대로다.
+
+`cd.yml` 과 가르는 이유: 한 파일이면 PR 마다 **올리지도 못할** 이미지를 만든다.
+
+> ✅ PR 은 이 역할을 아예 못 빌린다. GitHub 이 PR 실행에 넣는 `sub` 는 `…:pull_request` 라
+> `…:ref:refs/heads/dev`·`main` 과 안 맞는다. **포크 PR 이 우리 ECR 에 못 쓴다.**
+
+`cd.yml` 은 테스트를 다시 안 돌린다 — PR 게이트가 돌았고, 컴파일이 깨진 커밋은
+`Dockerfile` 의 `bootJar` 단계에서 어차피 죽는다.
+
+### ③ `deploy/app/compose.yml`
+
+```diff
+   api-server:
+     container_name: heymoa-app
+-    build:
+-      context: ../..
+-      dockerfile: deploy/app/Dockerfile
+-    image: heymoa-app:local
++    image: ${APP_IMAGE:?APP_IMAGE is required}
+```
+
+**`:?` 다.** 비었을 때 예전 `heymoa-app:local` 로 조용히 돌아가는 것이 최악이라 크게 죽는다.
+
+### ④ `deploy/app/deploy.sh`
+
+`up -d --build` 를 걷고 셋을 넣는다.
+
+```bash
+commit_sha="$(git rev-parse HEAD)"
+export APP_IMAGE="${ECR_REGISTRY}/${ECR_REPOSITORY}:${commit_sha}"
+
+aws ecr get-login-password --region "${AWS_REGION}" \
+    | docker login --username AWS --password-stdin "${ECR_REGISTRY}"
+
+if ! docker compose -f "${COMPOSE_FILE}" pull api-server; then
+    echo "이미지가 없습니다: ${APP_IMAGE}" >&2
+    exit 1
+fi
+
+docker compose -f "${COMPOSE_FILE}" up -d api-server
+```
+
+**`pull` 을 `up` 과 따로 부른다.** `up` 에 맡기면 pull 실패가 「이미 있는 이미지로 그냥
+진행」으로 흡수될 여지가 있고, 그러면 **옛 코드가 도는 채로 배포가 성공했다고 보고한다.**
+
+`git` 을 필수 명령 목록(`aws docker jq`)에 더한다.
+
+**태그가 박스의 `HEAD` 라는 것이 이 설계의 전부다.** 박스는 지금도 `git pull --ff-only
+origin dev` 를 하므로, **돌아가는 코드와 돌아가는 이미지가 정의상 같다.** 되돌리기는
+「옛 커밋으로 체크아웃하고 다시 배포」 하나로 통일된다.
+
+### ⑤ 문서 셋 — 「CI 중단」 표기가 거짓이 된다
+
+| 파일 | 무엇 |
+|---|---|
+| `AGENTS.md` | *"CI는 2026-08-01부터 잠정 중단"* → 되살아났음. `cd.yml` 설명 추가 |
+| `harness/rules/testing.md` | 같은 문장 둘 (§무엇이 보이고 안 보이나 · §커밋 전) |
+| `deploy/app/README.md` | 맨 앞 *"EC2에서는 Docker가 애플리케이션을 빌드하고 실행한다"* 와 `--build` 설명 |
+
+## 무엇이 검증하나 — 그리고 무엇이 안 하나
+
+🔴 **`deploy/` 아래는 어떤 도구도 안 본다** (`harness/rules/testing.md`). spotless 대상은
+`src/**/*.kt` 와 `*.gradle.kts` 뿐이고, 테스트는 전부 `@ActiveProfiles("test")` 라 prod
+프로파일이 한 번도 안 뜬다. **`./gradlew spotlessCheck build` 초록불이 이 변경의 검증이
+아니다.**
+
+그래서 손으로 확인한 것 (2026-09-01):
+
+| | 결과 |
+|---|---|
+| `bash -n deploy/app/deploy.sh` | ✅ |
+| `APP_IMAGE` 없이 `docker compose config` | ✅ `required variable APP_IMAGE is missing a value` 로 거절 |
+| `APP_IMAGE` 있을 때 | ✅ `image: …/heymoa-server:abc123`, `build:` 스탠자 **0개** |
+| `./gradlew spotlessCheck build` | ✅ (①②⑤ 는 이것도 안 본다) |
+
+**배포 후에 볼 것:** `docker inspect heymoa-app --format '{{.Config.Image}}'` 가 ECR 주소이고
+태그가 그 커밋 SHA 인지.
+
+## 머지 순서에 함정이 하나 있다
+
+`cd.yml` 은 **머지 커밋 자체**에서 돈다(Actions 는 push 되는 커밋의 워크플로 파일을 쓴다).
+그래서 순서는 성립한다 — 다만 **CD 가 이미지를 굽는 데 몇 분 걸린다.**
+
+```
+머지 → CD 시작 → (몇 분) → 이미지 준비됨 → 배포 가능
+                    ↑
+              여기서 배포하면 ④가 크게 죽는다
+```
+
+죽는 것이 맞다(옛 코드가 도는 것보다 낫다). **머지 직후 첫 배포는 Actions 탭을 보고 한다.**
