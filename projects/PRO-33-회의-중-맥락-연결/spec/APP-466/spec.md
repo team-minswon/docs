@@ -6,6 +6,7 @@
 - 계약 변경: heymoa-server 내부 조회 API 둘 신설 ([APP-451](https://linear.app/minswon/issue/APP-451)). heymoa-ai 쪽 계약은 변경 없음
 - 읽은 문서: docs `origin/main @ 8a38a8f` · heymoa-server `dev @ 11d2ea01`
 - 갱신: 구현과 codex 리뷰 12회차(4~15)가 정한 것을 「구현이 정한 것」에 반영
+- 구현·검증 상태: [docs/implementation-and-verification.md](docs/implementation-and-verification.md)
 
 ## 무엇이 문제인가
 

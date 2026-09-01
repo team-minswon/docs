@@ -1,0 +1,118 @@
+# 조사일: 2026-08-28
+# 구현 전 검토안을 보존한 스냅샷이다. 현재 정본은 루트 contracts/specs/asyncapi-web-server.yml이다.
+asyncapi: 3.0.0
+info:
+  title: HeyMoa Note Context Candidate Topic proposal
+  version: 1.0.0
+  description: |
+    기존 Note STOMP topic에 candidate revision과 successful classification range를 추가한다.
+    전달은 best-effort이며 REST snapshot이 복구 정본이다.
+defaultContentType: application/json
+
+channels:
+  noteTopic:
+    address: /topic/notes/{noteId}
+    title: 노트 멤버용 candidate 실시간 event
+    description: SUBSCRIBE 시점과 이후 재검증에서 현재 Note membership을 요구한다.
+    parameters:
+      noteId:
+        $ref: '#/components/parameters/noteId'
+    messages:
+      contextCandidateChanged:
+        $ref: '#/components/messages/ContextCandidateChanged'
+      contextClassificationBatchApplied:
+        $ref: '#/components/messages/ContextClassificationBatchApplied'
+
+operations:
+  receiveContextCandidateChanges:
+    action: receive
+    summary: 인증된 Note 멤버가 candidate와 applied range message를 받는다
+    channel:
+      $ref: '#/channels/noteTopic'
+    messages:
+      - $ref: '#/channels/noteTopic/messages/contextCandidateChanged'
+      - $ref: '#/channels/noteTopic/messages/contextClassificationBatchApplied'
+
+components:
+  parameters:
+    noteId:
+      description: 현재 사용자가 멤버인 Note의 canonical 13자리 TSID
+      examples:
+        - 0HZX2K7M9Q4AB
+
+  messages:
+    ContextCandidateChanged:
+      name: ContextCandidateChanged
+      title: candidate revision 변경
+      summary: REST와 같은 candidate revision projection을 알린다
+      payload:
+        $ref: '#/components/schemas/ContextCandidateChangedPayload'
+
+    ContextClassificationBatchApplied:
+      name: ContextClassificationBatchApplied
+      title: classification batch 성공 적용
+      summary: 정상 empty를 포함한 successful range를 알린다
+      payload:
+        $ref: '#/components/schemas/ContextClassificationBatchAppliedPayload'
+
+  schemas:
+    Tsid:
+      type: string
+      pattern: '^[0-9A-F][0-9A-HJKMNP-TV-Z]{12}$'
+      minLength: 13
+      maxLength: 13
+
+    ContextCandidateChangedPayload:
+      type: object
+      additionalProperties: false
+      required: [type, eventId, changeOrdinal, occurredAt, candidate]
+      properties:
+        type:
+          type: string
+          const: context.candidate.changed
+        eventId:
+          $ref: '#/components/schemas/Tsid'
+          description: source immutable outbox event ID. RESOLVE fan-out message가 공유한다.
+        changeOrdinal:
+          type: integer
+          minimum: 0
+          maximum: 3
+          description: 일반 operation은 0. RESOLVE Question은 0, result는 `resultOrdinal + 1`.
+        occurredAt:
+          type: string
+          format: date-time
+          description: operation이 원장에 적용된 UTC 시각. relay 시각으로 덮지 않는다.
+        candidate:
+          $ref: './openapi.yaml#/components/schemas/ContextCandidateRevision'
+
+    ContextClassificationBatchAppliedPayload:
+      type: object
+      additionalProperties: false
+      required: [type, eventId, occurredAt, range]
+      properties:
+        type:
+          type: string
+          const: context.classification.batch.applied
+        eventId:
+          $ref: '#/components/schemas/Tsid'
+          description: batch delivery outbox event ID이며 web의 batch dedup key다.
+        occurredAt:
+          type: string
+          format: date-time
+          description: range.appliedAt과 같은 UTC 시각
+        range:
+          $ref: './openapi.yaml#/components/schemas/ContextClassificationAppliedRange'
+
+x-delivery:
+  guarantee: best-effort
+  ordering:
+    outbox: [occurredAt, eventId]
+    resolveFanOut: changeOrdinal
+  recovery: GET /v1/notes/{noteId}/context-candidates
+  deduplication:
+    candidate: [candidateId, revision]
+    batch: [eventId]
+  notes:
+    - transport-level at-least-once를 보장하지 않는다.
+    - reconnect와 revision gap은 REST snapshot을 다시 읽는다.
+    - REJECTED_OUTPUT에는 context.classification.batch.applied를 보내지 않는다.
