@@ -54,9 +54,64 @@
 |---|---|
 | GitHub OIDC 공급자 | ✅ **있다.** `arn:aws:iam::110080810555:oidc-provider/token.actions.githubusercontent.com` |
 | `heymoa-ai-deploy-role` | ✅ 있다 — 그대로 본뜰 모범이 된다 |
-| **ECR 저장소** | 🔴 **하나도 없다** (`describe-repositories` 가 빈 목록) |
-| **server 배포 역할** | 🔴 **없다.** 역할은 `heymoa-ai-deploy-role`·`heymoa-ai-ec2-role`·`heymoa-ec2-role` 셋뿐 |
-| server CI | ⚠️ **꺼져 있다.** `on: workflow_dispatch` 뿐 |
+| **ECR 저장소** | ✅ **만들었다** (2026-09-01) — 아래 |
+| **server 배포 역할** | ✅ **만들었다** (2026-09-01) — 아래 |
+| server CI | ⚠️ **꺼져 있다.** `on: workflow_dispatch` 뿐. **남은 작업은 이것과 `compose.yml` 둘** |
+
+### ✅ 만든 것 — 2026-09-01
+
+**ECR 저장소**
+
+```
+110080810555.dkr.ecr.ap-northeast-2.amazonaws.com/heymoa-server
+```
+
+| | | 왜 |
+|---|---|---|
+| 태그 불변성 | `IMMUTABLE` | **되돌릴 수 있다는 것이 이 이슈의 전부인데**, SHA 태그를 덮어쓸 수 있으면 「그 커밋의 이미지」가 그 커밋의 이미지가 아니게 된다 |
+| push 시 스캔 | 켬 | 공짜 |
+| 암호화 | AES256 | KMS 안 씀 |
+| 수명주기 1 | 태그 없는 것 → 1일 뒤 삭제 | 빌드 찌꺼기 |
+| 수명주기 2 | 태그된 것 **최근 30개** | ⚠️ **배포 빈도를 안 쟀다.** 하루 몇 번 배포해도 일주일 이상 남는다는 어림이다 |
+
+⚠️ `IMMUTABLE` 의 대가: **같은 커밋을 두 번 push 하면 실패한다.** 워크플로 재실행이 그
+모양이므로, push 전에 `DescribeImages` 로 이미 있으면 건너뛰어야 한다.
+
+**IAM 역할**
+
+```
+arn:aws:iam::110080810555:role/heymoa-server-deploy-role
+```
+
+신뢰하는 `sub` **둘**이다. `dev` 가 지금 배포 브랜치이고, `main` 은
+**개발 서버와 메인 서버를 가를 때** 쓴다 (2026-09-01 결정).
+
+```
+repo:team-minswon@292016079/heymoa-server@1264508515:ref:refs/heads/dev
+repo:team-minswon@292016079/heymoa-server@1264508515:ref:refs/heads/main
+```
+
+> `heymoa-server` 에 **`main` 브랜치가 없어서 같이 만들었다** — `origin/dev` 와 같은 커밋
+> `31fb5016` 으로. 기본 브랜치는 `dev` 그대로다.
+
+권한은 `heymoa-ai-deploy-role` 을 **모양만 본떴고 내용은 다르다** — ai 는 `ssm:SendCommand`
+로 EC2 에 명령을 보내는 역할이고 server 는 ECR 에 이미지를 올린다.
+
+`simulate-principal-policy` 로 확인한 결과:
+
+| 액션 | 대상 | |
+|---|---|---|
+| `ecr:PutImage` · `DescribeImages` | `heymoa-server` | ✅ allowed |
+| `ecr:PutImage` | 다른 저장소 | 🔒 denied |
+| `ecr:BatchDeleteImage` · `DeleteRepository` | `heymoa-server` | 🔒 denied |
+| `ecs:UpdateService` | `*` | 🔒 denied |
+
+⚠️ **`ecr:GetAuthorizationToken` 만 `Resource: "*"` 다.** AWS 가 이 액션에 리소스 지정을
+안 받는다 — 로그인 토큰을 받는 시점엔 저장소가 안 정해졌다. 실제 접근은 첫 문이 막는다.
+
+**일부러 안 넣은 것:** 이미지 삭제(정리는 수명주기 규칙이 한다) · `ecs:UpdateService`
+([APP-534](../APP-534/spec.md) 에서 필요해지면 그때) · `ssm:SendCommand`(이 이슈는
+**이미지를 만드는 데까지**다).
 
 ### 🔴 「선행 없다」와 「ECR 은 534 가 만든다」가 같이 참일 수 없다
 
@@ -132,9 +187,9 @@ image: heymoa-app:local
 
 | | 무엇 | 왜 이 순서 |
 |---|---|---|
-| 1 | ECR 저장소 `heymoa-server` + 수명주기 규칙 | 올릴 곳. **지금 없다** |
-| 2 | `heymoa-server-deploy-role` — ③의 `sub` 로 | 올릴 권한. **지금 없다** |
-| 3 | 워크플로 — `ubuntu-24.04-arm` 에서 빌드·push | 본체 |
+| ~~1~~ | ✅ ECR 저장소 + 수명주기 규칙 | 2026-09-01 |
+| ~~2~~ | ✅ `heymoa-server-deploy-role` | 2026-09-01. `dev`·`main` 둘 다 |
+| **3** | 워크플로 — `ubuntu-24.04-arm` 에서 빌드·push | ⬅️ **여기부터** |
 | 4 | `compose.yml` 의 `build:` 를 `image:` 로 | ④ |
 | 5 | **현재 EC2 에서 그 이미지를 받아 띄운다** | ECS 없이 완결이라는 증거 |
 

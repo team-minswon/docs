@@ -22,8 +22,8 @@
 
 | # | 만든다 | 이게 없으면 다음이 안 된다 | 되돌리기 |
 |---|---|---|---|
-| 1 | **ECR 저장소** `heymoa-server` · 태그 없는 이미지 정리 규칙 | push 할 곳이 없다 | 지운다. 아무도 안 본다 |
-| 2 | **GitHub OIDC 역할** (server 용) — `heymoa-ai-deploy-role` 옆에. 저장소·브랜치로 좁힌다 | [APP-532](../APP-532/spec.md) 가 push 를 못 한다 | 지운다. 워크플로가 실패로 돌아갈 뿐 |
+| ~~1~~ | ✅ **ECR 저장소** — [APP-532](../APP-532/spec.md) 가 가져갔다. 2026-09-01 완료 | — | — |
+| ~~2~~ | ✅ **GitHub OIDC 역할** `heymoa-server-deploy-role` — 마찬가지로 APP-532 가 가져갔다. 2026-09-01 완료 | — | — |
 | ~~3~~ | ✅ **완료 (2026-09-01).** `heymoa-ecs-task-sg` `sg-089179d9e8038f959` — 인바운드 `8080`·`8081` ← `heymoa-alb-sg`. `heymoa-valkey-sg` 에 `6379 ←` 도 더했다 (`sgr-07930736fa210cbe6`). **옛 규칙 `sgr-039ba9662ee69b1b5` 는 9단계까지 안 지운다.** ⚠️ `8080 ← heymoa-ai-sg` 는 **일부러 뺐다** — 태스크는 IP 가 바뀌어 사설 IP 호출이 성립을 안 한다. [APP-536](../APP-536/spec.md) 이 답이다 | — | 규칙을 지운다 |
 | 4 | **새 대상 그룹** — `TargetType: ip` · 헬스 `/actuator/health` **포트 8081** | 🔴 `heymoa-app-tg` 는 `instance` 타입이라 **awsvpc 태스크를 못 받는다** | 빈 대상 그룹은 무해하다. 지운다 |
 | 5 | **task definition** — 아래 표 그대로 | — | revision 은 쌓이기만 한다. 되돌릴 것이 없다 |
