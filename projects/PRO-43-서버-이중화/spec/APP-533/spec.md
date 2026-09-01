@@ -96,6 +96,13 @@ WebSocket 은 Upgrade 시점에 TCP 로 이미 그 인스턴스에 귀속된다.
 ⚠️ **web 이 아는 것은 여섯 종뿐이다.** 두 종이 조용히 버려지므로
 [APP-535](../APP-535/spec.md)가 **이 이슈보다 먼저** 나가야 한다.
 
+> 🔴 **2026-09-01 정정 — 이미 여덟 종이다.** `heymoa-web` 의 `note-topic-protocol.ts` 가
+> `context-candidates/contract.ts` 의 `contextCandidateChangedSchema`·`contextBatchAppliedSchema`
+> 를 가져와 union 에 넣고 있고, `reduceContextEvent` 가 그 본문을 실제로 소비한다.
+> **APP-454(`7c6b75f`)가 고쳤다** — 이 묶음을 쓸 때는 6종이었고 그 뒤에 바뀌었다.
+> 그래서 **web 쪽에 할 일이 없다.**
+
+
 ## 릴레이는 이렇게 만든다
 
 ### 손으로 짠 릴레이 — 약 50줄

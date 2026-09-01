@@ -81,6 +81,13 @@ flowchart TB
 
 **②만 릴레이를 탄다.** `NoteTopicEvent` 는 지금 **여섯 종**이고 전부 ②다.
 
+> 🔴 **2026-09-01 정정 — 이미 여덟 종이다.** `heymoa-web` 의 `note-topic-protocol.ts` 가
+> `context-candidates/contract.ts` 의 `contextCandidateChangedSchema`·`contextBatchAppliedSchema`
+> 를 가져와 union 에 넣고 있고, `reduceContextEvent` 가 그 본문을 실제로 소비한다.
+> **APP-454(`7c6b75f`)가 고쳤다** — 이 묶음을 쓸 때는 6종이었고 그 뒤에 바뀌었다.
+> 그래서 **web 쪽에 할 일이 없다.**
+
+
 | 이벤트 | 무엇 |
 |---|---|
 | `NoteTranscriptPartialEvent` · `NoteTranscriptFinalEvent` | 뷰어 화면의 전사 조각 |

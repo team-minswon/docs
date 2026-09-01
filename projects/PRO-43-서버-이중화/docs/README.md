@@ -42,6 +42,13 @@ Spring 서버를 **두 대 이상으로 만드는 일** 하나를 위한 문서 
 | ✅ | `AgentChatSeqAllocator` | 메모리 블록 | **상대 증가 UPDATE라 안전** | [프로세스 메모리](상태/프로세스-메모리.md) |
 | ✅ | heymoa-ai 전체 | PG advisory lock | 안전 | — |
 
+> 🔴 **2026-09-01 정정 — 이미 여덟 종이다.** `heymoa-web` 의 `note-topic-protocol.ts` 가
+> `context-candidates/contract.ts` 의 `contextCandidateChangedSchema`·`contextBatchAppliedSchema`
+> 를 가져와 union 에 넣고 있고, `reduceContextEvent` 가 그 본문을 실제로 소비한다.
+> **APP-454(`7c6b75f`)가 고쳤다** — 이 묶음을 쓸 때는 6종이었고 그 뒤에 바뀌었다.
+> 그래서 **web 쪽에 할 일이 없다.**
+
+
 **놀란 것 셋.**
 1. 🔴 1번은 이번에 처음 찾았다. **알림이 반만 닿는 것과 종류가 다르다 — 능동적 파괴다.**
 2. ✅ 스케줄러는 **손댈 것이 없다.** 조율 잠금 체계를 새로 만들 필요가 없다.

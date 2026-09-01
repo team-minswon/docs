@@ -162,6 +162,13 @@ REST 재검증을 이미 하므로 **놓쳐도 된다.** 커서 재생이 필요
 
 🔴 **서버는 여덟 종을 보내는데 브라우저 스키마는 여섯 종만 안다** (2026-09-01 전수 대조).
 
+> 🔴 **2026-09-01 정정 — 이미 여덟 종이다.** `heymoa-web` 의 `note-topic-protocol.ts` 가
+> `context-candidates/contract.ts` 의 `contextCandidateChangedSchema`·`contextBatchAppliedSchema`
+> 를 가져와 union 에 넣고 있고, `reduceContextEvent` 가 그 본문을 실제로 소비한다.
+> **APP-454(`7c6b75f`)가 고쳤다** — 이 묶음을 쓸 때는 6종이었고 그 뒤에 바뀌었다.
+> 그래서 **web 쪽에 할 일이 없다.**
+
+
 | | 서버 (`NoteTopicEventListener`) | web (`noteTopicEventSchema`) |
 |---|---|---|
 | `transcript.partial` · `transcript.final` | ✅ | ✅ |
