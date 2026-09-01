@@ -47,11 +47,24 @@
 
 그래서 이번에 하는 것은 셋이다.
 
-**① 호출 id를 실행 기록에 남긴다.** `record_usage`를 부르는 네 자리(`agent/analysis/section.py` · `agent/chatbot/orchestrator/model.py` · `agent/chatbot/providers/nodes/model.py` · `agent/live/classifier.py`)가 사용량과 함께 응답의 `id`를 넘긴다. `TurnMetrics`가 실행 하나 동안 그것을 모으고 `report.emit`이 로그 줄에 낸다. 같은 줄에 `feature`와 `run_key`가 이미 있으므로, 그 줄 하나로 자리와 게이트웨이 호출이 이어진다.
+**① 호출 id를 실행 기록에 남긴다.** `record_usage`를 부르는 **세 자리**(`agent/analysis/section.py` · `agent/chatbot/orchestrator/model.py` · `agent/chatbot/providers/nodes/model.py`)가 사용량과 함께 응답의 `id`를 넘긴다. `TurnMetrics`가 실행 하나 동안 그것을 모으고 `report.emit`이 로그 줄에 낸다. 같은 줄에 `feature`와 `run_key`가 이미 있으므로, 그 줄 하나로 자리와 게이트웨이 호출이 이어진다.
+
+**live는 이미 남기고 있다.** `agent/live/classifier.py`는 `TurnMetrics`를 안 쓰고 `LiveClassifierObserver`를 쓰는데, 그 로그 줄에 `provider_request_id`가 이미 나간다. live에서 할 것은 그 값이 게이트웨이 id라는 것을 검사가 지키는 일뿐이다.
 
 id를 접지 않는다. 도구 이름을 접는 `_sequence`와 다르다 — 접는 순간 조인 키가 아니게 되어 이 설계의 목적을 잃는다.
 
-**② 사용량 결손을 따로 센다.** `record_usage`가 사용량을 못 읽은 호출 수를 실행 단위로 센다. 로그 줄에 그 수가 나가고, 0이면 모두 읽은 것이다.
+**② 사용량 결손을 따로 센다.** `record_usage`가 결손 호출 수를 실행 단위로 센다. 로그 줄에 그 수가 나가고, 0이면 모두 읽은 것이다.
+
+**결손은 "usage가 없다"가 아니라 "파서가 못 읽었다"이다.** 값이 놓인 자리에 우리가 아는 이름이 하나도 없으면 그 호출을 결손으로 센다. `usage` 자체가 비어도 결손이다. 자리가 아예 비어 있는 것(캐시를 안 쓴 호출)은 결손이 아니다.
+
+| 받은 usage | 판정 |
+|---|---|
+| 없음 · 빈 매핑 | 결손 |
+| `{"input_tokens": 1000}` | 정상. `input_token_details`가 아예 없는 것은 캐시 미사용이다 |
+| `{"input_tokens": 1000, "input_token_details": {"cache_read": 400}}` | 정상 |
+| `{"input_tokens": 1000, "input_token_details": {"flex_cache_read": 400}}` | **결손.** 자리에 값이 있는데 아는 이름이 하나도 없다 |
+
+"usage 부재"만 세면 아래 함정을 못 잡는다. `service_tier` 접두사는 **details 키에만** 붙고 `input_tokens`·`output_tokens`는 그대로라서, 그 호출은 사용량이 멀쩡히 읽히고 캐시 토큰만 조용히 0이 된다.
 
 토큰 필드 자체를 `None`으로 바꾸지 않는다. `TurnMetrics`는 실행 안 호출을 누적하는 자리라, 넷 중 하나만 결손이어도 합계는 "없음"이 아니라 "일부 결손"이다. 합계 필드에 `None`을 담으면 그 구분이 사라진다.
 
@@ -99,7 +112,7 @@ flowchart LR
 
 **받는 위험.** 비용이 지금 당장은 우리 기록에서 안 보인다. 사용자가 이 위험을 골랐다 — 실시간으로 잇는 두 방법이 각각 스트리밍 지연과 전파 지연을 낳는데, 비용은 게이트웨이에 남아 있어 나중에 당겨도 잃는 것이 없다.
 
-**함정 하나.** `langchain_openai`는 `service_tier`가 `flex`나 `priority`면 사용량 키에 그 접두사를 붙인다. 그러면 `usage.normalize`가 이름을 못 찾아 캐시 토큰이 0이 된다. 지금 우리 경로에는 `service_tier`가 없어 잠복 상태지만, live의 데드라인 때문에 다시 켜는 날 캐시 지표가 말없이 0이 된다. ②의 결손 계수가 이 경우를 잡도록 한다.
+**함정 하나.** `langchain_openai`는 `service_tier`가 `flex`나 `priority`면 사용량 **details 키에만** 그 접두사를 붙인다(`chat_models/base.py`의 `_create_usage_metadata_responses`). 그러면 `usage.normalize`가 이름을 못 찾아 캐시 토큰이 0이 되는데, `input_tokens`·`output_tokens`는 그대로 읽혀서 호출이 정상으로 보인다. 지금 우리 경로에는 `service_tier`가 없어 잠복 상태지만, live의 데드라인 때문에 다시 켜는 날 캐시 지표가 말없이 0이 된다. ②의 결손을 "파서가 못 읽은 자리"로 정의한 것이 이 경우를 잡기 위해서다.
 
 ## 열린 질문
 
@@ -109,7 +122,7 @@ flowchart LR
 
 ## 성공 기준
 
-- [ ] 채팅·분석·live 각각의 실행 로그 줄에 그 실행이 낸 게이트웨이 호출 id가 전부 들어 있다
+- [ ] 채팅·분석의 실행 로그 줄에 그 실행이 낸 게이트웨이 호출 id가 전부 들어 있고, live는 호출 줄마다 이미 있는 `provider_request_id`가 그 값이다
 - [ ] 그 id로 `/generation`을 조회하면 같은 호출의 기록이 나온다
-- [ ] 사용량을 못 읽은 호출이 있는 실행과, 사용량이 실제로 0인 실행이 로그 줄에서 갈린다
+- [ ] 사용량을 못 읽은 호출이 있는 실행과, 사용량이 실제로 0인 실행이 로그 줄에서 갈린다. 접두사가 붙은 details 키도 결손으로 잡힌다
 - [ ] 캐시 읽기·쓰기 토큰이 우리 파서를 통과하는 것을 검사가 지키고, 라이브러리가 이름을 바꾸면 그 검사가 실패한다
