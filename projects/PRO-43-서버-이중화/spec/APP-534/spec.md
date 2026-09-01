@@ -1,32 +1,62 @@
 # ECR·OIDC·ECS 를 세우고 server 를 Fargate 한 대로 옮긴다
 
-- 이슈: [APP-534](https://linear.app/minswon/issue/APP-534) · **인프라** (라벨 `heymoa-server`)
+- 이슈: [APP-534](https://linear.app/minswon/issue/APP-534) · **인프라** (라벨 `infra` · `heymoa-server`)
 - 프로젝트: [PRO-43 서버 이중화](../../prd.md)
-- 산출물이 **코드 저장소에 안 남는다** — 콘솔·CLI. 완료 댓글에 만든 것을 적는다
+- 산출물이 **코드 저장소에 안 남는다** — 콘솔·CLI. **PR 이 없다.** 완료 댓글에 만든 것을 적는다
 - 계약 변경: 없음
 - 선행: 🔴 [APP-532](../APP-532/spec.md) — 돌릴 이미지가 있어야 한다
+- 같이 나간다: [APP-536](../APP-536/spec.md) — 8단계 전에 ai 의 주소가 이름이어야 한다
 
 ## 무엇이 문제인가
 
 없다. **이 이슈는 문제를 고치는 것이 아니라 자리를 옮기는 것이다.**
-한 대인 채로 옮겨서, 2대로 늘릴 때 **바뀌는 변수를 하나로 줄인다.**
+한 대인 채로 옮겨서, 2대로 늘릴 때([APP-537](../APP-537/spec.md)) **바뀌는 변수를 하나로 줄인다.**
 
 현재: ECS 클러스터 **0개**, NAT **0개**, 태스크 SG **없음** (2026-09-01 실측).
 
-## 이렇게 만든다
+## 만드는 순서
+
+**앞의 여섯은 트래픽이 안 걸린다.** 만들다 말아도 EC2 가 그대로 서비스한다.
+트래픽이 걸리는 자리는 **8단계 하나뿐**이고, 그래서 되돌리기도 거기만 진짜다.
+
+| # | 만든다 | 이게 없으면 다음이 안 된다 | 되돌리기 |
+|---|---|---|---|
+| 1 | **ECR 저장소** `heymoa-server` · 태그 없는 이미지 정리 규칙 | push 할 곳이 없다 | 지운다. 아무도 안 본다 |
+| 2 | **GitHub OIDC 역할** (server 용) — `heymoa-ai-deploy-role` 옆에. 저장소·브랜치로 좁힌다 | [APP-532](../APP-532/spec.md) 가 push 를 못 한다 | 지운다. 워크플로가 실패로 돌아갈 뿐 |
+| 3 | **태스크 SG** — 인바운드 8080·8081 ← `heymoa-alb` SG. 그리고 `heymoa-valkey-sg` 에 `6379 ← 태스크 SG` 를 **더한다** | 태스크가 Valkey 에 못 붙는다 | 더한 규칙을 지운다. **옛 규칙 `sgr-039ba9662ee69b1b5`(`6379 ← heymoa-app-sg`)는 9단계까지 안 지운다** |
+| 4 | **새 대상 그룹** — `TargetType: ip` · 헬스 `/actuator/health` **포트 8081** | 🔴 `heymoa-app-tg` 는 `instance` 타입이라 **awsvpc 태스크를 못 받는다** | 빈 대상 그룹은 무해하다. 지운다 |
+| 5 | **task definition** — 아래 표 그대로 | — | revision 은 쌓이기만 한다. 되돌릴 것이 없다 |
+| 6 | **클러스터 `heymoa` + 서비스** `desiredCount: 1` · 4단계 대상 그룹에 등록 | — | `desiredCount: 0` 또는 서비스 삭제. **여기까지 트래픽은 여전히 EC2 다** |
+| 7 | **사설 호스팅 영역** `api.heymoa.app` → ALIAS → `heymoa-alb` | ai 호출이 Cloudflare 를 통과한다 (아래) | 영역을 지우면 다시 Cloudflare 로 푼다. ⚠️ **TTL 만큼 늦다** |
+| 8 | 🔴 **ALB 리스너 기본 동작을 새 대상 그룹으로** | 여기가 전환이다 | **기본 동작을 `heymoa-app-tg` 로 되돌린다. 몇 초다** (아래) |
+| 9 | **옛 EC2 정리** — `heymoa-app` 중지·삭제, valkey-sg 옛 규칙 삭제, `heymoa-app-sg` SSH 22 닫기 | — | **없다.** 그래서 30일 뒤에 한다 |
+
+⚠️ **9단계는 이번 이슈에서 안 한다.** [플랫폼 선택](../../docs/인프라와-배포/플랫폼-선택.md)의 되돌리기가
+「EC2 를 안 지우고 둔다」에 통째로 걸려 있다. 여기서는 **무엇을 지울지만 적어 둔다.**
+
+## task definition — 한 표
+
+| 필드 | 값 | 왜 |
+|---|---|---|
+| `image` | `heymoa-server:<커밋SHA>` | `latest` 를 안 쓴다 — 되돌릴 대상을 지운다 ([APP-532](../APP-532/spec.md)) |
+| `runtimePlatform` | `LINUX` · **`ARM64`** | 지금 이미지가 ARM 이다. x86 이미지를 올리면 `exec format error` |
+| `cpu` / `memory` | **1024 / 4096** (1 vCPU / 4 GiB) | CPU 는 놀고 있다 — 메모리로 잡았다 ([플랫폼 선택](../../docs/인프라와-배포/플랫폼-선택.md)) |
+| `JAVA_OPTS` | **`-Xmx2g`** | 명시 안 하면 컨테이너 크기에서 파생된다. **박스 크기가 곧 힙 크기인 상태**를 끝낸다 |
+| `portMappings` | **8080 · 8081** | ALB 헬스가 **8081** 로 간다 ([배포 재설계](../../docs/인프라와-배포/배포-재설계.md)). 8080 만 열면 헬스가 안 붙는다 |
+| 🔴 `stopTimeout` | **`120`** (Fargate 최대) | 기본 30초. 아래 |
+| `secrets` | `heymoa/server/prod` 각 키 · **`heymoa/valkey/auth`** | 🔴 **둘이다.** 아래 |
+| `environment` | `SERVER_BASE_URL` = `ANALYSIS_AI_CALLBACK_BASE_URL` = `https://api.heymoa.app` · `ANALYSIS_AI_BASE_URL` = `http://10.30.16.181:8000` **그대로** | ⚠️ 앞의 둘이 scheme·host·port 까지 **정확히 같은 문자열**이어야 한다. 어긋나면 **분석 요청이 전량 400** |
+| OTel | **ECS resource detector 를 켠다** | task ARN 이 붙는다. UUID 는 재시작마다 바뀐다 ([관측](../../docs/관측.md)) |
+| 📌 `logConfiguration` | `awslogs` — **살릴지가 열린 결정이다** | 아래 「무엇을 포기했나」 |
+
+**서비스 쪽 `networkConfiguration`** — task definition 이 아니라 서비스에 붙는다.
 
 | | 값 |
 |---|---|
-| 클러스터 · 서비스 | `desiredCount: 1` · ALB 대상 그룹을 태스크로 전환 |
-| task definition | ARM64 · 1 vCPU / 4 GiB · **`-Xmx2g` 명시** · secrets |
-| 서브넷 | **public1 · public2** — private 에 인터넷 출구가 없다 (NAT 0개) |
-| 🔴 `assignPublicIp` | **`ENABLED` 를 명시한다** |
-| 🔴 `stopTimeout` | **`120`** |
-| 태스크 SG | 새로 만든다. `heymoa-valkey-sg` 인바운드의 소스가 된다 |
-| ECR · OIDC 역할 | `heymoa-server` 저장소 · [APP-532](../APP-532/spec.md) 가 push 한다 |
-| 🔴 **새 대상 그룹** | `heymoa-app-tg` 는 `TargetType: instance` 라 **Fargate(awsvpc) 에 못 쓴다.** `ip` 타입으로 새로 만든다 |
-| 🔴 **사설 호스팅 영역** | `api.heymoa.app` → ALIAS → `heymoa-alb`. 안 만들면 ai 호출이 **Cloudflare 를 통과**한다 ([플랫폼 선택](../../docs/인프라와-배포/플랫폼-선택.md)) |
-| 🔴 **태스크 역할 시크릿 권한** | `heymoa/server/prod-*` 와 **`heymoa/valkey/auth-*`** 둘 다. 안 넣으면 태스크가 뜨고 나서 Valkey 인증에서 죽는다 ([APP-527](../APP-527/spec.md)) |
+| 서브넷 | **public1(2a) · public2(2b)** — private 에 인터넷 출구가 없다 (NAT 0개) |
+| 🔴 `assignPublicIp` | **`ENABLED` 를 명시한다.** 아래 |
+| SG | 3단계의 태스크 SG |
+| `healthCheckGracePeriodSeconds` | **안 쟀다** — 앱 기동 시간을 모른다. 첫 배포에서 재고 맞춘다 |
 
 ### 🔴 `assignPublicIp: ENABLED` 를 빠뜨리면 조용히 안 뜬다
 
@@ -40,10 +70,47 @@ public 서브넷 **둘 다 `MapPublicIpOnLaunch: False`** 다 (실측). 이름�
 각각이 SDK 재시도를 단다. 넘으면 SIGKILL 이고 **밀린 세션들의 소리가 사라진다**
 ([기동과 종료](../../docs/실시간-연결/기동과-종료.md)).
 
+### 🔴 시크릿 권한이 **둘**이다
+
+`heymoa/server/prod-*` 만 넣으면 **태스크가 뜨고 나서 Valkey 인증에서 죽는다.**
+[APP-527](../APP-527/spec.md) 에서 EC2 인스턴스 역할이 정확히 그것으로 `READ_DENIED` 를 냈다 —
+`heymoa-server-secret-read` 가 `heymoa/server/prod-*` ARN 하나로 좁혀져 있었다.
+
+✅ **실행 역할이다** — 확인했다. server 는 Secrets Manager SDK 를 **안 쓴다.** `compose.yml` 이
+전부 환경변수로 받고(`OAUTH2_*` · `ACCESS_TOKEN_SECRET` · `PYANNOTE_WEBHOOK_SECRET` …)
+`deploy.sh` 가 시크릿을 읽어 `.env` 로 넣는 구조다. Fargate 에서는 task definition 의
+`secrets` 가 그 자리를 대신하고, **`valueFrom` 을 해석하는 것은 실행 역할**이다.
+
+⚠️ **태스크 역할에도 붙일 이유가 하나 남는다** — S3(`heymoa-audio`)·SES 는 앱이 SDK 로 직접
+부르므로 지금 EC2 인스턴스 역할이 하던 일(`heymoa-s3-audio` · `heymoa-ses-send`)을
+**태스크 역할**이 이어받아야 한다. 시크릿 읽기와는 별개다.
+
+🔴 **틀린 쪽에 붙이면 증상이 갈린다** — 실행 역할이 못 읽으면 컨테이너가 **아예 시작을 안 하고**
+(`ResourceInitializationError`), 태스크 역할이 모자라면 **뜬 뒤에** S3 업로드에서 죽는다.
+
+### 7단계 — 사설 호스팅 영역은 왜 필요한가
+
+`api.heymoa.app` 은 **Cloudflare** 로 풀린다 (`104.21.91.46` · `server: cloudflare` ·
+Route53 호스팅 영역 **0개**, 2026-09-01 실측). 그대로 두면 ai → server 호출이
+**제3자 CDN 을 통과**하고 `/internal/**` 을 지키는 `X-Internal-Token` 이 **거기서 복호화된다**
+([플랫폼 선택](../../docs/인프라와-배포/플랫폼-선택.md)).
+
+레코드 **하나**면 VPC 안에서 그 이름이 ALB 로 직접 풀린다. **코드 변경 0 · 환경변수 문자열 변경 0** —
+ACM 인증서가 `api.heymoa.app` 이라 SNI 도 그대로 통과한다.
+
+### 8단계 — 전환은 여기 하나뿐이다
+
+**리스너 기본 동작을 새 대상 그룹으로 바꾸는 것**이 전환의 전부다. 옛 `heymoa-app-tg` 는
+**EC2 를 등록한 채 그대로 둔다** — 그래서 되돌리기가 기본 동작을 되돌리는 것 하나다.
+
+- 🔴 **전환 직전에 옛 대상 그룹이 여전히 healthy 인지 본다.** 되돌릴 곳이 healthy 가 아니면 되돌리기가 없다
+- ⚠️ `deregistration_delay` 는 **300s 그대로 둔다** — 60s 로 줄이는 것은 [APP-537](../APP-537/spec.md) 이고 [APP-535](../APP-535/spec.md) 가 먼저다
+- ⚠️ 되돌리는 순간 **진행 중인 회의는 끊긴다.** 재연결이 아직 없다. 사용자가 적을 때 전환한다
+
 ### ai 주소는 **안 바꾼다**
 
 `heymoa-ai` 는 EC2 로 남아 `10.30.16.181` 이 고정이다. 깨지는 것은 **ai → server** 한 방향뿐이고
-이미 있는 public ALB 이름으로 풀린다. **내부 ALB 를 만들지 않는다.**
+그쪽은 [APP-536](../APP-536/spec.md) 이 이름으로 바꾼다. **내부 ALB 를 만들지 않는다.**
 
 ## 무엇을 포기했나
 
@@ -54,24 +121,46 @@ public 서브넷 **둘 다 `MapPublicIpOnLaunch: False`** 다 (실측). 이름�
 📌 **`logConfiguration`(awslogs) 다섯 줄만 떼어 살릴지는 열린 결정이다.** CloudWatch 를
 통째로 하는 것과는 다른 크기다 ([안 하는 것 B](../../docs/안-하는-것.md)).
 
+**되돌림 창을 EC2 유지 비용으로 산다.** 9단계를 30일 미루는 동안 EC2 한 대가 놀며 켜져 있다.
+**요율은 안 봤다** — Pricing API 가 조직 SCP 로 막혀 있어 금액은 미확인이다.
+
 ## 범위 밖
 
-- 2대로 늘리는 것 — [APP-527](../APP-527/spec.md)
-- ai 의 주소 교체 — [APP-536](../APP-536/spec.md)
-- 알람 · CloudWatch — [안 하는 것](../../docs/안-하는-것.md)
-- ECS resource detector(task ARN) 는 **여기서 같이 켠다** — UUID 가 재시작마다 바뀐다
+- 2대로 늘리는 것 · `dereg` 60s · RDS Multi-AZ — [APP-537](../APP-537/spec.md)
+- ai 의 `SERVER_BASE_URL` 교체 — [APP-536](../APP-536/spec.md) (7단계와 **같이 나간다**)
+- 알람 · CloudWatch 통합 — 📌 [안 하는 것](../../docs/안-하는-것.md)
+- IaC — task definition 이 생기므로 **거기서부터 코드로 남는다.** 이번엔 콘솔·CLI 다
+- 9단계(옛 EC2 삭제) — 목록만 적어 두고 30일 뒤에 한다
 
 ## 어떻게 실패하나
 
 | | |
 |---|---|
 | `assignPublicIp` 누락 | `CannotPullContainerError` |
+| 대상 그룹을 `instance` 로 만든다 | awsvpc 태스크를 못 받는다. **4단계에서 안 잡으면 6단계에서 막힌다** |
+| 헬스 체크 포트를 8080 으로 둔다 | 헬스가 안 붙어 롤아웃이 영원히 안 끝난다. 관리 포트는 **8081** |
+| 시크릿 권한을 하나만 준다 | 태스크가 뜨고 나서 **Valkey 인증에서 죽는다** ([APP-527](../APP-527/spec.md)) |
 | `-Xmx` 미지정 | 컨테이너 메모리에서 파생되는 값이 4 GiB 기준으로 잡혀 힙이 과하게 커진다 |
 | `stopTimeout` 기본값 | 배포마다 최대 30초 × 세션 수의 **소리**를 잃는다 (전사는 안 잃는다) |
-| [APP-536](../APP-536/spec.md) 을 같이 안 낸다 | 태스크 IP 가 안 고정이라 **ai 콜백이 깨진다** |
+| 사설 호스팅 영역 없이 [APP-536](../APP-536/spec.md) 만 나간다 | `X-Internal-Token` 이 **Cloudflare 에서 복호화되어 지나간다** |
+| 세 주소 문자열이 어긋난다 | **분석 요청이 전량 400** |
+| 옛 EC2 를 먼저 지운다 | 8단계를 되돌릴 곳이 없다 |
+| 옛 valkey-sg 규칙을 3단계에서 지운다 | 되돌린 EC2 가 Valkey 에 못 붙는다 |
 
 ## 다 됐다고 판단하는 기준
 
-- 태스크 1개로 ALB 대상이 **healthy**
-- 녹음 → 전사 → 분석 → 채팅 한 바퀴가 돈다
-- `update-service --force-new-deployment` 로 배포했을 때 **되돌릴 이미지가 있다**
+**「healthy」는 기준이 아니다.** 대상 그룹이 초록인데 앱이 반만 사는 경우가 이 이전의 사고 지점이다.
+
+1. **태스크가 떠 있고 죽지 않는다** — 서비스 이벤트와 stopped task reason 을 본다. 이미지 pull 실패와
+   시크릿 해석 실패는 여기 남는다 (CloudWatch 없이도 보인다, [관측](../../docs/관측.md))
+2. **ALB DNS 로 직접** `curl https://api.heymoa.app/actuator/health` → `UP`
+3. **VPC 안에서 이름이 어디로 푸는가** — `heymoa-ai` 에서 SSM 으로 `dig api.heymoa.app`.
+   **Cloudflare IP(`104.21.*`·`172.67.*`)가 나오면 7단계가 안 먹은 것이다**
+4. **한 바퀴를 돈다** — 녹음 → 자막이 화면에 흐른다 → 정지 → 분석이 끝난다 → 채팅 답이 흐른다.
+   분석이 끝나는 것이 **ai → server 콜백 200** 의 증거다
+5. **Valkey 를 실제로 눌러 본다** — 시크릿 권한은 태스크가 뜬 뒤에 드러난다. 인증 실패 로그가 없어야 한다
+6. **연결 수를 잰다** — `SHOW max_connections;` · `SELECT count(*) FROM pg_stat_activity;`.
+   **`db.t4g.micro` 의 `max_connections` 를 잰 적이 없다** — 여기서 잰다 ([실행 순서](../../docs/실행-순서.md))
+7. **되돌아간다** — `update-service --task-definition <이전 revision>` 으로 이전 이미지가 실제로 뜬다
+8. **8단계를 되돌려 본다** — 리스너를 `heymoa-app-tg` 로 되돌렸을 때 EC2 가 트래픽을 받는다.
+   ⚠️ 이것을 **전환 당일에** 확인한다. 나중에 필요할 때 처음 해 보는 일이 되면 안 된다
