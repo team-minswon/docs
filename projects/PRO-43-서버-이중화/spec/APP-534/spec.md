@@ -204,12 +204,30 @@ task definition 이 `environment` 대신 `secrets` 를 쓴다.
 ]
 ```
 
+> 🔴 **2026-09-01 정정 — 앞 판이 `secrets` 의 공을 잘못 돌렸다.**
+> `docker inspect` 로 못 보는 것은 **Fargate 라서**지 `secrets` 라서가 아니다. 호스트가
+> 없으니 `environment` 로 둬도 못 본다. **`secrets` 가 실제로 막는 것은 다른 구멍이다.**
+
+| | 값이 평문으로 남는 곳 | 그걸 보려면 |
+|---|---|---|
+| 지금 (EC2 + env) | 컨테이너 env | 박스에 SSM 셸 |
+| 🔴 Fargate + `environment` | **task definition** | `ecs:DescribeTaskDefinition` |
+| ✅ Fargate + `secrets` | 아무 데도 (ARN 만) | Secrets Manager 읽기 권한 |
+
+**가운데 줄이 지금보다 나쁘다.** `DescribeTaskDefinition` 은 읽기 권한이라 셸 접근보다
+훨씬 넓게 주는 권한이고, 콘솔에서 태스크 정의를 열면 그냥 보인다. **그래서 `secrets` 는
+개선이 아니라 회귀를 막는 쪽이다** — Fargate 로 옮기면서 `environment` 를 그대로 들고 가면
+노출이 오히려 넓어진다.
+
 | | 지금 (EC2) | Fargate `secrets` |
 |---|---|---|
-| 값이 지나는 곳 | 셸 → compose → env | **에이전트가 직접 주입** |
-| `docker inspect` | 🔴 평문으로 보인다 | 호스트 접근 자체가 없다 |
+| 값이 지나는 곳 | 셸 → compose → env | **ECS 에이전트가 컨테이너 밖에서 주입** |
 | `deploy.sh` | 시크릿 스물넷을 export | **그 코드가 통째로 사라진다** |
-| task definition 에 값이 | — | **안 들어간다.** ARN 만 |
+| 컨테이너 안에서는 | env | **여전히 env** — 앱은 차이를 모른다 |
+
+⚠️ **자동이 아니다.** task definition 에 `secrets` 배열을 직접 쓰고 실행 역할에 권한을
+붙여야 한다. 「거의 0」이라고 한 것은 **task definition 을 어차피 쓰기 때문**이지 ECS 가
+알아서 해준다는 뜻이 아니다.
 
 🔴 **실행 역할에 `secretsmanager:GetSecretValue` 가 있어야 한다.** 이것이 3-1 의
 ECR pull 과 **같은 함정**이다 — `AmazonECSTaskExecutionRolePolicy` 는 ECR·로그만 덮고
