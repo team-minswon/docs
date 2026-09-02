@@ -32,7 +32,16 @@
 - content 상한을 코드포인트와 토큰 수 둘로 건다(`ContextCandidateContentValidator`). 토큰 예산은 ai 가 자기 토크나이저로 세고, 서버의 토크나이저 의존은 이 한 줄 때문이다.
 - outbox 릴레이가 자기가 쓴 행을 다시 검증한다(`ContextOperationSnapshotValidator`). 전이·근거 개수·의미 중복을 apply validator 가 이미 지켰는데 읽을 때 또 보고 어긋나면 영구 격리한다. 쓴 쪽과 읽는 쪽이 같은 서버라 잡는 것은 서버 자신의 버그뿐이고, 대신 "validator 와 decoder 가 같은 기준"이라는 결합을 만든다.
 
-**쓰기만 하는 저장소.** 테이블별로 읽는 곳을 세었다. `context_operation_revision_links`(연산 → FROM·TO revision)와 `context_run_drops` 는 insert 만 되고 읽는 곳이 없다. revision 행이 이미 run_id·output_ordinal·operation 을 들고 있고, drop 수는 run 행에 있다. run 행의 `terminal_body`·`terminal_http_status`·`terminal_error_code`·`candidate_ids_json` 은 재시도 replay 용 캐시인데 status·count·applied_at 컬럼과 "이 run 이 만든 revision" 조회로 다시 만들 수 있다.
+**쓰기만 하는 저장소.** 테이블별로 읽는 곳을 세었다. `context_operation_revision_links`(연산 → FROM·TO revision)와 `context_run_drops` 는 insert 만 되고 읽는 곳이 없다. revision 행이 이미 run_id·output_ordinal 을 들고 있고, drop 수는 run 행에 있다. run 행의 `terminal_body`·`terminal_http_status`·`terminal_error_code`·`candidate_ids_json` 은 재시도 replay 용 캐시인데 status·applied_at 컬럼과 "이 run 이 만든 revision" 조회로 다시 만들 수 있다.
+
+**같은 값이 두 곳에 있는 컬럼.** 읽는 쿼리 전부(스냅샷·뷰어·피드·outbox 릴레이·저장 CAS)를 컬럼 단위로 대조했다.
+
+- `context_candidates` 는 현재 revision 의 복사본이다. kind·status·close_reason·last_evidence_sequence·ai_semantic_revision_count 가 revision 행과 같고, 읽는 쿼리 전부가 이미 revision 과 JOIN 한다. 남는 고유값은 "현재 revision 이 몇 번인가"뿐인데 그것은 `MAX(revision_no)` 다.
+- revision 행의 `origin`·`actor_type`·`actor_id`·`source_run_key` 는 outbox JSON 에만 실리고 asyncapi 메시지·피드·뷰어 어디도 내지 않는다. `source_run_key` 는 `run_id` 와 같은 run 을 가리키고, `revision_source` 가 AI/HUMAN 을 이미 말한다. `workspace_id`·`project_id`·`note_id` 는 note 를 프로젝트 사이에서 옮기는 API 가 없어 note JOIN 으로 나온다. `created_sequence` 는 후보마다 상수다. `ai_semantic_revision_count` 는 모든 revise 가 +1 하므로 항상 `revision_no - 1` 이다. `operation` 은 `context_operation_events` 가 (run_id, output_ordinal) 로 들고 있고 뷰어·피드가 이미 거기서 읽는다.
+- `context_resolutions`·`context_resolution_results` 는 "같은 (run_id, output_ordinal) 을 가진 revision 들" 로 나온다. kind 가 QUESTION 이고 닫힌 것이 질문, 나머지가 결과다. `result_ordinal` 은 외부 어디에도 나가지 않고 `created_revision_no` 는 항상 1 이다.
+- run 행의 `applied_count`·`applied_semantic_unit_count` 는 run_id 로 operation_events·revision 을 세면 나온다.
+- `context_outbox_events` 와 `context_classification_batch_outbox_events` 는 `output_ordinal` 유무만 다르고 릴레이가 이미 둘을 합쳐 정렬한다.
+- append-only 행의 `updated_at` 은 갱신되지 않는다.
 
 이 판단의 결과로 apply 거절 사유 61개 가운데 줄 맵·파생 필드·shortlist·버전·시각·해시·anchor·낡음을 말하는 것이 존재 이유를 잃고 30개 안쪽이 남는다. 개수는 `ContextApplyRejectReason` 이 정본이다.
 
@@ -76,10 +85,27 @@ content 상한은 코드포인트 하나만 남긴다. RESOLVE 결과의 의미 
 
 ### 저장
 
-- `context_candidate_evidence` 에서 `line_no`·`line_source`·`start_offset`·`end_offset`·`rendered_text_hash` 를 지운다. 식별과 유일성은 이미 `(candidate_revision_id, segment_id, evidence_role)` 이라 바뀌지 않는다.
-- `context_candidate_anchors`·`context_operation_revision_links`·`context_run_drops` 테이블을 지운다.
-- `context_classification_runs` 에서 `payload_hash`·`snapshot_key`·`terminal_body`·`terminal_http_status`·`terminal_error_code`·`candidate_ids_json` 을 지운다. 재시도 replay 는 status·count·applied_at·drop_count 컬럼과 revision 조회로 응답을 조립한다. 거절된 run 의 replay 는 `rejection_reason` 으로 같은 422 를 다시 낸다.
-- 저장 단계가 줄 맵을 다시 보던 검사(`STORE_` 접두어의 줄·source·anchor 사유)는 볼 대상이 없어져 사라진다. 모르는 세그먼트는 FK 가 막는다.
+테이블은 다섯이 남는다 — `context_candidates`(판 단위 append-only), `context_candidate_evidence`, `context_operation_events`, `context_classification_runs`, `context_outbox_events`. 같은 값은 한 곳에만 두고, 다른 컬럼에서 계산되는 값은 저장하지 않는다.
+
+**후보는 한 테이블에 판 단위로 쌓는다.** 지금의 `context_candidates`(현재 상태)를 지우고 `context_candidate_revisions` 를 `context_candidates` 로 이름을 바꾼다. 행 하나가 후보의 한 판이다 — 생성이 첫 행, AMEND·CORRECT 가 다음 행, RETRACT·RESOLVE 가 status 가 CLOSED 인 마지막 행이다. 후보는 같은 `candidate_id` 를 가진 행의 묶음이고 head 는 그중 `revision_no` 최대다.
+
+- 남는 컬럼: `id`·`candidate_id`·`revision_no`·`note_id`·`kind`·`status`·`close_reason`·`content`·`revision_source`·`created_sequence`·`last_evidence_sequence`·`run_id`·`output_ordinal`·`created_at`. `note_id`·`kind`·`created_sequence` 는 후보 단위 불변값이라 판마다 같은 값을 복사한다 — 바뀌지 않는 값이라 조회 편의이지 중복이 아니다.
+- 지우는 컬럼: `origin`·`actor_type`·`actor_id`·`source_run_key`·`workspace_id`·`project_id`·`ai_semantic_revision_count`·`operation`·`updated_at`. 응답의 `aiSemanticRevisionCount` 는 `revision_no - 1` 로 계산해 낸다. `operation` 은 `context_operation_events` 에서 읽는다.
+- 대상 revision CAS 는 `(candidate_id, revision_no)` unique 제약이다. 새 판을 `expectedTargetRevision + 1` 로 insert 하면 이미 있을 때 실패한다. 별도 행 락도 head 갱신도 없다. apply 가 note 단위로 직렬화되므로 이 실패는 프로그래밍 오류이고 그대로 500 이다.
+- 스냅샷의 OPEN 후보와 뷰어의 현재 판은 candidate_id 별 최신 행 하나를 고르는 조회(`DISTINCT ON (candidate_id) … ORDER BY candidate_id, revision_no DESC`)다.
+- RESOLVE 는 같은 (run_id, output_ordinal) 로 질문의 CLOSED 판과 결과 후보의 첫 판을 넣는다. 뷰어의 `resolvesCandidateId` 와 피드의 질문 후보 id 는 그 JOIN 으로 나온다. `context_resolutions`·`context_resolution_results` 를 지운다.
+
+**근거.** `context_candidate_evidence` 에서 `line_no`·`line_source`·`start_offset`·`end_offset`·`rendered_text_hash`·`updated_at` 을 지운다. 식별과 유일성은 이미 `(candidate_revision_id, segment_id, evidence_role)` 이라 바뀌지 않는다. `run_id`·`output_ordinal` 은 REAFFIRM 이 다른 run 에서 근거를 더할 때의 출처라 남긴다.
+
+**run.** `context_classification_runs` 에서 `payload_hash`·`snapshot_key`·`terminal_body`·`terminal_http_status`·`terminal_error_code`·`candidate_ids_json`·`applied_count`·`applied_semantic_unit_count` 를 지운다. 재시도 replay 와 run 조회 응답은 status·applied_at·drop_count·포화 플래그 컬럼과 run_id 로 세는 operation_events·후보 판 조회로 조립한다. 거절된 run 의 replay 는 `rejection_reason` 으로 같은 422 를 다시 낸다.
+
+**outbox.** `context_classification_batch_outbox_events` 를 `context_outbox_events` 에 합친다. `output_ordinal` 을 nullable 로 두고 `type` 이 둘을 가른다. 릴레이는 한 테이블에서 occurred_at 순으로 읽는다.
+
+**지우는 테이블.** `context_candidate_anchors`·`context_operation_revision_links`·`context_run_drops`·`context_resolutions`·`context_resolution_results`·`context_classification_batch_outbox_events`, 그리고 옛 `context_candidates`(이름을 넘겨준다).
+
+저장 단계가 줄 맵을 다시 보던 검사(`STORE_` 접두어의 줄·source·anchor 사유)는 볼 대상이 없어져 사라진다. 모르는 세그먼트는 FK 가 막는다.
+
+마이그레이션 순서는 plan 이 정한다. 원칙은 "옛 candidates 삭제 → revisions rename → 컬럼 삭제 → 나머지 테이블 삭제·병합"이고, 지우는 값은 어떤 소비자도 읽지 않아 백필 없이 버린다.
 
 ### outbox
 
@@ -112,6 +138,10 @@ outbox 메시지의 evidence 링크에서 `evidenceLinkId`·`source`·`line`·`s
 | 본문 해시를 원문 바이트의 sha256 으로 바꿔 남긴다 | JCS 는 빠지지만 해시가 지키는 "같은 runKey 다른 본문"이 TSID runKey 아래서는 생길 수 없다. 생길 수 없는 사고를 위해 컬럼·응답 필드·409 경로를 든다 |
 | `snapshotKey` 를 재료만 줄여(본문 제외) 남긴다 | 두 번째 쓰기 주체가 없는 동안 잡을 것이 없다. PRO-34 의 사람 검토가 후보를 쓰기 시작하는 시점에 그 이슈가 다시 넣는다 |
 | outbox 릴레이의 재검증을 남긴다 | 쓴 쪽과 읽는 쪽이 같은 서버다. 자기 버그를 잡으려고 영구 격리 경로와 "두 검증기가 같은 기준"이라는 결합을 든다 |
+| revision 을 없애고 candidates 한 행에 `revised`·`revised_by` 만 둔다 | 현재 상태만 남고 이력이 사라진다. PRD 가 실시간 결과와 회의 후 재분류를 별도 revision 으로 보존하고 그 차이를 남기라 하며, PRO-34 가 revision 을 입력으로 받는다 |
+| candidates 를 "현재 revision 포인터" 5 컬럼으로 줄여 남긴다 | 포인터가 주는 것은 `MAX(revision_no)` 와 행 락뿐이다. 앞은 조회 하나이고 뒤는 note 락과 unique 제약이 대신한다 |
+| 후보 단위 불변값(note_id·kind·created_sequence)을 첫 판에만 두고 나머지 판은 비운다 | 저장은 줄지만 head 를 읽는 모든 쿼리가 첫 판을 한 번 더 JOIN 해야 한다. 바뀌지 않는 값의 복사는 낡을 수 없어 비용이 없다 |
+| `origin`·`actor_*` 를 PRO-34 를 위해 미리 남긴다 | 지금은 AI 상수다. 사람 편집 경로가 생기는 이슈가 필요한 컬럼을 그때 더하는 것이 상수를 저장해 두는 것보다 싸다 |
 | 옛 ai 요청도 받도록 서버가 두 모양을 한동안 다 받는다 | 옛 모양의 evidence 는 `line` 만 있어 서버가 `segmentId` 로 바꾸려면 줄 맵을 계속 받아야 한다. 없애려는 층을 호환을 위해 남기는 것이라 하지 않는다. 대신 배포를 붙여서 한다 |
 
 ## 범위 밖
@@ -120,7 +150,7 @@ outbox 메시지의 evidence 링크에서 `evidenceLinkId`·`source`·`line`·`s
 - `AMEND` 시 이전 `SUPPORTS` 이월. APP-542 가 받는다. 그 이슈가 옮기는 행에도 이번에 지운 컬럼이 없어야 하므로 이 이슈가 먼저다.
 - 모델에게 후보의 원래 발화를 보여주는 렌더. APP-538 이 받고 계약과 무관하다.
 - `REFERENCES` 개수 상한과 operation 별 role 규칙의 변경. APP-452 표 그대로다.
-- revision 행의 `origin`·`actor_type`·`actor_id`·`source_run_key`. 지금 쓰는 주체가 AI 하나라 값이 상수지만 피드 계약의 필수 필드이고 PRO-34 가 HUMAN 을 쓸 자리다. `workspace_id`·`project_id` 는 생성 당시 scope 라 뷰어가 읽는다. outbox 테이블 둘은 각각 릴레이가 읽는다.
+- 사람 편집 경로와 그때 필요한 actor 컬럼, 낡음 감지. PRO-34 가 받는다.
 - 후보·근거·run 의 이름을 바꾸는 논의. 삭제 PR 에 이름 변경을 섞지 않는다. web 이 public 후보 계약을 아직 안 쓰므로 바꾸려면 web 이 붙기 전이 싼 시점이고, 그때 용어 ADR 로 세 레포가 같은 표를 본 뒤 레포별 이슈로 한다.
 - 뷰어 public 응답, 후보 operation 피드, asyncapi 노트 토픽. 바뀌는 것이 없다.
 - APP-452 spec 의 `renderedLineMap` 절, `contextAnchors` 열, `CONTEXT_EVIDENCE_LINK`·`CONTEXT_ANCHOR_LINK` 서술과 APP-453 spec 의 payloadHash·snapshotKey 서술은 이 spec 이 대체한다. 그 문서의 정정은 `finalizing-an-issue` 가 docs 동기화에서 처리한다.
@@ -133,15 +163,15 @@ outbox 메시지의 evidence 링크에서 `evidenceLinkId`·`source`·`line`·`s
 
 **같은 runKey 의 다른 본문.** 해시가 없어지므로 같은 runKey 로 다른 본문이 오면 첫 결과가 그대로 돌아간다. runKey 는 ai 가 주기마다 새 TSID 로 만들어 이 경우가 생기려면 ai 의 키 생성이 깨져야 한다. 그 사고는 이 계약이 아니라 ai 의 키 생성 테스트가 지킨다.
 
-**두 번째 쓰기 주체.** `snapshotKey` 가 없어지므로 ai 가 스냅샷을 읽은 뒤 apply 까지 사이에 다른 주체가 후보를 만들거나 닫아도 서버가 알아채지 못한다. 지금은 그런 주체가 없다. PRO-34 가 사람 검토로 후보를 쓰기 시작할 때 그 이슈가 낡음 감지를 다시 넣는다. 그때까지 대상 후보의 낡음은 `expectedTargetRevision` CAS 가 잡는다.
-
 **outbox 의 옛 행.** 배포 시점에 아직 릴레이되지 않은 outbox 행은 옛 모양(줄·source·offset·해시·anchor 필드 포함)이다. 읽는 쪽이 자기가 쓰는 필드만 읽고 모르는 필드는 버린다. 릴레이가 끝나면 옛 행은 남지 않는다.
 
 이것을 이번만의 예외로 두지 않는다. 저장된 JSON(outbox 메시지)을 읽는 쪽은 자기가 쓰는 필드만 읽고 모르는 필드는 버린다. 그래야 이후 계약 어휘를 바꿀 때 "새 이름으로 쓰고 한동안 둘 다 읽는다"로 끝나고 옛 행이 격리되지 않는다. 이름 대응표나 별칭 층은 미리 만들지 않는다.
 
 **릴레이 검증 제거.** 서버 자신의 저장 버그로 깨진 이벤트가 그대로 web 에 나갈 수 있다. 그 버그는 apply validator 와 저장 테스트가 잡는 자리이고, 릴레이에서 한 번 더 잡아 격리하는 것보다 나가는 편이 더 빨리 드러난다.
 
-**되돌릴 수 없는 것.** 컬럼 삭제와 테이블 셋 삭제다. 지운 값은 어떤 소비자도 읽지 않아 버린다. 마이그레이션 SQL 주석에 그렇게 적는다. 코드를 되돌리면 옛 apply 는 다시 받지만 지운 컬럼과 테이블은 돌아오지 않으므로, 되돌리기는 마이그레이션 전에만 온전하다.
+**되돌릴 수 없는 것.** 컬럼 삭제와 테이블 삭제·병합이다. 지운 값은 어떤 소비자도 읽지 않아 버린다. 마이그레이션 SQL 주석에 그렇게 적는다. 코드를 되돌리면 옛 apply 는 다시 받지만 지운 컬럼과 테이블은 돌아오지 않으므로, 되돌리기는 마이그레이션 전에만 온전하다. revisions → candidates 이름 변경과 outbox 병합은 값을 잃지 않아 되돌릴 수 있다.
+
+**두 번째 쓰기 주체.** `snapshotKey` 가 없어지므로 ai 가 스냅샷을 읽은 뒤 apply 까지 사이에 다른 주체가 후보를 만들거나 닫아도 서버가 알아채지 못한다. CREATE 는 대상이 없어 CAS 밖이라, 그런 주체가 있으면 낡은 스냅샷의 CREATE 가 중복 후보를 만든다. v1 에는 그런 주체가 없다 — public 엔드포인트는 전부 GET 이고 APP-539 가 "사람이 후보를 직접 철회하는 경로는 만들지 않는다"고 못박았다. PRO-34 가 사람 검토로 후보를 쓰기 시작할 때 그 이슈가 낡음 감지를 다시 넣는다. 그때까지 대상 후보의 낡음은 `expectedTargetRevision` CAS 가 잡는다.
 
 ## 열린 질문
 
@@ -157,5 +187,7 @@ outbox 메시지의 evidence 링크에서 `evidenceLinkId`·`source`·`line`·`s
 - [ ] apply 가 세그먼트 본문을 읽지 않는다 — apply 경로의 조회에 `text` 열이 없다.
 - [ ] `ExposedEnumContractTest` 에 `ContextLineSource`·`ContextShortlistChannel` 항목이 없고, `ContextApplyRejectReason` 에 줄·순서·해시·offset·파생 필드·shortlist·버전·시각·anchor·낡음을 말하는 값이 없다.
 - [ ] 빌드 의존성에서 JCS canonicalizer 와 jtokkit 이 빠진다.
+- [ ] 마이그레이션 뒤 테이블이 `context_candidates`·`context_candidate_evidence`·`context_operation_events`·`context_classification_runs`·`context_outbox_events` 다섯이고, 뷰어 public 응답·피드·asyncapi 메시지·스냅샷 응답의 필드가 마이그레이션 전과 같다.
+- [ ] 같은 후보에 `expectedTargetRevision` 이 낡은 delta 를 넣으면 거절되고, 같은 (candidate_id, revision_no) 를 두 번 insert 하는 경로가 없다.
 - [ ] `./gradlew clean openapi3` 결과가 docs `contracts/specs/openapi3-server.yml` 에 옮겨져 apply 요청·응답과 스냅샷 응답의 스키마가 이 spec 과 같다.
 - [ ] 옛 모양의 outbox 행이 새 릴레이에서 격리되지 않고 소비된다.
