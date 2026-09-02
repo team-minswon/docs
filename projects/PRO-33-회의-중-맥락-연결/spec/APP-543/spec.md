@@ -39,7 +39,7 @@
 **같은 값이 두 곳에 있는 컬럼.** 읽는 쿼리 전부(스냅샷·뷰어·피드·outbox 릴레이·저장 CAS)를 컬럼 단위로 대조했다.
 
 - `context_candidates` 는 현재 revision 의 복사본이다. kind·status·close_reason·last_evidence_sequence·ai_semantic_revision_count 가 revision 행과 같고, 읽는 쿼리 전부가 이미 revision 과 JOIN 한다. 남는 고유값은 "현재 revision 이 몇 번인가"뿐인데 그것은 `MAX(revision_no)` 다.
-- revision 행의 `origin`·`actor_type`·`actor_id`·`source_run_key` 는 outbox JSON 에만 실리고 asyncapi 메시지·피드·뷰어 어디도 내지 않는다. `source_run_key` 는 `run_id` 와 같은 run 을 가리키고, `revision_source` 가 AI/HUMAN 을 이미 말한다. `workspace_id`·`project_id`·`note_id` 는 note 를 프로젝트 사이에서 옮기는 API 가 없어 note JOIN 으로 나온다. `created_sequence` 는 후보마다 상수다. `ai_semantic_revision_count` 는 모든 revise 가 +1 하므로 항상 `revision_no - 1` 이다. `operation` 은 `context_operation_events` 가 (run_id, output_ordinal) 로 들고 있고 뷰어·피드가 이미 거기서 읽는다.
+- revision 행의 `origin`·`actor_type`·`actor_id`·`source_run_key` 는 outbox JSON 에만 실리고 asyncapi 메시지·피드·뷰어 어디도 내지 않는다. `source_run_key` 는 `run_id` 와 같은 run 을 가리키고, `revision_source` 가 AI/HUMAN 을 이미 말한다. `workspace_id`·`project_id`·`note_id` 는 note 를 프로젝트 사이에서 옮기는 API 가 없어 note JOIN 으로 나온다. `created_sequence` 는 후보마다 상수다. `ai_semantic_revision_count` 는 모든 revise 가 +1 하므로 항상 `revision_no - 1` 이다. `operation` 은 `proposal_operations` 가 (run_id, output_ordinal) 로 들고 있고 뷰어·피드가 이미 거기서 읽는다.
 - `context_resolutions`·`context_resolution_results` 는 "같은 (run_id, output_ordinal) 을 가진 revision 들" 로 나온다. kind 가 QUESTION 이고 닫힌 것이 질문, 나머지가 결과다. `result_ordinal` 은 외부 어디에도 나가지 않고 `created_revision_no` 는 항상 1 이다.
 - run 행의 `applied_count`·`applied_semantic_unit_count` 는 run_id 로 operation_events·revision 을 세면 나온다.
 - `context_outbox_events` 와 `context_classification_batch_outbox_events` 는 `output_ordinal` 유무만 다르고 릴레이가 이미 둘을 합쳐 정렬한다.
@@ -54,7 +54,7 @@
 `ApplyRunRequest` 의 최상위는 `fromSequence`·`toSequence`·`deltas`·`drops` 넷이다.
 
 - delta 의 evidence 항목은 `line` 대신 `segmentId` 를 가리키고, `segmentId` 와 `role` 둘로 이루어진다. RESOLVE 의 result 안 evidence 도 같다.
-- `deltas[].outputOrdinal`·`results[].resultOrdinal` 을 없앤다. 배열 순서가 곧 순서이고 서버는 그 순서로 간선(`context_operation_events`)을 넣는다. `drops` 는 사유 문자열의 배열이 된다 — `drops[].outputOrdinal` 도 없다.
+- `deltas[].outputOrdinal`·`results[].resultOrdinal` 을 없앤다. 배열 순서가 곧 순서이고 서버는 그 순서로 간선(`proposal_operations`)을 넣는다. `drops` 는 사유 문자열의 배열이 된다 — `drops[].outputOrdinal` 도 없다.
 - `renderedLineMap`·`contextAnchors`·`shortlist`·`shortlistVersion`·`payloadHash`·`snapshotKey`·`contextFromSequence`·`modelVersion`·`promptVersion`·`tokenizerVersion`·`runStartedAt`·`runCompletedAt`·`rawDeltaCount`·`semanticUnitCount`·`partialInvalid`·`rawDeltaSaturated`·`semanticUnitSaturated` 를 없앤다.
 - 파생 값(delta 수, 의미 단위 수, 부분 무효, 포화 플래그 둘)은 서버가 deltas·drops 에서 계산해 지금과 같은 자리(run 행, 뷰어 응답, outbox)에 낸다. 계산 규칙은 지금 validator 가 대조하던 식 그대로이고 `ApplyContextClassificationRunHandler` 가 소유한다.
 - 모델이 문맥 줄을 남기고 싶으면 `REFERENCES` 로 가리킨다. anchor 와의 구분은 없어진다.
@@ -88,9 +88,9 @@ content 상한은 코드포인트 하나만 남긴다. RESOLVE 결과의 의미 
 
 ### 저장
 
-테이블은 다섯이 남는다. 원칙은 셋이다 — 같은 값은 한 곳에만 둔다, 다른 컬럼에서 계산되는 값은 저장하지 않는다, 바뀌지 않는 값은 복사해도 되지만 바뀌는 값은 복사하지 않는다(복사본이 낡는 것은 바뀌는 값뿐이다). 내부 전용 TSID 는 두지 않고 자연키를 PK 로 쓴다. 타입은 지금 마이그레이션의 것을 따르고 TSID 는 `VARCHAR(13)` 이다.
+테이블은 다섯이 남고, 이 이슈가 다시 만드는 표는 최종 어휘로 이름 짓는다 — 명제는 `proposal`, 명제 → 전사 관계는 `link`, 명제 → 명제 간선은 `operation`, 분석 run 은 `transcript_analysis_run`. 같은 표를 [APP-547](https://linear.app/minswon/issue/APP-547) 에서 또 rename 하지 않기 위해서다. 외부 계약(경로·DTO 필드·asyncapi)의 어휘는 그 프로젝트가 정하고 여기서는 건드리지 않는다. 원칙은 셋이다 — 같은 값은 한 곳에만 둔다, 다른 컬럼에서 계산되는 값은 저장하지 않는다, 바뀌지 않는 값은 복사해도 되지만 바뀌는 값은 복사하지 않는다(복사본이 낡는 것은 바뀌는 값뿐이다). 내부 전용 TSID 는 두지 않고 자연키를 PK 로 쓴다. 타입은 지금 마이그레이션의 것을 따르고 TSID 는 `VARCHAR(13)` 이다.
 
-**`context_classification_runs`** — apply 요청 한 건의 종점. 8 컬럼.
+**`transcript_analysis_runs`** — apply 요청 한 건의 종점. 옛 `transcript_analysis_runs`. 8 컬럼.
 
 | 컬럼 | null | 뜻 |
 |---|---|---|
@@ -103,52 +103,52 @@ content 상한은 코드포인트 하나만 남긴다. RESOLVE 결과의 의미 
 
 status·applied 수·포화 플래그·drop 수는 저장하지 않는다. status 는 `completed_at`·`rejection_reason`·연산 수·drop 수의 CASE 이고, 포화는 `연산 수 + array_length(drop_reasons) = 7` 과 `의미 단위 = 7 OR 'SEMANTIC_UNIT_LIMIT' = ANY(drop_reasons)` 다. 이 계산은 조회 DAO 한 곳(또는 뷰 하나)에 두고 뷰어·run 응답·배치 outbox 가 같이 쓴다.
 
-**`context_operation_events`** — 판정 하나 = 간선 하나. 명제(nullable) → 명제 관계의 정본. 7 컬럼.
+**`proposal_operations`** — 판정 하나 = 간선 하나. 옛 `proposal_operations`. 명제(nullable) → 명제 관계의 정본. 7 컬럼.
 
 | 컬럼 | null | 뜻 |
 |---|---|---|
-| `feed_seq` BIGINT | ✕ | PK. DEFAULT nextval. 이벤트 id 이자 피드 커서. ai 내부 피드에만 나가므로 TSID 규칙 밖이다 |
+| `operation_seq` BIGINT | ✕ | PK. DEFAULT nextval. 이벤트 id 이자 피드 커서. ai 내부 피드에만 나가므로 TSID 규칙 밖이다 |
 | `note_id` TSID | ✕ | FK notes CASCADE. runs 의 사본 — 피드 조회 `(note_id, feed_seq)` 인덱스를 위해 |
-| `run_key` TSID | ✕ | FK runs CASCADE |
+| `run_key` TSID | ✕ | FK transcript_analysis_runs CASCADE |
 | `operation` | ✕ | CREATE · AMEND · CORRECT · RETRACT · RESOLVE · REAFFIRM. 연산 이름은 여기 한 곳에만 |
-| `target_candidate_id` TSID | ○ | 출발 명제. CREATE 는 null |
+| `target_proposal_id` TSID | ○ | 출발 명제. CREATE 는 null |
 | `target_revision_no` | ○ | 출발 판. 요청의 `expectedTargetRevision` |
 | `created_at` | ✕ | |
 
-`output_ordinal` 은 저장하지 않는다. 같은 run 의 간선은 요청 `deltas` 순서대로 insert 되어 `feed_seq` 가 그 순서다. 간선의 도착점은 컬럼이 아니라 "이 `feed_seq` 를 단 candidates 행들"이다 — CREATE 는 첫 판 하나, AMEND·CORRECT 는 다음 판 하나, RETRACT 는 닫힌 판 하나, RESOLVE 는 닫힌 판 하나와 첫 판 1~3개, REAFFIRM 은 도착 판 없이 evidence 행만. 이 표가 따로 있어야 하는 이유는 REAFFIRM 이다 — 판을 만들지 않는 판정이 피드에서 사라지면 안 된다.
+`output_ordinal` 은 저장하지 않는다. 같은 run 의 간선은 요청 `deltas` 순서대로 insert 되어 `operation_seq` 가 그 순서다. 간선의 도착점은 컬럼이 아니라 "이 `operation_seq` 를 단 proposals 행들"이다 — CREATE 는 첫 판 하나, AMEND·CORRECT 는 다음 판 하나, RETRACT 는 닫힌 판 하나, RESOLVE 는 닫힌 판 하나와 첫 판 1~3개, REAFFIRM 은 도착 판 없이 links 행만. 이 표가 따로 있어야 하는 이유는 REAFFIRM 이다 — 판을 만들지 않는 판정이 피드에서 사라지면 안 된다.
 
-**`context_candidates`** — 명제의 매 판. 옛 `context_candidates` 를 지우고 `context_candidate_revisions` 의 이름을 넘긴다. 9 컬럼.
+**`proposals`** — 명제의 매 판. 옛 `context_candidates` 를 지우고 `context_candidate_revisions` 를 이 이름으로 바꾼다. 9 컬럼.
 
 | 컬럼 | null | 뜻 |
 |---|---|---|
-| `candidate_id` TSID | ✕ | PK 일부. 명제의 외부 id. 첫 판에서 발급 |
-| `revision_no` BIGINT | ✕ | PK 일부. 1 부터. `(candidate_id, revision_no)` 가 곧 낙관적 잠금 |
-| `event_seq` BIGINT | ✕ | FK events CASCADE. 이 판을 만든 간선 |
+| `proposal_id` TSID | ✕ | PK 일부. 명제의 외부 id. 첫 판에서 발급 |
+| `revision_no` BIGINT | ✕ | PK 일부. 1 부터. `(proposal_id, revision_no)` 가 곧 낙관적 잠금 |
+| `operation_seq` BIGINT | ✕ | FK proposal_operations CASCADE. 이 판을 만든 간선 |
 | `kind` | ✕ | 바뀌지 않아 판마다 복사 |
 | `status` · `close_reason` | ✕ · ○ | OPEN · CLOSED / RETRACTED · RESOLVED. 지금의 CHECK 조합 셋 유지 |
 | `content` | ✕ | 이 판의 문장. NFC |
 | `created_sequence` | ✕ | 명제가 태어난 전사 줄. 바뀌지 않아 판마다 복사 |
 | `created_at` | ✕ | |
 
-UPDATE 가 없는 표다. 고치면 다음 판을 INSERT 하고, `expectedTargetRevision + 1` 이 이미 있으면 PK 가 막는다 — validator 가 head 와 대조해 422 를 내고 제약은 마지막 방어다. head 는 `DISTINCT ON (candidate_id) … JOIN events USING (event_seq) WHERE events.note_id = ? ORDER BY candidate_id, revision_no DESC` 다. 응답 필드는 전부 계산한다 — `revisionSource` 는 간선의 run 유무, `operation` 은 간선, `lastEvidenceSequence` 는 이 판 이하 evidence 의 max(segments.sequence) (REAFFIRM 이 올리는 값이라 저장하면 UPDATE 가 생긴다), `aiSemanticRevisionCount` 는 `revision_no − 1`, `resolvesCandidateId` 는 첫 판이고 간선이 RESOLVE 면 `target_candidate_id`.
+UPDATE 가 없는 표다. 고치면 다음 판을 INSERT 하고, `expectedTargetRevision + 1` 이 이미 있으면 PK 가 막는다 — validator 가 head 와 대조해 422 를 내고 제약은 마지막 방어다. head 는 `DISTINCT ON (proposal_id) … JOIN proposal_operations USING (operation_seq) WHERE proposal_operations.note_id = ? ORDER BY proposal_id, revision_no DESC` 다. 응답 필드는 전부 계산한다 — `revisionSource` 는 간선의 run 유무, `operation` 은 간선, `lastEvidenceSequence` 는 이 판 이하 evidence 의 max(segments.sequence) (REAFFIRM 이 올리는 값이라 저장하면 UPDATE 가 생긴다), `aiSemanticRevisionCount` 는 `revision_no − 1`, `resolvesCandidateId` 는 첫 판이고 간선이 RESOLVE 면 `target_proposal_id`.
 
-**`context_candidate_evidence`** — 명제 → 전사 관계. 6 컬럼.
+**`proposal_links`** — 명제 → 전사 관계. 옛 `proposal_links`. 6 컬럼.
 
 | 컬럼 | null | 뜻 |
 |---|---|---|
-| `candidate_id` · `revision_no` | ✕ | PK 일부. FK (candidate_id, revision_no) → candidates CASCADE |
+| `proposal_id` · `revision_no` | ✕ | PK 일부. FK (proposal_id, revision_no) → proposals CASCADE |
 | `segment_id` TSID | ✕ | PK 일부. FK transcript_segments CASCADE — 안 걸면 후보가 생긴 회의를 못 지운다 |
-| `evidence_role` | ✕ | PK 일부. SUPPORTS · REFUTES · CONDITIONS · RETRACTS · REFERENCES |
-| `event_seq` BIGINT | ✕ | FK events CASCADE. 이 근거를 더한 간선. 판을 만든 간선과 다를 수 있다(REAFFIRM) |
+| `link_role` | ✕ | PK 일부. SUPPORTS · REFUTES · CONDITIONS · RETRACTS · REFERENCES |
+| `operation_seq` BIGINT | ✕ | FK proposal_operations CASCADE. 이 근거를 더한 간선. 판을 만든 간선과 다를 수 있다(REAFFIRM) |
 | `created_at` | ✕ | |
 
-PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT DO NOTHING` 이다. 피드의 addedEvidence 는 `(event_seq)` 인덱스로 좁힌다.
+PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT DO NOTHING` 이다. 피드의 addedEvidence 는 `(operation_seq)` 인덱스로 좁힌다.
 
-**`context_outbox_events`** — 이 이슈에서는 최소만 손댄다. FK 를 `(run_id, output_ordinal)` 에서 `event_seq` 로 바꾸고, payload 에서 이번에 사라진 필드(줄·source·offset·해시·anchor·origin·actor·scope)를 뺀다. batch outbox 병합, payload 제거, 테이블 삭제, 커밋 직후 발행은 [APP-546](https://linear.app/minswon/issue/APP-546) 이 받는다 — 원장이 append-only 라 릴레이가 원장에서 투영하면 되고 outbox 는 "아직 안 보냈다"는 표시(`published_at`)로 줄어든다. 여기서 하지 않는 이유는 그것이 web 을 향한 asyncapi 계약이라 소비자·미러·리뷰 렌즈가 다르기 때문이다.
+**`context_outbox_events`** — 이 이슈에서는 최소만 손댄다. FK 를 `(run_id, output_ordinal)` 에서 `operation_seq` 로 바꾸고, payload 에서 이번에 사라진 필드(줄·source·offset·해시·anchor·origin·actor·scope)를 뺀다. batch outbox 병합, payload 제거, 테이블 삭제, 커밋 직후 발행은 [APP-546](https://linear.app/minswon/issue/APP-546) 이 받는다 — 원장이 append-only 라 릴레이가 원장에서 투영하면 되고 outbox 는 "아직 안 보냈다"는 표시(`published_at`)로 줄어든다. 여기서 하지 않는 이유는 그것이 web 을 향한 asyncapi 계약이라 소비자·미러·리뷰 렌즈가 다르기 때문이다.
 
-**지우는 테이블.** 옛 `context_candidates`, `context_candidate_anchors`, `context_operation_revision_links`, `context_run_drops`, `context_resolutions`, `context_resolution_results`. batch outbox 는 APP-546 에서 없어진다.
+**지우는 테이블.** 옛 `context_candidates`, `context_candidate_anchors`, `context_operation_revision_links`, `context_run_drops`, `context_resolutions`, `context_resolution_results`. 이름이 바뀌는 표는 넷(runs·events·revisions·evidence). batch outbox 는 APP-546 에서 없어진다.
 
-**마이그레이션 순서**는 plan 이 정한다. 원칙은 "옛 candidates 삭제 → revisions rename → events 재구성(feed_seq PK, target 채우기) → candidates·evidence 의 FK 를 event_seq 로 → 컬럼 삭제 → 나머지 테이블 삭제·병합"이고, 지우는 값은 어떤 소비자도 읽지 않아 백필 없이 버린다. 옛 행의 `event_seq` 는 `(run_id, output_ordinal)` 로 events 를 찾아 채운다.
+**마이그레이션 순서**는 plan 이 정한다. 원칙은 "옛 candidates 삭제 → 네 표 rename → operations 재구성(operation_seq PK, target 채우기) → proposals·links 의 FK 를 operation_seq 로 → 컬럼 삭제 → 나머지 테이블 삭제"이고, 지우는 값은 어떤 소비자도 읽지 않아 백필 없이 버린다. 옛 행의 `operation_seq` 는 `(run_id, output_ordinal)` 로 operations 를 찾아 채운다.
 
 | | 전 | 후 |
 |---|---|---|
@@ -191,7 +191,7 @@ PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT
 | 후보 단위 불변값(note_id·kind·created_sequence)을 첫 판에만 두고 나머지 판은 비운다 | 저장은 줄지만 head 를 읽는 모든 쿼리가 첫 판을 한 번 더 JOIN 해야 한다. 바뀌지 않는 값의 복사는 낡을 수 없어 비용이 없다 |
 | `origin`·`actor_*` 를 PRO-34 를 위해 미리 남긴다 | 지금은 AI 상수다. 사람 편집 경로가 생기는 이슈가 필요한 컬럼을 그때 더하는 것이 상수를 저장해 두는 것보다 싸다 |
 | `outputOrdinal`·`resultOrdinal` 을 두어 ai 가 순서를 선언하게 한다 | 배열이 이미 순서다. 선언을 받으면 "연속인가"를 검사해야 하고 어긋날 길만 하나 더 생긴다. 버린 delta 의 위치는 읽는 곳이 없다 |
-| run·판·근거에 내부 TSID `id` 를 둔다 | 외부에 나가는 식별자는 run_key·candidate_id·segment_id 뿐이고 셋은 이미 있다. 내부 id 는 자연키(run_key, (candidate_id, revision_no), 네 컬럼 근거 키)가 대신하고 FK 가 뜻을 그대로 드러낸다 |
+| run·판·근거에 내부 TSID `id` 를 둔다 | 외부에 나가는 식별자는 run_key·proposal_id(계약의 candidateId)·segment_id 뿐이고 셋은 이미 있다. 내부 id 는 자연키(run_key, (proposal_id, revision_no), 네 컬럼 근거 키)가 대신하고 FK 가 뜻을 그대로 드러낸다 |
 | run 의 status·포화 플래그·applied 수를 컬럼으로 둔다 | 전부 completed_at·rejection_reason·drop_reasons·간선 수에서 CASE 로 나온다. 저장하면 세 곳(뷰어·응답·outbox)이 같은 값을 따로 계산해 둔 것과 같아진다 |
 | `last_evidence_sequence` 를 판에 저장한다 | REAFFIRM 이 올리는 값이라 저장하면 candidates 에 UPDATE 가 남는다. evidence·segments JOIN 으로 읽는다 |
 | 옛 ai 요청도 받도록 서버가 두 모양을 한동안 다 받는다 | 옛 모양의 evidence 는 `line` 만 있어 서버가 `segmentId` 로 바꾸려면 줄 맵을 계속 받아야 한다. 없애려는 층을 호환을 위해 남기는 것이라 하지 않는다. 대신 배포를 붙여서 한다 |
@@ -210,7 +210,7 @@ PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT
 
 ## 실패와 되돌리기
 
-**감지.** 거절은 지금처럼 422 `CONTEXT_APPLY_INVALID` 로 나가고 사유가 `context_classification_runs.rejection_reason` 과 WARN 로그에 남는다(APP-507). 배포 뒤 볼 것은 두 가지다 — 새 사유("세그먼트가 이 note 에 없다", "근거 sequence 가 배치 밖")가 정상 흐름에서 나오는지, 그리고 두 배포 사이의 거절이 ai 배포 뒤 멈추는지.
+**감지.** 거절은 지금처럼 422 `CONTEXT_APPLY_INVALID` 로 나가고 사유가 `transcript_analysis_runs.rejection_reason` 과 WARN 로그에 남는다(APP-507). 배포 뒤 볼 것은 두 가지다 — 새 사유("세그먼트가 이 note 에 없다", "근거 sequence 가 배치 밖")가 정상 흐름에서 나오는지, 그리고 두 배포 사이의 거절이 ai 배포 뒤 멈추는지.
 
 **두 배포 사이.** 서버와 ai 가 서로의 요청을 거절하는 구간이 있다. 길이는 두 배포의 간격이고 그동안 실시간 분류가 멈춘다. 전사와 회의는 영향이 없고, ai 는 다음 cycle 에 새 스냅샷으로 다시 시도하므로 밀린 배치가 유실되지는 않는다. 이 구간을 받아들이기로 했다 — 호환 계층을 두면 없애려는 줄 맵을 남겨야 한다.
 
@@ -234,14 +234,14 @@ PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT
 
 - [ ] 배치보다 앞선 sequence 의 세그먼트를 `REFERENCES` 로 가리킨 apply 가 적용되고, 그 링크가 `context-candidate-operations` 피드에 `segmentId`·`sequence`·`role` 로 돌아온다.
 - [ ] 배치 밖 세그먼트를 `SUPPORTS` 로 가리키거나 다른 note 의 세그먼트를 가리킨 apply 는 거절되고 사유가 run 행에 남는다.
-- [ ] 최상위가 `fromSequence`·`toSequence`·`deltas`·`drops` 뿐이고 delta·result·drop 에 ordinal 이 없는 요청이 적용되며, 같은 run 의 간선이 `deltas` 순서대로 `feed_seq` 를 받으며 run 응답의 포화 플래그가 deltas·drops 에서 계산한 값과 같다.
+- [ ] 최상위가 `fromSequence`·`toSequence`·`deltas`·`drops` 뿐이고 delta·result·drop 에 ordinal 이 없는 요청이 적용되며, 같은 run 의 간선이 `deltas` 순서대로 `operation_seq` 를 받으며 run 응답의 포화 플래그가 deltas·drops 에서 계산한 값과 같다.
 - [ ] 같은 runKey 로 재전송하면 본문과 무관하게 첫 결과가 돌아온다. 거절된 run 의 재전송은 같은 사유의 422 다.
 - [ ] 스냅샷 응답에 `snapshotKey` 와 `candidates[].ordinal` 이 없고, run 응답에 `payloadHash`·`conflictingPayloadHash` 가 없다.
 - [ ] apply 가 세그먼트 본문을 읽지 않는다 — apply 경로의 조회에 `text` 열이 없다.
 - [ ] `ExposedEnumContractTest` 에 `ContextLineSource`·`ContextShortlistChannel` 항목이 없고, `ContextApplyRejectReason` 에 줄·순서·해시·offset·파생 필드·shortlist·버전·시각·anchor·낡음을 말하는 값이 없다.
 - [ ] 빌드 의존성에서 JCS canonicalizer 와 jtokkit 이 빠진다.
-- [ ] 마이그레이션 뒤 테이블이 `context_candidates`·`context_candidate_evidence`·`context_operation_events`·`context_classification_runs`·`context_outbox_events`·`context_classification_batch_outbox_events` 여섯이고, 뷰어 public 응답·피드·asyncapi 메시지·스냅샷 응답의 필드가 마이그레이션 전과 같다.
-- [ ] `context_candidates` 와 `context_candidate_evidence` 에 UPDATE 문이 없다.
-- [ ] 같은 후보에 `expectedTargetRevision` 이 낡은 delta 를 넣으면 거절되고, 같은 (candidate_id, revision_no) 를 두 번 insert 하는 경로가 없다.
+- [ ] 마이그레이션 뒤 테이블이 `context_candidates`·`proposal_links`·`proposal_operations`·`transcript_analysis_runs`·`context_outbox_events`·`context_classification_batch_outbox_events` 여섯이고, 뷰어 public 응답·피드·asyncapi 메시지·스냅샷 응답의 필드가 마이그레이션 전과 같다.
+- [ ] `context_candidates` 와 `proposal_links` 에 UPDATE 문이 없다.
+- [ ] 같은 후보에 `expectedTargetRevision` 이 낡은 delta 를 넣으면 거절되고, 같은 (proposal_id, revision_no) 를 두 번 insert 하는 경로가 없다.
 - [ ] `./gradlew clean openapi3` 결과가 docs `contracts/specs/openapi3-server.yml` 에 옮겨져 apply 요청·응답과 스냅샷 응답의 스키마가 이 spec 과 같다.
 - [ ] 옛 모양의 outbox 행이 새 릴레이에서 격리되지 않고 소비된다.
