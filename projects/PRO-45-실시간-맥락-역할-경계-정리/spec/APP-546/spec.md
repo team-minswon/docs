@@ -33,11 +33,11 @@
 
 ### 스위퍼
 
-지금의 `RelayContextOutboxService` 가 그 자리다. advisory lock 을 잡은 뒤 발행 대기 run 을 `completed_at`, `id` 순으로 `SKIP LOCKED` 를 걸어 `context-classification.outbox-relay.batch-size` 만큼 집고, run 하나마다 아래 순서로 처리한다.
+`PublishTranscriptAnalysisRunService` 가 그 자리다(`RelayContextOutboxService` 를 대체한다). advisory lock 을 잡은 뒤 발행 대기 run 을 `completed_at`, `id` 순으로 `SKIP LOCKED` 를 걸어 `context-classification.outbox-relay.batch-size` 만큼 집고, run 하나마다 아래 순서로 처리한다.
 
 1. 그 run 의 `proposal_changes` 를 `id` 오름차순으로 읽고, 변경마다 `findRevisionsOfChange` 가 돌려주는 판을 그 순서대로 `ProposalChanged` 로 낸다. 판을 만들지 않은 변경(REAFFIRM)은 낼 것이 없다.
 2. `findAppliedRanges` 에서 그 run 의 구간을 찾아 `TranscriptAnalysisRunApplied` 로 낸다. 구간이 없는 run(`REJECTED_OUTPUT`)은 낼 것이 없다.
-3. `UPDATE transcript_analysis_runs SET published_at = now WHERE id = ? AND published_at IS NULL` 로 표시한다. 낼 것이 하나도 없던 run 도 표시해 대기열에서 뺀다.
+3. `published_at` 을 찍는다. 집는 쿼리가 `published_at IS NULL` 인 행만 잠가서 주므로 한 번만 찍히는 것은 그 조건이 지키고, 표시 자체는 엔티티의 상태 전이 메서드(`complete`·`reject` 와 같은 모양)로 한다. 낼 것이 하나도 없던 run 도 표시해 대기열에서 뺀다.
 
 이벤트는 지금처럼 스위퍼 트랜잭션 안에서 `ApplicationEvent` 로 내고, `NoteTopicEventListener` 가 그 트랜잭션의 AFTER_COMMIT 에서 Valkey 로 보낸다. 투영·DB 실패는 스위퍼 트랜잭션을 되돌려 표시가 남지 않으므로 다음 기회에 같은 run 을 다시 집는다. 커밋 뒤 브로커 발행 실패는 ADR-0018 대로 best-effort 이고 web 이 재연결 시 REST 로 수렴한다 — 지금과 같다.
 
@@ -51,11 +51,15 @@ flowchart LR
 
 ### 커밋 직후 발행
 
-`ApplyTranscriptAnalysisRunHandler` 가 run 을 완료하는 트랜잭션 안에서 "run 이 끝났다" 는 `ApplicationEvent` 를 낸다. 스케줄러 클래스(지금의 `ContextOutboxRelayScheduler`)가 `@TransactionalEventListener(AFTER_COMMIT)` 로 그것을 받아 **기존 `taskScheduler` 빈에 스위퍼 실행을 하나 얹는다.** 요청 스레드에서 스위퍼를 직접 돌리지 않는다. AFTER_COMMIT 안에서 `REQUIRED` 트랜잭션을 열면 이미 끝난 트랜잭션에 합류해 커밋이 안 되는 함정이 있고, Valkey 가 멎었을 때 apply 응답이 클라이언트 타임아웃만큼 막히는 것도 피한다.
+`ApplyTranscriptAnalysisRunHandler` 가 run 을 완료하는 트랜잭션 안에서 "run 이 끝났다" 는 `ApplicationEvent`(`TranscriptAnalysisRunCompletedEvent`)를 낸다. `TranscriptAnalysisPublishScheduler`(`ContextOutboxRelayScheduler` 를 대체한다)가 `@TransactionalEventListener(AFTER_COMMIT)` 로 그것을 받아 **기존 `taskScheduler` 빈에 스위퍼 실행을 하나 얹는다.** 요청 스레드에서 스위퍼를 직접 돌리지 않는다. AFTER_COMMIT 안에서 `REQUIRED` 트랜잭션을 열면 이미 끝난 트랜잭션에 합류해 커밋이 안 되는 함정이 있고, Valkey 가 멎었을 때 apply 응답이 클라이언트 타임아웃만큼 막히는 것도 피한다.
 
 같은 클래스에 `@Scheduled` tick 과 이 리스너를 두므로 `context-classification.outbox-relay.enabled` 하나가 둘을 같이 가른다. 끄면 run 행에 `published_at` 이 비어 쌓이고, 켜면 tick 이 오래된 순으로 흘려보낸다.
 
-얹기는 `AtomicBoolean` 하나로 합친다. 이미 얹혀 있으면 또 얹지 않고, 스위퍼가 시작할 때 내린다. 스위퍼가 lock 을 못 잡으면(다른 인스턴스가 쓸고 있음) 그대로 끝나고, 그 run 은 그쪽 배치가 집거나 다음 tick 이 집는다.
+얹기는 `AtomicBoolean` 하나로 합친다. 이미 얹혀 있으면 또 얹지 않고, 스위퍼가 시작할 때 내린다. 풀이 얹기를 거부하면(셧다운 중) 플래그를 내리고 WARN 만 남긴다. 스위퍼가 lock 을 못 잡으면(다른 인스턴스가 쓸고 있음) 그대로 끝나고, 그 run 은 그쪽 배치가 집거나 다음 tick 이 집는다.
+
+### 테스트 프로파일
+
+kick 은 스위퍼와 같은 `enabled` 로 켜지므로 테스트 프로파일도 켠다. tick 주기는 길게 두어(`src/test/resources/application-test.yml`) 스위퍼를 직접 부르는 검사에 끼어들지 않게 하고, 인수 테스트는 스위퍼를 부르지 않고 kick 이 보낸 메시지를 받는다. kick 은 스케줄러 스레드에서 돌아 검사 경계를 넘으므로, 표를 비우기 전에 발행 대기가 0 이 되기를 기다리는 확장(`TranscriptAnalysisPublishDrainExtension`)을 통합·API 검사 기반 클래스에 둔다.
 
 ### 계약
 
@@ -73,6 +77,8 @@ V 번호는 브랜치를 팔 때 `origin/dev` 최댓값 + 1 로 정한다(지금
 
 서버만 나간다. apply 요청 계약은 그대로라 ai 는 무관하고, web 은 소비자가 없어 미러만 옮긴다. 지금 형상(`minimumHealthyPercent: 0`)에서는 옛 태스크와 새 태스크가 겹치지 않아 표를 지우는 순간 옛 코드가 그 표에 쓰는 구간이 없다.
 
+배포 전에 프로덕션 사본에서 `context_outbox_events` 의 미발행 행(`published_at IS NULL`)과 격리 행(`failed_at IS NOT NULL`)을 센다. 배포 직후 스위퍼가 한꺼번에 내보낼 양이다.
+
 ## 검토한 다른 안
 
 | 대안 | 왜 안 골랐나 |
@@ -86,6 +92,7 @@ V 번호는 브랜치를 팔 때 `origin/dev` 최댓값 + 1 로 정한다(지금
 | 옛 격리 행의 run 을 발행된 것으로 채워 안 보낸다 | 격리라는 개념을 한 번 더 살린다. 지금은 원장에서 투영하므로 옛 디코드 실패가 재현되지 않고, 끝난 회의는 구독자가 없어 메시지가 채널에서 버려진다 |
 | 브로커 발행이 성공한 뒤에만 `published_at` 을 찍는다 | 스위퍼가 presentation 의 `NoteTopicRelay` 를 직접 불러야 하고 ADR-0018 을 이 경로만 예외로 뒤집는다. 얻는 것은 Valkey 장애 구간의 메시지 재전송인데, web 은 재연결 시 REST 로 수렴하므로 그 구간의 메시지는 어차피 버려진다 |
 | 스케줄러 주기를 늘린다 | tick 이 죽은 뒤 줍는 용도만 남지만, 부분 인덱스 쿼리 하나라 비용이 거의 없고 줄일 이유가 실측이 아니다 |
+| 표시를 `UPDATE … WHERE published_at IS NULL` 쿼리로 한다 | 집는 쿼리가 이미 `published_at IS NULL` 인 행만 잠가서 주므로 같은 보장을 두 번 적는 셈이고, 엔티티의 다른 상태 전이(`complete`·`reject`)와 모양이 갈린다 |
 
 ## 범위 밖
 
@@ -109,11 +116,12 @@ V 번호는 브랜치를 팔 때 `origin/dev` 최댓값 + 1 로 정한다(지금
 - 표시가 커밋된 뒤 브로커 발행이 실패하면 그 메시지는 안 나간다. ADR-0018 이 이미 받아들인 것이고 지금과 같다.
 - 배포 직후 옛 미발행·격리 run 이 한꺼번에 나간다. 끝난 회의는 구독자가 없어 채널에서 버려진다. 건수는 열린 질문에 둔다.
 - Valkey 장애 동안 얹힌 스위퍼가 공용 `taskScheduler` 풀의 스레드를 브로커 타임아웃만큼 붙잡는다. 지금 tick 이 같은 풀에서 지는 위험과 같다.
+- kick 이 검사 경계를 넘는다. 구현 중 전체 빌드에서 앞 검사의 스위퍼가 run 행을 잠근 채 판 표를 읽는 동안 다음 검사의 `TRUNCATE` 가 들어와 deadlock 이 한 번 났다. Postgres 가 어느 쪽을 죽일지 정해져 있지 않아 스위퍼가 죽으면 그 run 은 다음 tick 까지 안 나간다. 위 테스트 프로파일 절의 대기 확장이 그 자리다.
 - 서비스 배포 설정이 APP-541 뒤 `100/200` 으로 바뀌면 옛 태스크와 새 태스크가 겹치는 창이 생기고, 그 창에서 옛 태스크의 apply 는 지워진 표에 쓰다 실패한다. apply 트랜잭션이 되돌려져 run 은 미완료로 남고, ai 가 같은 `runId` 로 재시도하면 새 태스크가 받는다. 이 이슈가 그 설정보다 먼저 나가면 창 자체가 없다.
 
 ## 열린 질문
 
-- [ ] 프로덕션 `context_outbox_events` 에 미발행 행과 격리 행이 몇 건인가. 배포 직후 스위퍼가 한꺼번에 내보낼 양이다. 배포 전 사본에서 `published_at IS NULL` 과 `failed_at IS NOT NULL` 을 세어 확인한다.
+- [ ] 없습니다. 프로덕션 outbox 의 미발행·격리 행 수는 배포 순서의 배포 전 확인으로 옮겼다.
 
 ## 성공 기준
 
