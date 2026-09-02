@@ -56,18 +56,18 @@
 - delta 의 evidence 항목은 `line` 대신 `segmentId` 를 가리키고, `segmentId` 와 `role` 둘로 이루어진다. RESOLVE 의 result 안 evidence 도 같다.
 - `deltas[].outputOrdinal`·`results[].resultOrdinal` 을 없앤다. 배열 순서가 곧 순서이고 서버는 그 순서로 간선(`proposal_changes`)을 넣는다. `drops` 는 사유 문자열의 배열이 된다 — `drops[].outputOrdinal` 도 없다.
 - `renderedLineMap`·`contextAnchors`·`shortlist`·`shortlistVersion`·`payloadHash`·`snapshotKey`·`contextFromSequence`·`modelVersion`·`promptVersion`·`tokenizerVersion`·`runStartedAt`·`runCompletedAt`·`rawDeltaCount`·`semanticUnitCount`·`partialInvalid`·`rawDeltaSaturated`·`semanticUnitSaturated` 를 없앤다.
-- 파생 값(delta 수, 의미 단위 수, 부분 무효, 포화 플래그 둘)은 서버가 deltas·drops 에서 계산해 지금과 같은 자리(run 행, 뷰어 응답, outbox)에 낸다. 계산 규칙은 지금 validator 가 대조하던 식 그대로이고 `ApplyContextClassificationRunHandler` 가 소유한다.
+- 파생 값(delta 수, 의미 단위 수, 부분 무효, 포화 플래그 둘)은 저장하지 않고 조회 시점에 변경 수·drop 수에서 계산한다. 계산은 `TranscriptAnalysisRunQueryDao` 한 곳이 하고 run 응답·뷰어·run 이벤트가 같이 쓴다.
 - 모델이 문맥 줄을 남기고 싶으면 `REFERENCES` 로 가리킨다. anchor 와의 구분은 없어진다.
-- `deltas[].metadata`·`deltas[].proposalMetadata`·`citations[].metadata` 를 선택 JSON 객체로 받는다(기본 `{}`). 각각 판정(명제 → 명제 관계)·명제의 판·근거(전사 → 명제 관계)에 그대로 저장된다. 서버는 안을 해석하지도 검증하지도 않고 크기 상한(`ContextCandidateContentValidator` 옆에 상수)만 건다. 무엇을 넣을지는 ai 가 정한다 — 모델·프롬프트 버전, 확신도, 선별 채널, 그리고 루브릭 점수처럼 실험 중에만 붙였다 떼는 평가 정보가 여기 들어가면 서버 컬럼을 늘릴 일이 없다. 서버는 색인하지도 검증하지도 않으므로, 어떤 키가 조회 조건이 되는 날에는 그 키만 컬럼으로 승격한다. 헌장의 "추가 맥락을 저장하는 방식은 AI 가 정한다"가 이 자리다.
+- `deltas[].metadata`·`deltas[].proposalMetadata`·`citations[].metadata` 를 선택 JSON 객체로 받는다(기본 `{}`). 각각 판정(명제 → 명제 관계)·명제의 판·근거(전사 → 명제 관계)에 그대로 저장된다. 서버는 요청 경계에서 JSON 객체인지만 보고(아니면 400) 그 뒤로는 문자열로 나른다 — 엔티티·프로젝션·응답 어디에도 파싱한 자리가 없어 "해석하지 않는다"가 타입으로 보장된다. 크기 상한은 설정 `context-classification.apply.metadata-max-size` 다. jsonb 가 공백을 정규화하므로 ai 가 되읽은 값을 보낸 문자열과 그대로 비교하면 안 되고 파싱해서 비교한다. 무엇을 넣을지는 ai 가 정한다 — 모델·프롬프트 버전, 확신도, 선별 채널, 그리고 루브릭 점수처럼 실험 중에만 붙였다 떼는 평가 정보가 여기 들어가면 서버 컬럼을 늘릴 일이 없다. 서버는 색인하지도 검증하지도 않으므로, 어떤 키가 조회 조건이 되는 날에는 그 키만 컬럼으로 승격한다. 헌장의 "추가 맥락을 저장하는 방식은 AI 가 정한다"가 이 자리다.
 - 모델·프롬프트 버전의 출처가 필요하면 ai 의 Langfuse trace 가 runKey 로 갖고 있고, 시각은 서버의 `created_at`·`completed_at` 이 갖는다.
 
-남는 규칙은 그대로다 — runKey 멱등(APP-453), 대상 revision CAS, operation 별 evidence role 규칙과 개수 상한(APP-452 표), `drops` 의 사유 집합. 부분 무효는 `drops` 가 비어 있지 않은가, 포화는 `deltas` 길이 + `drops` 길이가 상한인가와 `drops` 에 `SEMANTIC_UNIT_LIMIT` 이 있는가로 그대로 계산된다.
+남는 규칙은 그대로다 — runKey 멱등(APP-453), 대상 revision CAS, operation 별 evidence role 규칙과 개수 상한(APP-452 표), `drops` 의 사유 집합. 연산별 규칙(필드·대상·content·results·인용)과 원장 효과는 서버의 `domain/operation/` 에 연산 하나당 모듈 하나로 등록되어 있고(`ProposalOperations`), 핸들러에는 연산 분기가 없다. 연산을 더하거나 빼는 것은 모듈 하나와 등록 한 줄이며, 뺀 연산의 옛 행은 `operation` 문자열 그대로 읽힌다. 모르는 `operation` 은 422 `OPERATION_UNKNOWN` 이고, 연산에 안 맞는 필드 조합은 422 `DELTA_FIELDS_INVALID` 다. 부분 무효는 `drops` 가 비어 있지 않은가, 포화는 `deltas` 길이 + `drops` 길이가 상한인가와 `drops` 에 `SEMANTIC_UNIT_LIMIT` 이 있는가로 그대로 계산된다.
 
 ### 응답 계약
 
 - apply 응답과 `GET .../classification-runs/{runKey}` 에서 `payloadHash`·`conflictingPayloadHash` 가 빠진다. 같은 runKey 의 재전송은 본문과 무관하게 run 행의 결과를 돌려준다. 409 conflict 경로가 없어진다.
 - `GET .../classification-snapshot` 에서 `snapshotKey` 와 `candidates[].ordinal` 이 빠진다. 모델에게 보여줄 번호는 ai 가 매긴다.
-- 후보 operation 피드에 `metadata` 가 더해진다(revision·evidence·operation 행에 각각). ai 가 자기 metadata 를 되읽는 길이다. 뷰어 public 응답과 asyncapi 는 바뀌지 않는다.
+- 후보 operation 피드에 `metadata` 가 더해진다(revision·evidence·operation 행에 각각). ai 가 자기 metadata 를 되읽는 길이다. 뷰어 public 응답과 asyncapi 는 필드 이름만 §이름 표대로 바뀌고 구조는 같다. 피드 커서는 `proposal_changes.id` 의 십진 문자열이고 소비자는 불투명 문자열로 다룬다(APP-497 결정 그대로).
 
 ### 이름
 
@@ -105,34 +105,36 @@
 | `SUPPORTS`·`REFUTES`·`CONDITIONS`·`RETRACTS` | sequence 가 `[fromSequence, toSequence]` 안이어야 한다 — "이 revision 의 판정 근거는 이 run 이 실제 분석한 배치에서 나왔다"는 불변식은 그대로다 |
 | `REFERENCES` | sequence 가 `toSequence` 이하면 된다. 배치 안이든 그 앞 어디든 좋다 |
 
-대상 후보 검사는 shortlist 대조 없이 스냅샷 head 대조만 남는다 — head 에 있는가, `expectedTargetRevision` 이 head 의 revision 과 같은가, OPEN 인가, 같은 run 안에서 대상이 겹치지 않는가. apply 가 다시 읽는 것은 이 head 목록과 세그먼트 sequence, 그리고 배치 outbox 에 필요한 첫·끝 세그먼트의 시각뿐이다. 세그먼트 본문은 읽지 않는다.
+배치 구간은 `[fromSequence, toSequence]` 의 세그먼트가 이 note 에 그 개수만큼 있어야 한다. 없는 구간을 받아들이면 run 이 적용된 뒤 `runs` 와 run 이벤트에서 경계 세그먼트를 못 찾아 조용히 빠진다. 뒤집힌 구간은 run 행을 만들기 전에 거절한다(run 행이 남지 않는다).
+
+대상 후보 검사는 shortlist 대조 없이 head 대조만 남는다 — head(OPEN·CLOSED 전부)에 있는가, OPEN 인가, `expectedTargetRevision` 이 head 의 revision 과 같은가, 같은 run 안에서 대상이 겹치지 않는가. 닫힌 명제는 `TARGET_NOT_OPEN`, 없는 명제는 `TARGET_UNKNOWN` 으로 갈라 기록한다. apply 가 다시 읽는 것은 이 head 목록과 인용한 세그먼트의 sequence, 구간의 세그먼트 수뿐이다. 세그먼트 본문은 읽지 않는다.
 
 `createdSequence` 와 `lastEvidenceSequence` 의 계산(APP-452)은 sequence 를 조회 결과에서 읽는 것만 다르고 규칙은 같다. anchor 가 없어지므로 "anchor 는 `lastEvidenceSequence` 에 안 들어간다"는 예외도 없어진다.
 
-content 상한은 코드포인트 하나만 남긴다. RESOLVE 결과의 의미 중복 검사(`ContextCandidateSemanticKey`)는 같은 후보가 둘 생기는 것을 막는 규칙이라 validator 한 곳에 남긴다.
+content 상한은 코드포인트 하나만 남긴다(`ProposalContentValidator`). RESOLVE 결과의 의미 중복 검사(`ContextCandidateSemanticKey`)는 같은 후보가 둘 생기는 것을 막는 규칙이라 남긴다. 검증은 별도 validator 클래스가 아니라 `ApplyTranscriptAnalysisRunHandler` 안에 있다 — 다른 도메인이 검증을 서비스·엔티티 안에 두는 것과 같다.
 
-거절 사유 식별자는 새 규칙에 맞춰 이름을 바꾸거나 지운다. 줄 번호·순서·해시·offset, 파생 필드 불일치, shortlist·버전·시각 형식, 본문 해시, anchor, 스냅샷 낡음, ordinal 연속성을 말하는 사유가 사라지고 "세그먼트가 이 note 에 없다"·"근거 sequence 가 배치 밖이다"가 남는다. 상한(delta 7·의미 단위 7)은 서버 계산값에 그대로 건다.
+거절 사유 식별자는 새 규칙에 맞춰 이름을 바꾸거나 지운다. 줄 번호·순서·해시·offset, 파생 필드 불일치, shortlist·버전·시각 형식, 본문 해시, anchor, 스냅샷 낡음, ordinal 연속성을 말하는 사유가 사라진다. 남는 집합은 서버 `ContextApplyRejectReason` 이 정본이다 — 구간·상한·metadata 크기·연산·필드 조합, 대상(중복·없음·판 불일치·닫힘·질문 아님), content, 인용(개수·role 허용·role 필수·중복·세그먼트 없음·배치 밖), RESOLVE 결과(개수·QUESTION·의미 중복). 상한(delta 7·의미 단위 7)은 서버 계산값에 그대로 건다.
 
 ### 저장
 
-테이블은 다섯이 남고, 이 이슈가 다시 만드는 네 표는 최종 어휘로 이름 짓는다. 같은 표를 [APP-547](https://linear.app/minswon/issue/APP-547) 에서 또 rename 하지 않기 위해서다. 외부 계약(경로·DTO 필드·asyncapi)의 어휘는 그 프로젝트가 정하고 여기서는 건드리지 않는다.
+테이블은 다섯이 남고(원장 넷 + outbox 하나), 이 이슈가 다시 만드는 네 표는 최종 어휘로 이름 짓는다. 같은 표를 [APP-547](https://linear.app/minswon/issue/APP-547) 에서 또 rename 하지 않기 위해서다. 저장은 JPA 엔티티(`Proposal`·`ProposalChange`·`ProposalCitation`·`TranscriptAnalysisRun`)와 Spring Data 로, 조회는 Querydsl 로 한다 — 이 레포의 다른 도메인과 같은 모양이다. 옛 패키지처럼 SQL 문자열을 두지 않는다.
 
-이름 규칙 — 엔티티는 복수 명사, 관계는 뜻을 가진 명사(`proposal_citations`·`proposal_relations`), 변경 이력은 `<entity>_changes`, 엔티티 PK 는 `id`, FK 는 `<테이블 단수>_id`, 출처는 `origin_*`, 관계의 출발점은 `source_*`, 구간은 `start_`·`end_`, 시각은 `*_at`, 전사 좌표는 `*_sequence`. 저장 원칙은 셋 — 같은 값은 한 곳에만, 다른 컬럼에서 계산되는 값은 저장하지 않는다, 바뀌지 않는 값은 복사해도 되지만 바뀌는 값은 복사하지 않는다. 내부 전용 TSID 는 두지 않는다. TSID 는 `VARCHAR(13)` 이다.
+이름 규칙 — 엔티티는 복수 명사, 관계는 뜻을 가진 명사(`proposal_citations`·`proposal_relations`), 변경 이력은 `<entity>_changes`, 엔티티 PK 는 `id`, FK 는 `<테이블 단수>_id`, 출처는 `origin_*`, 관계의 출발점은 `source_*`, 구간은 `start_`·`end_`, 시각은 `*_at`, 전사 좌표는 `*_sequence`. 저장 원칙은 셋 — 같은 값은 한 곳에만, 다른 컬럼에서 계산되는 값은 저장하지 않는다, 바뀌지 않는 값은 복사해도 되지만 바뀌는 값은 복사하지 않는다. 엔티티 표는 이 레포의 다른 표처럼 TSID `id` 를 PK 로 두고 자연키는 UNIQUE 로 걸며 `created_at`·`updated_at` 을 갖는다(`AuditableEntity`) — 구현하면서 "다른 표에 따른다"로 정했다. TSID 는 `VARCHAR(13)` 이다.
 
-**`transcript_analysis_runs`** — apply 요청 한 건의 종점. 옛 `context_classification_runs`. 8 컬럼.
+**`transcript_analysis_runs`** — apply 요청 한 건의 종점. 옛 `context_classification_runs`. 9 컬럼(아래 + `updated_at`).
 
 | 컬럼 | null | 뜻 |
 |---|---|---|
 | `id` TSID | ✕ | PK. 계약의 runKey — ai 가 시도마다 발급한 값을 그대로 쓴다 |
 | `note_id` TSID | ✕ | FK notes CASCADE |
-| `start_sequence` · `end_sequence` | ✕ | 이 run 이 판정한 전사 구간. 요청값을 시작 시점에 넣어 거절된 run 도 구간을 남긴다 |
+| `start_sequence` · `end_sequence` | ✕ | 이 run 이 판정한 전사 구간. 요청값을 시작 시점에 넣어 거절된 run 도 구간을 남긴다. 구간이 없던 옛 run(거절·중단·전부 drop)은 V43 이 지운다 |
 | `drop_reasons` TEXT[] | ✕ | 요청의 `drops` 그대로. 기본 `{}` |
 | `rejection_reason` | ○ | 거절이면 사유 식별자 (APP-507) |
 | `created_at` · `completed_at` | ✕ · ○ | 도착과 종료. 적용이든 거절이든 끝나면 `completed_at` |
 
 status·applied 수·포화 플래그·drop 수는 저장하지 않는다. status 는 `completed_at`·`rejection_reason`·변경 수·drop 수의 CASE 이고, 포화는 `변경 수 + array_length(drop_reasons) = 7` 과 `의미 단위 = 7 OR 'SEMANTIC_UNIT_LIMIT' = ANY(drop_reasons)` 다. 이 계산은 조회 DAO 한 곳(또는 뷰 하나)에 두고 뷰어·run 응답·배치 outbox 가 같이 쓴다.
 
-**`proposal_changes`** — 판정 하나 = 명제에 일어난 변경 하나. 옛 `context_operation_events`. 8 컬럼.
+**`proposal_changes`** — 판정 하나 = 명제에 일어난 변경 하나. 옛 `context_operation_events`. 9 컬럼(아래 + `updated_at`).
 
 | 컬럼 | null | 뜻 |
 |---|---|---|
@@ -147,12 +149,13 @@ status·applied 수·포화 플래그·drop 수는 저장하지 않는다. statu
 
 `output_ordinal` 은 저장하지 않는다. 같은 run 의 변경은 요청 `deltas` 순서대로 insert 되어 `id` 가 그 순서다. 변경의 결과는 컬럼이 아니라 "이 변경을 `origin_change_id` 로 단 proposals 행들"이다 — CREATE 는 첫 판 하나, AMEND·CORRECT 는 다음 판 하나, RETRACT 는 닫힌 판 하나, RESOLVE 는 닫힌 판 하나와 첫 판 1~3개, REAFFIRM 은 도착 판 없이 proposal_citations 행만. 이 표가 따로 있어야 하는 이유는 REAFFIRM 이다 — 판을 만들지 않는 판정이 피드에서 사라지면 안 된다.
 
-**`proposals`** — 명제의 매 판. 옛 `context_candidates` 를 지우고 `context_candidate_revisions` 를 이 이름으로 바꾼다. 10 컬럼.
+**`proposals`** — 명제의 매 판. 옛 `context_candidates` 를 지우고 `context_candidate_revisions` 를 이 이름으로 바꾼다. 12 컬럼(아래 + `id`·`updated_at`).
 
 | 컬럼 | null | 뜻 |
 |---|---|---|
-| `proposal_id` TSID | ✕ | PK 일부. 명제의 외부 id(계약의 candidateId). 첫 판에서 발급 |
-| `revision` BIGINT | ✕ | PK 일부. 1 부터. `(proposal_id, revision)` 이 곧 낙관적 잠금 |
+| `id` TSID | ✕ | PK. 옛 revision 행의 id 그대로. 밖에 나가지 않는다 |
+| `proposal_id` TSID | ✕ | 명제의 외부 id(계약의 proposalId). 첫 판에서 발급. `(proposal_id, revision)` UNIQUE |
+| `revision` BIGINT | ✕ | 1 부터. `(proposal_id, revision)` 이 곧 낙관적 잠금 |
 | `origin_change_id` BIGINT | ✕ | FK proposal_changes CASCADE. 이 판을 만든 변경 |
 | `kind` | ✕ | 바뀌지 않아 판마다 복사 |
 | `status` · `close_reason` | ✕ · ○ | OPEN · CLOSED / RETRACTED · RESOLVED. 지금의 CHECK 조합 셋 유지 |
@@ -161,33 +164,34 @@ status·applied 수·포화 플래그·drop 수는 저장하지 않는다. statu
 | `metadata` JSONB | ✕ | 요청 `deltas[].proposalMetadata`. 기본 `{}` |
 | `created_at` | ✕ | |
 
-UPDATE 가 없는 표다. 고치면 다음 판을 INSERT 하고, `expectedTargetRevision + 1` 이 이미 있으면 PK 가 막는다 — validator 가 head 와 대조해 422 를 내고 제약은 마지막 방어다. head 는 `DISTINCT ON (proposal_id) … JOIN proposal_changes c ON c.id = origin_change_id WHERE c.note_id = ? ORDER BY proposal_id, revision DESC` 다. 응답 필드는 전부 계산한다 — `revisionSource` 는 변경의 run 유무, `operation` 은 변경, `lastEvidenceSequence` 는 이 판 이하 proposal_citations 의 max(segments.sequence) (REAFFIRM 이 올리는 값이라 저장하면 UPDATE 가 생긴다), `aiSemanticRevisionCount` 는 `revision − 1`, `resolvesProposalId` 는 첫 판이고 변경이 RESOLVE 면 `source_proposal_id`.
+UPDATE 가 없는 표다. 고치면 다음 판을 INSERT 하고, `expectedTargetRevision + 1` 이 이미 있으면 UNIQUE 가 막는다 — 핸들러가 head 와 대조해 422 를 내고 제약은 마지막 방어다. head 는 "더 높은 판이 없는 행"(`NOT EXISTS`)을 `proposal_changes` 로 note 에 묶어 고른다(`ProposalQueryDao.findHeads`). 응답 필드는 전부 계산한다 — `revisionSource` 는 변경의 run 유무, `operation` 은 변경, `lastEvidenceSequence` 는 이 판 이하 proposal_citations 의 max(segments.sequence) (REAFFIRM 이 올리는 값이라 저장하면 UPDATE 가 생긴다), `aiSemanticRevisionCount` 는 `revision − 1`, `resolvesProposalId` 는 첫 판이고 변경이 RESOLVE 면 `source_proposal_id`.
 
-**`proposal_citations`** — 명제가 전사 줄을 인용한 것(근거). 옛 `context_candidate_evidence`. 7 컬럼.
+**`proposal_citations`** — 명제가 전사 줄을 인용한 것(근거). 옛 `context_candidate_evidence`. 9 컬럼(아래 + `id`·`updated_at`).
 
 | 컬럼 | null | 뜻 |
 |---|---|---|
-| `proposal_id` · `revision` | ✕ | PK 일부. FK (proposal_id, revision) → proposals CASCADE |
-| `transcript_segment_id` TSID | ✕ | PK 일부. FK transcript_segments CASCADE — 안 걸면 후보가 생긴 회의를 못 지운다 |
-| `role` | ✕ | PK 일부. SUPPORTS · REFUTES · CONDITIONS · RETRACTS · REFERENCES |
+| `id` TSID | ✕ | PK. 옛 evidence 행의 id 그대로 |
+| `proposal_id` · `revision` | ✕ | FK (proposal_id, revision) → proposals CASCADE. `(proposal_id, revision, transcript_segment_id, role)` UNIQUE |
+| `transcript_segment_id` TSID | ✕ | FK transcript_segments CASCADE — 안 걸면 후보가 생긴 회의를 못 지운다 |
+| `role` | ✕ | SUPPORTS · REFUTES · CONDITIONS · RETRACTS · REFERENCES |
 | `origin_change_id` BIGINT | ✕ | FK proposal_changes CASCADE. 이 근거를 더한 변경. 판을 만든 변경과 다를 수 있다(REAFFIRM) |
 | `metadata` JSONB | ✕ | 요청 `citations[].metadata`. 기본 `{}` |
 | `created_at` | ✕ | |
 
-PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT DO NOTHING` 이다. 피드의 addedEvidence 는 `(origin_change_id)` 인덱스로 좁힌다.
+UNIQUE 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 있으면 넣지 않는다(노트 락 아래라 exists 검사로 충분하다). 피드의 addedCitations 는 `(origin_change_id)` 인덱스로 좁힌다.
 
-**`context_outbox_events`** — 이 이슈에서는 최소만 손댄다. FK 를 `run_id` 와 `change_id`(nullable, 배치는 null) 로 바꾸고, payload 에서 이번에 사라진 필드(줄·source·offset·해시·anchor·origin·actor·scope)를 뺀다. batch outbox 병합, payload 제거, 테이블 삭제, 커밋 직후 발행은 [APP-546](https://linear.app/minswon/issue/APP-546) 이 받는다 — 원장이 append-only 라 릴레이가 원장에서 투영하면 되고 outbox 는 "아직 안 보냈다"는 표시(`published_at`)로 줄어든다. 여기서 하지 않는 이유는 그것이 web 을 향한 asyncapi 계약이라 소비자·미러·리뷰 렌즈가 다르기 때문이다.
+**`context_outbox_events`** — "아직 안 보냈다"는 표시만 남긴다. 컬럼은 `id`·`note_id`·`run_id`·`change_id`(nullable, run 이 끝났다는 행은 null)·`published_at`·`failed_at`·`failure_code`·`created_at`·`updated_at` 이다. payload·type·event_version 은 지우고, batch outbox 표는 `change_id` 가 null 인 행으로 이 표에 합쳐 지운다. 릴레이는 `change_id` 로 원장을 읽어 그 변경이 만든 판(변경 시점까지의 인용만)을 `ProposalChanged` 로, run 행은 구간을 `TranscriptAnalysisRunApplied` 로 투영한다. 옛 격리 행(`failed_at`)은 다시 보내지 않도록 남겨 두고 새로 쓰지는 않는다 — 투영이 실패하면 tick 이 실패하고 다음 tick 에 다시 시도한다. 인스턴스 간 직렬화는 `PostgresAdvisoryRelayLease` 한 클래스에 있는 advisory lock 이고, 미발행 행 집기는 Hibernate 의 `SKIP LOCKED` 힌트다. 처음에는 payload 제거와 표 병합을 [APP-546](https://linear.app/minswon/issue/APP-546) 에 두려 했으나 옛 payload 조립을 새 표에 맞춰 다시 쓰는 것이 곧 버릴 코드라 여기서 했다. 546 에 남는 것은 커밋 직후 발행과 표 제거다.
 
-**지우는 테이블.** 옛 `context_candidates`, `context_candidate_anchors`, `context_operation_revision_links`, `context_run_drops`, `context_resolutions`, `context_resolution_results`. 이름이 바뀌는 표는 넷(runs·events·revisions·evidence). batch outbox 는 APP-546 에서 없어진다.
+**지우는 테이블.** 옛 `context_candidates`, `context_candidate_anchors`, `context_operation_revision_links`, `context_run_drops`, `context_resolutions`, `context_resolution_results`, `context_classification_batch_outbox_events`(병합). 이름이 바뀌는 표는 넷(runs·events·revisions·evidence).
 
 **마이그레이션 순서**는 plan 이 정한다. 원칙은 "옛 candidates 삭제 → 네 표 rename → proposal_changes 재구성(id PK, source 채우기) → proposals·proposal_citations 의 FK 를 origin_change_id 로 → 컬럼 rename·삭제 → 나머지 테이블 삭제"이고, 지우는 값은 어떤 소비자도 읽지 않아 백필 없이 버린다. 옛 행의 `origin_change_id` 는 `(run_id, output_ordinal)` 로 proposal_changes 를 찾아 채운다.
 
 | | 전 | 후 |
 |---|---|---|
-| 테이블 | 12 | 6 (APP-546 뒤 5) |
-| 컬럼 | 129 | 42 + outbox (metadata 셋 포함) |
-| 내부 전용 TSID | 8 | 0 |
-| UPDATE 가 나가는 표 | 3 | 2 (runs 완료, outbox 발행) |
+| 테이블 | 12 | 5 (APP-546 뒤 4) |
+| 컬럼 | 129 | 39 + outbox 9 (metadata 셋 포함) |
+| 내부 전용 TSID | 8 | 2 (`proposals.id`·`proposal_citations.id`, 다른 표와 같은 모양을 위해) + outbox `id` |
+| UPDATE 가 나가는 표 | 3 | 2 (runs 완료·거절, outbox 발행) |
 
 저장 단계가 줄 맵을 다시 보던 검사(`STORE_` 접두어의 줄·source·anchor 사유)는 볼 대상이 없어져 사라진다. 모르는 세그먼트는 FK 가 막는다.
 
@@ -239,7 +243,8 @@ PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT
 - 사람 편집 경로와 그때 필요한 actor 컬럼, 낡음 감지. PRO-34 가 받는다.
 - operation 별 role 규칙 검증의 AI 이관. [APP-547](https://linear.app/minswon/issue/APP-547). 계약과 서버 이름은 이 이슈가 끝낸다.
 - 명제 ↔ 명제 의미 관계 표 `proposal_relations`(`source_proposal_id`·`target_proposal_id`·`type`·`origin_change_id`·`metadata`, RESOLVES 가 첫 type, 회의 후 분석이 다른 type 을 더함). 마감(2026-09-05) 안에 543 을 더 키우지 않기로 했다. `resolvesProposalId` 는 이번엔 변경 표에서 계산하고, 그 표가 생길 때 거기서 읽는다. 별도 이슈로 낸다.
-- outbox 테이블 제거와 커밋 직후 발행. [APP-546](https://linear.app/minswon/issue/APP-546).
+- outbox 테이블 제거와 커밋 직후 발행. [APP-546](https://linear.app/minswon/issue/APP-546). payload 제거와 batch outbox 병합은 이 이슈가 했다(§저장).
+- 스냅샷 창 상한(`context-classification.snapshot.*`)·metadata 크기·릴레이 배치 크기의 값 자체. 설정으로 뺐고 값은 `application.yml` 이 정본이다.
 - 뷰어 public 응답, 후보 operation 피드, asyncapi 노트 토픽. 바뀌는 것이 없다.
 - APP-452 spec 의 `renderedLineMap` 절, `contextAnchors` 열, `CONTEXT_EVIDENCE_LINK`·`CONTEXT_ANCHOR_LINK` 서술과 APP-453 spec 의 payloadHash·snapshotKey 서술은 이 spec 이 대체한다. 그 문서의 정정은 `finalizing-an-issue` 가 docs 동기화에서 처리한다.
 
@@ -251,13 +256,11 @@ PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT
 
 **같은 runKey 의 다른 본문.** 해시가 없어지므로 같은 runKey 로 다른 본문이 오면 첫 결과가 그대로 돌아간다. runKey 는 ai 가 주기마다 새 TSID 로 만들어 이 경우가 생기려면 ai 의 키 생성이 깨져야 한다. 그 사고는 이 계약이 아니라 ai 의 키 생성 테스트가 지킨다.
 
-**outbox 의 옛 행.** 배포 시점에 아직 릴레이되지 않은 outbox 행은 옛 모양(줄·source·offset·해시·anchor 필드 포함)이다. 읽는 쪽이 자기가 쓰는 필드만 읽고 모르는 필드는 버린다. 릴레이가 끝나면 옛 행은 남지 않는다.
+**outbox 의 옛 행.** 배포 시점에 아직 릴레이되지 않은 outbox 행은 V43 이 `change_id` 를 채워 두므로 새 릴레이가 원장에서 투영해 내보낸다. payload 는 읽지 않는다. 옛 격리 행(`failed_at`)은 그대로 두어 다시 보내지 않는다.
 
-이것을 이번만의 예외로 두지 않는다. 저장된 JSON(outbox 메시지)을 읽는 쪽은 자기가 쓰는 필드만 읽고 모르는 필드는 버린다. 그래야 이후 계약 어휘를 바꿀 때 "새 이름으로 쓰고 한동안 둘 다 읽는다"로 끝나고 옛 행이 격리되지 않는다. 이름 대응표나 별칭 층은 미리 만들지 않는다.
+**릴레이 검증 제거.** 서버 자신의 저장 버그로 깨진 이벤트가 그대로 web 에 나갈 수 있다. 그 버그는 apply 검증과 저장 테스트가 잡는 자리이고, 릴레이에서 한 번 더 잡아 격리하는 것보다 나가는 편이 더 빨리 드러난다. 투영이 예외를 던지면 격리하지 않고 tick 이 실패한 채 ERROR 로그를 남기고 다음 tick 에 다시 시도한다.
 
-**릴레이 검증 제거.** 서버 자신의 저장 버그로 깨진 이벤트가 그대로 web 에 나갈 수 있다. 그 버그는 apply validator 와 저장 테스트가 잡는 자리이고, 릴레이에서 한 번 더 잡아 격리하는 것보다 나가는 편이 더 빨리 드러난다.
-
-**되돌릴 수 없는 것.** 컬럼 삭제와 테이블 삭제·병합이다. 지운 값은 어떤 소비자도 읽지 않아 버린다. 마이그레이션 SQL 주석에 그렇게 적는다. 코드를 되돌리면 옛 apply 는 다시 받지만 지운 컬럼과 테이블은 돌아오지 않으므로, 되돌리기는 마이그레이션 전에만 온전하다. revisions → candidates 이름 변경과 outbox 병합은 값을 잃지 않아 되돌릴 수 있다.
+**되돌릴 수 없는 것.** 컬럼 삭제, 테이블 삭제·병합, 그리고 구간 없는 옛 run(거절·중단·전부 drop)과 근거를 못 넣은 빈 REAFFIRM 행의 삭제다. 지운 값은 어떤 소비자도 읽지 않고 거절 이력은 남길 값이 아니라고 정해 버린다. 마이그레이션 SQL 주석에 그렇게 적는다. 코드를 되돌리면 옛 apply 는 다시 받지만 지운 컬럼과 테이블은 돌아오지 않으므로, 되돌리기는 마이그레이션 전에만 온전하다. 이름 변경과 FK 재지정은 값을 잃지 않아 되돌릴 수 있다. V43 은 V1~V42 위에 합성 데이터(적용·거절·중단 run, 여섯 연산, 옛 outbox)를 넣고 돌려 backfill 경로를 확인했고, 프로덕션 표에 일부 데이터가 있으므로 배포 전에 사본에서 한 번 돌려 보는 것이 남아 있다.
 
 **두 번째 쓰기 주체.** `snapshotKey` 가 없어지므로 ai 가 스냅샷을 읽은 뒤 apply 까지 사이에 다른 주체가 후보를 만들거나 닫아도 서버가 알아채지 못한다. CREATE 는 대상이 없어 CAS 밖이라, 그런 주체가 있으면 낡은 스냅샷의 CREATE 가 중복 후보를 만든다. v1 에는 그런 주체가 없다 — public 엔드포인트는 전부 GET 이고 APP-539 가 "사람이 후보를 직접 철회하는 경로는 만들지 않는다"고 못박았다. PRO-34 가 사람 검토로 후보를 쓰기 시작할 때 그 이슈가 낡음 감지를 다시 넣는다. 그때까지 대상 후보의 낡음은 `expectedTargetRevision` CAS 가 잡는다.
 
