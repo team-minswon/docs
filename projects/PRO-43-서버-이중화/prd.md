@@ -244,7 +244,7 @@ flowchart LR
     I2["<b>✅ 527</b> 인프라<br/>Valkey · RDS Multi-AZ"]
     S1["<b>531</b> server<br/>전사 세션 수명 🔴"]
     S2["<b>532</b> server<br/>CI 로 이미지를"]
-    S3["<b>533</b> server<br/>상태를 Valkey 로"]
+    S3["<b>533</b> server<br/>노트 토픽을 Valkey Pub/Sub 으로"]
     I1["<b>534</b> 인프라<br/>ECR · ECS · 1대 · PHZ"]
     W1["<b>535</b> web<br/>재연결 · 스키마 8종"]
     A1["<b>536</b> ai<br/>주소를 이름으로"]
@@ -285,6 +285,9 @@ flowchart LR
 > **537 이 PRO-44 뒤로 갔다.** ① 만으로 2대에 가면 채팅이 조용히 멈춘다.
 > ⚠️ 다만 **[534](spec/APP-534/spec.md)(Fargate 한 대)까지의 값 — 관리형 배포·롤백·AZ 재기동 —
 > 은 안 밀린다.** PRO-44 와 무관하다.
+>
+> ⚠️ **그림의 533 라벨을 같이 고쳤다** — `상태를 Valkey 로` → `노트 토픽을 Valkey Pub/Sub 으로`.
+> 「상태」에는 채팅 재생 로그·팬아웃 링·번호 발급기가 다 들어 있었는데 셋 다 PRO-44 로 갔다.
 
 | | 저장소 | 무엇 | 선행 |
 |---|---|---|---|

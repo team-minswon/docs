@@ -2,9 +2,15 @@
 
 - 이슈: [APP-537](https://linear.app/minswon/issue/APP-537) · **인프라** (라벨 `infra` · `heymoa-server`)
 - 프로젝트: [PRO-43 서버 이중화](../../prd.md)
-- 선행: 🔴 [APP-531](https://linear.app/minswon/issue/APP-531) · [APP-533](https://linear.app/minswon/issue/APP-533) · [APP-534](../APP-534/spec.md).
+- 선행: 🔴 [APP-531](https://linear.app/minswon/issue/APP-531) · [APP-533](https://linear.app/minswon/issue/APP-533) · **[APP-541](https://linear.app/minswon/issue/APP-541) ([PRO-44](../../../PRO-44-AgentChat-기능-Redis-Streams-로-개선/prd.md))** · [APP-534](../APP-534/spec.md).
   `deregistration_delay` 는 [APP-535](../APP-535/spec.md) 도 필요하다
 - 산출물이 코드 저장소에 안 남는다 — 완료 댓글에 적는다
+
+> 🔴 **2026-09-02 정정 — 선행이 하나 늘었다.** 앞 판은 `531 · 533 · 534` 셋이었다.
+> **APP-533 의 범위가 ① 노트 토픽으로 좁아지고 채팅 팬아웃이 PRO-44 로 갔다.** 그래서
+> 533 만 하고 여기로 오면 **채팅이 조용히 멈춘다** — 아래 「먼저 늘리면 안 된다」가 말하는
+> 바로 그 종류다. 근거는 [APP-533 spec](../APP-533/spec.md) 의 2차 축소 정정 블록.
+> ⚠️ 아래 「앞의 **넷**이 진짜 작업이고」도 그래서 **다섯**이 됐다.
 
 ## 무엇이 문제인가
 
