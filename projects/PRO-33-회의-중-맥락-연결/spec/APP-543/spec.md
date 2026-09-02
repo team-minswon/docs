@@ -55,10 +55,10 @@
 
 - delta 의 evidence 항목은 `line` 대신 `segmentId` 를 가리키고, `segmentId` 와 `role` 둘로 이루어진다. RESOLVE 의 result 안 evidence 도 같다.
 - `deltas[].outputOrdinal`·`results[].resultOrdinal` 을 없앤다. 배열 순서가 곧 순서이고 서버는 그 순서로 간선(`context_operation_events`)을 넣는다. `drops` 는 사유 문자열의 배열이 된다 — `drops[].outputOrdinal` 도 없다.
-- `renderedLineMap`·`contextAnchors`·`shortlist`·`shortlistVersion`·`payloadHash`·`snapshotKey`·`contextFromSequence`·`modelVersion`·`promptVersion`·`tokenizerVersion`·`runStartedAt`·`runCompletedAt`·`rawDeltaCount`·`semanticUnitCount`·`partialInvalid`·`rawDeltaSaturated`·`semanticUnitSaturated` 를 없앤다. `drops` 는 `outputOrdinal` 과 `reason` 만 남는다.
+- `renderedLineMap`·`contextAnchors`·`shortlist`·`shortlistVersion`·`payloadHash`·`snapshotKey`·`contextFromSequence`·`modelVersion`·`promptVersion`·`tokenizerVersion`·`runStartedAt`·`runCompletedAt`·`rawDeltaCount`·`semanticUnitCount`·`partialInvalid`·`rawDeltaSaturated`·`semanticUnitSaturated` 를 없앤다.
 - 파생 값(delta 수, 의미 단위 수, 부분 무효, 포화 플래그 둘)은 서버가 deltas·drops 에서 계산해 지금과 같은 자리(run 행, 뷰어 응답, outbox)에 낸다. 계산 규칙은 지금 validator 가 대조하던 식 그대로이고 `ApplyContextClassificationRunHandler` 가 소유한다.
 - 모델이 문맥 줄을 남기고 싶으면 `REFERENCES` 로 가리킨다. anchor 와의 구분은 없어진다.
-- 모델·프롬프트 버전의 출처가 필요하면 ai 의 Langfuse trace 가 runKey 로 갖고 있고, 시각은 서버의 `created_at`·`applied_at` 이 갖는다.
+- 모델·프롬프트 버전의 출처가 필요하면 ai 의 Langfuse trace 가 runKey 로 갖고 있고, 시각은 서버의 `created_at`·`completed_at` 이 갖는다.
 
 남는 규칙은 그대로다 — runKey 멱등(APP-453), 대상 revision CAS, operation 별 evidence role 규칙과 개수 상한(APP-452 표), `drops` 의 사유 집합. 부분 무효는 `drops` 가 비어 있지 않은가, 포화는 `deltas` 길이 + `drops` 길이가 상한인가와 `drops` 에 `SEMANTIC_UNIT_LIMIT` 이 있는가로 그대로 계산된다.
 
