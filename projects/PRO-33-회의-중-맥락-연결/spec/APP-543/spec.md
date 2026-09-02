@@ -58,7 +58,7 @@
 - `renderedLineMap`·`contextAnchors`·`shortlist`·`shortlistVersion`·`payloadHash`·`snapshotKey`·`contextFromSequence`·`modelVersion`·`promptVersion`·`tokenizerVersion`·`runStartedAt`·`runCompletedAt`·`rawDeltaCount`·`semanticUnitCount`·`partialInvalid`·`rawDeltaSaturated`·`semanticUnitSaturated` 를 없앤다.
 - 파생 값(delta 수, 의미 단위 수, 부분 무효, 포화 플래그 둘)은 서버가 deltas·drops 에서 계산해 지금과 같은 자리(run 행, 뷰어 응답, outbox)에 낸다. 계산 규칙은 지금 validator 가 대조하던 식 그대로이고 `ApplyContextClassificationRunHandler` 가 소유한다.
 - 모델이 문맥 줄을 남기고 싶으면 `REFERENCES` 로 가리킨다. anchor 와의 구분은 없어진다.
-- `deltas[].metadata`·`deltas[].proposalMetadata`·`evidence[].metadata` 를 선택 JSON 객체로 받는다(기본 `{}`). 각각 판정(명제 → 명제 관계)·명제의 판·근거(전사 → 명제 관계)에 그대로 저장된다. 서버는 안을 해석하지도 검증하지도 않고 크기 상한(`ContextCandidateContentValidator` 옆에 상수)만 건다. 무엇을 넣을지는 ai 가 정한다 — 모델·프롬프트 버전, 확신도, 선별 채널, 그리고 루브릭 점수처럼 실험 중에만 붙였다 떼는 평가 정보가 여기 들어가면 서버 컬럼을 늘릴 일이 없다. 서버는 색인하지도 검증하지도 않으므로, 어떤 키가 조회 조건이 되는 날에는 그 키만 컬럼으로 승격한다. 헌장의 "추가 맥락을 저장하는 방식은 AI 가 정한다"가 이 자리다.
+- `deltas[].metadata`·`deltas[].proposalMetadata`·`citations[].metadata` 를 선택 JSON 객체로 받는다(기본 `{}`). 각각 판정(명제 → 명제 관계)·명제의 판·근거(전사 → 명제 관계)에 그대로 저장된다. 서버는 안을 해석하지도 검증하지도 않고 크기 상한(`ContextCandidateContentValidator` 옆에 상수)만 건다. 무엇을 넣을지는 ai 가 정한다 — 모델·프롬프트 버전, 확신도, 선별 채널, 그리고 루브릭 점수처럼 실험 중에만 붙였다 떼는 평가 정보가 여기 들어가면 서버 컬럼을 늘릴 일이 없다. 서버는 색인하지도 검증하지도 않으므로, 어떤 키가 조회 조건이 되는 날에는 그 키만 컬럼으로 승격한다. 헌장의 "추가 맥락을 저장하는 방식은 AI 가 정한다"가 이 자리다.
 - 모델·프롬프트 버전의 출처가 필요하면 ai 의 Langfuse trace 가 runKey 로 갖고 있고, 시각은 서버의 `created_at`·`completed_at` 이 갖는다.
 
 남는 규칙은 그대로다 — runKey 멱등(APP-453), 대상 revision CAS, operation 별 evidence role 규칙과 개수 상한(APP-452 표), `drops` 의 사유 집합. 부분 무효는 `drops` 가 비어 있지 않은가, 포화는 `deltas` 길이 + `drops` 길이가 상한인가와 `drops` 에 `SEMANTIC_UNIT_LIMIT` 이 있는가로 그대로 계산된다.
@@ -86,7 +86,7 @@
 |---|---|---|
 | `candidateId` | `proposalId` | 요청·응답·피드·asyncapi 전부 |
 | `targetCandidateId` | `targetProposalId` | apply 요청. 요청에서는 대상이고 원장에서 `source_*` 가 된다 |
-| `evidence[]` | `links[]` | 요청·피드·뷰어·asyncapi. 원소는 `{segmentId, role, metadata}` |
+| `evidence[]` | `citations[]` | 요청·피드·뷰어·asyncapi. 원소는 `{segmentId, role, metadata}` |
 | `resolvesCandidateId` | `resolvesProposalId` | 뷰어·asyncapi |
 | `candidates[]` (스냅샷) | `proposals[]` | 스냅샷 응답 |
 | `runKey` | `runId` | 경로·응답 |
@@ -117,7 +117,7 @@ content 상한은 코드포인트 하나만 남긴다. RESOLVE 결과의 의미 
 
 테이블은 다섯이 남고, 이 이슈가 다시 만드는 네 표는 최종 어휘로 이름 짓는다. 같은 표를 [APP-547](https://linear.app/minswon/issue/APP-547) 에서 또 rename 하지 않기 위해서다. 외부 계약(경로·DTO 필드·asyncapi)의 어휘는 그 프로젝트가 정하고 여기서는 건드리지 않는다.
 
-이름 규칙 — 엔티티는 복수 명사, 두 엔티티 사이의 관계는 `<from>_<to>_links`, 같은 엔티티 위의 변경은 `<entity>_changes`, 엔티티 PK 는 `id`, FK 는 `<테이블 단수>_id`, 출처는 `origin_*`, 관계의 출발점은 `source_*`, 구간은 `start_`·`end_`, 시각은 `*_at`, 전사 좌표는 `*_sequence`. 저장 원칙은 셋 — 같은 값은 한 곳에만, 다른 컬럼에서 계산되는 값은 저장하지 않는다, 바뀌지 않는 값은 복사해도 되지만 바뀌는 값은 복사하지 않는다. 내부 전용 TSID 는 두지 않는다. TSID 는 `VARCHAR(13)` 이다.
+이름 규칙 — 엔티티는 복수 명사, 관계는 뜻을 가진 명사(`proposal_citations`·`proposal_relations`), 변경 이력은 `<entity>_changes`, 엔티티 PK 는 `id`, FK 는 `<테이블 단수>_id`, 출처는 `origin_*`, 관계의 출발점은 `source_*`, 구간은 `start_`·`end_`, 시각은 `*_at`, 전사 좌표는 `*_sequence`. 저장 원칙은 셋 — 같은 값은 한 곳에만, 다른 컬럼에서 계산되는 값은 저장하지 않는다, 바뀌지 않는 값은 복사해도 되지만 바뀌는 값은 복사하지 않는다. 내부 전용 TSID 는 두지 않는다. TSID 는 `VARCHAR(13)` 이다.
 
 **`transcript_analysis_runs`** — apply 요청 한 건의 종점. 옛 `context_classification_runs`. 8 컬럼.
 
@@ -145,7 +145,7 @@ status·applied 수·포화 플래그·drop 수는 저장하지 않는다. statu
 | `metadata` JSONB | ✕ | 요청 `deltas[].metadata`. 기본 `{}`. 서버는 해석하지 않는다 |
 | `created_at` | ✕ | |
 
-`output_ordinal` 은 저장하지 않는다. 같은 run 의 변경은 요청 `deltas` 순서대로 insert 되어 `id` 가 그 순서다. 변경의 결과는 컬럼이 아니라 "이 변경을 `origin_change_id` 로 단 proposals 행들"이다 — CREATE 는 첫 판 하나, AMEND·CORRECT 는 다음 판 하나, RETRACT 는 닫힌 판 하나, RESOLVE 는 닫힌 판 하나와 첫 판 1~3개, REAFFIRM 은 도착 판 없이 transcript_proposal_links 행만. 이 표가 따로 있어야 하는 이유는 REAFFIRM 이다 — 판을 만들지 않는 판정이 피드에서 사라지면 안 된다.
+`output_ordinal` 은 저장하지 않는다. 같은 run 의 변경은 요청 `deltas` 순서대로 insert 되어 `id` 가 그 순서다. 변경의 결과는 컬럼이 아니라 "이 변경을 `origin_change_id` 로 단 proposals 행들"이다 — CREATE 는 첫 판 하나, AMEND·CORRECT 는 다음 판 하나, RETRACT 는 닫힌 판 하나, RESOLVE 는 닫힌 판 하나와 첫 판 1~3개, REAFFIRM 은 도착 판 없이 proposal_citations 행만. 이 표가 따로 있어야 하는 이유는 REAFFIRM 이다 — 판을 만들지 않는 판정이 피드에서 사라지면 안 된다.
 
 **`proposals`** — 명제의 매 판. 옛 `context_candidates` 를 지우고 `context_candidate_revisions` 를 이 이름으로 바꾼다. 10 컬럼.
 
@@ -161,9 +161,9 @@ status·applied 수·포화 플래그·drop 수는 저장하지 않는다. statu
 | `metadata` JSONB | ✕ | 요청 `deltas[].proposalMetadata`. 기본 `{}` |
 | `created_at` | ✕ | |
 
-UPDATE 가 없는 표다. 고치면 다음 판을 INSERT 하고, `expectedTargetRevision + 1` 이 이미 있으면 PK 가 막는다 — validator 가 head 와 대조해 422 를 내고 제약은 마지막 방어다. head 는 `DISTINCT ON (proposal_id) … JOIN proposal_changes c ON c.id = origin_change_id WHERE c.note_id = ? ORDER BY proposal_id, revision DESC` 다. 응답 필드는 전부 계산한다 — `revisionSource` 는 변경의 run 유무, `operation` 은 변경, `lastEvidenceSequence` 는 이 판 이하 transcript_proposal_links 의 max(segments.sequence) (REAFFIRM 이 올리는 값이라 저장하면 UPDATE 가 생긴다), `aiSemanticRevisionCount` 는 `revision − 1`, `resolvesProposalId` 는 첫 판이고 변경이 RESOLVE 면 `source_proposal_id`.
+UPDATE 가 없는 표다. 고치면 다음 판을 INSERT 하고, `expectedTargetRevision + 1` 이 이미 있으면 PK 가 막는다 — validator 가 head 와 대조해 422 를 내고 제약은 마지막 방어다. head 는 `DISTINCT ON (proposal_id) … JOIN proposal_changes c ON c.id = origin_change_id WHERE c.note_id = ? ORDER BY proposal_id, revision DESC` 다. 응답 필드는 전부 계산한다 — `revisionSource` 는 변경의 run 유무, `operation` 은 변경, `lastEvidenceSequence` 는 이 판 이하 proposal_citations 의 max(segments.sequence) (REAFFIRM 이 올리는 값이라 저장하면 UPDATE 가 생긴다), `aiSemanticRevisionCount` 는 `revision − 1`, `resolvesProposalId` 는 첫 판이고 변경이 RESOLVE 면 `source_proposal_id`.
 
-**`transcript_proposal_links`** — 전사 → 명제 관계(근거). 옛 `context_candidate_evidence`. 7 컬럼.
+**`proposal_citations`** — 명제가 전사 줄을 인용한 것(근거). 옛 `context_candidate_evidence`. 7 컬럼.
 
 | 컬럼 | null | 뜻 |
 |---|---|---|
@@ -171,7 +171,7 @@ UPDATE 가 없는 표다. 고치면 다음 판을 INSERT 하고, `expectedTarget
 | `transcript_segment_id` TSID | ✕ | PK 일부. FK transcript_segments CASCADE — 안 걸면 후보가 생긴 회의를 못 지운다 |
 | `role` | ✕ | PK 일부. SUPPORTS · REFUTES · CONDITIONS · RETRACTS · REFERENCES |
 | `origin_change_id` BIGINT | ✕ | FK proposal_changes CASCADE. 이 근거를 더한 변경. 판을 만든 변경과 다를 수 있다(REAFFIRM) |
-| `metadata` JSONB | ✕ | 요청 `evidence[].metadata`. 기본 `{}` |
+| `metadata` JSONB | ✕ | 요청 `citations[].metadata`. 기본 `{}` |
 | `created_at` | ✕ | |
 
 PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT DO NOTHING` 이다. 피드의 addedEvidence 는 `(origin_change_id)` 인덱스로 좁힌다.
@@ -180,7 +180,7 @@ PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT
 
 **지우는 테이블.** 옛 `context_candidates`, `context_candidate_anchors`, `context_operation_revision_links`, `context_run_drops`, `context_resolutions`, `context_resolution_results`. 이름이 바뀌는 표는 넷(runs·events·revisions·evidence). batch outbox 는 APP-546 에서 없어진다.
 
-**마이그레이션 순서**는 plan 이 정한다. 원칙은 "옛 candidates 삭제 → 네 표 rename → proposal_changes 재구성(id PK, source 채우기) → proposals·transcript_proposal_links 의 FK 를 origin_change_id 로 → 컬럼 rename·삭제 → 나머지 테이블 삭제"이고, 지우는 값은 어떤 소비자도 읽지 않아 백필 없이 버린다. 옛 행의 `origin_change_id` 는 `(run_id, output_ordinal)` 로 proposal_changes 를 찾아 채운다.
+**마이그레이션 순서**는 plan 이 정한다. 원칙은 "옛 candidates 삭제 → 네 표 rename → proposal_changes 재구성(id PK, source 채우기) → proposals·proposal_citations 의 FK 를 origin_change_id 로 → 컬럼 rename·삭제 → 나머지 테이블 삭제"이고, 지우는 값은 어떤 소비자도 읽지 않아 백필 없이 버린다. 옛 행의 `origin_change_id` 는 `(run_id, output_ordinal)` 로 proposal_changes 를 찾아 채운다.
 
 | | 전 | 후 |
 |---|---|---|
@@ -274,8 +274,8 @@ PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT
 - [ ] apply 가 세그먼트 본문을 읽지 않는다 — apply 경로의 조회에 `text` 열이 없다.
 - [ ] `ExposedEnumContractTest` 에 `ContextLineSource`·`ContextShortlistChannel` 항목이 없고, `ContextApplyRejectReason` 에 줄·순서·해시·offset·파생 필드·shortlist·버전·시각·anchor·낡음을 말하는 값이 없다.
 - [ ] 빌드 의존성에서 JCS canonicalizer 와 jtokkit 이 빠진다.
-- [ ] 마이그레이션 뒤 테이블이 `context_candidates`·`transcript_proposal_links`·`proposal_changes`·`transcript_analysis_runs`·`context_outbox_events`·`context_classification_batch_outbox_events` 여섯이고, 뷰어 public 응답·피드·asyncapi 메시지·스냅샷 응답의 필드가 마이그레이션 전과 같다.
-- [ ] `context_candidates` 와 `transcript_proposal_links` 에 UPDATE 문이 없다.
+- [ ] 마이그레이션 뒤 테이블이 `context_candidates`·`proposal_citations`·`proposal_changes`·`transcript_analysis_runs`·`context_outbox_events`·`context_classification_batch_outbox_events` 여섯이고, 뷰어 public 응답·피드·asyncapi 메시지·스냅샷 응답의 필드가 마이그레이션 전과 같다.
+- [ ] `context_candidates` 와 `proposal_citations` 에 UPDATE 문이 없다.
 - [ ] 같은 후보에 `expectedTargetRevision` 이 낡은 delta 를 넣으면 거절되고, 같은 (proposal_id, revision) 을 두 번 insert 하는 경로가 없다.
 - [ ] `./gradlew clean openapi3` 결과가 docs `contracts/specs/openapi3-server.yml` 에 옮겨져 apply 요청·응답과 스냅샷 응답의 스키마가 이 spec 과 같다.
 - [ ] 옛 모양의 outbox 행이 새 릴레이에서 격리되지 않고 소비된다.
