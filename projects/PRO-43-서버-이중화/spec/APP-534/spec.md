@@ -26,8 +26,8 @@
 | ~~2~~ | ✅ **GitHub OIDC 역할** `heymoa-server-deploy-role` — 마찬가지로 APP-532 가 가져갔다. 2026-09-01 완료 | — | — |
 | ~~3~~ | ✅ **완료 (2026-09-01).** `heymoa-ecs-task-sg` `sg-089179d9e8038f959` — 인바운드 `8080`·`8081` ← `heymoa-alb-sg`. `heymoa-valkey-sg` 에 `6379 ←` 도 더했다 (`sgr-07930736fa210cbe6`). **옛 규칙 `sgr-039ba9662ee69b1b5` 는 9단계까지 안 지운다.** ⚠️ `8080 ← heymoa-ai-sg` 는 **일부러 뺐다** — 태스크는 IP 가 바뀌어 사설 IP 호출이 성립을 안 한다. [APP-536](../APP-536/spec.md) 이 답이다 | — | 규칙을 지운다 |
 | 3-1 | 🔴 **태스크 실행 역할에 ECR pull** — `AmazonECSTaskExecutionRolePolicy` 가 덮지만 **확인하고 넘어간다** | 태스크가 이미지를 못 받아 `CannotPullContainerError` 로 죽는다 | 정책을 뗀다 |
-| 4 | **새 대상 그룹** — `TargetType: ip` · 헬스 `/actuator/health` **포트 8081** | 🔴 `heymoa-app-tg` 는 `instance` 타입이라 **awsvpc 태스크를 못 받는다** | 빈 대상 그룹은 무해하다. 지운다 |
-| 5 | **task definition** — 아래 표 그대로 | — | revision 은 쌓이기만 한다. 되돌릴 것이 없다 |
+| ~~4~~ | ✅ **완료 (2026-09-02).** `heymoa-app-fargate-tg` — `TargetType: ip` · 헬스 `/actuator/health` **포트 8081**. 값 전수는 아래 「✅ 만든 것」. **리스너는 안 건드렸고 등록된 대상이 0 이다** | 🔴 `heymoa-app-tg` 는 `instance` 타입이라 **awsvpc 태스크를 못 받는다** | 빈 대상 그룹은 무해하다. 지운다 |
+| ~~5~~ | ✅ **완료 (2026-09-02).** `heymoa-server:1` (ACTIVE) — 아래 표 그대로. 🔴 **다만 `stopTimeout` 이 30 이고 OTel 리소스 검출을 안 켰다** (아래 정정 둘) | — | revision 은 쌓이기만 한다. 되돌릴 것이 없다 |
 | 6 | **클러스터 `heymoa` + 서비스** `desiredCount: 1` · 4단계 대상 그룹에 등록 | — | `desiredCount: 0` 또는 서비스 삭제. **여기까지 트래픽은 여전히 EC2 다** |
 | ~~7~~ | ~~**사설 호스팅 영역** `api.heymoa.app` → ALIAS → `heymoa-alb`~~ 🔴 **안 만든다** (2026-09-02) — 아래 「7단계」 | — | — |
 | 8 | 🔴 **ALB 리스너 기본 동작을 새 대상 그룹으로** | 여기가 전환이다 | **기본 동작을 `heymoa-app-tg` 로 되돌린다. 몇 초다** (아래) |
@@ -40,16 +40,131 @@
 
 | 필드 | 값 | 왜 |
 |---|---|---|
-| `image` | `heymoa-server:<커밋SHA>` | `latest` 를 안 쓴다 — 되돌릴 대상을 지운다 ([APP-532](../APP-532/spec.md)) |
+| `image` | `heymoa-server:<커밋SHA>` — ✅ 등록한 값은 `f325db7ebe2f488937b0c11ffb7d460120de7104` | `latest` 를 안 쓴다 — 되돌릴 대상을 지운다 ([APP-532](../APP-532/spec.md)) |
 | `runtimePlatform` | `LINUX` · **`ARM64`** | 지금 이미지가 ARM 이다. x86 이미지를 올리면 `exec format error` |
 | `cpu` / `memory` | **1024 / 4096** (1 vCPU / 4 GiB) | CPU 는 놀고 있다 — 메모리로 잡았다 ([플랫폼 선택](../../docs/인프라와-배포/플랫폼-선택.md)) |
 | `JAVA_OPTS` | **`-Xmx2g`** | 명시 안 하면 컨테이너 크기에서 파생된다. **박스 크기가 곧 힙 크기인 상태**를 끝낸다 |
 | `portMappings` | **8080 · 8081** | ALB 헬스가 **8081** 로 간다 ([배포 재설계](../../docs/인프라와-배포/배포-재설계.md)). 8080 만 열면 헬스가 안 붙는다 |
-| 🔴 `stopTimeout` | **`120`** (Fargate 최대) | 기본 30초. 아래 |
-| `secrets` | `heymoa/server/prod` 각 키 · **`heymoa/valkey/auth`** | 🔴 **둘이다.** 아래 |
-| `environment` | `SERVER_BASE_URL` = `ANALYSIS_AI_CALLBACK_BASE_URL` = `https://api.heymoa.app` · `ANALYSIS_AI_BASE_URL` = `http://10.30.16.181:8000` **그대로** | ⚠️ 앞의 둘이 scheme·host·port 까지 **정확히 같은 문자열**이어야 한다. 어긋나면 **분석 요청이 전량 400.** 🔴 `ANALYSIS_AI_BASE_URL` 은 **ai 가 Fargate 로 갈 때 다시 바뀐다** — 그 이슈가 이름을 만든다 |
-| OTel | **ECS resource detector 를 켠다** | task ARN 이 붙는다. UUID 는 재시작마다 바뀐다 ([관측](../../docs/관측.md)) |
+| 🔴 `stopTimeout` | ~~**`120`** (Fargate 최대)~~ → 🔴 **등록된 값은 `30`** (2026-09-02) | 기본 30초. 아래 「✅ 만든 것」의 정정 |
+| `secrets` | ~~`heymoa/server/prod` 각 키 · **`heymoa/valkey/auth`**~~ → ✅ **시크릿 셋에서 24개** (2026-09-02) | 🔴 ~~둘이다~~ **셋이다.** 아래 「✅ 만든 것」 |
+| `environment` | `SERVER_BASE_URL` = `ANALYSIS_AI_CALLBACK_BASE_URL` = `https://api.heymoa.app` · `ANALYSIS_AI_BASE_URL` = `http://10.30.16.181:8000` **그대로** | ⚠️ 앞의 둘이 scheme·host·port 까지 **정확히 같은 문자열**이어야 한다. 어긋나면 **분석 요청이 전량 400.** 🔴 `ANALYSIS_AI_BASE_URL` 은 **ai 가 Fargate 로 갈 때 다시 바뀐다** — 그 이슈가 이름을 만든다. ✅ 등록한 `environment` 는 **16개**이고 `REDIS_HOST`·`REDIS_PORT`·`DB_PORT`·`INVITATION_EMAIL_ENABLED` 가 새로 들어갔다 (아래) |
+| OTel | ~~**ECS resource detector 를 켠다**~~ → 🔴 **안 켰다** (2026-09-02) | ~~task ARN 이 붙는다~~ → 🔴 **`service.instance.id` 가 없다.** [APP-537](../APP-537/spec.md) 의 선행 조건이 됐다 — 아래 정정과 [관측](../../docs/관측.md) |
 | ~~`logConfiguration`~~ | ✅ **안 켠다** (2026-09-02). 나중에 리비전 하나로 — 아래 「정한 것 ③」 |
+
+### ✅ 만든 것 — 2026-09-02 실측
+
+**① 대상 그룹**
+
+```
+heymoa-app-fargate-tg
+arn:aws:elasticloadbalancing:ap-northeast-2:110080810555:targetgroup/heymoa-app-fargate-tg/d72d6e2b8b84df7b
+```
+
+기존 `heymoa-app-tg` 를 **그대로 베끼고 `TargetType` 만 `instance` → `ip`** 로 바꿨다.
+HTTP/8080 · 헬스 `/actuator/health` **포트 8081** · interval 10 · timeout 5 · healthy 2 ·
+unhealthy 2 · matcher 200 · `deregistration_delay` **300s** · stickiness false.
+
+**리스너는 안 건드렸고 등록된 대상이 0 이다.** 그래서 8단계 전까지 트래픽이 안 걸린다.
+
+⚠️ `dereg` 를 **300s 그대로 둔 것이 의도다** — 60s 로 줄이는 것은
+[APP-537](../APP-537/spec.md) 이고 [APP-535](../APP-535/spec.md) 가 먼저다. 옛 대상 그룹과
+같은 값으로 시작하는 것이 이 이슈의 「바뀌는 변수를 하나로 줄인다」다.
+
+**② task definition — `heymoa-server:1` (ACTIVE)**
+
+| | 값 |
+|---|---|
+| 크기 | `cpu 1024` / `memory 4096` · **ARM64** |
+| 포트 | `portMappings` **8080 · 8081** |
+| 이미지 | `…/heymoa-server:f325db7ebe2f488937b0c11ffb7d460120de7104` |
+| 🔴 `stopTimeout` | **30** — 계획은 120 이었다 (아래) |
+| `secrets` | **24** |
+| `environment` | **16** |
+
+✅ **셈이 맞는다.** compose 의 `environment` **37줄** + Redis **3줄**(`REDIS_HOST` ·
+`REDIS_PORT` · `REDIS_PASSWORD`) = **40** 이고, `24 + 16 = 40` 이다.
+
+⚠️ **그런데 그 셈이 `JAVA_OPTS` 를 안 남긴다.** 40 은 compose 37줄에서 온 것이고
+`JAVA_OPTS` 는 compose 에도 `Dockerfile` 에도 **없던 값**이다(2026-09-02 확인). 위 표가
+`-Xmx2g` 를 요구하는데 **그것이 이 16 안에 있는지는 미확인이다** — 없으면 아래
+「어떻게 실패하나」의 「`-Xmx` 미지정」 줄이 그대로 성립한다. **리비전을 다음에 볼 때 같이 본다.**
+
+> 🔴 **정정 — `stopTimeout` 이 30 으로 등록됐다.** 위 표와
+> [실행 순서](../../docs/실행-순서.md) 가 **120** 을 적어 뒀는데 `heymoa-server:1` 은 **기본값
+> 30** 이다. ⚠️ 그래서 아래 「어떻게 실패하나」의 「`stopTimeout` 기본값」 줄이 **지금 그
+> 상태다** — 배포마다 밀린 세션의 **소리**를 잃을 수 있다. 고치는 비용은 **리비전 하나**이고,
+> 언제 올릴지는 아직 안 정했다.
+
+#### `secrets` 24 의 출처가 **셋**이다
+
+**값을 복사하지 않았다.** 기존 시크릿의 JSON 키를 `valueFrom` 으로 **지목**한다.
+
+| 시크릿 | 개수 | 형식 |
+|---|---|---|
+| `heymoa/server/prod` | **21** | `…:secret:heymoa/server/prod:<키>::` |
+| `rds!db-6e699368-…` | **2** | `:username::` · `:password::` |
+| `heymoa/valkey/auth` | **1** (`REDIS_PASSWORD`) | 🔴 **평문이라 키 없이 ARN 만** |
+
+🔴 **위 「시크릿 권한이 둘이다」가 이제 셋이다.** 실행 역할이 **세 ARN 을 다 읽어야 한다** —
+하나라도 빠지면 컨테이너가 아예 시작을 안 한다(`ResourceInitializationError`).
+
+#### `INVITATION_EMAIL_ENABLED` 를 시크릿 밖으로 꺼냈다
+
+`environment` **16** 에 새로 들어간 것 넷이다.
+
+| 이름 | 값 |
+|---|---|
+| `REDIS_HOST` | `master.heymoa-valkey.d1trbd.apn2.cache.amazonaws.com` |
+| `REDIS_PORT` | `6379` |
+| `DB_PORT` | `5432` |
+| 🔴 `INVITATION_EMAIL_ENABLED` | **`true`** |
+
+마지막 것이 **원래 시크릿 안에 있었다.** 그래서 **프로덕션이 어느 값으로 도는지 아무도
+몰랐다** — 위 「compose 의 `:-` 6줄」이 「초대 메일이 안 간다 — 조용하다」로 적어 둔 자리가
+그것이다. `environment` 로 옮기면 값이 **리비전에 박히고 바뀔 때 기록이 남는다.**
+**기능 플래그는 비밀이 아니다.**
+
+✅ **태스크 역할에 `ses:SendEmail` 이 있는 것은 확인했다** — 켜 둔 값과 권한이 짝이 맞는다.
+
+### 🔴 `GRAFANA_CLOUD_OTLP_TOKEN` 을 지웠다 — `compose.yml` 이 깨졌다 (2026-09-02)
+
+**ECS `secrets` 는 값을 조합할 수 없다.** `valueFrom` 은 시크릿의 키 하나를 **그대로** 꺼내
+줄 뿐이라 `Authorization=Basic <토큰>` 처럼 **앞에 문자열을 붙인 형태**를 만들 자리가 없다.
+그래서 `heymoa/server/prod` 에 **완성된 헤더 문자열**을 담은 `OTEL_EXPORTER_OTLP_HEADERS`
+키를 새로 넣고, 옛 `GRAFANA_CLOUD_OTLP_TOKEN` 키를 **지웠다.**
+
+**그 결과 EC2 배포 경로가 깨졌다.**
+
+```yaml
+# heymoa-server/deploy/app/compose.yml:67
+OTEL_EXPORTER_OTLP_HEADERS: Authorization=Basic ${GRAFANA_CLOUD_OTLP_TOKEN:?GRAFANA_CLOUD_OTLP_TOKEN is required}
+```
+
+`deploy.sh` 가 시크릿의 키를 **전부 셸에 `export`** 하는데 그 키가 이제 없다. `:?` 라
+**`deploy.sh` 가 그 자리에서 크게 죽는다** — 조용한 실패가 아니다.
+
+⚠️ **`heymoa-ai` 는 무관하다.** ai 는 `heymoa/ai/prod` 를 따로 읽고
+(`heymoa-ai/deploy/deploy.sh:86`) **그 시크릿의 키는 살아 있다. ai 배포는 그대로 된다.**
+
+🔴 **그래서 EC2 배포가 막힌 이유가 이제 둘이다** — [APP-533](../APP-533/spec.md) 이 넣은
+`${REDIS_HOST}`(compose 에 `REDIS_` 가 **0줄**)와 이것. **결정은 그대로 「전환까지 EC2 배포를
+안 한다」이고 바뀐 것이 없다.** 🔴 **다만 되돌리기는 안 막힌다** — 아래 「8단계」.
+
+### 🔴 `service.instance.id` 가 없다 — [APP-537](../APP-537/spec.md) 의 선행 조건
+
+등록한 리비전의 OTel 설정은 `OTEL_SERVICE_NAME=heymoa-server` 와
+`OTEL_RESOURCE_ATTRIBUTES`(namespace · environment) **뿐이다. 인스턴스를 가르는 속성이 없다.**
+
+한 대일 때는 암묵으로 성립했다. **2대가 되면 지표·트레이스·로그가 구분 없이 섞인다.**
+이 프로젝트는 알람을 안 두기로 했으므로 사람이 대시보드로 「반만 죽은 것」을 봐야 하는데,
+**그때 어느 태스크가 아픈지 못 가린다.**
+
+🔴 **해결 방법은 아직 미확정이다.** OTel Java agent 가 ECS 메타데이터
+(`ECS_CONTAINER_METADATA_URI_V4`)를 읽어 `aws.ecs.*` 를 붙일 수 있는 것으로 **보이나**,
+**agent 2.30.0 의 기본값과 정확한 플래그 이름을 확인 못 했다.** 별도로 조사 중이다.
+
+**실측 계획:** 다음 단계(6단계 — 클러스터·서비스)에서 태스크가 **트래픽 없이 어둡게 처음 뜰
+때 Grafana 에 어떤 리소스 속성이 도착하는지** 본다. 전문은 [관측](../../docs/관측.md).
 
 ### 🔴 `compose.yml` 이 들고 있던 것을 전수로 옮긴다
 
@@ -180,6 +295,7 @@ ACM 인증서가 `api.heymoa.app` 이라 SNI 도 그대로 통과한다.
 - 🔴 **전환 직전에 옛 대상 그룹이 여전히 healthy 인지 본다.** 되돌릴 곳이 healthy 가 아니면 되돌리기가 없다
 - ⚠️ `deregistration_delay` 는 **300s 그대로 둔다** — 60s 로 줄이는 것은 [APP-537](../APP-537/spec.md) 이고 [APP-535](../APP-535/spec.md) 가 먼저다
 - ⚠️ 되돌리는 순간 **진행 중인 회의는 끊긴다.** 재연결이 아직 없다. 사용자가 적을 때 전환한다
+- 🔴 **「EC2 배포가 막혔다」와 「되돌릴 수 없다」는 다른 말이다.** 되돌리기는 `deploy.sh` 를 다시 도는 것이 **아니라 리스너 기본 동작을 옛 대상 그룹으로 되돌리는 것**이고, **EC2 컨테이너는 그동안 계속 돌고 있다.** 막힌 것은 EC2 에 **새 코드를 올리는** 길이고, 되돌리기는 **이미 도는 것**으로 트래픽을 되보내는 길이다 (위 「`GRAFANA_CLOUD_OTLP_TOKEN`」 · [APP-533](../APP-533/spec.md))
 
 ### ai 주소 — **이 이슈 안에서는 안 바꾼다**
 
