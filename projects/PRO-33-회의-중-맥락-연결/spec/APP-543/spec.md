@@ -244,6 +244,6 @@ PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT
 - [ ] 빌드 의존성에서 JCS canonicalizer 와 jtokkit 이 빠진다.
 - [ ] 마이그레이션 뒤 테이블이 `context_candidates`·`transcript_proposal_links`·`proposal_proposal_links`·`transcript_analysis_runs`·`context_outbox_events`·`context_classification_batch_outbox_events` 여섯이고, 뷰어 public 응답·피드·asyncapi 메시지·스냅샷 응답의 필드가 마이그레이션 전과 같다.
 - [ ] `context_candidates` 와 `transcript_proposal_links` 에 UPDATE 문이 없다.
-- [ ] 같은 후보에 `expectedTargetRevision` 이 낡은 delta 를 넣으면 거절되고, 같은 (proposal_id, revision_no) 를 두 번 insert 하는 경로가 없다.
+- [ ] 같은 후보에 `expectedTargetRevision` 이 낡은 delta 를 넣으면 거절되고, 같은 (proposal_id, revision) 을 두 번 insert 하는 경로가 없다.
 - [ ] `./gradlew clean openapi3` 결과가 docs `contracts/specs/openapi3-server.yml` 에 옮겨져 apply 요청·응답과 스냅샷 응답의 스키마가 이 spec 과 같다.
 - [ ] 옛 모양의 outbox 행이 새 릴레이에서 격리되지 않고 소비된다.
