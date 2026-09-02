@@ -87,9 +87,19 @@ arn:aws:iam::110080810555:role/heymoa-server-deploy-role
 **개발 서버와 메인 서버를 가를 때** 쓴다 (2026-09-01 결정).
 
 ```
-repo:team-minswon@292016079/heymoa-server@1264508515:ref:refs/heads/dev
-repo:team-minswon@292016079/heymoa-server@1264508515:ref:refs/heads/main
+repo:team-minswon/heymoa-server:ref:refs/heads/dev
+repo:team-minswon/heymoa-server:ref:refs/heads/main
 ```
+
+> 🔴 **2026-09-02 정정.** 처음 넣은 값은 이것이었다.
+>
+> ```
+> repo:team-minswon@292016079/heymoa-server@1264508515:ref:refs/heads/dev
+> repo:team-minswon@292016079/heymoa-server@1264508515:ref:refs/heads/main
+> ```
+>
+> **이 값으로 첫 CD 가 죽었다.** 왜 틀렸는지는 아래 「③ OIDC 신뢰 정책은 복사하지 말고
+> 저장소마다 확인한다」에 적었다.
 
 > `heymoa-server` 에 **`main` 브랜치가 없어서 같이 만들었다** — `origin/dev` 와 같은 커밋
 > `31fb5016` 으로. 기본 브랜치는 `dev` 그대로다.
@@ -147,28 +157,51 @@ runs-on: ubuntu-24.04-arm
 > 전제가 틀려서 그 안이 통째로 필요 없다. **`Dockerfile` 을 한 줄도 안 고친다.**
 > QEMU 도 안 쓴다.
 
-### ③ OIDC 신뢰 정책을 **복사하면 안 된다**
+### ③ OIDC 신뢰 정책은 **복사하지 말고 저장소마다 확인한다**
 
-`heymoa-ai-deploy-role` 의 `sub` 조건이 이 모양이다.
+`sub` 의 접두어는 조직 공통이 아니라 **저장소별 설정**이다. 그래서 다른 저장소의 신뢰
+정책을 베껴 이름만 바꾸면 `sts:AssumeRoleWithWebIdentity` 가 거절된다.
+역할을 만들기 전에 저장소마다 이것을 본다.
 
-```
-repo:team-minswon@292016079/heymoa-ai@1306581944:ref:refs/heads/dev
-```
-
-**표준 형식(`repo:ORG/REPO:ref:…`)이 아니다.** 조직·저장소의 숫자 id 가 박혀 있다.
-그대로 베껴 저장소 이름만 바꾸면 `sts:AssumeRoleWithWebIdentity` 가 조용히 거절된다.
-
-`heymoa-server` 의 값은 이것이다 (`gh api repos/team-minswon/heymoa-server` 실측):
-
-```
-repo:team-minswon@292016079/heymoa-server@1264508515:ref:refs/heads/dev
+```bash
+gh api /repos/team-minswon/<repo>/actions/oidc/customization/sub
 ```
 
-| | 값 |
-|---|---|
-| 조직 id | `292016079` |
-| `heymoa-server` 저장소 id | `1264508515` |
-| 기본 브랜치 | `dev` (ai 와 같다) |
+실측 — 2026-09-02:
+
+| 저장소 | `sub_claim_prefix` | |
+|---|---|---|
+| `heymoa-ai` | `repo:team-minswon@292016079/heymoa-ai@1306581944` | 이 저장소에만 커스텀 접두어가 걸려 있다 |
+| `heymoa-server` | `repo:team-minswon/heymoa-server` | **표준 형식** |
+| 조직 기본값 | 없다 (404) | 조직 차원의 설정이 아니다 |
+
+그래서 `heymoa-server-deploy-role` 이 신뢰하는 값은 이 모양이다.
+
+```
+repo:team-minswon/heymoa-server:ref:refs/heads/dev
+repo:team-minswon/heymoa-server:ref:refs/heads/main
+```
+
+> 🔴 **2026-09-02 정정 — 이 절이 거꾸로 적혀 있었고, 그 탓에 첫 CD 가 죽었다.**
+>
+> 여기 「`heymoa-ai` 의 숫자 id 형식은 표준이 아니다」고 적고, **`heymoa-server` 도 같은
+> 형식이라고** 이렇게 써 뒀었다.
+>
+> ```
+> repo:team-minswon@292016079/heymoa-server@1264508515:ref:refs/heads/dev
+> ```
+>
+> 근거로 든 `gh api repos/team-minswon/heymoa-server` 는 **저장소 메타데이터**다.
+> 거기서 읽은 숫자 id 를 `heymoa-ai` 의 모양에 끼워 맞춘 값이고, OIDC 접두어를 정하는
+> 엔드포인트(`.../actions/oidc/customization/sub`)는 안 봤다. `heymoa-server` 에는
+> 커스텀 접두어가 아예 없다.
+>
+> 그 값으로 만든 신뢰 정책이 실제 토큰의 `sub` 와 안 맞아 **2026-09-02 첫 CD 실행이
+> `Not authorized to perform sts:AssumeRoleWithWebIdentity` 로 죽었다.**
+> 정책을 위 표준 형식으로 고쳐서 풀었다.
+>
+> 남길 것은 「어느 쪽이 표준 형식인가」가 아니다. **저장소마다 다르므로 저장소마다
+> 위 명령으로 본다**가 이 절의 내용이다.
 
 ### ④ compose 가 박스에서 빌드하는 자리를 같이 걷는다
 
