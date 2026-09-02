@@ -51,6 +51,67 @@
 | OTel | **ECS resource detector 를 켠다** | task ARN 이 붙는다. UUID 는 재시작마다 바뀐다 ([관측](../../docs/관측.md)) |
 | ~~`logConfiguration`~~ | ✅ **안 켠다** (2026-09-02). 나중에 리비전 하나로 — 아래 「정한 것 ③」 |
 
+### 🔴 `compose.yml` 이 들고 있던 것을 전수로 옮긴다
+
+`deploy.sh` 와 `compose.yml` 은 Fargate 로 가면 없어지고 `Dockerfile` 하나만 남는다.
+**그러면 compose 가 들고 있던 설정이 갈 곳을 잃는다.** 빠뜨려도 대부분 오류가 안 나므로
+목록을 여기 둔다 — 2026-09-02 에 `heymoa-server/deploy/app/compose.yml` 의 `api-server`
+서비스를 **직접 세었다.**
+
+| compose 의 무엇 | task definition 의 어디 | 빠뜨리면 무슨 일이 |
+|---|---|---|
+| `environment` **37줄** | `environment[]` + `secrets[]` 로 **갈라서** 적는다 | 아래 세 줄로 나눠 적는다 |
+| ┗ `:?` **19줄** — `OAUTH2_*` 6 · `ACCESS_TOKEN_SECRET` · `REFRESH_TOKEN_HASH_SECRET` · `INTEGRATION_*` 3 · `INTERNAL_API_TOKEN` · `DB_HOST`·`DB_NAME`·`DB_USERNAME`·`DB_PASSWORD` · `ANALYSIS_AI_*` 2 · `OTEL_EXPORTER_OTLP_HEADERS`(값이 `GRAFANA_CLOUD_OTLP_TOKEN`) | 시크릿류는 `secrets[].valueFrom`, 주소 둘(`ANALYSIS_AI_*`)은 `environment` | 🔴 **compose 의 `:?` 가 하던 방어가 사라진다.** compose 는 비면 배포를 통째로 막았다. task definition 에는 그런 장치가 없어 **그냥 안 뜨거나**(`ResourceInitializationError`) **런타임에 죽는다** |
+| ┗ `:-` **6줄** — `SONIOX_API_KEY` · `PYANNOTE_API_KEY` · `PYANNOTE_WEBHOOK_SECRET` · `AUDIO_S3_BUCKET` · `DB_PORT` · `INVITATION_EMAIL_ENABLED` | 같은 자리 | ⚠️ **오류가 안 난다.** 전사 연결이 거절되거나(`SONIOX_API_KEY`), 소리가 안 쌓이거나(`AUDIO_S3_BUCKET`), 초대 메일이 안 간다(`INVITATION_EMAIL_ENABLED`) — 셋 다 조용하다 |
+| ┗ 고정값 **12줄** — `SPRING_PROFILES_ACTIVE` · `SERVER_PORT` · `DIARIZATION_TMP_DIR` · OTel 9 | `environment[]` | 아래 두 행 |
+| **OTel 10줄** — `OTEL_SERVICE_NAME` · `OTEL_RESOURCE_ATTRIBUTES` · `OTEL_EXPORTER_OTLP_ENDPOINT` · `..._PROTOCOL` · `..._HEADERS` · `..._METRICS_DEFAULT_HISTOGRAM_AGGREGATION` · `OTEL_INSTRUMENTATION_MICROMETER_ENABLED` · `OTEL_LOGS_EXPORTER` · `OTEL_BLRP_MAX_QUEUE_SIZE` · `OTEL_INSTRUMENTATION_LOGBACK_APPENDER_EXPERIMENTAL_CAPTURE_MDC_ATTRIBUTES` | `environment[]` (헤더 한 줄만 `secrets[]`) | 🔴 **하나만 빠져도 관측이 조용히 죽는다.** `MICROMETER_ENABLED` 기본이 `false` 라 손으로 만든 계측 15종이 통째로 사라지고(APP-405 를 다시 밟는다), `..._HISTOGRAM_AGGREGATION` 이 빠지면 무료 티어 series 한도를 태우고, `..._MDC_ATTRIBUTES` 가 빠지면 Loki 에 `requestId` 가 안 온다. **앱은 정상으로 보인다** ([관측](../../docs/관측.md)) |
+| 볼륨 `diarization-tmp:/var/tmp/diarization` | 🔴 **볼륨이 아니라 `ephemeralStorage`** | 아래 절 |
+| 볼륨 `/var/log/heymoa:/var/log/heymoa` (호스트 바인드) | ❌ **옮길 곳이 없다** — Fargate 에 호스트가 없다 | 롤링 로그 파일 사본이 사라진다. 이것이 위 「무엇을 포기했나」의 로그 보존이 걸린 자리다 |
+| `stop_grace_period: 30s` | `stopTimeout` (위 표에서 **120**) | 배포마다 밀린 세션의 **소리**를 잃는다 |
+| `logging: json-file` (`max-size 10m` · `max-file 3`) | `logConfiguration` | ✅ **안 켠다** (「정한 것 ③」). `docker logs` 자리도 같이 없어진다는 것만 알고 넘어간다 |
+| `ports: 8080·8081` | `portMappings` (위 표) | 8081 을 빼면 헬스가 안 붙는다 |
+| `image: ${APP_IMAGE:?}` | `image` (위 표) | — |
+| `restart: unless-stopped` | 서비스의 `desiredCount` 가 대신한다 | 옮길 것이 없다 |
+
+**시크릿을 넣는 주체가 바뀐다.** 지금은 `deploy.sh` 가 Secrets Manager 를 읽어 `export` 하고
+compose 가 `${VAR}` 로 보간한다. ECS 에서는 `secrets[].valueFrom` 으로 **ECS 가 컨테이너 밖에서
+직접 넣는다.** ✅ **앱 코드는 한 줄도 안 바뀐다** — 컨테이너 안에서는 여전히 환경변수다.
+`heymoa-ecs-execution-role` 에 시크릿 읽기를 붙이는 것이 이것 때문이다 (위 「🔴 시크릿 권한이
+**둘**이다」와 아래 「시크릿 전달을 여기서 바꾼다」).
+
+### 🔴 `diarization-tmp` 는 볼륨이 아니라 **크기**로 푼다
+
+`Dockerfile` 주석이 이유를 적어 뒀다 — 「합본 임시 파일이 사는 곳. **root overlay 를 쓰면
+조립 하나가 API 까지 멈춘다.** compose 가 여기에 전용 볼륨을 물린다」. 합본 FLAC
+조립(APP-419)이 쓰는 자리다.
+
+**Fargate 에는 전용 볼륨을 물릴 자리가 없다.** 태스크가 ephemeral storage 하나를 통째로
+쓰므로 「조립이 채우면 API 까지 멈춘다」가 **그대로 성립한다.** 격리로 풀던 문제가
+**`ephemeralStorage.sizeInGiB` 하나로 푸는 문제**가 된다.
+
+| | |
+|---|---|
+| 기본 | **20 GiB** (태스크당) |
+| 최대 | **200 GiB** |
+| compose 주석이 적어 둔 소비 | 「회의 시간당 약 290MB」, 조립이 끝나면 `finally` 가 지운다 |
+
+🔴 **회의 길이 분포를 안 쟀다.** 동시 조립 수도 안 쟀다. **20 GiB 로 충분한지 모른다** —
+안 잰 값 위에 크기를 정할 수 없으므로 **기본값으로 시작하고 첫 조립 뒤에 남는 공간을 본다.**
+🔴 차면 조용히 안 깨진다 — 조립이 아니라 **API 가 같이 멈춘다.**
+
+### `deploy.sh`·`compose.yml` 이 없어지는 시점 — **9단계다**
+
+리스너를 넘긴 8단계 직후가 아니다. **전환 중에는 둘 다 산다.** Fargate 가 문제를 내면
+되돌아갈 길이 EC2 이고, 그 길은 박스에 체크아웃된 코드와 `deploy.sh`·`compose.yml` 이
+그대로 있어야 성립한다. 9단계(옛 EC2 정리, 30일 뒤)에서 EC2 와 함께 없어지고, 남는 것은
+`Dockerfile` 하나다 — CI 가 그것으로 이미지를 굽는다
+([배포 재설계](../../docs/인프라와-배포/배포-재설계.md)).
+
+⚠️ **그 사이에 두 벌을 같이 고쳐야 하는 설정이 생긴다.** 위 표의 무엇이든 바꾸면
+`compose.yml` 과 task definition 양쪽을 고친다 — 한쪽만 고치면 되돌아간 EC2 가 옛 설정으로
+뜬다. 되돌림 창을 사는 값에 이것이 포함된다. 🔴 지금 실제로 그 자리에 있는 것이
+[APP-533](../APP-533/spec.md) 의 `REDIS_HOST` 다 — **그 이슈 맨 앞의 경고를 보라.**
+
 **서비스 쪽 `networkConfiguration`** — task definition 이 아니라 서비스에 붙는다.
 
 | | 값 |
