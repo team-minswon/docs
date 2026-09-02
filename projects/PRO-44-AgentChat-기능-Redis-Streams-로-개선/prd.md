@@ -2,29 +2,31 @@
 
 > **무엇을 바꾸는가**: 답이 흐르는 중에 새로고침하거나 다른 서버에 붙으면 그 답의 **중간이 빈다** → 어디에 붙어도 지나간 토큰부터 이어받는다
 
-- 닿는 곳: `heymoa-server` · `heymoa-web` · `heymoa-ai` — **셋 다**
-- 계약 변경: **있다.** SSE 진입점과 커서 타입이 바뀐다
-- 🔴 **[ADR-0012](../../adr/0012-agent-chat-sse-relay.md) 를 대체한다** — 「POST 응답이 곧 SSE」가 계약 문서 셋에 박혀 있다
-- 관계: [PRO-43 서버 이중화](../PRO-43-서버-이중화/prd.md) 가 **한 대**로 끝난 뒤. 태스크를 늘리는 것은 이 프로젝트 뒤다
+- 닿는 곳: `heymoa-server` 가 거의 전부. `heymoa-web` 은 커서 타입 하나
+- 계약 변경: **커서 타입 하나** (`after` 가 `int64` → `string`). [계약 변경](계약-변경.md)
+- 관계: [PRO-43 서버 이중화](../PRO-43-서버-이중화/prd.md) 가 **한 대**로 끝난 뒤.
+  [APP-537](../PRO-43-서버-이중화/spec/APP-537/spec.md)(2대)의 **선행**이다
 
-> 🔴 **2026-09-02 범위 확대 — 채팅 팬아웃(구
-> [APP-533](../PRO-43-서버-이중화/spec/APP-533/spec.md) ②)이 여기로 왔다.**
+> 🔴 **2026-09-02 범위 축소.** 앞 판은 `POST → GET SSE` 분리, `EventSource` 전환,
+> ai 를 Stream producer 로, 진입점 셋을 하나로, 를 전부 안고 있었다. **전부 뺐다.**
+>
+> | 뺀 것 | 왜 |
+> |---|---|
+> | POST→GET SSE 분리 | 지금 문제 셋 중 무엇도 안 고친다. 계약·web·ai 를 다 흔든다 |
+> | `EventSource` 전환 | 헤더를 못 실어 쿠키 인증으로 가야 한다. 별건 |
+> | ai 를 producer 로 | ai 에 Valkey 자격증명·TLS·보안그룹이 생기고 배포가 묶인다 |
+> > | ADR-0012 대체 | POST SSE 가 남으므로 ADR 은 유효하다 |
+>
+> **남은 것은 하나다 — 프레임을 JVM 밖으로 옮긴다.**
+
+> 🔴 **채팅 팬아웃(구 [APP-533](../PRO-43-서버-이중화/spec/APP-533/spec.md) ②)이 여기로 왔다.**
 >
 > APP-533 이 `AgentChatEventBuffer`(링)에 Pub/Sub 릴레이를 얹으려던 것을 뗐다. **이 프로젝트가
-> 그 링을 지우기 때문**이다 — 아래 「무엇이 사라지나」의 첫 줄이 그것이고, 「무엇이 생기나」의
-> `infra/redis/` 에 **Pub/Sub 리스너**가 이미 들어 있다. 링 위에 릴레이를 얹으면 **지울 것 위에
-> 얹는 작업**이 된다. APP-533 에는 **노트 토픽 팬아웃만** 남는다.
+> 그 링을 지우기 때문**이다. APP-533 에는 **노트 토픽 팬아웃만** 남는다.
 >
-> **그래서 이 프로젝트가 [APP-537](../PRO-43-서버-이중화/spec/APP-537/spec.md)(2대)의 선행이
-> 됐다.** 순서가 `APP-533(노트 토픽만) → PRO-44 → APP-537` 이다. 앞 판은
-> `APP-533 전체 → APP-537 → PRO-44` 였다.
+> 순서가 `APP-533(노트 토픽만) → PRO-44 → APP-537` 이다.
 >
-> ⚠️ **「한 대에서도 값이 있다」는 그대로다.** 새로고침·재시작 재생, SSE 진입점 하나, 동시
-> 스트림 상한 32 는 **인스턴스 수와 무관하다.** 2대의 선행이 된 것은 덧붙은 성질이지 이
-> 프로젝트를 하는 이유가 아니다.
->
-> ⚠️ 그리고 **[APP-534](../PRO-43-서버-이중화/spec/APP-534/spec.md)(Fargate 한 대)까지의 값은
-> 안 밀린다** — 관리형 배포·롤백·AZ 재기동은 이 프로젝트와 무관하다.
+> ⚠️ **「한 대에서도 값이 있다」는 그대로다.** 새로고침·재시작 재생은 인스턴스 수와 무관하다.
 
 ## 왜 지금
 
@@ -37,12 +39,17 @@
 | 서버를 재시작한다 | 🔴 도는 턴의 중간이 **통째로** 사라진다 |
 | 5분 넘게 조용했다 | 🔴 로그가 버려져 그 뒤엔 못 이어받는다 |
 | 인스턴스가 둘이 된다 | 🔴 절반의 브라우저가 **아무것도 못 받는다** |
+| 인스턴스가 둘일 때 중지를 누른다 | 🔴 `turn_cancelled` 가 **누른 인스턴스 메모리에만** 간다 |
 
 그리고 그 둘을 잇느라 **경계 계산**이 하나 산다(`drainThrough`). 「구독을 먼저 붙이고 그다음 재생을 읽는다」는 순서를 지켜야 하고, 겹치는 구간을 손으로 잘라내야 하며, 그것이 「겹치지도 비지도 않는다」는 증명을 주석에 달고 있다. **정교하지만, 저장소가 둘이라서 생긴 정교함이다.**
 
-### 그리고 상한이 하나 더 있다
+### 그리고 중지하면 답이 사라진다
 
-`POST /v1/agent-chats/{chatId}/messages` 의 **응답 본문이 SSE 그 자체**다. 그래서 중계 스레드가 스트림이 끝날 때까지 붙잡혀 있고, **동시 채팅 수의 상한이 곧 스레드 수**다 (전용 executor `core=max=32`, `queue=0`). ADR-0012 가 그것을 대가로 적어 뒀다.
+답이 흐르는 중에 중지를 누르면 **그때까지 받은 토큰이 통째로 버려진다.** `finalContent` 가
+`message_end` 에서만 오는데 취소는 그 전에 예외로 빠져서다. 화면에는 남아 있다가
+새로고침하면 없다.
+
+**프레임이 Valkey 에 있으면 이걸 거의 공짜로 고친다** — 굳힐 때 `XRANGE` 로 이어 붙이면 된다.
 
 ## 시나리오
 
@@ -53,102 +60,104 @@
 ```mermaid
 flowchart TB
     B["🖥 브라우저"]
-    B -->|"① POST /messages<br/><i>명령. 즉시 id 를 받는다</i>"| S
-    B -->|"② GET /events?after=<br/><i>첫 연결도 재접속도 같은 길</i>"| S
+    B -->|"POST /messages (SSE)<br/>GET /events?after=<br/><i>엔드포인트 그대로</i>"| S
 
-    subgraph SV["Spring"]
-        S["AgentChat<br/><i>스트림을 안 붙잡는다</i>"]
+    subgraph SV["Spring — 아무 인스턴스"]
+        S["AgentChat"]
     end
 
-    S -->|"run 생성"| AI["heymoa-ai<br/>LangGraph"]
-    AI ==>|"XADD"| R[("<b>Redis Stream</b><br/>heymoa:stream:{id}")]
-    R ==>|"XRANGE (after +"| S
+    S -->|"턴 시작 (HTTP)"| AI["heymoa-ai<br/>LangGraph"]
+    AI -->|"SSE 프레임<br/><i>지금 그대로</i>"| S
+    S ==>|"XADD"| R[("<b>Valkey Stream</b><br/>heymoa:turn:{turnId}<br/>TTL 600s")]
+    R ==>|"XRANGE (after +<br/>200ms 폴링"| S
     S ==>|"SSE"| B
 
-    S --> DB[("PostgreSQL<br/>완성된 답 · activeStreamId")]
+    S --> DB[("PostgreSQL<br/>완성된 답 · 턴 상태")]
 
     classDef new fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px,color:#000
     classDef keep fill:#e3f2fd,stroke:#1565c0,color:#000
-    class R,S new
-    class AI,DB,B keep
+    class R new
+    class AI,DB,B,S keep
 ```
 
-**명령과 이벤트를 가른다.** `POST` 는 run 을 만들고 id 만 돌려주고 끝난다. 이벤트는 Stream 이 나른다.
+🔴 **producer 는 server 다.** ai 는 지금처럼 server 에게 SSE 로 흘리고, 릴레이가 그것을
+`XADD` 한다. **ai 는 Valkey 를 모른다.**
 
 ## 무엇이 사라지나
 
-이 프로젝트의 값은 **더하는 것보다 지우는 것**에 있다.
-
-| 지금 | 왜 있었나 | 없어지는 이유 |
-|---|---|---|
-| `AgentChatEventBuffer` (링) | 실시간 팬아웃 | 저장소가 하나면 실시간도 같은 축 |
-| **`drainThrough`** | 링과 로그가 **내용이 겹치는 두 저장소** | 겹칠 자리가 없다 |
-| `AgentChatEventStream` | 「구독 먼저, 재생 나중」 순서 강제 | 순서가 없어진다 |
-| `AgentChatSeqAllocator` · `agent_chats.last_seq` | 대화 스코프 `Long` 번호 | Stream ID 가 대신한다 |
-| `floor` · `stream_resync` | 「이 아래는 못 준다」 | `XINFO first-entry` 로 파생 |
-| `SETTLED_EVENTS_KEPT 2,000` | 한 로그에 여러 턴이 섞여서 | **run 단위면 섞이지 않는다** |
-| `deleteSettledBefore` + 청소부 | 「조용하고 도는 턴 없음」 판정 | 종료 시 `EXPIRE` |
-| SSE 진입점 **셋** | POST·GET·승인이 각자 스트림 | **하나** |
-| 동시 스트림 상한 32 | POST 가 스트림을 붙잡아서 | 안 붙잡는다 |
-
-🔴 **`AgentChatSeqAllocator` 가 사라지면 2대의 순서 문제도 같이 사라진다.** 그 발급기는 DB 에서
-`SEQ_BLOCK_SIZE = 1000` 씩 블록을 떼어 그 안은 메모리로 준다. 2대가 되면 인스턴스 A 가
-`[1..1000]`, B 가 `[1001..2000]` 을 들어, 턴이 인스턴스를 오가면 **나중 턴이 더 작은 번호를
-받는다** — turn1 이 B 에서 `1001~1050`, turn2 가 A 에서 `51~100`. 겹치지는 않지만(DB 가
-원자적으로 뗀다) **순서가 안 선다.** **Stream ID 는 발급이 없다** — `XADD` 가 돌려주는 id 가 곧
-순서라 이 축이 통째로 없어진다.
-
-⚠️ **이것이 [APP-537](../PRO-43-서버-이중화/spec/APP-537/spec.md)(2대)이 이 프로젝트를 기다리는
-이유다.** 이 문제는 「이어받나」가 아니라 **「멈추나」 쪽**이라 앞 판의 가르는 선으로는 안
-갈렸다 ([APP-533 spec](../PRO-43-서버-이중화/spec/APP-533/spec.md) 「범위 밖」의 정정).
+| 지금 | 없어지는 이유 |
+|---|---|
+| `AgentChatEventBuffer` (링) | 저장소가 하나면 실시간도 같은 축 |
+| `InMemoryAgentChatEventLog` | 위와 같다 |
+| `AgentChatSeqAllocator` · `last_seq` · `startSeq` | Redis entry id 가 순서다. `updated_at` 은 턴 생성이 이미 민다 |
+| **`drainThrough`** | 링과 로그가 겹칠 자리가 없다 |
+| `AgentChatEventStream` | 「구독 먼저, 재생 나중」 순서가 없어진다 |
+| `SETTLED_EVENTS_KEPT 2,000` · `SAFETY_VALVE 20,000` | **턴 단위면 섞이지 않는다** |
+| `deleteSettledBefore` + 청소부 | TTL 이 대신한다 |
 
 ## 무엇이 생기나
 
 | | |
 |---|---|
-| `infra/redis/` 3~4 파일 | 로그 구현 · Pub/Sub 리스너 · 설정 · Properties |
-| `agent_chat_turns.stream_id` | 승인이 한 턴을 두 스트림으로 자르는 이음매를 DB 가 든다 |
-| 커서 타입 변경 | `Long` → Stream ID. **web 과 계약까지** |
+| `AgentChatStreamWriter` | `XADD` + `EXPIRE` 파이프라인 |
+| `AgentChatStreamReader` | `XRANGE` 폴링 · 커서 파싱 · `stream_resync` 판정 |
+| 커서 타입 변경 | `Long` → `{turnId}-{entryId}`. **계약 한 줄** |
 | 하트비트 시계 | 지금은 큐의 `poll(timeout)` 이 그 일을 한다. 링이 사라지면 옮겨야 한다 |
 
-⚠️ **순증이 500~800줄로 어림된다.** 지우는 것이 많아 보이지만 배관이 그만큼 는다.
+## 무엇이 남나
 
-## 🔴 결정해야 하는 것
+| | 왜 |
+|---|---|
+| `POST /messages` SSE | 바꿀 이유가 없다. ADR-0012 유효 |
+| 동시 스트림 상한 32 | POST 가 스트림을 붙잡는 구조가 그대로다. **이 프로젝트가 안 푼다** |
+| `stream_resync` | **이미 있다.** 발생 조건만 넓힌다 |
+| 취소 감지 (`touch` 0행) | 이미 인스턴스를 건넌다. 새로 만들 게 없다 |
+| 워치독 5분 · 스케줄러 | 손댈 것 없음 |
+| heymoa-ai | **커밋 0** |
+
+## 결정된 것
 
 | | |
 |---|---|
-| **스트림 단위** | **run 별**(메시지 요청 하나 = 스트림 하나)로 기운다. 승인 이음매를 `activeStreamId` 가 잇는다 |
-| Stream 이냐 ZSet 이냐 | ⚠️ **PRO-43 의 기존 판정은 ZSet 이다.** 그 판정이 「서버 측 소비자가 생기면 뒤집힌다」를 조건으로 달아 뒀다. 명령/이벤트를 가르면 ai 가 곧 그 생산자이므로 **조건이 충족된다** |
-| 인증 갱신 | 지금 401 이 나야 갱신한다. 전송 넷이 각자 그 순서를 안다. **별건으로 뗄지 여기 넣을지** |
+| 스트림 단위 | **턴 별** `heymoa:turn:{turnId}`. 지나간 턴은 Postgres 에 있다 |
+| Stream 이냐 ZSet 이냐 | **Stream.** `XADD` 의 entry id 가 곧 커서라 발급기가 필요 없다 |
+| 커서 | `{turnId}-{entryId}` 문자열 |
+| 알림 | **폴링 200ms.** Pub/Sub 안 씀 — 알림 유실이 곧 영구 정지다 |
+| TTL | 600초. 종료 시 삭제 안 함 |
+| 상한 | `MAXLEN ~ 10000` (보장 아님, 안전밸브) |
+| 부분 답 | **저장한다. 표시는 안 한다** |
+| 인증 갱신 | **범위 밖** |
+| `CANCELLING` 상태 | **범위 밖.** 별도 이슈 |
 
 ## 범위 밖
 
-- **인스턴스를 늘리는 것** — [PRO-43](../PRO-43-서버-이중화/prd.md) 이다. 이 프로젝트 뒤에 온다
-- **노트 토픽(전사) 팬아웃** — PRO-43 의 Pub/Sub 릴레이([APP-533](../PRO-43-서버-이중화/spec/APP-533/spec.md))다.
-  채팅과 다른 채널이고 유실을 감수한다. **범위 축소 뒤 APP-533 에 남은 것이 이것 하나다**
-- **죽은 ai 워커의 실행 복구** — Stream 은 **이미 만들어진 이벤트를 나를** 뿐이다. LangGraph 실행을 이어 돌리는 것은 durable execution 이고 별건이다
+- **인스턴스를 늘리는 것** — [APP-537](../PRO-43-서버-이중화/spec/APP-537/spec.md) 이다
+- **노트 토픽 팬아웃** — [APP-533](../PRO-43-서버-이중화/spec/APP-533/spec.md) 에 남았다
+- **동시 스트림 상한 32** — POST SSE 를 그대로 두므로 안 풀린다
+- **죽은 ai 워커의 실행 복구** — durable execution 이고 별건이다
 
 ## 어떻게 실패하나
 
 | | |
 |---|---|
-| `XADD` 를 대화 락 **밖**에서 부른다 | 발행부 넷이 겹치는 순간 **명령이 실패한다** |
-| `XADD` 를 락 **안**에서 부른다 | 대화당 락 안에서 Redis 왕복이 돈다 |
-| `RedisMessageListenerContainer` 에 executor 를 안 준다 | 기본이 `SimpleAsyncTaskExecutor` 라 **메시지마다 스레드를 새로 띄운다** |
-| 블로킹 `XREAD` 를 쓴다 | SSE 연결마다 Redis 커넥션을 문다. **Pub/Sub 으로 깨우고 `XRANGE` 로 읽는다** |
-| Valkey 가 죽는데 앱이 같이 죽는다 | 채팅은 열화되어야지 기동을 막으면 안 된다 |
+| 🔴 Valkey 가 죽는다 | **채팅이 안 돈다.** 지금은 Valkey 없이 돌았다. 새 단일 장애점 |
+| `XADD` 만 하고 `EXPIRE` 를 안 건다 | **긴 턴 도중 키가 사라진다.** `XADD` 는 TTL 을 갱신 안 한다(실측) |
+| 첫 `EXPIRE` 에 `GT` 를 붙인다 | **TTL 이 안 걸린다.** `GT` 는 없는 TTL 을 무한으로 친다(실측) |
+| 블로킹 `XREAD` 를 쓴다 | SSE 연결마다 Redis 커넥션을 문다 |
+| Pub/Sub 으로 깨운다 | 알림 하나가 유실되면 **마지막 프레임 뒤에 「다음」이 없어 영영 멈춘다** |
+| 커서를 `split("-")` 로 자른다 | entry id 안에 `-` 가 있다 |
 
 ## 다 됐다고 판단하는 기준
 
-- 답이 흐르는 중에 **새로고침**하면 지나간 토큰부터 이어진다 (**한 대에서도 값이 있다**)
-- 🔴 **2대에서**: A 에서 턴을 시작하고 B 에 붙어도 답이 흐른다 — 구 APP-533 ② 에서 왔다
+- 답이 흐르는 중에 **새로고침**하면 지나간 토큰부터 이어진다 (**한 대에서도**)
 - 답이 흐르는 중에 **서버를 재시작**해도 다시 붙으면 이어진다
-- SSE 진입점이 **하나**다
-- 동시 채팅이 32를 넘는다
-- Valkey 를 **일부러 끊고** 앱이 안 죽는다
+- 🔴 **2대에서**: A 에서 턴을 시작하고 B 에 붙어도 답이 흐른다
+- 🔴 **2대에서**: A 에서 도는 턴을 B 에 눌러 중지하면 멎는다
+- **중지한 답이 새로고침 후에도 남아 있다**
+- heymoa-ai 커밋 **0**. web 은 커서 타입만
 
 ## 안 잰 것
 
-- 턴 하나가 내는 프레임 수 (`eventCount`) — 상한 값의 근거
-- 대화당 실제 프레임 크기
-- 현재 동시 채팅 수 — 32 상한에 실제로 닿는지
+- 턴 하나가 내는 프레임 수 (`eventCount`) — `MAXLEN 10000` 의 근거
+- `XADD` p99 — 릴레이 루프에 붙는 비용
+- 끊긴 브라우저가 돌아오기까지의 시간 — TTL 600초의 근거
