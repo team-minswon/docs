@@ -174,7 +174,7 @@ B 에서는 **발행 인스턴스도 리스너를 통해 받는다.** 리스너�
 **`valkey/valkey:9.1` 를 testcontainers 로 띄운다** — 프로덕션과 같은 판이다.
 `PostgresContainerInitializer` 와 **같은 initializer 패턴**을 쓴다. 새 애노테이션을 달면
 Spring 컨텍스트 캐시 키가 갈라져 컨텍스트가 한 벌 더 뜬다
-([testing 규칙](../../../../heymoa-server/harness/rules/testing.md)).
+(`heymoa-server` 의 `harness/rules/testing.md` — 「컨텍스트를 늘리지 않기」).
 
 **목을 만들지 않는다.** 자가 수신은 **실물이 아니면 존재조차 모른다.**
 
