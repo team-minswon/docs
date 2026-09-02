@@ -262,7 +262,7 @@ PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT
 
 ## 열린 질문
 
-- [ ] 없습니다
+- [ ] 명제 ↔ 명제 의미 관계 표 `proposal_relations`(`source_proposal_id`·`target_proposal_id`·`type`·`origin_change_id`·`metadata`, RESOLVES 가 첫 type, 회의 후 분석이 다른 type 을 더함)를 이 이슈에 넣을지. 넣으면 `resolvesProposalId` 를 변경 표에서 계산하지 않고 여기서 읽는다. 사용자 결정으로 닫힌다.
 
 ## 성공 기준
 
