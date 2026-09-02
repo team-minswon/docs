@@ -24,14 +24,26 @@
 - `shortlist` 는 ai 가 모델에게 보여준 후보 목록이다. 모델은 후보를 그 안의 지역 번호(ordinal)로 가리키고 ai 가 candidateId 로 되돌린다. 서버는 그 목록으로 "대상이 모델이 본 후보인가"를 다시 검사할 뿐 저장하지 않으며, `channel` 과 `shortlistVersion` 은 검증 밖 어디서도 읽히지 않는다. 줄 맵과 같은 구조 — ai 자신의 번호 → 식별자 매핑을 서버가 되짚는 것이다. 대상 후보의 원장 불변식(스냅샷 head 에 있는가, revision 이 그대로인가, OPEN 인가)은 shortlist 없이 지켜진다.
 - `modelVersion`·`promptVersion`·`tokenizerVersion` 은 비어 있지 않은지만 보고 저장하지 않는다. `runStartedAt`·`runCompletedAt` 은 형식만 보고 저장하지 않는다. `drops[].rawDelta` 는 필수이지만 읽지 않는다. 셋 다 run 행(`context_classification_runs`)에 자리가 없다.
 - `contextFromSequence` 가 빠진 요청을 옛 ai 로 보고 서버가 창 범위를 추정하는 분기가 남아 있다. ai 는 스냅샷을 받을 때 이 값을 이미 계산해 두므로 apply 에 실을 수 있다.
+- `payloadHash` 는 서버가 본문에서 이미 계산하는 값을 클라이언트가 한 번 더 보내고 서버가 같은지 비교하는 것이다. `contextAnchors` 는 ai 가 보내고 서버가 `context_candidate_anchors` 에 저장해 피드·outbox 로 내지만 web·ai·뷰어 응답 어디서도 읽지 않는다. 피드·outbox 의 링크 id(`evidenceLinkId`·`contextAnchorLinkId`)도 읽는 곳이 없다.
 
-이 판단의 결과로 apply 거절 사유 61개 중 줄 맵 관련 12개, 파생 필드 관련 4개, shortlist·버전·시각 관련 9개가 존재 이유를 잃는다. 개수는 `ContextApplyRejectReason` 이 정본이다.
+멱등에 필요한 최소(runKey 로 run 행을 잡는 2단계와 note 락, 대상 revision CAS) 밖에서 서버가 하는 계산도 봤다.
+
+- 본문을 JCS 로 정규화해 해시한다(`ApplyRunPayloadCodec`). 파싱 두 번, NFC 재귀, 외부 라이브러리, 실패 사유 다섯 개가 든다. 재시도는 같은 클라이언트가 같은 바이트를 다시 보내는 것이라 정규화 없이도 해시가 같다.
+- `snapshotKey` 재계산 재료(`ContextSnapshotKeyCalculator`)에 창·배치 세그먼트의 본문이 들어 있어 apply 마다 창 전체를 읽는다. 세그먼트 본문은 불변이라 키에 넣어도 낡음을 잡는 데 보태는 것이 없다. 줄 맵이 빠지면 apply 가 본문을 읽는 이유가 이 키뿐이다.
+- content 상한을 코드포인트와 토큰 수 둘로 건다(`ContextCandidateContentValidator`). 토큰 예산은 ai 가 자기 토크나이저로 세고, 서버의 토크나이저 의존은 이 한 줄 때문이다.
+- outbox 릴레이가 자기가 쓴 행을 다시 검증한다(`ContextOperationSnapshotValidator`) — 전이·근거 개수·의미 중복을 apply validator 가 이미 지켰는데 읽을 때 또 보고, 어긋나면 영구 격리한다. 쓴 쪽과 읽는 쪽이 같은 서버라 이 검사가 잡는 것은 서버 자신의 버그뿐이고, 그 대신 "validator 와 decoder 가 같은 기준이어야 한다"는 결합을 만든다.
+
+이 판단의 결과로 apply 거절 사유 61개 중 줄 맵 관련 12개, 파생 필드 관련 4개, shortlist·버전·시각 관련 9개, 해시·anchor 관련이 존재 이유를 잃고 30개 안쪽이 남는다. 개수는 `ContextApplyRejectReason` 이 정본이다.
 
 ## 설계
 
 ### 요청 계약
 
-`ApplyRunRequest` 에서 `renderedLineMap` 을 없앤다. delta 의 evidence 항목과 `contextAnchors` 항목은 `line` 대신 `segmentId` 를 가리킨다. evidence 는 `segmentId` 와 `role` 둘이고 anchor 는 `segmentId` 하나다. RESOLVE 의 result 안 evidence·anchor 도 같다.
+`ApplyRunRequest` 에서 `renderedLineMap` 을 없앤다. delta 의 evidence 항목은 `line` 대신 `segmentId` 를 가리키고, `segmentId` 와 `role` 둘로 이루어진다. RESOLVE 의 result 안 evidence 도 같다.
+
+`contextAnchors` 를 없앤다. APP-452 가 "대명사·생략 해소는 anchor, 명시적 인용은 `REFERENCES`"로 갈랐지만 그 구분을 읽는 소비자가 없다. 모델이 문맥 줄을 남기고 싶으면 `REFERENCES` 로 가리킨다. 모델 출력에서 anchor 를 버릴지 프롬프트에서 지울지는 ai 가 정한다.
+
+`payloadHash` 를 요청에서 없앤다. 서버가 본문에서 계산한 해시를 run 행에 저장하고, 같은 runKey 의 재전송을 그 값과 비교한다(APP-453 의 멱등 규칙은 그대로다).
 
 파생 필드 다섯 개를 요청에서 없앤다. 서버가 deltas·drops 에서 delta 수, 의미 단위 수, 부분 무효 여부, 포화 플래그 둘을 계산해 지금과 같은 자리(run 행, 뷰어 응답, outbox)에 낸다. 계산 규칙은 지금 validator 가 대조하던 식 그대로이고 `ApplyContextClassificationRunHandler` 가 소유한다.
 
@@ -39,7 +51,14 @@
 
 `contextFromSequence` 는 필수 nullable 필드가 된다 — 창이 없을 때(`fromSequence` 가 1)만 null 이다. 빠진 요청을 옛 ai 로 보고 창 범위를 추정하던 분기(`LEGACY_CONTEXT_SEGMENTS` 와 그 지표)를 지운다.
 
-남는 것은 그대로다 — `payloadHash`·`snapshotKey`·`runKey` 의 멱등과 정합성(APP-453), `fromSequence`·`toSequence`·`contextFromSequence` 의 스냅샷 재구성, 대상 revision CAS, `drops` 의 ordinal 과 사유, operation 별 evidence role 규칙과 개수 상한(APP-452 표).
+남는 것은 그대로다 — `snapshotKey`·`runKey` 의 멱등과 정합성(APP-453), `fromSequence`·`toSequence`·`contextFromSequence` 의 스냅샷 재구성, 대상 revision CAS, `drops` 의 ordinal 과 사유, operation 별 evidence role 규칙과 개수 상한(APP-452 표). 요청 최상위는 `snapshotKey`·`fromSequence`·`toSequence`·`contextFromSequence`·`deltas`·`drops` 여섯이다.
+
+### 서버 계산
+
+- 본문 해시는 요청 원문 바이트의 SHA-256 이다. JCS 정규화와 `ApplyRunPayloadCodec`, 그 실패 사유, 외부 canonicalizer 의존을 지운다. 재시도가 본문을 다르게 직렬화하면 같은 runKey 의 다른 본문으로 보고 409 로 시끄럽게 실패한다 — 조용히 첫 결과를 되돌려 주는 것보다 낫다.
+- `snapshotKey` 의 재료에서 세그먼트 본문을 뺀다. 남는 재료는 note, sequence 범위(after·to·contextFrom), 후보 head 의 id·revision·status 다. 키는 서버가 스냅샷 응답에서 발급하고 ai 가 되돌려 주는 것이라 계약은 바뀌지 않는다. apply 는 세그먼트 본문을 더 이상 읽지 않고, 배치 outbox 에 필요한 첫·끝 세그먼트의 시각만 조회한다.
+- content 상한은 코드포인트 하나만 남긴다. 토큰 수 검사와 토크나이저 의존을 지운다.
+- outbox 릴레이는 저장된 JSON 을 모양대로 디코드만 하고 전이·근거·의미 중복을 다시 검증하지 않는다. JSON 자체가 깨진 행만 그 자리에서 멈추고 ERROR 로 남긴다. RESOLVE 결과의 의미 중복 검사(`ContextCandidateSemanticKey`)는 apply validator 한 곳에만 남는다.
 
 ### 서버 검증
 
@@ -47,24 +66,23 @@
 
 | 무엇 | 규칙 |
 |---|---|
-| 모든 evidence·anchor | 이 note 의 세그먼트여야 한다. 없으면 거절 |
+| 모든 evidence | 이 note 의 세그먼트여야 한다. 없으면 거절 |
 | `SUPPORTS`·`REFUTES`·`CONDITIONS`·`RETRACTS` | sequence 가 `[fromSequence, toSequence]` 안이어야 한다 — "이 revision 의 판정 근거는 이 run 이 실제 분석한 배치에서 나왔다" 는 불변식은 그대로다 |
 | `REFERENCES` | sequence 가 `toSequence` 이하면 된다. 배치 안이든 그 앞 어디든 좋다 |
-| anchor | sequence 가 `fromSequence` 앞이어야 한다 |
 
-`createdSequence` 와 `lastEvidenceSequence` 의 계산(APP-452)은 sequence 를 조회 결과에서 읽는 것만 다르고 규칙은 같다. anchor 는 여전히 `lastEvidenceSequence` 에 안 들어간다.
+`createdSequence` 와 `lastEvidenceSequence` 의 계산(APP-452)은 sequence 를 조회 결과에서 읽는 것만 다르고 규칙은 같다. anchor 가 없어지므로 "anchor 는 `lastEvidenceSequence` 에 안 들어간다"는 예외도 없어진다.
 
 대상 후보 검사는 shortlist 대조 없이 스냅샷 head 대조만 남는다 — head 에 있는가, `expectedTargetRevision` 이 head 의 revision 과 같은가, OPEN 인가, 같은 run 안에서 대상이 겹치지 않는가.
 
-거절 사유 식별자는 새 규칙에 맞춰 이름을 바꾸거나 지운다. 줄 번호·순서·해시·offset 을 말하는 사유, 파생 필드 불일치 사유, shortlist·버전·시각 형식 사유가 사라지고, "세그먼트가 이 note 에 없다"·"근거 sequence 가 배치 밖이다"·"anchor sequence 가 배치 앞이 아니다"가 남는다. 상한(delta 7·의미 단위 7)은 서버 계산값에 그대로 건다.
+거절 사유 식별자는 새 규칙에 맞춰 이름을 바꾸거나 지운다. 줄 번호·순서·해시·offset 을 말하는 사유, 파생 필드 불일치 사유, shortlist·버전·시각 형식 사유, 본문 해시 불일치와 anchor 사유가 사라지고, "세그먼트가 이 note 에 없다"·"근거 sequence 가 배치 밖이다"가 남는다. 상한(delta 7·의미 단위 7)은 서버 계산값에 그대로 건다.
 
 ### 저장
 
-`context_candidate_evidence` 와 `context_candidate_anchors` 에서 `line_no`·`line_source`·`start_offset`·`end_offset`·`rendered_text_hash` 컬럼을 지운다. 식별과 유일성은 이미 `(candidate_revision_id, segment_id[, evidence_role])` 이라 바뀌지 않는다. 저장 단계가 줄 맵을 다시 보던 검사(`STORE_` 접두어의 줄·source 사유)는 볼 대상이 없어져 함께 사라진다. 모르는 세그먼트는 FK 가 막는다.
+`context_candidate_evidence` 에서 `line_no`·`line_source`·`start_offset`·`end_offset`·`rendered_text_hash` 컬럼을 지운다. 식별과 유일성은 이미 `(candidate_revision_id, segment_id, evidence_role)` 이라 바뀌지 않는다. `context_candidate_anchors` 테이블은 통째로 지운다. 저장 단계가 줄 맵을 다시 보던 검사(`STORE_` 접두어의 줄·source·anchor 사유)는 볼 대상이 없어져 함께 사라진다. 모르는 세그먼트는 FK 가 막는다.
 
 ### 피드와 outbox
 
-`GET .../context-candidate-operations` 응답과 outbox 메시지의 evidence·anchor 링크에서 `source`·`line`·`startOffset`·`endOffset`·`renderedTextHash` 가 빠진다. 남는 것은 링크 id, 후보와 revision, `segmentId`, `sequence`, evidence 의 `role` 이다. outbox 를 읽는 `ContextOperationSnapshotValidator` 는 role 별 source 집합 검사를 지우고 개수·identity 중복 검사만 남긴다. 배치 범위 검사는 apply 에서 이미 끝난 뒤라 여기서 되풀이하지 않는다.
+`GET .../context-candidate-operations` 응답과 outbox 메시지에서 `contextAnchorLinks` 가 빠지고, evidence 링크에서 `evidenceLinkId`·`source`·`line`·`startOffset`·`endOffset`·`renderedTextHash` 가 빠진다. 남는 것은 후보와 revision, `segmentId`, `sequence`, `role` 이다. 링크는 (후보, revision, segmentId, role) 로 이미 유일해 id 가 필요 없다.
 
 뷰어 응답(`ContextCandidateEvidenceResponse`)은 원래 offset·해시를 내지 않아 바뀌지 않는다. heymoa-web 미러는 `/internal/**` 를 제외하므로 web 코드 생성에 영향이 없다.
 
@@ -90,6 +108,10 @@
 | 파생 필드 다섯 개는 그대로 두고 줄 맵만 뺀다 | 같은 PR 에서 계약을 여는데 본문에서 계산되는 값을 요청에 남길 이유가 없다. 처음에는 다음 프로젝트로 미루기로 했다가 계약을 어차피 열게 되면서 같이 뺀다 |
 | `shortlist` 와 버전·시각 필드는 두고 줄 맵과 파생 필드만 뺀다 | shortlist 는 줄 맵과 같은 구조(ai 의 지역 번호 매핑을 서버가 되짚음)이고 버전·시각은 저장조차 안 된다. 같은 이유로 같은 PR 에서 뺀다 |
 | 버전 셋을 run 행에 저장해 남긴다 | 지금 읽는 소비자가 없다. 필요해지면 ai 의 Langfuse trace 가 runKey 로 이미 갖고 있어 서버가 한 벌 더 들 이유가 없다 |
+| `contextAnchors` 를 남기고 `REFERENCES` 와의 구분을 유지한다 | 구분을 읽는 소비자가 없다. 저장·피드·검증·`lastEvidenceSequence` 예외까지 anchor 만을 위한 코드가 한 축인데 아무도 안 쓴다 |
+| 본문 해시를 JCS 정규화 위에 그대로 둔다 | 정규화가 지키는 것은 "다르게 직렬화한 재전송도 같은 요청으로 본다"인데 재시도는 같은 바이트다. 다르게 직렬화됐다면 409 로 드러나는 편이 낫고, 그 대가로 라이브러리 하나와 실패 사유 다섯을 든다 |
+| `snapshotKey` 재료에 세그먼트 본문을 계속 넣는다 | 본문은 불변이라 낡음 감지에 보태는 것이 없고, 줄 맵이 빠진 뒤 apply 가 본문을 읽는 유일한 이유가 된다 |
+| outbox 릴레이의 재검증을 남긴다 | 쓴 쪽과 읽는 쪽이 같은 서버다. 자기 버그를 잡으려고 영구 격리 경로와 "두 검증기가 같은 기준"이라는 결합을 든다 |
 | 옛 ai 요청도 받도록 서버가 두 모양을 한동안 다 받는다 | 옛 모양의 evidence 는 `line` 만 있어 서버가 `segmentId` 로 바꾸려면 줄 맵을 계속 받아야 한다. 없애려는 층을 호환을 위해 남기는 것이라 하지 않는다. 대신 배포를 붙여서 한다 |
 
 ## 범위 밖
@@ -99,7 +121,8 @@
 - 모델에게 후보의 원래 발화를 보여주는 렌더. APP-538 이 받고 계약과 무관하다.
 - `REFERENCES` 개수 상한과 operation 별 role 규칙의 변경. APP-452 표 그대로다.
 - 뷰어 응답(public)과 asyncapi 노트 토픽. 바뀌는 것이 없다.
-- APP-452 spec 의 `renderedLineMap` 절과 `CONTEXT_EVIDENCE_LINK`·`CONTEXT_ANCHOR_LINK` 의 줄·offset·해시 필드 서술은 이 spec 이 대체한다. 그 문서의 정정은 `finalizing-an-issue` 가 docs 동기화에서 처리한다.
+- `context_run_drops` 테이블. insert 만 되고 읽는 곳이 없지만 요청의 `drops` 는 run 상태와 포화 플래그 계산에 쓰이므로 이번에는 두고 본다.
+- APP-452 spec 의 `renderedLineMap` 절, `contextAnchors` 열, `CONTEXT_EVIDENCE_LINK`·`CONTEXT_ANCHOR_LINK` 서술은 이 spec 이 대체한다. 그 문서의 정정은 `finalizing-an-issue` 가 docs 동기화에서 처리한다.
 
 ## 실패와 되돌리기
 
@@ -111,7 +134,11 @@
 
 이것을 이번만의 예외로 두지 않는다. 저장된 JSON(outbox 메시지, run 행의 result, candidate id 목록)을 읽는 쪽은 자기가 쓰는 필드만 읽고 모르는 필드는 버린다. 그래야 이후 계약 어휘를 바꿀 때(후보·근거·run 의 이름을 바꾸는 논의가 있다) "새 이름으로 쓰고 한동안 둘 다 읽는다"로 끝나고, 옛 행이 격리되지 않는다. 이름 대응표나 별칭 층은 미리 만들지 않는다.
 
-**되돌릴 수 없는 것.** 컬럼 삭제다. 지운 값은 어떤 소비자도 읽지 않아 버린다. 마이그레이션 SQL 주석에 그렇게 적는다. 코드를 되돌리면 옛 apply 는 다시 받지만 지운 컬럼은 돌아오지 않으므로, 되돌리기는 마이그레이션 전에만 온전하다.
+**재직렬화된 재전송.** 본문 해시가 원문 바이트 기준이 되므로, ai 가 재시도 때 본문을 다시 직렬화해 바이트가 달라지면 같은 runKey 의 다른 본문으로 보고 409 가 난다. ai 는 보낸 바이트를 그대로 재전송한다. 이 실패는 run 행의 terminal 상태와 로그로 바로 보인다.
+
+**릴레이 검증 제거.** 서버 자신의 저장 버그로 깨진 이벤트가 그대로 web 에 나갈 수 있다. 그 버그는 apply validator 와 저장 테스트가 잡는 자리이고, 릴레이에서 한 번 더 잡아 격리하는 것보다 나가는 편이 더 빨리 드러난다.
+
+**되돌릴 수 없는 것.** 컬럼 삭제와 `context_candidate_anchors` 테이블 삭제다. 지운 값은 어떤 소비자도 읽지 않아 버린다. 마이그레이션 SQL 주석에 그렇게 적는다. 코드를 되돌리면 옛 apply 는 다시 받지만 지운 컬럼은 돌아오지 않으므로, 되돌리기는 마이그레이션 전에만 온전하다.
 
 ## 열린 질문
 
@@ -122,7 +149,10 @@
 - [ ] 배치보다 앞선 sequence 의 세그먼트를 `REFERENCES` 로 가리킨 apply 가 적용되고, 그 링크가 `context-candidate-operations` 피드에 `segmentId`·`sequence`·`role` 로 돌아온다.
 - [ ] 배치 밖 세그먼트를 `SUPPORTS` 로 가리키거나 다른 note 의 세그먼트를 가리킨 apply 는 거절되고 사유가 run 행에 남는다.
 - [ ] 파생 필드 없는 요청이 적용되고 run 행의 포화 플래그가 deltas·drops 에서 계산한 값과 같다.
-- [ ] shortlist·버전·시각·`rawDelta` 없는 요청이 적용되고, `contextFromSequence` 가 빠진 요청은 거절된다.
+- [ ] shortlist·버전·시각·`rawDelta`·`payloadHash`·`contextAnchors` 없는 요청이 적용되고, `contextFromSequence` 가 빠진 요청은 거절된다.
+- [ ] 같은 runKey 로 같은 바이트를 재전송하면 첫 결과가 돌아오고, 다른 바이트를 보내면 409 다.
+- [ ] apply 가 세그먼트 본문을 읽지 않는다 — 스냅샷 재구성 조회에 `text` 열이 없다.
+- [ ] 빌드 의존성에서 JCS canonicalizer 와 jtokkit 이 빠진다.
 - [ ] `ExposedEnumContractTest` 에 `ContextLineSource`·`ContextShortlistChannel` 항목이 없고, `ContextApplyRejectReason` 에 줄·순서·해시·offset·파생 필드·shortlist·버전·시각을 말하는 값이 없다.
 - [ ] `./gradlew clean openapi3` 결과가 docs `contracts/specs/openapi3-server.yml` 에 옮겨져 apply 요청과 피드 응답의 스키마가 이 spec 과 같다.
 - [ ] 옛 모양의 outbox 행이 새 릴레이에서 격리되지 않고 소비된다.
