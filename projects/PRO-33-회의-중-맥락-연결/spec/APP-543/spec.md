@@ -21,8 +21,11 @@
 - 서버의 줄 맵 검증(`ContextApplyValidator.validateLines`)이 지키는 것은 "ai 가 렌더한 글자와 줄 번호 → segmentId 매핑이 DB 세그먼트와 같다"이다. 이는 ai 렌더와 후처리의 정확성 검사이지 원장 불변식이 아니다.
 - 확정 세그먼트의 본문은 서버에서 바뀌지 않는다. `TranscriptSegment.text` 는 생성 시 정규화되는 불변 프로퍼티이고 런타임 갱신 경로가 없다. 화자 재지정은 `speakerLabel` 만 덮는다. 따라서 해시 교차 검증이 잡을 "서버와 ai 사이의 본문 갈림"은 서버 쪽에서 생기지 않는다.
 - ai 가 본문과 함께 보내는 `rawDeltaCount`·`semanticUnitCount`·`partialInvalid`·`rawDeltaSaturated`·`semanticUnitSaturated` 는 전부 deltas·drops 에서 계산된다. 서버는 그 값이 본문과 맞는지 검증만 하고, 포화 플래그 둘을 run 행에 저장해 뷰어 응답과 outbox 로 낸다.
+- `shortlist` 는 ai 가 모델에게 보여준 후보 목록이다. 모델은 후보를 그 안의 지역 번호(ordinal)로 가리키고 ai 가 candidateId 로 되돌린다. 서버는 그 목록으로 "대상이 모델이 본 후보인가"를 다시 검사할 뿐 저장하지 않으며, `channel` 과 `shortlistVersion` 은 검증 밖 어디서도 읽히지 않는다. 줄 맵과 같은 구조 — ai 자신의 번호 → 식별자 매핑을 서버가 되짚는 것이다. 대상 후보의 원장 불변식(스냅샷 head 에 있는가, revision 이 그대로인가, OPEN 인가)은 shortlist 없이 지켜진다.
+- `modelVersion`·`promptVersion`·`tokenizerVersion` 은 비어 있지 않은지만 보고 저장하지 않는다. `runStartedAt`·`runCompletedAt` 은 형식만 보고 저장하지 않는다. `drops[].rawDelta` 는 필수이지만 읽지 않는다. 셋 다 run 행(`context_classification_runs`)에 자리가 없다.
+- `contextFromSequence` 가 빠진 요청을 옛 ai 로 보고 서버가 창 범위를 추정하는 분기가 남아 있다. ai 는 스냅샷을 받을 때 이 값을 이미 계산해 두므로 apply 에 실을 수 있다.
 
-이 판단의 결과로 apply 거절 사유 61개 중 줄 맵 관련 12개와 파생 필드 관련 4개가 존재 이유를 잃는다. 개수는 `ContextApplyRejectReason` 이 정본이다.
+이 판단의 결과로 apply 거절 사유 61개 중 줄 맵 관련 12개, 파생 필드 관련 4개, shortlist·버전·시각 관련 9개가 존재 이유를 잃는다. 개수는 `ContextApplyRejectReason` 이 정본이다.
 
 ## 설계
 
@@ -32,7 +35,11 @@
 
 파생 필드 다섯 개를 요청에서 없앤다. 서버가 deltas·drops 에서 delta 수, 의미 단위 수, 부분 무효 여부, 포화 플래그 둘을 계산해 지금과 같은 자리(run 행, 뷰어 응답, outbox)에 낸다. 계산 규칙은 지금 validator 가 대조하던 식 그대로이고 `ApplyContextClassificationRunHandler` 가 소유한다.
 
-남는 것은 그대로다 — `payloadHash`·`snapshotKey`·`runKey` 의 멱등과 정합성(APP-453), 대상 revision CAS, `drops` 목록과 사유, operation 별 evidence role 규칙과 개수 상한(APP-452 표), `shortlist`, 버전 셋, 실행 시각.
+서버가 저장하지도 판정에 쓰지도 않는 필드를 함께 없앤다 — `shortlist`·`shortlistVersion`, `modelVersion`·`promptVersion`·`tokenizerVersion`, `runStartedAt`·`runCompletedAt`, `drops[].rawDelta`. `drops` 는 `outputOrdinal` 과 `reason` 만 남는다. 모델·프롬프트 버전의 출처가 필요하면 ai 의 Langfuse trace 가 runKey 로 갖고 있고, 시각은 서버의 `created_at`·`applied_at` 이 갖는다.
+
+`contextFromSequence` 는 필수 nullable 필드가 된다 — 창이 없을 때(`fromSequence` 가 1)만 null 이다. 빠진 요청을 옛 ai 로 보고 창 범위를 추정하던 분기(`LEGACY_CONTEXT_SEGMENTS` 와 그 지표)를 지운다.
+
+남는 것은 그대로다 — `payloadHash`·`snapshotKey`·`runKey` 의 멱등과 정합성(APP-453), `fromSequence`·`toSequence`·`contextFromSequence` 의 스냅샷 재구성, 대상 revision CAS, `drops` 의 ordinal 과 사유, operation 별 evidence role 규칙과 개수 상한(APP-452 표).
 
 ### 서버 검증
 
@@ -47,7 +54,9 @@
 
 `createdSequence` 와 `lastEvidenceSequence` 의 계산(APP-452)은 sequence 를 조회 결과에서 읽는 것만 다르고 규칙은 같다. anchor 는 여전히 `lastEvidenceSequence` 에 안 들어간다.
 
-거절 사유 식별자는 새 규칙에 맞춰 이름을 바꾸거나 지운다. 줄 번호·순서·해시·offset 을 말하는 사유와 파생 필드 불일치 사유가 사라지고, "세그먼트가 이 note 에 없다"·"근거 sequence 가 배치 밖이다"·"anchor sequence 가 배치 앞이 아니다"가 남는다. 상한(delta 7·의미 단위 7)은 서버 계산값에 그대로 건다.
+대상 후보 검사는 shortlist 대조 없이 스냅샷 head 대조만 남는다 — head 에 있는가, `expectedTargetRevision` 이 head 의 revision 과 같은가, OPEN 인가, 같은 run 안에서 대상이 겹치지 않는가.
+
+거절 사유 식별자는 새 규칙에 맞춰 이름을 바꾸거나 지운다. 줄 번호·순서·해시·offset 을 말하는 사유, 파생 필드 불일치 사유, shortlist·버전·시각 형식 사유가 사라지고, "세그먼트가 이 note 에 없다"·"근거 sequence 가 배치 밖이다"·"anchor sequence 가 배치 앞이 아니다"가 남는다. 상한(delta 7·의미 단위 7)은 서버 계산값에 그대로 건다.
 
 ### 저장
 
@@ -79,6 +88,8 @@
 | `WINDOW` 의 뜻을 "배치 앞의 아무 줄"로 넓히고 창 꼬리 일치 검사를 지운다 | enum 은 안 바뀌지만 줄 맵과 해시·offset 검증이 남는다. 없앨 수 있는 층을 절반만 없앤다 |
 | evidence 에 `segmentId` 와 함께 `renderedTextHash` 한 필드를 남겨 서버가 sha256 한 번을 비교한다 | 이 검사가 잡는 갈림은 "확정 뒤 세그먼트 본문이 서버와 ai 사이에서 달라지는 것"인데 서버 본문은 불변이라 서버 쪽에서는 그 갈림이 생기지 않는다. 남는 경우는 ai 사본이 원본과 어긋난 것이고 그건 ai 사본 파이프라인이 지킬 자리다. 필드 하나와 거절 사유 하나를 남길 이유가 없었다 |
 | 파생 필드 다섯 개는 그대로 두고 줄 맵만 뺀다 | 같은 PR 에서 계약을 여는데 본문에서 계산되는 값을 요청에 남길 이유가 없다. 처음에는 다음 프로젝트로 미루기로 했다가 계약을 어차피 열게 되면서 같이 뺀다 |
+| `shortlist` 와 버전·시각 필드는 두고 줄 맵과 파생 필드만 뺀다 | shortlist 는 줄 맵과 같은 구조(ai 의 지역 번호 매핑을 서버가 되짚음)이고 버전·시각은 저장조차 안 된다. 같은 이유로 같은 PR 에서 뺀다 |
+| 버전 셋을 run 행에 저장해 남긴다 | 지금 읽는 소비자가 없다. 필요해지면 ai 의 Langfuse trace 가 runKey 로 이미 갖고 있어 서버가 한 벌 더 들 이유가 없다 |
 | 옛 ai 요청도 받도록 서버가 두 모양을 한동안 다 받는다 | 옛 모양의 evidence 는 `line` 만 있어 서버가 `segmentId` 로 바꾸려면 줄 맵을 계속 받아야 한다. 없애려는 층을 호환을 위해 남기는 것이라 하지 않는다. 대신 배포를 붙여서 한다 |
 
 ## 범위 밖
@@ -109,6 +120,7 @@
 - [ ] 배치보다 앞선 sequence 의 세그먼트를 `REFERENCES` 로 가리킨 apply 가 적용되고, 그 링크가 `context-candidate-operations` 피드에 `segmentId`·`sequence`·`role` 로 돌아온다.
 - [ ] 배치 밖 세그먼트를 `SUPPORTS` 로 가리키거나 다른 note 의 세그먼트를 가리킨 apply 는 거절되고 사유가 run 행에 남는다.
 - [ ] 파생 필드 없는 요청이 적용되고 run 행의 포화 플래그가 deltas·drops 에서 계산한 값과 같다.
-- [ ] `ExposedEnumContractTest` 에 `ContextLineSource` 항목이 없고, `ContextApplyRejectReason` 에 줄·순서·해시·offset·파생 필드 불일치를 말하는 값이 없다.
+- [ ] shortlist·버전·시각·`rawDelta` 없는 요청이 적용되고, `contextFromSequence` 가 빠진 요청은 거절된다.
+- [ ] `ExposedEnumContractTest` 에 `ContextLineSource`·`ContextShortlistChannel` 항목이 없고, `ContextApplyRejectReason` 에 줄·순서·해시·offset·파생 필드·shortlist·버전·시각을 말하는 값이 없다.
 - [ ] `./gradlew clean openapi3` 결과가 docs `contracts/specs/openapi3-server.yml` 에 옮겨져 apply 요청과 피드 응답의 스키마가 이 spec 과 같다.
 - [ ] 옛 모양의 outbox 행이 새 릴레이에서 격리되지 않고 소비된다.
