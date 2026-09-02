@@ -47,9 +47,9 @@
 | `portMappings` | **8080 · 8081** | ALB 헬스가 **8081** 로 간다 ([배포 재설계](../../docs/인프라와-배포/배포-재설계.md)). 8080 만 열면 헬스가 안 붙는다 |
 | 🔴 `stopTimeout` | **`120`** (Fargate 최대) | 기본 30초. 아래 |
 | `secrets` | `heymoa/server/prod` 각 키 · **`heymoa/valkey/auth`** | 🔴 **둘이다.** 아래 |
-| `environment` | `SERVER_BASE_URL` = `ANALYSIS_AI_CALLBACK_BASE_URL` = `https://api.heymoa.app` · `ANALYSIS_AI_BASE_URL` = `http://10.30.16.181:8000` **그대로** | ⚠️ 앞의 둘이 scheme·host·port 까지 **정확히 같은 문자열**이어야 한다. 어긋나면 **분석 요청이 전량 400** |
+| `environment` | `SERVER_BASE_URL` = `ANALYSIS_AI_CALLBACK_BASE_URL` = `https://api.heymoa.app` · `ANALYSIS_AI_BASE_URL` = `http://10.30.16.181:8000` **그대로** | ⚠️ 앞의 둘이 scheme·host·port 까지 **정확히 같은 문자열**이어야 한다. 어긋나면 **분석 요청이 전량 400.** 🔴 `ANALYSIS_AI_BASE_URL` 은 **ai 가 Fargate 로 갈 때 다시 바뀐다** — 그 이슈가 이름을 만든다 |
 | OTel | **ECS resource detector 를 켠다** | task ARN 이 붙는다. UUID 는 재시작마다 바뀐다 ([관측](../../docs/관측.md)) |
-| 📌 `logConfiguration` | `awslogs` — **살릴지가 열린 결정이다** | 아래 「무엇을 포기했나」 |
+| ~~`logConfiguration`~~ | ✅ **안 켠다** (2026-09-02). 나중에 리비전 하나로 — 아래 「정한 것 ③」 |
 
 **서비스 쪽 `networkConfiguration`** — task definition 이 아니라 서비스에 붙는다.
 
@@ -109,10 +109,134 @@ ACM 인증서가 `api.heymoa.app` 이라 SNI 도 그대로 통과한다.
 - ⚠️ `deregistration_delay` 는 **300s 그대로 둔다** — 60s 로 줄이는 것은 [APP-537](../APP-537/spec.md) 이고 [APP-535](../APP-535/spec.md) 가 먼저다
 - ⚠️ 되돌리는 순간 **진행 중인 회의는 끊긴다.** 재연결이 아직 없다. 사용자가 적을 때 전환한다
 
-### ai 주소는 **안 바꾼다**
+### ai 주소 — **이 이슈 안에서는 안 바꾼다**
 
-`heymoa-ai` 는 EC2 로 남아 `10.30.16.181` 이 고정이다. 깨지는 것은 **ai → server** 한 방향뿐이고
-그쪽은 [APP-536](../APP-536/spec.md) 이 이름으로 바꾼다. **내부 ALB 를 만들지 않는다.**
+> 🔴 **2026-09-02 정정.** 이 절이 *"`heymoa-ai` 는 EC2 로 남아 `10.30.16.181` 이 고정"* 을
+> 전제로 쓰였다. **ai 도 Fargate 로 옮기기로 했다** (PRD 참고). 그러면 그 IP 가 안 고정이고
+> `server → ai` 도 이름이 필요해진다.
+
+**이 이슈 범위 안에서는 그대로다.** ai 가 아직 EC2 에 있는 동안 `10.30.16.181` 이 유효하고,
+깨지는 것은 **ai → server** 한 방향뿐이라 [APP-536](../APP-536/spec.md) 이 이름으로 바꾼다.
+
+🔴 **ai 를 옮기는 이슈가 `server → ai` 이름을 만든다** — 내부 ALB 또는 Service Connect.
+어느 쪽인지는 위 「정한 것 ⑥」에 조건이 있다. **이 이슈에서는 안 만든다.**
+
+## ✅ 정한 것 — 2026-09-02
+
+### ① 배포 설정 `0/100` — 한 대여도 배포 중엔 두 대다
+
+ECS 롤링 기본값이 `minimumHealthyPercent: 100` · `maximumPercent: 200` 이다.
+**`desiredCount: 1` 이어도 새 태스크를 먼저 띄우고 옛 것을 떼므로 그 사이 둘이 산다.**
+그동안 ALB 가 둘에 나눠 보내므로 [APP-533](../APP-533/spec.md) 없이는 **배포마다
+조용한 정지**가 난다.
+
+```
+minimumHealthyPercent: 0
+maximumPercent: 100
+```
+
+겹침이 없는 대신 **수십 초 내려간다** — 지금 EC2 배포(`up -d` 로 컨테이너 교체)도
+다운타임이 있으므로 **더 나빠지지 않는다.** 533 이 들어간 뒤 `100/200` 으로 되돌린다.
+
+### ② 크기 — server·ai 둘 다 **1 vCPU / 4 GiB**
+
+| | 지금 | 후 |
+|---|---|---|
+| server | `t4g.small` (2 vCPU / **2 GiB**) | 1 vCPU / **4 GiB** |
+| ai | `t4g.micro` (2 vCPU / **1 GiB**) | 1 vCPU / **4 GiB** |
+
+**메모리가 진짜 이유다.** ai 는 1 GiB 에서 469 MB 를 스왑하고 있어 4 GiB 면 스왑이
+사라진다. ⚠️ **Fargate 엔 스왑이 없어 넘으면 죽는다** — 그래서 위로 간다. 메모리는
+GB 당 월 $2.99 라 싸다.
+
+> 🔴 **2026-09-02 정정 — 「vCPU 가 2 → 1 로 준다」가 틀렸다.**
+>
+> `t4g` 는 버스터블이라 **기준선만 지속 가능**하다: `t4g.small` 0.4 · `t4g.micro` 0.2.
+> **1 vCPU 는 각각 2.5배·5배다.** 줄어드는 것은 순간 버스트 천장 하나뿐이다.
+
+**14일 CloudWatch 실측** (2026-09-02):
+
+| | 평균 CPU | 최대 | 크레딧 잔고 | 초과 사용 |
+|---|---|---|---|---|
+| `heymoa-app` | **0.80%** | 93.99% | **575.98 / 576 (만땅)** | **0** |
+| `heymoa-ai` | **0.75%** | 44.18% | **288 / 288 (만땅)** | **0** |
+
+**크레딧이 상한에 붙은 채 14일 내내 안 움직였다.** 기준선조차 거의 안 쓴다는 뜻이고,
+`CPUSurplusCreditBalance` 가 0 이라 **빌린 적도 없다.**
+
+⚠️ 최대 93.99% 는 2 vCPU 기준이라 약 1.88 vCPU 순간이었다. 1 vCPU 면 그 작업이 **2배
+오래 걸린다** — 정체는 **박스에서 도는 Gradle 빌드**(APP-532 로 떠났다)이거나 FLAC 합본
+인코딩이고, 둘 다 배경 작업이라 2배 느려도 된다.
+
+📌 **0.5 vCPU 도 지속 능력이 지금보다 크다**(0.4 → 0.5). 태스크당 월 $39.13 → $25.54.
+⚠️ **Spring 기동 시간을 안 쟀다** — 0.5 에서 느려지면 `healthCheckGracePeriodSeconds` 에
+걸려 뜨고 죽기를 반복할 수 있다. **1 로 시작해서 재고 내린다.**
+
+### ③ `logConfiguration` — **안 켠다** (나중에)
+
+배포마다 새 리비전을 등록하므로 나중에 다섯 줄 얹으면 된다. 비용이 거의 0이다.
+
+🔴 **대가는 시점이다. 로그는 소급이 안 된다.**
+
+| | 어디서 보나 |
+|---|---|
+| 앱이 뜬 뒤 | ✅ Grafana Cloud (OTel javaagent 가 이미지에 구워져 있다) |
+| `CannotPullContainerError` · OOM kill | ✅ ECS 태스크 중지 사유 |
+| 🔴 **기동 실패** (시크릿 누락·DB 자격증명) | ❌ **여기가 구멍이다** |
+
+기동 중에 죽으면 `BatchLogRecordProcessor` 가 배치를 못 내보내고 프로세스가 사라진다.
+**첫 Fargate 배포에서 가장 흔한 실패 모양이다.**
+
+**→ 첫 실행 전에 같은 이미지·같은 env 로 로컬에서 한 번 띄워 보는 것으로 대신한다.**
+
+### ④ 전환 순서 — 트래픽이 2대보다 **먼저**다
+
+```
+① Fargate 1대씩 세운다 (트래픽 0)
+② 확인
+③ 리스너를 새 대상 그룹으로       ← EC2 → Fargate. 여기가 전환
+④ EC2 끈다
+──────── 여기서 멈춰도 값이 있다 ────────
+⑤ APP-533 Pub/Sub
+⑥ desiredCount 2
+```
+
+🔴 **③ 전에 `pro-43` 이 `dev` 에 있어야 한다.** 재연결([APP-535](../APP-535/spec.md) +
+재개 재시도)이 프로덕션에 없으면 전환할 때 열려 있던 녹음이 그냥 죽는다.
+
+### ⑤ 소켓은 Service Connect 와 무관하다
+
+| 소켓 | 경로 |
+|---|---|
+| 브라우저 → server (STOMP) | 브라우저 → Cloudflare → **ALB** → 태스크 |
+| server → Soniox (`wss://`) | 태스크 → **인터넷** |
+| server ↔ ai | HTTP + SSE. **WebSocket 이 없다** |
+
+**Service Connect 는 ECS 서비스끼리만 다룬다.** 소켓 걱정은 ALB 쪽이고, `idle_timeout`
+기본 60초를 STOMP 하트비트 10초와 SSE 하트비트가 갱신한다 — **지금 EC2 도 같은 ALB 라
+이미 검증돼 있다.**
+
+⚠️ 진짜 위험은 타임아웃이 아니라 **드레이닝**이다. 8단계에서 옛 대상이 드레인되면 열려
+있던 WebSocket 이 끊긴다. `stopTimeout` 상한이 120초라 30분 녹음을 못 지킨다.
+
+### ⑥ `server → ai` 전송은 **ai 를 옮길 때 정한다**
+
+리서치 결론은 **내부 ALB** 였고, 1번 근거가 「ai 가 EC2 라 Service Connect 네임스페이스에
+못 낀다」였다. **ai 도 ECS 로 가면 그 근거가 사라진다.**
+
+남는 근거는 SSE 다 — SC 의 `perRequestTimeout` 기본 15초가 **응답 완료까지의 절대 시각**
+이라 하트비트로 못 늘리고, `0` 으로 끄면 그 서비스의 모든 요청이 무제한이 된다.
+
+🔴 **그런데 [PRO-44](../../../PRO-44-AgentChat-기능-Redis-Streams-로-개선/prd.md) 가 그
+긴 SSE 를 없앤다** — 명령/이벤트를 가르면 `server → ai` 가 즉시 반환이 된다.
+
+| 시점 | `server → ai` |
+|---|---|
+| 지금 (ai EC2) | 사설 IP. **SC 불가** |
+| ai → ECS, PRO-44 **전** | SC 가능하나 15초를 서비스 전체로 꺼야 함 |
+| ai → ECS, PRO-44 **후** | ✅ **SC 가 깔끔해진다** |
+
+✅ 지금 만드는 **사설 호스팅 영역(`ai → server`)은 어느 쪽이든 안 버려진다.**
 
 ## 무엇을 포기했나
 
