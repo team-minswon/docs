@@ -144,27 +144,16 @@ UPDATE 가 없는 표다. 고치면 다음 판을 INSERT 하고, `expectedTarget
 
 PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT DO NOTHING` 이다. 피드의 addedEvidence 는 `(event_seq)` 인덱스로 좁힌다.
 
-**`context_outbox_events`** — 연산·배치 이벤트 발신함. 옛 batch outbox 를 합친다. 9 컬럼.
+**`context_outbox_events`** — 이 이슈에서는 최소만 손댄다. FK 를 `(run_id, output_ordinal)` 에서 `event_seq` 로 바꾸고, payload 에서 이번에 사라진 필드(줄·source·offset·해시·anchor·origin·actor·scope)를 뺀다. batch outbox 병합, payload 제거, 테이블 삭제, 커밋 직후 발행은 [APP-546](https://linear.app/minswon/issue/APP-546) 이 받는다 — 원장이 append-only 라 릴레이가 원장에서 투영하면 되고 outbox 는 "아직 안 보냈다"는 표시(`published_at`)로 줄어든다. 여기서 하지 않는 이유는 그것이 web 을 향한 asyncapi 계약이라 소비자·미러·리뷰 렌즈가 다르기 때문이다.
 
-| 컬럼 | null | 뜻 |
-|---|---|---|
-| `id` TSID | ✕ | PK. 릴레이가 집고 발행 표시하는 단위. asyncapi `eventId` 로 나가는 외부 식별자 |
-| `note_id` · `run_key` TSID | ✕ | FK notes · runs CASCADE |
-| `event_seq` BIGINT | ○ | FK events CASCADE. 연산 이벤트는 간선, 배치 이벤트는 null |
-| `type` | ✕ | 페이로드 모양이 바뀌면 type 값을 새로 낸다. `event_version` 컬럼은 없다 |
-| `payload` TEXT | ✕ | 읽는 쪽은 자기가 쓰는 필드만 읽고 모르는 필드는 버린다 |
-| `created_at` · `published_at` · `failed_at` | ✕ · ○ · ○ | 릴레이 순서 · 발행 · JSON 이 깨진 행만 실패. 실패 사유 컬럼은 없다 — 사유가 한 종류다 |
-
-제약: UNIQUE `(event_seq) WHERE event_seq IS NOT NULL`, UNIQUE `(run_key) WHERE event_seq IS NULL`, `published_at`·`failed_at` 동시 불가 CHECK, pending 부분 인덱스.
-
-**지우는 테이블.** 옛 `context_candidates`, `context_candidate_anchors`, `context_operation_revision_links`, `context_run_drops`, `context_resolutions`, `context_resolution_results`, `context_classification_batch_outbox_events`.
+**지우는 테이블.** 옛 `context_candidates`, `context_candidate_anchors`, `context_operation_revision_links`, `context_run_drops`, `context_resolutions`, `context_resolution_results`. batch outbox 는 APP-546 에서 없어진다.
 
 **마이그레이션 순서**는 plan 이 정한다. 원칙은 "옛 candidates 삭제 → revisions rename → events 재구성(feed_seq PK, target 채우기) → candidates·evidence 의 FK 를 event_seq 로 → 컬럼 삭제 → 나머지 테이블 삭제·병합"이고, 지우는 값은 어떤 소비자도 읽지 않아 백필 없이 버린다. 옛 행의 `event_seq` 는 `(run_id, output_ordinal)` 로 events 를 찾아 채운다.
 
 | | 전 | 후 |
 |---|---|---|
-| 테이블 | 12 | 5 |
-| 컬럼 | 129 | 39 |
+| 테이블 | 12 | 6 (APP-546 뒤 5) |
+| 컬럼 | 129 | 39 + outbox |
 | 내부 전용 TSID | 8 | 0 |
 | UPDATE 가 나가는 표 | 3 | 2 (runs 완료, outbox 발행) |
 
@@ -214,7 +203,8 @@ PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT
 - 모델에게 후보의 원래 발화를 보여주는 렌더. APP-538 이 받고 계약과 무관하다.
 - `REFERENCES` 개수 상한과 operation 별 role 규칙의 변경. APP-452 표 그대로다.
 - 사람 편집 경로와 그때 필요한 actor 컬럼, 낡음 감지. PRO-34 가 받는다.
-- 후보·근거·run 의 이름을 바꾸는 논의. 삭제 PR 에 이름 변경을 섞지 않는다. web 이 public 후보 계약을 아직 안 쓰므로 바꾸려면 web 이 붙기 전이 싼 시점이고, 그때 용어 ADR 로 세 레포가 같은 표를 본 뒤 레포별 이슈로 한다.
+- 후보·근거·run 의 이름 변경과 operation 별 role 규칙 검증의 AI 이관. [APP-547](https://linear.app/minswon/issue/APP-547) 이 씨앗인 별도 프로젝트다. 삭제 PR 에 이름 변경을 섞지 않는다.
+- outbox 테이블 제거와 커밋 직후 발행. [APP-546](https://linear.app/minswon/issue/APP-546).
 - 뷰어 public 응답, 후보 operation 피드, asyncapi 노트 토픽. 바뀌는 것이 없다.
 - APP-452 spec 의 `renderedLineMap` 절, `contextAnchors` 열, `CONTEXT_EVIDENCE_LINK`·`CONTEXT_ANCHOR_LINK` 서술과 APP-453 spec 의 payloadHash·snapshotKey 서술은 이 spec 이 대체한다. 그 문서의 정정은 `finalizing-an-issue` 가 docs 동기화에서 처리한다.
 
@@ -250,7 +240,7 @@ PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT
 - [ ] apply 가 세그먼트 본문을 읽지 않는다 — apply 경로의 조회에 `text` 열이 없다.
 - [ ] `ExposedEnumContractTest` 에 `ContextLineSource`·`ContextShortlistChannel` 항목이 없고, `ContextApplyRejectReason` 에 줄·순서·해시·offset·파생 필드·shortlist·버전·시각·anchor·낡음을 말하는 값이 없다.
 - [ ] 빌드 의존성에서 JCS canonicalizer 와 jtokkit 이 빠진다.
-- [ ] 마이그레이션 뒤 테이블이 `context_candidates`·`context_candidate_evidence`·`context_operation_events`·`context_classification_runs`·`context_outbox_events` 다섯이고 컬럼이 서른아홉이며, 뷰어 public 응답·피드·asyncapi 메시지·스냅샷 응답의 필드가 마이그레이션 전과 같다.
+- [ ] 마이그레이션 뒤 테이블이 `context_candidates`·`context_candidate_evidence`·`context_operation_events`·`context_classification_runs`·`context_outbox_events`·`context_classification_batch_outbox_events` 여섯이고, 뷰어 public 응답·피드·asyncapi 메시지·스냅샷 응답의 필드가 마이그레이션 전과 같다.
 - [ ] `context_candidates` 와 `context_candidate_evidence` 에 UPDATE 문이 없다.
 - [ ] 같은 후보에 `expectedTargetRevision` 이 낡은 delta 를 넣으면 거절되고, 같은 (candidate_id, revision_no) 를 두 번 insert 하는 경로가 없다.
 - [ ] `./gradlew clean openapi3` 결과가 docs `contracts/specs/openapi3-server.yml` 에 옮겨져 apply 요청·응답과 스냅샷 응답의 스키마가 이 spec 과 같다.
