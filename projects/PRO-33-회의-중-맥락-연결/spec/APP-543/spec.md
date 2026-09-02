@@ -58,6 +58,7 @@
 - `renderedLineMap`·`contextAnchors`·`shortlist`·`shortlistVersion`·`payloadHash`·`snapshotKey`·`contextFromSequence`·`modelVersion`·`promptVersion`·`tokenizerVersion`·`runStartedAt`·`runCompletedAt`·`rawDeltaCount`·`semanticUnitCount`·`partialInvalid`·`rawDeltaSaturated`·`semanticUnitSaturated` 를 없앤다.
 - 파생 값(delta 수, 의미 단위 수, 부분 무효, 포화 플래그 둘)은 서버가 deltas·drops 에서 계산해 지금과 같은 자리(run 행, 뷰어 응답, outbox)에 낸다. 계산 규칙은 지금 validator 가 대조하던 식 그대로이고 `ApplyContextClassificationRunHandler` 가 소유한다.
 - 모델이 문맥 줄을 남기고 싶으면 `REFERENCES` 로 가리킨다. anchor 와의 구분은 없어진다.
+- `deltas[].metadata`·`deltas[].proposalMetadata`·`evidence[].metadata` 를 선택 JSON 객체로 받는다(기본 `{}`). 각각 판정(명제 → 명제 관계)·명제의 판·근거(전사 → 명제 관계)에 그대로 저장된다. 서버는 안을 해석하지도 검증하지도 않고 크기 상한(`ContextCandidateContentValidator` 옆에 상수)만 건다. 무엇을 넣을지는 ai 가 정한다 — 모델·프롬프트 버전, 확신도, 선별 채널 같은 것이 여기 들어가면 서버 컬럼을 늘릴 일이 없다. 헌장의 "추가 맥락을 저장하는 방식은 AI 가 정한다"가 이 자리다.
 - 모델·프롬프트 버전의 출처가 필요하면 ai 의 Langfuse trace 가 runKey 로 갖고 있고, 시각은 서버의 `created_at`·`completed_at` 이 갖는다.
 
 남는 규칙은 그대로다 — runKey 멱등(APP-453), 대상 revision CAS, operation 별 evidence role 규칙과 개수 상한(APP-452 표), `drops` 의 사유 집합. 부분 무효는 `drops` 가 비어 있지 않은가, 포화는 `deltas` 길이 + `drops` 길이가 상한인가와 `drops` 에 `SEMANTIC_UNIT_LIMIT` 이 있는가로 그대로 계산된다.
@@ -66,7 +67,7 @@
 
 - apply 응답과 `GET .../classification-runs/{runKey}` 에서 `payloadHash`·`conflictingPayloadHash` 가 빠진다. 같은 runKey 의 재전송은 본문과 무관하게 run 행의 결과를 돌려준다. 409 conflict 경로가 없어진다.
 - `GET .../classification-snapshot` 에서 `snapshotKey` 와 `candidates[].ordinal` 이 빠진다. 모델에게 보여줄 번호는 ai 가 매긴다.
-- 후보 operation 피드와 뷰어 public 응답은 바뀌지 않는다. 피드의 evidence 는 이미 `segmentId`·`sequence`·`role` 만 낸다.
+- 후보 operation 피드에 `metadata` 가 더해진다(revision·evidence·operation 행에 각각). ai 가 자기 metadata 를 되읽는 길이다. 뷰어 public 응답과 asyncapi 는 바뀌지 않는다.
 
 ### 서버 검증
 
@@ -105,7 +106,7 @@ content 상한은 코드포인트 하나만 남긴다. RESOLVE 결과의 의미 
 
 status·applied 수·포화 플래그·drop 수는 저장하지 않는다. status 는 `completed_at`·`rejection_reason`·관계 수·drop 수의 CASE 이고, 포화는 `관계 수 + array_length(drop_reasons) = 7` 과 `의미 단위 = 7 OR 'SEMANTIC_UNIT_LIMIT' = ANY(drop_reasons)` 다. 이 계산은 조회 DAO 한 곳(또는 뷰 하나)에 두고 뷰어·run 응답·배치 outbox 가 같이 쓴다.
 
-**`proposal_proposal_links`** — 판정 하나 = 명제 → 명제 관계 하나. 옛 `context_operation_events`. 7 컬럼.
+**`proposal_proposal_links`** — 판정 하나 = 명제 → 명제 관계 하나. 옛 `context_operation_events`. 8 컬럼.
 
 | 컬럼 | null | 뜻 |
 |---|---|---|
@@ -115,11 +116,12 @@ status·applied 수·포화 플래그·drop 수는 저장하지 않는다. statu
 | `operation` | ✕ | CREATE · AMEND · CORRECT · RETRACT · RESOLVE · REAFFIRM. 관계의 종류. 연산 이름은 여기 한 곳에만 |
 | `source_proposal_id` TSID | ○ | 출발 명제. CREATE 는 null — 뿌리 관계 |
 | `source_revision` | ○ | 출발 판. 요청의 `expectedTargetRevision` |
+| `metadata` JSONB | ✕ | 요청 `deltas[].metadata`. 기본 `{}`. 서버는 해석하지 않는다 |
 | `created_at` | ✕ | |
 
 `output_ordinal` 은 저장하지 않는다. 같은 run 의 관계는 요청 `deltas` 순서대로 insert 되어 `id` 가 그 순서다. 관계의 도착점은 컬럼이 아니라 "이 관계를 `origin_link_id` 로 단 proposals 행들"이다 — CREATE 는 첫 판 하나, AMEND·CORRECT 는 다음 판 하나, RETRACT 는 닫힌 판 하나, RESOLVE 는 닫힌 판 하나와 첫 판 1~3개, REAFFIRM 은 도착 판 없이 transcript_proposal_links 행만. 이 표가 따로 있어야 하는 이유는 REAFFIRM 이다 — 판을 만들지 않는 판정이 피드에서 사라지면 안 된다.
 
-**`proposals`** — 명제의 매 판. 옛 `context_candidates` 를 지우고 `context_candidate_revisions` 를 이 이름으로 바꾼다. 9 컬럼.
+**`proposals`** — 명제의 매 판. 옛 `context_candidates` 를 지우고 `context_candidate_revisions` 를 이 이름으로 바꾼다. 10 컬럼.
 
 | 컬럼 | null | 뜻 |
 |---|---|---|
@@ -130,11 +132,12 @@ status·applied 수·포화 플래그·drop 수는 저장하지 않는다. statu
 | `status` · `close_reason` | ✕ · ○ | OPEN · CLOSED / RETRACTED · RESOLVED. 지금의 CHECK 조합 셋 유지 |
 | `content` | ✕ | 이 판의 문장. NFC |
 | `origin_sequence` | ✕ | 명제가 태어난 전사 줄. 바뀌지 않아 판마다 복사 |
+| `metadata` JSONB | ✕ | 요청 `deltas[].proposalMetadata`. 기본 `{}` |
 | `created_at` | ✕ | |
 
 UPDATE 가 없는 표다. 고치면 다음 판을 INSERT 하고, `expectedTargetRevision + 1` 이 이미 있으면 PK 가 막는다 — validator 가 head 와 대조해 422 를 내고 제약은 마지막 방어다. head 는 `DISTINCT ON (proposal_id) … JOIN proposal_proposal_links l ON l.id = origin_link_id WHERE l.note_id = ? ORDER BY proposal_id, revision DESC` 다. 응답 필드는 전부 계산한다 — `revisionSource` 는 관계의 run 유무, `operation` 은 관계, `lastEvidenceSequence` 는 이 판 이하 transcript_proposal_links 의 max(segments.sequence) (REAFFIRM 이 올리는 값이라 저장하면 UPDATE 가 생긴다), `aiSemanticRevisionCount` 는 `revision − 1`, `resolvesCandidateId` 는 첫 판이고 관계가 RESOLVE 면 `source_proposal_id`.
 
-**`transcript_proposal_links`** — 전사 → 명제 관계(근거). 옛 `context_candidate_evidence`. 6 컬럼.
+**`transcript_proposal_links`** — 전사 → 명제 관계(근거). 옛 `context_candidate_evidence`. 7 컬럼.
 
 | 컬럼 | null | 뜻 |
 |---|---|---|
@@ -142,6 +145,7 @@ UPDATE 가 없는 표다. 고치면 다음 판을 INSERT 하고, `expectedTarget
 | `transcript_segment_id` TSID | ✕ | PK 일부. FK transcript_segments CASCADE — 안 걸면 후보가 생긴 회의를 못 지운다 |
 | `role` | ✕ | PK 일부. SUPPORTS · REFUTES · CONDITIONS · RETRACTS · REFERENCES |
 | `origin_link_id` BIGINT | ✕ | FK proposal_proposal_links CASCADE. 이 근거를 더한 관계. 판을 만든 관계와 다를 수 있다(REAFFIRM) |
+| `metadata` JSONB | ✕ | 요청 `evidence[].metadata`. 기본 `{}` |
 | `created_at` | ✕ | |
 
 PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT DO NOTHING` 이다. 피드의 addedEvidence 는 `(origin_link_id)` 인덱스로 좁힌다.
@@ -155,7 +159,7 @@ PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT
 | | 전 | 후 |
 |---|---|---|
 | 테이블 | 12 | 6 (APP-546 뒤 5) |
-| 컬럼 | 129 | 39 + outbox |
+| 컬럼 | 129 | 42 + outbox (metadata 셋 포함) |
 | 내부 전용 TSID | 8 | 0 |
 | UPDATE 가 나가는 표 | 3 | 2 (runs 완료, outbox 발행) |
 
@@ -196,6 +200,7 @@ PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT
 | run·판·근거에 내부 TSID `id` 를 둔다 | 외부에 나가는 식별자는 runKey·proposal_id(계약의 candidateId)·segment_id 뿐이고 셋은 이미 있다. 내부 id 는 자연키(run 의 id = runKey, (proposal_id, revision), 네 컬럼 근거 키)가 대신하고 FK 가 뜻을 그대로 드러낸다 |
 | run 의 status·포화 플래그·applied 수를 컬럼으로 둔다 | 전부 completed_at·rejection_reason·drop_reasons·간선 수에서 CASE 로 나온다. 저장하면 세 곳(뷰어·응답·outbox)이 같은 값을 따로 계산해 둔 것과 같아진다 |
 | `last_evidence_sequence` 를 판에 저장한다 | REAFFIRM 이 올리는 값이라 저장하면 candidates 에 UPDATE 가 남는다. evidence·segments JOIN 으로 읽는다 |
+| metadata 없이 두고 필요한 값(프롬프트 버전 등)이 생길 때 컬럼을 더한다 | 그 값은 전부 ai 가 정하는 것이라 컬럼마다 계약·마이그레이션이 한 번씩 든다. JSONB 하나면 서버가 해석하지 않는 채로 받고, 분석은 `->>` 로 한다 |
 | 옛 ai 요청도 받도록 서버가 두 모양을 한동안 다 받는다 | 옛 모양의 evidence 는 `line` 만 있어 서버가 `segmentId` 로 바꾸려면 줄 맵을 계속 받아야 한다. 없애려는 층을 호환을 위해 남기는 것이라 하지 않는다. 대신 배포를 붙여서 한다 |
 
 ## 범위 밖
