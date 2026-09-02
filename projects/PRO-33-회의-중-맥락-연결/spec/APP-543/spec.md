@@ -23,6 +23,8 @@
 
 **서버가 본문에서 계산할 수 있는 필드.** `rawDeltaCount`·`semanticUnitCount`·`partialInvalid`·`rawDeltaSaturated`·`semanticUnitSaturated` 는 전부 deltas·drops 에서 계산된다. 서버는 그 값이 본문과 맞는지 검증만 하고 포화 플래그 둘을 run 행에 저장해 뷰어 응답과 outbox 로 낸다. `payloadHash` 는 서버가 본문을 JCS 로 정규화해 계산하는 값을 클라이언트가 한 번 더 보내고 같은지 비교하는 것이다.
 
+**배열 순서를 다시 적는 필드.** `deltas[].outputOrdinal`·`drops[].outputOrdinal`·`results[].resultOrdinal` 은 배열 안의 위치를 ai 가 한 번 더 적은 것이다. 서버는 그것으로 "0..n-1 이 빠짐없이 있는가"를 검사하고 `(run_id, output_ordinal)` 좌표에 쓴다. 좌표는 배열 인덱스로 같은 값이 나오고, 버린 delta 가 출력의 몇 번째였는지는 아무도 읽지 않는다(`context_run_drops` 는 쓰기 전용이다).
+
 **서버가 저장하지 않는 필드.** `modelVersion`·`promptVersion`·`tokenizerVersion` 은 비어 있지 않은지만 보고, `runStartedAt`·`runCompletedAt` 은 형식만 보며, `drops[].rawDelta` 는 필수이지만 읽지 않는다. 셋 다 run 행에 자리가 없다. `contextAnchors` 는 ai 가 보내고 서버가 `context_candidate_anchors` 에 저장해 outbox 로 내지만 web·ai·뷰어 응답 어디서도 읽지 않는다. ai 쪽 모델 출력 스키마에는 anchors 가 아예 없어 항상 빈 배열로 온다.
 
 **멱등 밖의 계산.** 멱등에 필요한 최소는 runKey 로 run 행을 잡는 2단계와 note 락, 대상 revision CAS 다. 그 밖에서 서버가 하는 계산이 넷 있다.
@@ -52,12 +54,13 @@
 `ApplyRunRequest` 의 최상위는 `fromSequence`·`toSequence`·`deltas`·`drops` 넷이다.
 
 - delta 의 evidence 항목은 `line` 대신 `segmentId` 를 가리키고, `segmentId` 와 `role` 둘로 이루어진다. RESOLVE 의 result 안 evidence 도 같다.
+- `deltas[].outputOrdinal`·`results[].resultOrdinal` 을 없앤다. 배열 순서가 그 값이고 서버가 인덱스로 `(run_id, output_ordinal)` 을 매긴다. `drops` 는 사유 문자열의 배열이 된다 — `drops[].outputOrdinal` 도 없다.
 - `renderedLineMap`·`contextAnchors`·`shortlist`·`shortlistVersion`·`payloadHash`·`snapshotKey`·`contextFromSequence`·`modelVersion`·`promptVersion`·`tokenizerVersion`·`runStartedAt`·`runCompletedAt`·`rawDeltaCount`·`semanticUnitCount`·`partialInvalid`·`rawDeltaSaturated`·`semanticUnitSaturated` 를 없앤다. `drops` 는 `outputOrdinal` 과 `reason` 만 남는다.
 - 파생 값(delta 수, 의미 단위 수, 부분 무효, 포화 플래그 둘)은 서버가 deltas·drops 에서 계산해 지금과 같은 자리(run 행, 뷰어 응답, outbox)에 낸다. 계산 규칙은 지금 validator 가 대조하던 식 그대로이고 `ApplyContextClassificationRunHandler` 가 소유한다.
 - 모델이 문맥 줄을 남기고 싶으면 `REFERENCES` 로 가리킨다. anchor 와의 구분은 없어진다.
 - 모델·프롬프트 버전의 출처가 필요하면 ai 의 Langfuse trace 가 runKey 로 갖고 있고, 시각은 서버의 `created_at`·`applied_at` 이 갖는다.
 
-남는 규칙은 그대로다 — runKey 멱등(APP-453), 대상 revision CAS, operation 별 evidence role 규칙과 개수 상한(APP-452 표), `drops` 의 ordinal 연속성과 사유 집합.
+남는 규칙은 그대로다 — runKey 멱등(APP-453), 대상 revision CAS, operation 별 evidence role 규칙과 개수 상한(APP-452 표), `drops` 의 사유 집합. 부분 무효는 `drops` 가 비어 있지 않은가, 포화는 `deltas` 길이 + `drops` 길이가 상한인가와 `drops` 에 `SEMANTIC_UNIT_LIMIT` 이 있는가로 그대로 계산된다.
 
 ### 응답 계약
 
@@ -81,7 +84,7 @@
 
 content 상한은 코드포인트 하나만 남긴다. RESOLVE 결과의 의미 중복 검사(`ContextCandidateSemanticKey`)는 같은 후보가 둘 생기는 것을 막는 규칙이라 validator 한 곳에 남긴다.
 
-거절 사유 식별자는 새 규칙에 맞춰 이름을 바꾸거나 지운다. 줄 번호·순서·해시·offset, 파생 필드 불일치, shortlist·버전·시각 형식, 본문 해시, anchor, 스냅샷 낡음을 말하는 사유가 사라지고 "세그먼트가 이 note 에 없다"·"근거 sequence 가 배치 밖이다"가 남는다. 상한(delta 7·의미 단위 7)은 서버 계산값에 그대로 건다.
+거절 사유 식별자는 새 규칙에 맞춰 이름을 바꾸거나 지운다. 줄 번호·순서·해시·offset, 파생 필드 불일치, shortlist·버전·시각 형식, 본문 해시, anchor, 스냅샷 낡음, ordinal 연속성을 말하는 사유가 사라지고 "세그먼트가 이 note 에 없다"·"근거 sequence 가 배치 밖이다"가 남는다. 상한(delta 7·의미 단위 7)은 서버 계산값에 그대로 건다.
 
 ### 저장
 
@@ -142,6 +145,7 @@ outbox 메시지의 evidence 링크에서 `evidenceLinkId`·`source`·`line`·`s
 | candidates 를 "현재 revision 포인터" 5 컬럼으로 줄여 남긴다 | 포인터가 주는 것은 `MAX(revision_no)` 와 행 락뿐이다. 앞은 조회 하나이고 뒤는 note 락과 unique 제약이 대신한다 |
 | 후보 단위 불변값(note_id·kind·created_sequence)을 첫 판에만 두고 나머지 판은 비운다 | 저장은 줄지만 head 를 읽는 모든 쿼리가 첫 판을 한 번 더 JOIN 해야 한다. 바뀌지 않는 값의 복사는 낡을 수 없어 비용이 없다 |
 | `origin`·`actor_*` 를 PRO-34 를 위해 미리 남긴다 | 지금은 AI 상수다. 사람 편집 경로가 생기는 이슈가 필요한 컬럼을 그때 더하는 것이 상수를 저장해 두는 것보다 싸다 |
+| `outputOrdinal`·`resultOrdinal` 을 두어 ai 가 순서를 선언하게 한다 | 배열이 이미 순서다. 선언을 받으면 "연속인가"를 검사해야 하고 어긋날 길만 하나 더 생긴다. 버린 delta 의 위치는 읽는 곳이 없다 |
 | 옛 ai 요청도 받도록 서버가 두 모양을 한동안 다 받는다 | 옛 모양의 evidence 는 `line` 만 있어 서버가 `segmentId` 로 바꾸려면 줄 맵을 계속 받아야 한다. 없애려는 층을 호환을 위해 남기는 것이라 하지 않는다. 대신 배포를 붙여서 한다 |
 
 ## 범위 밖
@@ -181,7 +185,7 @@ outbox 메시지의 evidence 링크에서 `evidenceLinkId`·`source`·`line`·`s
 
 - [ ] 배치보다 앞선 sequence 의 세그먼트를 `REFERENCES` 로 가리킨 apply 가 적용되고, 그 링크가 `context-candidate-operations` 피드에 `segmentId`·`sequence`·`role` 로 돌아온다.
 - [ ] 배치 밖 세그먼트를 `SUPPORTS` 로 가리키거나 다른 note 의 세그먼트를 가리킨 apply 는 거절되고 사유가 run 행에 남는다.
-- [ ] 최상위가 `fromSequence`·`toSequence`·`deltas`·`drops` 뿐인 요청이 적용되고, run 행의 포화 플래그가 deltas·drops 에서 계산한 값과 같다.
+- [ ] 최상위가 `fromSequence`·`toSequence`·`deltas`·`drops` 뿐이고 delta·result·drop 에 ordinal 이 없는 요청이 적용되며, 저장된 `output_ordinal` 이 배열 인덱스와 같고 run 행의 포화 플래그가 deltas·drops 에서 계산한 값과 같다.
 - [ ] 같은 runKey 로 재전송하면 본문과 무관하게 첫 결과가 돌아온다. 거절된 run 의 재전송은 같은 사유의 422 다.
 - [ ] 스냅샷 응답에 `snapshotKey` 와 `candidates[].ordinal` 이 없고, run 응답에 `payloadHash`·`conflictingPayloadHash` 가 없다.
 - [ ] apply 가 세그먼트 본문을 읽지 않는다 — apply 경로의 조회에 `text` 열이 없다.
