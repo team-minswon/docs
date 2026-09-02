@@ -237,7 +237,8 @@ PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT
 - 모델에게 후보의 원래 발화를 보여주는 렌더. APP-538 이 받고 계약과 무관하다.
 - `REFERENCES` 개수 상한과 operation 별 role 규칙의 변경. APP-452 표 그대로다.
 - 사람 편집 경로와 그때 필요한 actor 컬럼, 낡음 감지. PRO-34 가 받는다.
-- operation 별 role 규칙 검증의 AI 이관과 ai 쪽 내부 어휘. [APP-547](https://linear.app/minswon/issue/APP-547). 계약과 서버 이름은 이 이슈가 끝낸다.
+- operation 별 role 규칙 검증의 AI 이관. [APP-547](https://linear.app/minswon/issue/APP-547). 계약과 서버 이름은 이 이슈가 끝낸다.
+- 명제 ↔ 명제 의미 관계 표 `proposal_relations`(`source_proposal_id`·`target_proposal_id`·`type`·`origin_change_id`·`metadata`, RESOLVES 가 첫 type, 회의 후 분석이 다른 type 을 더함). 마감(2026-09-05) 안에 543 을 더 키우지 않기로 했다. `resolvesProposalId` 는 이번엔 변경 표에서 계산하고, 그 표가 생길 때 거기서 읽는다. 별도 이슈로 낸다.
 - outbox 테이블 제거와 커밋 직후 발행. [APP-546](https://linear.app/minswon/issue/APP-546).
 - 뷰어 public 응답, 후보 operation 피드, asyncapi 노트 토픽. 바뀌는 것이 없다.
 - APP-452 spec 의 `renderedLineMap` 절, `contextAnchors` 열, `CONTEXT_EVIDENCE_LINK`·`CONTEXT_ANCHOR_LINK` 서술과 APP-453 spec 의 payloadHash·snapshotKey 서술은 이 spec 이 대체한다. 그 문서의 정정은 `finalizing-an-issue` 가 docs 동기화에서 처리한다.
@@ -262,7 +263,7 @@ PK 가 곧 유일성이고 재시도·REAFFIRM 의 같은 근거는 `ON CONFLICT
 
 ## 열린 질문
 
-- [ ] 명제 ↔ 명제 의미 관계 표 `proposal_relations`(`source_proposal_id`·`target_proposal_id`·`type`·`origin_change_id`·`metadata`, RESOLVES 가 첫 type, 회의 후 분석이 다른 type 을 더함)를 이 이슈에 넣을지. 넣으면 `resolvesProposalId` 를 변경 표에서 계산하지 않고 여기서 읽는다. 사용자 결정으로 닫힌다.
+- [ ] 없습니다
 
 ## 성공 기준
 
