@@ -58,7 +58,7 @@
 - `renderedLineMap`·`contextAnchors`·`shortlist`·`shortlistVersion`·`payloadHash`·`snapshotKey`·`contextFromSequence`·`modelVersion`·`promptVersion`·`tokenizerVersion`·`runStartedAt`·`runCompletedAt`·`rawDeltaCount`·`semanticUnitCount`·`partialInvalid`·`rawDeltaSaturated`·`semanticUnitSaturated` 를 없앤다.
 - 파생 값(delta 수, 의미 단위 수, 부분 무효, 포화 플래그 둘)은 서버가 deltas·drops 에서 계산해 지금과 같은 자리(run 행, 뷰어 응답, outbox)에 낸다. 계산 규칙은 지금 validator 가 대조하던 식 그대로이고 `ApplyContextClassificationRunHandler` 가 소유한다.
 - 모델이 문맥 줄을 남기고 싶으면 `REFERENCES` 로 가리킨다. anchor 와의 구분은 없어진다.
-- `deltas[].metadata`·`deltas[].proposalMetadata`·`evidence[].metadata` 를 선택 JSON 객체로 받는다(기본 `{}`). 각각 판정(명제 → 명제 관계)·명제의 판·근거(전사 → 명제 관계)에 그대로 저장된다. 서버는 안을 해석하지도 검증하지도 않고 크기 상한(`ContextCandidateContentValidator` 옆에 상수)만 건다. 무엇을 넣을지는 ai 가 정한다 — 모델·프롬프트 버전, 확신도, 선별 채널 같은 것이 여기 들어가면 서버 컬럼을 늘릴 일이 없다. 헌장의 "추가 맥락을 저장하는 방식은 AI 가 정한다"가 이 자리다.
+- `deltas[].metadata`·`deltas[].proposalMetadata`·`evidence[].metadata` 를 선택 JSON 객체로 받는다(기본 `{}`). 각각 판정(명제 → 명제 관계)·명제의 판·근거(전사 → 명제 관계)에 그대로 저장된다. 서버는 안을 해석하지도 검증하지도 않고 크기 상한(`ContextCandidateContentValidator` 옆에 상수)만 건다. 무엇을 넣을지는 ai 가 정한다 — 모델·프롬프트 버전, 확신도, 선별 채널, 그리고 루브릭 점수처럼 실험 중에만 붙였다 떼는 평가 정보가 여기 들어가면 서버 컬럼을 늘릴 일이 없다. 서버는 색인하지도 검증하지도 않으므로, 어떤 키가 조회 조건이 되는 날에는 그 키만 컬럼으로 승격한다. 헌장의 "추가 맥락을 저장하는 방식은 AI 가 정한다"가 이 자리다.
 - 모델·프롬프트 버전의 출처가 필요하면 ai 의 Langfuse trace 가 runKey 로 갖고 있고, 시각은 서버의 `created_at`·`completed_at` 이 갖는다.
 
 남는 규칙은 그대로다 — runKey 멱등(APP-453), 대상 revision CAS, operation 별 evidence role 규칙과 개수 상한(APP-452 표), `drops` 의 사유 집합. 부분 무효는 `drops` 가 비어 있지 않은가, 포화는 `deltas` 길이 + `drops` 길이가 상한인가와 `drops` 에 `SEMANTIC_UNIT_LIMIT` 이 있는가로 그대로 계산된다.
