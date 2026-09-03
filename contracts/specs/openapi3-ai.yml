@@ -602,7 +602,7 @@ components:
           description: |
             server가 이 실행에 붙인 턴 id. **로그와 trace를 server의 턴 행에 잇는다.**
 
-            **heymoa-ai는 검사하지 않는다.** eval이 server 없이 부르는 경로가 있어서 비는 것이
+            **heymoa-ai 가 비어 있으면 400 을 낸다 (PRO-44).** 스트림 키 `heymoa:turn:{turnId}` 가 이 값이라 빌 수 없다. eval이 server 없이 부르는 경로가 있어서 비는 것이
             정상이고, 형식을 못 박으면 그쪽이 전부 400이 된다. 우리가 이 값으로 판단하는 것은
             없다.
         toolCredentials:
