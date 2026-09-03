@@ -701,7 +701,7 @@ paths:
             schema:
               $ref: "#/components/schemas/ApplyTranscriptAnalysisRunRequest"
             examples:
-              applyTranscriptAnalysisRun_ContextApplyInvalidException:
+              applyTranscriptAnalysisRun_TranscriptAnalysisApplyInvalidException:
                 value:
                   fromSequence: 1
                   toSequence: 2
@@ -7751,171 +7751,6 @@ components:
           pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
           minLength: 13
           maxLength: 13
-    ApplyTranscriptAnalysisRunRequest:
-      title: "ApplyTranscriptAnalysisRunRequest"
-      required:
-      - "deltas"
-      - "drops"
-      - "fromSequence"
-      - "toSequence"
-      type: "object"
-      properties:
-        drops:
-          type: "array"
-          description: "적용 전에 버린 delta 의 사유"
-          items:
-            oneOf:
-            - type: "object"
-            - type: "boolean"
-            - type: "string"
-            - type: "number"
-          nullable: false
-        toSequence:
-          type: "integer"
-          description: "batch 끝 sequence"
-          nullable: false
-          format: "int64"
-          minimum: 1
-        deltas:
-          type: "array"
-          description: "판정 목록. 배열 순서가 곧 적용 순서"
-          items:
-            required:
-            - "operation"
-            type: "object"
-            properties:
-              proposalMetadata:
-                type: "object"
-                description: "이 판정이 만드는 판의 metadata"
-                nullable: true
-              metadata:
-                type: "object"
-                description: "판정 metadata. JSON 객체, 서버는 해석하지 않는다"
-                nullable: true
-              citations:
-                type: "array"
-                description: "인용. RESOLVE 는 results 안에 둔다"
-                items:
-                  required:
-                  - "role"
-                  - "segmentId"
-                  type: "object"
-                  properties:
-                    metadata:
-                      type: "object"
-                      description: "인용 metadata. JSON 객체, 서버는 해석하지 않는다"
-                      nullable: true
-                    role:
-                      type: "string"
-                      description: "SUPPORTS·REFUTES·CONDITIONS·RETRACTS 는 batch 안\
-                        , REFERENCES 는 toSequence 이하"
-                      nullable: false
-                      enum:
-                      - "SUPPORTS"
-                      - "REFUTES"
-                      - "CONDITIONS"
-                      - "RETRACTS"
-                      - "REFERENCES"
-                    segmentId:
-                      type: "string"
-                      description: "이 노트의 세그먼트"
-                      nullable: false
-                      pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                      minLength: 13
-                      maxLength: 13
-                nullable: false
-              expectedTargetRevision:
-                type: "integer"
-                description: "대상 명제의 head 판. 다르면 422"
-                nullable: false
-                format: "int64"
-                minimum: 1
-              resultKind:
-                type: "string"
-                description: "CREATE 의 명제 종류"
-                nullable: false
-                enum:
-                - "AGENDA"
-                - "DECISION"
-                - "ACTION_ITEM"
-                - "ISSUE"
-                - "QUESTION"
-                - "STATUS_REPORT"
-                - "INSIGHT"
-              results:
-                type: "array"
-                description: "RESOLVE 의 결과 명제 1~3개"
-                items:
-                  required:
-                  - "citations"
-                  - "content"
-                  - "resultKind"
-                  type: "object"
-                  properties:
-                    proposalMetadata:
-                      type: "object"
-                      description: "결과 명제의 판 metadata"
-                      nullable: true
-                    citations:
-                      type: "array"
-                      description: "결과 명제의 인용. CREATE 규칙"
-                      items:
-                        required:
-                        - "role"
-                        - "segmentId"
-                        type: "object"
-                        properties:
-                          role:
-                            type: "object"
-                            description: "인용 역할"
-                          segmentId:
-                            type: "object"
-                            description: "이 노트의 세그먼트"
-                      nullable: false
-                    resultKind:
-                      type: "string"
-                      description: "결과 명제 종류. QUESTION 불가"
-                      nullable: false
-                      enum:
-                      - "AGENDA"
-                      - "DECISION"
-                      - "ACTION_ITEM"
-                      - "ISSUE"
-                      - "QUESTION"
-                      - "STATUS_REPORT"
-                      - "INSIGHT"
-                    content:
-                      type: "string"
-                      description: "결과 명제 본문"
-                      nullable: false
-                      minLength: 1
-                      maxLength: 500
-                nullable: false
-              targetProposalId:
-                type: "string"
-                description: "대상 명제. CREATE 외 전부"
-                nullable: false
-                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                minLength: 13
-                maxLength: 13
-              operation:
-                type: "string"
-                description: "CREATE·AMEND·CORRECT·RETRACT·RESOLVE·REAFFIRM"
-                nullable: false
-                example: "CREATE"
-              content:
-                type: "string"
-                description: "CREATE·AMEND·CORRECT 의 본문. NFC, code point 500 이하"
-                nullable: false
-                minLength: 1
-                maxLength: 500
-          nullable: false
-        fromSequence:
-          type: "integer"
-          description: "batch 시작 sequence"
-          nullable: false
-          format: "int64"
-          minimum: 1
     AcceptInvitationByTokenRequest:
       title: "AcceptInvitationByTokenRequest"
       required:
@@ -8414,6 +8249,171 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    ApplyTranscriptAnalysisRunRequest:
+      title: "ApplyTranscriptAnalysisRunRequest"
+      required:
+      - "deltas"
+      - "drops"
+      - "fromSequence"
+      - "toSequence"
+      type: "object"
+      properties:
+        drops:
+          type: "array"
+          description: "적용 전에 버린 delta 의 사유"
+          items:
+            oneOf:
+            - type: "object"
+            - type: "boolean"
+            - type: "string"
+            - type: "number"
+          nullable: false
+        toSequence:
+          type: "integer"
+          description: "batch 끝 sequence"
+          nullable: false
+          format: "int64"
+          minimum: 1
+        deltas:
+          type: "array"
+          description: "판정 목록. 배열 순서가 곧 적용 순서"
+          items:
+            required:
+            - "operation"
+            type: "object"
+            properties:
+              proposalMetadata:
+                type: "object"
+                description: "이 판정이 만드는 판의 metadata"
+                nullable: true
+              metadata:
+                type: "object"
+                description: "판정 metadata. JSON 객체, 서버는 해석하지 않는다"
+                nullable: true
+              citations:
+                type: "array"
+                description: "인용 0~3개. role 조합은 검증하지 않는다. RESOLVE 는 results 안에 둔다"
+                items:
+                  required:
+                  - "role"
+                  - "segmentId"
+                  type: "object"
+                  properties:
+                    metadata:
+                      type: "object"
+                      description: "인용 metadata. JSON 객체, 서버는 해석하지 않는다"
+                      nullable: true
+                    role:
+                      type: "string"
+                      description: "SUPPORTS·REFUTES·CONDITIONS·RETRACTS 는 batch 안\
+                        , REFERENCES 는 toSequence 이하"
+                      nullable: false
+                      enum:
+                      - "SUPPORTS"
+                      - "REFUTES"
+                      - "CONDITIONS"
+                      - "RETRACTS"
+                      - "REFERENCES"
+                    segmentId:
+                      type: "string"
+                      description: "이 노트의 세그먼트"
+                      nullable: false
+                      pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                      minLength: 13
+                      maxLength: 13
+                nullable: false
+              expectedTargetRevision:
+                type: "integer"
+                description: "대상 명제의 head 판. 다르면 422"
+                nullable: false
+                format: "int64"
+                minimum: 1
+              resultKind:
+                type: "string"
+                description: "CREATE 의 명제 종류"
+                nullable: false
+                enum:
+                - "AGENDA"
+                - "DECISION"
+                - "ACTION_ITEM"
+                - "ISSUE"
+                - "QUESTION"
+                - "STATUS_REPORT"
+                - "INSIGHT"
+              results:
+                type: "array"
+                description: "RESOLVE 의 결과 명제 1~3개"
+                items:
+                  required:
+                  - "citations"
+                  - "content"
+                  - "resultKind"
+                  type: "object"
+                  properties:
+                    proposalMetadata:
+                      type: "object"
+                      description: "결과 명제의 판 metadata"
+                      nullable: true
+                    citations:
+                      type: "array"
+                      description: "결과 명제의 인용 0~3개"
+                      items:
+                        required:
+                        - "role"
+                        - "segmentId"
+                        type: "object"
+                        properties:
+                          role:
+                            type: "object"
+                            description: "인용 역할"
+                          segmentId:
+                            type: "object"
+                            description: "이 노트의 세그먼트"
+                      nullable: false
+                    resultKind:
+                      type: "string"
+                      description: "결과 명제 종류"
+                      nullable: false
+                      enum:
+                      - "AGENDA"
+                      - "DECISION"
+                      - "ACTION_ITEM"
+                      - "ISSUE"
+                      - "QUESTION"
+                      - "STATUS_REPORT"
+                      - "INSIGHT"
+                    content:
+                      type: "string"
+                      description: "결과 명제 본문"
+                      nullable: false
+                      minLength: 1
+                      maxLength: 500
+                nullable: false
+              targetProposalId:
+                type: "string"
+                description: "대상 명제. CREATE 외 전부"
+                nullable: false
+                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                minLength: 13
+                maxLength: 13
+              operation:
+                type: "string"
+                description: "CREATE·AMEND·CORRECT·RETRACT·RESOLVE·REAFFIRM"
+                nullable: false
+                example: "CREATE"
+              content:
+                type: "string"
+                description: "CREATE·AMEND·CORRECT 의 본문. NFC, code point 500 이하"
+                nullable: false
+                minLength: 1
+                maxLength: 500
+          nullable: false
+        fromSequence:
+          type: "integer"
+          description: "batch 시작 sequence"
+          nullable: false
+          format: "int64"
+          minimum: 1
     LinkWorkspaceGuestRequest:
       title: "LinkWorkspaceGuestRequest"
       required:
@@ -8503,32 +8503,8 @@ components:
               - "REJECTED_INVALID"
             rejectionReason:
               type: "string"
-              enum:
-              - "SEQUENCE_RANGE_INVALID"
-              - "DELTA_COUNT_EXCEEDED"
-              - "SEMANTIC_UNIT_COUNT_EXCEEDED"
-              - "METADATA_TOO_LARGE"
-              - "DELTA_FIELDS_INVALID"
-              - "OPERATION_UNKNOWN"
-              - "TARGET_DUPLICATED"
-              - "TARGET_UNKNOWN"
-              - "TARGET_REVISION_MISMATCH"
-              - "TARGET_NOT_OPEN"
-              - "TARGET_NOT_QUESTION"
-              - "CONTENT_EMPTY"
-              - "CONTENT_LENGTH_EXCEEDED"
-              - "CONTENT_UNCHANGED"
-              - "CITATION_COUNT_INVALID"
-              - "CITATION_ROLE_NOT_ALLOWED"
-              - "CITATION_ROLE_MISSING"
-              - "CITATION_DUPLICATED"
-              - "CITATION_SEGMENT_UNKNOWN"
-              - "CITATION_SEQUENCE_OUT_OF_BATCH"
-              - "RESULT_COUNT_INVALID"
-              - "RESULT_KIND_QUESTION"
-              - "RESULT_SEMANTIC_DUPLICATE"
-              - null
               nullable: true
+              description: "거절 사유 식별자. 값 집합은 서버가 정하고 계약이 아니다"
             appliedOperationCount:
               type: "integer"
               format: "int32"
