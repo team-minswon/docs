@@ -25,7 +25,7 @@
 
 **옛 어휘가 서버 내부에 남아 있다.** APP-543 은 경로·필드·메시지·테이블만 새 어휘로 바꿨다. 패키지 `contextclassification`, enum `ContextCandidateKind`·`ContextCandidateStatus`·`ContextCandidateOperation`·`ContextCandidateRevisionSource`·`ContextCandidateCloseReason`·`ContextEvidenceRole`·`ContextApplyRejectReason`, `ContextApplyInvalidException`·`ContextCandidateSemanticKey`, 설정 접두어 `context-classification.*`(apply·snapshot·outbox-relay), 테스트 `ContextCandidateSteps`·`ContextCandidate*AcceptanceTest`, `OpenApi3Normalizer` 의 정규화 메서드 이름이 그것이다. 이 타입 이름은 REST·asyncapi 어디에도 나가지 않는다(`ExposedEnumContractTest` 는 값만 본다). PRD 완료 기준 "서버 코드·마이그레이션·계약 미러에서 옛 어휘 검색 0건" 에 걸리는데 546·542 어디에도 배정되지 않아 546 마감이 이 이슈로 넘겼다.
 
-**마이그레이션 번호가 pro-44 와 겹친다.** pro-45 의 `V43__proposal_ledger.sql`(543)·`V44__publish_from_ledger.sql`(546) 과 pro-44 의 `V43__drop_agent_chat_seq.sql` 이 같은 번호다. 두 브랜치를 합치면 Flyway 가 `Found more than one migration with version 43` 으로 기동을 거부한다(APP-549 마감 중 확인). pro-45 는 아직 dev 에 없어 이 번호가 적용된 DB 는 테스트 컨테이너뿐이다.
+**마이그레이션 번호가 pro-44 와 겹친다.** pro-45 의 `V43__proposal_ledger.sql`(543)·`V44__publish_from_ledger.sql`(546) 과 pro-44 의 `V43__drop_agent_chat_seq.sql` 이 같은 번호다. 두 브랜치를 합치면 Flyway 가 `Found more than one migration with version 43` 으로 기동을 거부한다(APP-549 마감 중 확인). pro-44 의 `V43` 은 이미 `origin/dev` 에 들어가 있어 dev 최댓값이 `V43` 이다. pro-45 는 아직 dev 에 없어 이쪽 번호가 적용된 DB 는 테스트 컨테이너뿐이다.
 
 ## 설계
 
@@ -79,7 +79,7 @@ APP-543 spec 의 이름 절이 용어 사전이다. 서버 내부 타입은 그 
 
 ### 마이그레이션 번호
 
-pro-45 의 `V43__proposal_ledger.sql` 을 `V44`, `V44__publish_from_ledger.sql` 을 `V45` 로 옮긴다. pro-44 는 `V43` 하나뿐이고 `origin/dev` 최댓값은 `V42` 다. 파일 이름만 바뀌고 내용은 같다. 543 spec 이 남긴 "프로덕션 사본에서 V43 예행" 은 새 번호로 한다. pro-45 가 dev 로 rebase 하는 시점에 최댓값을 다시 확인하는 것은 rule `data-migration` 그대로다.
+pro-45 의 `V43__proposal_ledger.sql` 을 `V44`, `V44__publish_from_ledger.sql` 을 `V45` 로 옮긴다. `origin/dev` 최댓값이 pro-44 에서 들어온 `V43` 이라 그 다음 번호부터다. 파일 이름만 바뀌고 내용은 같다. 543 spec 이 남긴 "프로덕션 사본에서 V43 예행" 은 새 번호로 한다. pro-45 가 dev 로 rebase 하는 시점에 최댓값을 다시 확인하는 것은 rule `data-migration` 그대로다.
 
 ### AI 가 지키는 것
 
@@ -115,7 +115,7 @@ PR 은 하나, 커밋은 셋이다. 첫 커밋이 마이그레이션 번호, 둘
 | 서버 spec 이 AI 에 "같은 표를 유지하라" 고 요구한다 | 규칙이 자리만 옮긴 것이 되고, AI 가 `wire.py` 에 적어 둔 대로 표를 풀 수 없다. 이 이슈의 취지가 무너진다 |
 | 이름 정리를 542 병합 뒤 별도 커밋으로 미룬다 (546 마감 댓글의 제안) | 그 제안의 이유는 진행 중 브랜치와의 충돌이었는데 542 는 브랜치가 없다. 미루면 542 가 옛 어휘 위에서 작성돼 한 번 더 고친다 |
 | 설정 접두어는 그대로 둔다 (배포 설정 위험) | prod·deploy 에 그 키가 없음을 확인했다. 두면 `outbox-relay` 처럼 없어진 표 이름이 설정에 남는다 |
-| 마이그레이션 번호는 pro-44 쪽이 민다 | pro-44 의 V43 은 이미 열린 PR 들이 참조하고, pro-45 는 두 파일을 이 PR 이 어차피 만진다. 어느 쪽이든 되돌릴 DB 는 없다 |
+| 마이그레이션 번호는 pro-44 쪽이 민다 | pro-44 의 V43 은 이미 `origin/dev` 에 있어 밀 수 없다. pro-45 의 두 파일은 이 PR 이 어차피 만지고 되돌릴 DB 도 없다 |
 
 ## 범위 밖
 
