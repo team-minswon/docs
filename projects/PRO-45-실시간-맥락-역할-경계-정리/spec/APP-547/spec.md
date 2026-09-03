@@ -5,7 +5,7 @@
 - 이슈: [APP-547](https://linear.app/minswon/issue/APP-547) — 선행 [APP-543](https://linear.app/minswon/issue/APP-543) · [APP-546](https://linear.app/minswon/issue/APP-546) · [APP-549](https://linear.app/minswon/issue/APP-549), 관련 [APP-542](https://linear.app/minswon/issue/APP-542)
 - 프로젝트: [PRO-45 실시간 맥락 역할 경계 정리](../../prd.md) — PRD 는 docs 브랜치 `docs/pro-45/realtime-context-boundary` 에 있고 아직 main 에 없다
 - 영향받는 서비스: heymoa-server · heymoa-ai (출력 검증의 소유자가 된다. 코드 변경은 ai 이슈 몫)
-- 계약 변경: `contracts/specs/openapi3-server.yml` 의 `TranscriptAnalysisRunResponse.rejectionReason` enum 값 집합 — role 을 말하는 값이 빠진다. 경로·필드·메시지·테이블 이름은 그대로다
+- 계약 변경: `contracts/specs/openapi3-server.yml` 의 `TranscriptAnalysisRunResponse.rejectionReason` — enum 이 아니라 nullable 문자열이 되고 값 집합은 계약에서 빠진다. apply 요청의 인용·결과 설명 문구가 바뀐다. 경로·필드·메시지·테이블 이름은 그대로다
 - 근거 계약·ADR: `contracts/specs/openapi3-server.yml` (heymoa-server 가 원본, 빌드 생성물) · [APP-543 spec 의 이름 절](../../../PRO-33-회의-중-맥락-연결/spec/APP-543/spec.md#이름) 이 세 레포의 용어 사전 · [ADR-0001](../../../../adr/0001-tsid-external-id.md) 외부 식별자 · heymoa-server `V43__proposal_ledger.sql` 의 `ck_proposals_status` CHECK 가 RESOLVED 로 닫히는 판을 QUESTION 으로 제한한다
 - 읽은 문서: docs `origin/main @ dc161ee` · PRD `origin/docs/pro-45/realtime-context-boundary @ 2a441d5` · Linear APP-547 본문과 댓글 1(546 마감이 넘긴 어휘 정리) · heymoa-server `origin/pro-45/실시간-맥락-역할-경계-정리 @ fb79c192` · heymoa-ai `origin/pro-45/실시간-맥락-역할-경계-정리 @ 5074250` 의 `reading/validation.py`·`contract/project.py`·`contract/output.py`·`contract/wire.py`
 
@@ -44,11 +44,11 @@
 | `RESULT_KIND_QUESTION` | **뺌** | 저장 제약이 없고 AI `contract/output.py` 가 출력 문법에서 이미 막는다 |
 | `CONTENT_UNCHANGED` | **뺌** | 저장 제약이 없고 AI 가 이미 drop 한다. 같은 내용의 판이 하나 더 쌓이는 것이 대가다 |
 
-### 연산 모듈의 규칙 열
+### 연산 객체의 자기 검증
 
-`ProposalOperation` 의 `citations` 는 role 집합을 잃고 **개수 구간만** 남긴다. 하한은 0 이다 — "AI 가 제안한 항목은 근거를 보여 준다"는 제품 규칙은 AI 출력 검증이 지키고, 서버는 근거 없는 명제도 저장한다. 상한은 지금 연산마다 리터럴로 흩어져 있는 값을 `ApplyLimits` 로 모아 코드 심볼이 소유한다. CORRECT 의 하한 2 는 SUPPORTS+REFUTES 에서 온 값이라 같이 사라진다. `contentMustChange` 는 인터페이스에서 지운다. `TargetRule` 은 NONE·OPEN·OPEN_QUESTION 셋을 그대로 둔다. `results` 구간(RESOLVE 만 1 이상)은 개수 상한이라 그대로다. RESOLVE 결과의 kind 제한과 결과 인용의 role 제한은 없어진다.
+role 규칙을 빼고 나면 연산 모듈이 선언하던 표는 `fields`·`target`·`results`·`citations` 네 열이고, 그것을 읽으려고 `DeltaField`·`TargetRule` enum 과 핸들러의 해석 코드가 남는다. 543 이 고른 "선언 표 + 해석기" 구조는 role 규칙이 있을 때 값어치가 있었다. 그래서 표를 없애고 **연산 객체가 스스로 검증한다** — `ProposalOperation.validate(delta, head)` 가 거절 사유를 돌려주거나 통과면 null 이다. 각 연산이 요청 모양(어느 필드가 있어야 하는가, `ProposalDelta.shapeIs`), RESOLVE 대상이 QUESTION 인가, 결과·인용 개수 상한을 직접 본다. 인용 하한은 0 이다 — "AI 가 제안한 항목은 근거를 보여 준다"는 제품 규칙은 AI 출력 검증이 지키고, 서버는 근거 없는 명제도 저장한다. 상한은 `ApplyLimits` 가 소유한다.
 
-핸들러는 지금처럼 표만 읽고 연산 분기를 두지 않는다. `CitationRuleViolation` 은 COUNT 하나만 남으므로 enum 을 없애고 `CitationRule` 이 구간 검사만 하거나, `CitationRule` 자체를 구간으로 바꾼다 — 어느 쪽인지는 plan 이 정한다.
+핸들러에는 연산과 무관한 검증만 남는다 — 대상 head 찾기와 revision CAS, metadata·content 크기, 인용의 세그먼트·배치·중복, 결과 의미 중복. 거절 사유 enum 은 domain 에 둔다. 연산 객체가 사유를 돌려주므로 domain 이 application 을 보면 안 된다. `CitationRule`·`CitationRuleViolation`·`DeltaField`·`TargetRule` 은 사라지고 `plan()` 의 원장 효과는 그대로다.
 
 ### `originSequence`
 
@@ -56,7 +56,7 @@
 
 ### 거절 사유와 계약
 
-`ContextApplyRejectReason`(이름 정리 뒤 `TranscriptAnalysisRejectReason`) 에서 위 표의 "뺌" 넷을 지운다. `ExposedEnumContractTest` 의 값 목록과 생성 OpenAPI 의 `rejectionReason` enum 이 같이 줄고, docs 미러 `openapi3-server.yml` 을 갱신한다. 549 가 응답을 문자열로 둔 덕에 지운 값으로 거절된 옛 run 행의 조회는 그대로 200 이다. 백필하지 않는다.
+`ContextApplyRejectReason`(이름 정리 뒤 `TranscriptAnalysisRejectReason`) 에서 위 표의 "뺌" 넷을 지운다. 549 는 이 값 집합을 `ExposedEnumContractTest` 와 생성 OpenAPI 의 enum 으로 못박았는데, 그러면 서버가 사유를 늘리고 줄일 때마다 계약이 움직여 이 이슈의 취지(AI 가 표를 바꿔도 서버 배포가 안 따라붙게)와 어긋난다. 그래서 **값 집합을 계약에서 뺀다** — 스키마의 `rejectionReason` 은 nullable 문자열이고 "값 집합은 서버가 정하고 계약이 아니다"는 설명만 든다. `ExposedEnumContractTest` 의 고정을 풀고 docs 미러 `openapi3-server.yml` 을 갱신한다. 서버 코드는 549 때부터 문자열이라 바뀌지 않는다.
 
 ### 이름 정리
 
@@ -73,7 +73,7 @@ APP-543 spec 의 이름 절이 용어 사전이다. 서버 내부 타입은 그 
 | 설정 접두어 `context-classification.apply` · `.snapshot` · `.outbox-relay` | `transcript-analysis.apply` · `.snapshot` · `.publish` — 546 뒤 outbox 표가 없으므로 `outbox-relay` 는 이름부터 틀렸다 |
 | 테스트 `ContextCandidateSteps` · `ContextCandidateDeliveryAcceptanceTest` · `ContextCandidateRecoveryAcceptanceTest` · `OpenApi3Normalizer.normalizeContextClassificationSchemas` | `ProposalSteps` · `ProposalDeliveryAcceptanceTest` · `ProposalRecoveryAcceptanceTest` · `normalizeProposalSchemas` |
 
-**바꾸지 않는 것**과 그 이유는 이렇다. `analysis` 패키지의 `MeetingItemEvidence`·`SourceCandidate` 는 회의 항목 근거라는 다른 도메인이다. `AnalysisCandidateLedger*` 와 agentcontext 응답의 `candidateLedger` 는 분석 lane 계약 필드라 계약 변경이다. `V37__context_candidate_delivery.sql` 의 주석은 Flyway 체크섬이 동결한다. 로그 메시지의 한글 어휘는 검색 대상이 아니다.
+**바꾸지 않는 것**과 그 이유는 이렇다. `TranscriptAnalysisMetrics` 의 메트릭 이름(`contextclassification.apply.*`·`.publish.*`)은 프로덕션에서 이미 나가고 있어 바꾸면 그 이름으로 잡힌 대시보드·알림이 조용히 빈다. `analysis` 패키지의 `MeetingItemEvidence`·`SourceCandidate` 는 회의 항목 근거라는 다른 도메인이다. `AnalysisCandidateLedger*` 와 agentcontext 응답의 `candidateLedger` 는 분석 lane 계약 필드라 계약 변경이다. `V37__context_candidate_delivery.sql` 의 주석은 Flyway 체크섬이 동결한다. 로그 메시지의 한글 어휘는 검색 대상이 아니다.
 
 설정 접두어는 `application.yml`·`application-test.yml` 에만 있고 `application-prod.yml`·`deploy/` 에는 없다(`origin/pro-45 @ fb79c192` 검색). 환경 변수로 덮는 자리가 없으므로 이름을 바꿔도 배포 설정은 움직이지 않는다.
 
@@ -115,12 +115,14 @@ PR 은 하나, 커밋은 셋이다. 첫 커밋이 마이그레이션 번호, 둘
 | 서버 spec 이 AI 에 "같은 표를 유지하라" 고 요구한다 | 규칙이 자리만 옮긴 것이 되고, AI 가 `wire.py` 에 적어 둔 대로 표를 풀 수 없다. 이 이슈의 취지가 무너진다 |
 | 이름 정리를 542 병합 뒤 별도 커밋으로 미룬다 (546 마감 댓글의 제안) | 그 제안의 이유는 진행 중 브랜치와의 충돌이었는데 542 는 브랜치가 없다. 미루면 542 가 옛 어휘 위에서 작성돼 한 번 더 고친다 |
 | 설정 접두어는 그대로 둔다 (배포 설정 위험) | prod·deploy 에 그 키가 없음을 확인했다. 두면 `outbox-relay` 처럼 없어진 표 이름이 설정에 남는다 |
+| 규칙 표와 해석기 구조를 그대로 두고 규칙 열만 비운다 (이슈 본문·이 spec 의 초안) | role 규칙이 빠지면 표는 네 열이고 그것을 읽는 `DeltaField`·`TargetRule` 과 해석 코드만 남는다. 연산이 스스로 검증하면 enum 둘과 간접 층이 사라지고 줄 수는 같다 |
+| 지운 거절 사유 넷을 응답 enum 에 남긴다 (codex 리뷰 제안) | 서버가 절대 만들지 않는 값을 계약에 광고한다. 값 집합이 계약이면 서버가 사유를 바꿀 때마다 미러가 움직이는 구조가 남는다 |
 | 마이그레이션 번호는 pro-44 쪽이 민다 | pro-44 의 V43 은 이미 `origin/dev` 에 있어 밀 수 없다. pro-45 의 두 파일은 이 PR 이 어차피 만지고 되돌릴 DB 도 없다 |
 
 ## 범위 밖
 
 - 계약의 경로·필드·메시지·테이블 이름과 role enum 값. 543 이 끝낸 그대로다.
-- 연산 모듈 구조와 `plan()` 의 효과. 규칙 열만 비운다.
+- 연산 모듈의 `plan()` 효과와 등록부 `ProposalOperations`. 검증만 바뀐다.
 - AMEND 의 이전 판 SUPPORTS 이월 — [APP-542](https://linear.app/minswon/issue/APP-542).
 - heymoa-ai 의 표 변경과 CORRECT SUPPORTS 파생 제거 — ai 이슈(미발행).
 - `analysis` lane 의 `candidate` 어휘와 `AppErrorType.CONTEXT_APPLY_INVALID`. 계약이다.
@@ -131,11 +133,11 @@ PR 은 하나, 커밋은 셋이다. 첫 커밋이 마이그레이션 번호, 둘
 
 **감지.** 배포 뒤 `transcript_analysis_runs.rejection_reason` 분포에서 지운 네 사유가 새로 생기지 않아야 하고, AI 쪽 `INVALID_EVIDENCE_ROLE` drop 수는 AI 가 표를 풀기 전까지 그대로여야 한다. 서버가 너그러워지는 변경이라 "거절이 늘어나는" 실패는 없다. 볼 것은 AI 가 표를 푼 뒤 원장에 어떤 조합이 쌓이는가인데, 그것은 AI 이슈의 감시 항목이다. `originSequence` 는 인용 없는 CREATE 가 들어왔을 때 예외 없이 `fromSequence` 로 저장되는지를 IT 가 고정한다.
 
-**되돌리기.** 규칙 삭제와 이름 정리는 코드 revert 로 끝난다. 그 사이 저장된 "표에 어긋난" 행은 남고, 되돌린 서버도 이미 있는 행은 거절하지 않는다 — 검증은 쓰기 시점뿐이다. 마이그레이션 번호 변경은 pro-45 가 dev 에 들어가기 전이라 적용된 DB 가 테스트 컨테이너뿐이고, 파일 이름만 바뀌므로 되돌리기도 이름을 되돌리는 것이다. 단 새 번호로 예행한 프로덕션 사본이 있으면 그 사본은 버린다.
+**되돌리기.** 규칙 삭제·자기 검증·이름 정리는 코드 revert 로 끝난다. 그 사이 저장된 "표에 어긋난" 행은 남고, 되돌린 서버도 이미 있는 행은 거절하지 않는다 — 검증은 쓰기 시점뿐이다. 마이그레이션 번호 변경은 pro-45 가 dev 에 들어가기 전이라 적용된 DB 가 테스트 컨테이너뿐이고, 파일 이름만 바뀌므로 되돌리기도 이름을 되돌리는 것이다. 단 새 번호로 예행한 프로덕션 사본이 있으면 그 사본은 버린다. pro-44 의 `V43` 이 이미 `origin/dev` 에 있어 되돌릴 수 없는 방향은 반대다 — 번호를 안 밀면 pro-45 를 dev 에 합칠 수 없다.
 
 **설정 접두어.** prod 와 deploy 에 옛 키가 없음을 확인했지만 테스트는 prod 프로파일을 한 번도 로드하지 않는다(rule `testing`). 배포 뒤 `TranscriptAnalysisApplyProperties`·`TranscriptAnalysisSnapshotProperties`·`TranscriptAnalysisPublishProperties` 가 기본값이 아닌 값으로 바인딩됐는지 기동 로그나 actuator 로 본다. 옛 키가 어디선가 남아 있으면 그 값만 조용히 기본값으로 떨어진다.
 
-**옛 거절 행.** `rejection_reason` 컬럼에 지운 값이 남는다. 응답이 문자열이라 조회는 깨지지 않고, 백필하지 않는다.
+**지운 사유의 행.** 543 의 마이그레이션(`V44__proposal_ledger.sql`)이 거절·중단 run 을 전부 지우므로 프로덕션에 옛 사유의 행은 남지 않는다. 지운 네 사유로 거절된 행은 543·549 코드만 돌고 이 이슈가 아직 안 돈 서버만 만들 수 있는데, pro-45 는 한 단위로 dev 에 나가 그 구간이 없다. 그래도 생기면 응답이 문자열이라 서버는 깨지지 않고 스키마도 enum 이 아니라 소비자도 깨지지 않는다. 백필하지 않는다.
 
 **두 프로젝트 브랜치.** 이 PR 의 계약 미러는 pro-44 를 합친 트리에서 생성하지 않으면 pro-44 의 채팅 계약을 지운다(549 에서 실제로 난 일). 미러를 올리기 전에 `contracts/README.md` 상태 칸의 출처 두 SHA 를 갱신한다.
 
@@ -149,8 +151,8 @@ PR 은 하나, 커밋은 셋이다. 첫 커밋이 마이그레이션 번호, 둘
 - [ ] role 조합이 넘긴 표와 어긋난 apply — CREATE 에 CONDITIONS 만, CORRECT 에 REFUTES 만, 인용 0 건, RESOLVE 결과 kind 가 QUESTION, AMEND 의 content 가 대상과 같음 — 가 거절되지 않고 원장에 저장되어 `proposal-changes` 피드로 돌아온다. IT 하나로 고정한다.
 - [ ] 인용 0 건 CREATE 의 `createdSequence` 가 `fromSequence` 와 같고, 배치 앞 REFERENCES 와 배치 안 인용을 함께 단 CREATE 의 `createdSequence` 가 배치 안 인용의 최소와 같다.
 - [ ] RESOLVE 대상이 QUESTION 이 아니면 지금처럼 `TARGET_NOT_QUESTION` 으로 거절되고 사유가 run 행과 조회 응답에 남는다.
-- [ ] `TranscriptAnalysisRejectReason` 에 `CITATION_ROLE_NOT_ALLOWED`·`CITATION_ROLE_MISSING`·`RESULT_KIND_QUESTION`·`CONTENT_UNCHANGED` 가 없고, `ExposedEnumContractTest` 와 docs 미러 `openapi3-server.yml` 의 `rejectionReason` enum 이 같은 집합이다.
-- [ ] heymoa-server `src/` 에서 `ContextCandidate`·`ContextEvidence`·`ContextApply`·`contextclassification`·`context-classification` 검색이 0 건이다. 예외는 `V37` 마이그레이션 주석과 `analysis`·`agentcontext` 의 분석 lane 계약 필드뿐이다.
+- [ ] `TranscriptAnalysisRejectReason` 에 `CITATION_ROLE_NOT_ALLOWED`·`CITATION_ROLE_MISSING`·`RESULT_KIND_QUESTION`·`CONTENT_UNCHANGED` 가 없고, 생성 OpenAPI 와 docs 미러 `openapi3-server.yml` 의 `rejectionReason` 이 enum 없는 nullable 문자열이며 `ExposedEnumContractTest` 가 그 값 집합을 못박지 않는다.
+- [ ] heymoa-server `src/` 에서 `ContextCandidate`·`ContextEvidence`·`ContextApply`·`contextclassification`·`context-classification` 검색이 0 건이다. 예외는 `V37` 마이그레이션 주석, `TranscriptAnalysisMetrics` 의 메트릭 이름 넷, `analysis`·`agentcontext` 의 분석 lane 계약 필드뿐이다.
 - [ ] pro-45 브랜치의 마이그레이션이 `V44__proposal_ledger.sql`·`V45__publish_from_ledger.sql` 이고 `V43` 이 없다.
 - [ ] `./gradlew spotlessCheck build` 와 `./gradlew clean openapi3` 가 통과하고, 미러 PR 본문에 생성 출처 두 SHA 가 적혀 있다.
 
