@@ -37,7 +37,7 @@ ai 를 EC2 `t4g.micro` 한 대(SSM 손 배포, 스왑 중)에서 ECS Fargate 한
 | 로그 | `awslogs` → `/ecs/heymoa-ai`, 14일 | server 는 안 켰지만(APP-534 ③) 첫 기동 실패를 볼 자리가 없다. 비용이 없다. 파일 로그(`LOG_DIR`)는 Fargate 에 자리가 없어 뺀다 |
 | `stopTimeout` | 120 | 드레인 상한. PRO-44 의 전제 |
 | 마이그레이션·프롬프트 등록 | 서비스 갱신 전후에 **run-task** 로 (`alembic upgrade head` · `python -m scripts.register_prompts`) | 컨테이너 CMD 에 안 넣는다(둘이 동시에 돌면 밟는다). deploy.sh 가 하던 순서 그대로 |
-| 배포 트리거 | `dev` push 에 CD 가 이미지 빌드 → 배포까지 (server 는 사람이 누르지만 ai 는 지금도 자동이었다) | 지금과 같은 습관 |
+| 배포 트리거 | ~~`dev` push 에 CD 가 배포까지~~ → **server 와 같게** `image.yml` 이 이미지만 자동으로 올리고 `deploy.yml` 을 사람이 SHA 로 누른다 (2026-09-03 사용자 지시로 바꿈) | 자동 배포는 사람 게이트가 없다. 되돌리기도 같은 칸 |
 | EC2 | 전환 확인 뒤 **정지**. 종료는 사람이 | 되돌릴 자리 |
 
 ## 3. 만든 것 (AWS)
@@ -77,7 +77,7 @@ container heymoa-ai: image {ECR}/heymoa-ai:{sha} · port 8000 (name "ai") · sto
 3. 태스크 정의 등록 → 마이그레이션 run-task(같은 스키마라 no-op 이어야 한다) → 서비스 생성 → 태스크 HEALTHY 확인 (`/ecs/heymoa-ai` 로그)
 4. server 서비스에 Service Connect 켜기 + 시크릿 `ANALYSIS_AI_BASE_URL` 교체 → server 새 배포 → server 가 새 ai 를 부르는지 ai 로그로 확인
 5. EC2 정지 → 확인 뒤 **종료** (2026-09-03 종료했다. `heymoa-ai-sg` · RDS SG 의 그 규칙 · `heymoa-ai-ec2-role` 과 인스턴스 프로파일 · `heymoa-ai-deploy-role` 의 SSM 정책도 지웠다)
-6. ai 저장소 PR: `deploy/ecs/task-definition.json` · `cd.yml`(ECR 빌드 → run-task 마이그레이션 → update-service → run-task 프롬프트) · `deploy/README.md`. `deploy/compose.yml`·`deploy.sh`·`send.sh` 는 EC2 를 종료할 때 지운다
+6. ai 저장소 PR: `deploy/ecs/task-definition.json` · `image.yml`(ECR 빌드) · `deploy.yml`(run-task 마이그레이션 → update-service → run-task 프롬프트, 사람이 SHA 로 실행) · `deploy/README.md`. EC2 파일 셋은 지웠다
 
 ## 6. 되돌리기
 
