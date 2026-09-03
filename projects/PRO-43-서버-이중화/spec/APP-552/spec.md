@@ -76,12 +76,12 @@ container heymoa-ai: image {ECR}/heymoa-ai:{sha} · port 8000 (name "ai") · sto
 2. `dev` 이미지를 ARM64 로 구워 ECR 에 (첫 번은 로컬 buildx, 그 뒤는 CD)
 3. 태스크 정의 등록 → 마이그레이션 run-task(같은 스키마라 no-op 이어야 한다) → 서비스 생성 → 태스크 HEALTHY 확인 (`/ecs/heymoa-ai` 로그)
 4. server 서비스에 Service Connect 켜기 + 시크릿 `ANALYSIS_AI_BASE_URL` 교체 → server 새 배포 → server 가 새 ai 를 부르는지 ai 로그로 확인
-5. EC2 정지 (종료 아님)
+5. EC2 정지 → 확인 뒤 **종료** (2026-09-03 종료했다. `heymoa-ai-sg` · RDS SG 의 그 규칙 · `heymoa-ai-ec2-role` 과 인스턴스 프로파일 · `heymoa-ai-deploy-role` 의 SSM 정책도 지웠다)
 6. ai 저장소 PR: `deploy/ecs/task-definition.json` · `cd.yml`(ECR 빌드 → run-task 마이그레이션 → update-service → run-task 프롬프트) · `deploy/README.md`. `deploy/compose.yml`·`deploy.sh`·`send.sh` 는 EC2 를 종료할 때 지운다
 
 ## 6. 되돌리기
 
-- server 시크릿을 `http://10.30.16.181:8000` 으로 되돌리고 server 를 다시 배포, EC2 를 다시 켠다. ai 서비스는 desired 0
+- ~~server 시크릿을 `http://10.30.16.181:8000` 으로 되돌리고 server 를 다시 배포, EC2 를 다시 켠다~~ — EC2 를 종료해 이 길은 없다. 되돌리기는 ai 서비스의 이전 리비전으로 `update-service`
 - 만든 것들은 남겨 둬도 해가 없다
 
 ## 7. 확인
