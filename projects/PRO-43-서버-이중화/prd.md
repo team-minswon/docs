@@ -302,14 +302,14 @@ flowchart LR
 | | 저장소 | 무엇 | 선행 |
 |---|---|---|---|
 | ✅ [527](spec/APP-527/spec.md) | 인프라 | **Valkey 자원 넷 · RDS Multi-AZ · 백업 7일** — 2026-09-01 완료 | 없음 |
-| [531](spec/APP-531/spec.md) | server | 🔴 기동 복구 · 재연결 상한 리셋 · 재전송 수용 | **없다** |
-| [532](spec/APP-532/spec.md) | server | CI 워크플로 — 이미지를 굽는다 | 534 (ECR) |
-| [533](spec/APP-533/spec.md) | server | **노트 토픽 릴레이를 Valkey Pub/Sub 으로** (2026-09-02 축소 — 채팅은 뺐다) | ✅527 · 535 |
-| [534](spec/APP-534/spec.md) | 인프라 | ECR · OIDC · ECS · Fargate **1대** · ~~**사설 호스팅 영역**~~ — **진행 중** (2026-09-02: 대상 그룹 `heymoa-app-fargate-tg` · task definition `heymoa-server:1` 완료. **리스너 전이라 트래픽은 EC2 다**) | 532 |
-| [535](spec/APP-535/spec.md) | **web** | 녹음 소켓 재연결·재전송 + 노트 토픽 8종 | 531 |
-| [536](spec/APP-536/spec.md) | **ai** | `SERVER_BASE_URL` 을 이름으로 (한 줄) | 534 와 **같이** |
-| [552](spec/APP-552/spec.md) | **ai · 인프라** | ai 를 Fargate 한 대로, server 가 Service Connect 이름 `heymoa-ai:8000` 으로 부른다. Valkey SG·`VALKEY_*`·`stopTimeout` 도 여기 | 534 뒤. **PRO-44 배포의 선행** (2026-09-03) |
-| [537](spec/APP-537/spec.md) | 인프라 | 🎯 **2대로 늘린다** | 531 · 533 · 534 · **APP-541 (PRO-44)** |
+| ✅ [531](spec/APP-531/spec.md) | server | 기동 복구 · 재연결 상한 리셋 · 재전송 수용 — 완료 (PR #181) | 없음 |
+| ✅ [532](spec/APP-532/spec.md) | server | CI 워크플로 — 이미지를 굽는다 — 2026-09-01 완료 | 534 (ECR) |
+| ✅ [533](spec/APP-533/spec.md) | server | **노트 토픽 릴레이를 Valkey Pub/Sub 으로** (2026-09-02 축소 — 채팅은 뺐다) — 완료 (PR #186) | ✅527 · 535 |
+| ✅ [534](spec/APP-534/spec.md) | 인프라 | ECR · OIDC · ECS · Fargate **1대** · ~~**사설 호스팅 영역**~~ — 완료 (2026-09-03 트래픽이 Fargate 로 갔고 EC2 배포 경로를 걷어냈다, PR #191) | 532 |
+| ✅ [535](spec/APP-535/spec.md) | **web** | 녹음 소켓 재연결·재전송 + 노트 토픽 8종 — 완료 | 531 |
+| ✅ [536](spec/APP-536/spec.md) | **ai** | `SERVER_BASE_URL` 을 이름으로 (한 줄) — 완료 (`api.heymoa.app` 으로 되돌렸다) | 534 와 **같이** |
+| ✅ [552](spec/APP-552/spec.md) | **ai · 인프라** | ai 를 Fargate 한 대로, server 가 Service Connect 이름 `heymoa-ai:8000` 으로 부른다. Valkey SG·`VALKEY_*`·`stopTimeout` 도 여기 — 2026-09-03 완료, EC2 종료 | 534 뒤. **PRO-44 배포의 선행** |
+| [537](spec/APP-537/spec.md) | 인프라 | 🎯 **2대로 늘린다** — **다음 차례.** 2026-09-03 선행 이슈 전부 완료(PRO-44 도 배포됨). 실측 값과 절차는 [spec §실측](spec/APP-537/spec.md#2026-09-03-실측--늘리기-직전의-자리) | ~~531 · 533 · 534 · APP-541~~ 전부 ✅ · `service.instance.id` **미결** |
 
 > 🔴 **2026-09-02 정정 — 534 에서 사설 호스팅 영역(PHZ)을 뺐다.** 위 그림의 534 라벨도 같이
 > 고쳤다(`ECR · ECS · 1대 · PHZ` → `ECR · ECS · 1대`).

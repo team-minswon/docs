@@ -88,3 +88,52 @@ WebSocket 은 Upgrade 시점에 **TCP 로 이미** 한 인스턴스에 귀속되
 - 녹음 중 `update-service --force-new-deployment` 로 배포해도 전사가 **끊겼다 다시 붙는다**
 - `pg_stat_activity` 로 연결 수를 확인한다
 - **되돌리기**: `desiredCount: 1`. 즉시
+
+---
+
+## 2026-09-03 실측 — 늘리기 직전의 자리
+
+선행 이슈 다섯(531 · 533 · 534 · 535 · APP-541)이 전부 `dev` 에 병합되고 운영에 나갔다. PRO-44 는
+2026-09-03 에 ai → server → web 순으로 배포해 새로고침·중지·승인을 실사용으로 확인했다. ai 도 같은 날
+Fargate 로 갔다([552](../APP-552/spec.md)). **남은 선행은 `service.instance.id` 하나다**(미결,
+[관측](../../docs/관측.md)). 이것 없이 늘리면 두 태스크의 로그·지표가 섞인다 — 위 「어떻게 실패하나」의
+마지막 줄. 그래서 **아직 안 올린다.** 아래는 올리는 사람이 그대로 밟을 값과 절차다.
+
+### 지금 값 (읽기 전용 실측, CLI)
+
+| 항목 | 지금 | 늘릴 때 |
+|---|---|---|
+| `heymoa-server` `desiredCount` | 1 (`heymoa-server:5`) | **2** |
+| server 배포 설정 | ROLLING · `minimumHealthyPercent 0` · `maximumPercent 100` · 서킷 브레이커 롤백 켬 | **`minimumHealthyPercent 100` · `maximumPercent 200`** |
+| `heymoa-ai` 배포 설정 | ROLLING · 100 / 200 | 그대로 |
+| 대상 그룹 `deregistration_delay` | **60s — 이미 줄여져 있다** (535 가 끝났으니 조건도 맞다) | 그대로 |
+| ALB stickiness | false | 그대로 |
+| RDS Multi-AZ · 백업 7일 | ✅ [527](../APP-527/spec.md) 에서 끝났다 | 없음 |
+
+> ⚠️ **server 의 `0 / 100` 은 한 대에서 「내리고 올리는」 배포다.** 지금도 배포마다 옛 태스크가 먼저
+> 빠지고 새 것이 뜰 때까지(대략 기동 시간만큼) API 가 비어 있다. 한 대일 때는 다른 길이 없어서 그렇게
+> 뒀지만 2대에서 이 값을 그대로 두면 **배포 중에 두 대가 동시에 빠질 수 있다.** 늘리는 명령에 배포
+> 설정을 같이 바꾼다.
+
+### 늘린 뒤 배포가 가는 길
+
+`100 / 200` · desired 2 면 ECS 가 새 리비전 태스크를 먼저 올리고(순간 최대 4개), 새 것이 ALB 헬스체크를
+지나면 옛 것을 하나씩 뺀다 — 대상 그룹에서 빼고 `deregistration_delay` 60초를 기다린 뒤 `SIGTERM`,
+`stopTimeout` 만큼 드레인. 새 태스크가 기동에 실패하면 서킷 브레이커가 이전 리비전으로 되돌린다.
+
+그 사이 사용자에게 일어나는 일은 PRO-43·44 가 이미 막아 둔 것들이다. 도는 채팅 턴은 ai 가 Valkey 스트림에
+쓰고 있으니 옛 server 태스크가 죽어도 새 태스크의 `GET …/events?after=` 로 이어진다(PRO-44). 전사
+소켓은 끊겼다가 [535](../APP-535/spec.md) 의 재연결이 새 세션으로 잇는다.
+
+### 절차
+
+1. `service.instance.id` 를 먼저 푼다 — task definition 의 `OTEL_RESOURCE_ATTRIBUTES` 에 태스크를 가르는
+   값을 넣고 Grafana 에서 갈리는지 본다. 이것이 끝나기 전에는 2 로 가지 않는다
+2. 한 명령으로 둘을 같이 바꾼다 — `desiredCount 2` 와 배포 설정 `minimumHealthyPercent=100,maximumPercent=200`.
+   따로 하면 첫 배포가 옛 값(0 / 100)으로 나간다
+3. `describe-services` 로 `runningCount 2`, `describe-tasks` 로 두 태스크가 `2a` · `2b` 에 하나씩인지
+4. 위 「완료 기준」을 그대로 밟는다 — 시크릿 창 둘을 **서로 다른 태스크**에 붙인다(응답 헤더나 로그의
+   태스크 id 로 가른다). 같은 태스크면 아무것도 검증한 게 아니다
+5. `pg_stat_activity` 로 연결 수. RDS 접속은 이제 EC2 가 없으니 일회성 Fargate 태스크 + ECS Exec 으로 간다(📌 아직 안 만들었다)
+6. **되돌리기**: `desiredCount 1`. 배포 설정은 `100 / 200` 을 그대로 둬도 된다 — 한 대에서도 새 것을 먼저
+   올리고 옛 것을 빼는 쪽이 지금보다 낫다
