@@ -4,7 +4,7 @@
 
 - 닿는 곳: `heymoa-ai` · `heymoa-server` · `heymoa-web` 셋 다. 저장소마다 이슈 하나
 - 계약 변경: 있음. 공개 REST 셋(`POST /messages` · `POST …/resolve` 가 `202`, `GET …/turns/{turnId}/events` 신설), SSE 프레임의 `id:`, server↔ai 경계(SSE → Valkey Stream). 정본은 [계약](docs/계약.md)과 `contracts/specs/`
-- 관련 ADR: [0012 agent-chat-sse-relay](../../adr/0012-agent-chat-sse-relay.md) 를 **대체**한다. 새 ADR 은 [0024](../../adr/0024-agent-chat-frames-on-valkey-stream.md)
+- 관련 ADR: [0012 agent-chat-sse-relay](../../adr/0012-agent-chat-sse-relay.md) 의 「POST 응답이 곧 SSE」·「server 가 ai 의 SSE 를 통과시킨다」와 어긋난다. ADR 갱신은 이 프로젝트 범위 밖이다
 - 관계: [PRO-43 서버 이중화](../PRO-43-서버-이중화/prd.md) 의 [APP-537](../PRO-43-서버-이중화/spec/APP-537/spec.md)(server 2대) **선행**이다. ai 를 Fargate 로 옮기는 일은 PRO-43 이 한다
 
 > 🔴 **2026-09-03 재계획.** 앞 판(설계·spec·계약-변경)은 세부까지 정해 놓고도 근거 없는 값이 많아 통째로 버렸고,

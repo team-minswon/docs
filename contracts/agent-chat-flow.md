@@ -4,7 +4,7 @@
 기획: pm/2-product/feature-specs/04-chatbots.md · 설계: [PRO-44 아키텍처](../projects/PRO-44-AgentChat-기능-Redis-Streams-로-개선/docs/아키텍처.md)
 
 핵심 구조: **server는 유일한 public edge**이고, **프레임은 ai 가 Valkey Stream 에 쓰고 server 가 읽어 브라우저 SSE 로
-흘린다** (PRO-44, [ADR-0024](../adr/0024-agent-chat-frames-on-valkey-stream.md)). 명령(요청·승인·거절·중지)은 HTTP 다.
+흘린다** (PRO-44). 명령(요청·승인·거절·중지)은 HTTP 다.
 server 는 턴이 끝날 때 스트림을 읽어 히스토리를 자기 DB에 저장한다.
 
 **챗봇은 한 종류다. 공유 챗봇은 PRO-40에서 걷어냈다.** 각자 자기 대화를 쓰므로 남의 스트림을 볼 사람이 없다.

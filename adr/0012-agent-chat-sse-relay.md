@@ -1,6 +1,6 @@
 # agent 채팅은 SSE로 보내고 server가 유일한 public edge로 중계한다
 
-- 상태: 대체됨 — [ADR-0024](0024-agent-chat-frames-on-valkey-stream.md) (2026-09-03). server 가 유일한 public edge 인 것과 자격증명·인증 규칙은 유효하다. 「POST 응답이 곧 SSE」와 「server 가 ai 의 SSE 를 통과시킨다」가 대체됐다
+- 상태: 채택됨
 - 작성일: 2026-07-22
 - 관련 문서: [ADR-0003](0003-stomp-over-raw-websocket.md), [ADR-0010](0010-poll-for-job-completion.md), [ADR-0011](0011-server-only-oauth-credentials.md), APP-74, APP-105, APP-107, APP-229
 
