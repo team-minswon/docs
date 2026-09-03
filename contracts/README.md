@@ -42,9 +42,9 @@ contracts/
 | 파일 | 경계 | owner | source (원본이 어디) | status | 규모 |
 |---|---|---|---|---|---|
 | [specs/openapi3-server.yml](specs/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 구현 반영됨 | 53경로 (public 45 / internal 8) · 67 operation · 82 schema · OpenAPI 3.0.1 · `info.version 1.0.0` |
-| [specs/asyncapi-web-server.yml](specs/asyncapi-web-server.yml) | web ↔ server 비동기 (전사·노트 토픽 STOMP + 채팅 SSE) | **합본 — 구간마다 다름** | 전사·노트 토픽 STOMP = `heymoa-server/asyncapi.yml` 미러 / **채팅 SSE = 이 파일이 원본** | 🟢 구현 반영됨 | 6채널 · 6 operation (STOMP 5 / SSE 1) · noteTopic 메시지 8 · 2서버 · AsyncAPI 3.0.0 · `info.version 3.0.0` |
-| [specs/asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) | server ↔ ai 채팅 SSE | heymoa-ai | **계획 문서** — 이벤트 스키마는 web-server 파일을 `$ref` | 🟢 구현 반영됨 | 1채널 · 1 operation · 이벤트 **9종** 전부 `$ref` · AsyncAPI 3.0.0 · `info.version 2.0.0` |
-| [specs/openapi3-ai.yml](specs/openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | heymoa-ai | **수기 기록** — 구현이 먼저, 계약이 따라온다 (2.1절) | 🟢 구현 반영됨 | 3경로 · 3 operation + callback 1 · OpenAPI 3.1.0 · `info.version 2.1.0` |
+| [specs/asyncapi-web-server.yml](specs/asyncapi-web-server.yml) | web ↔ server 비동기 (전사·노트 토픽 STOMP + 채팅 SSE) | **합본 — 구간마다 다름** | 전사·노트 토픽 STOMP = `heymoa-server/asyncapi.yml` 미러 / **채팅 SSE = 이 파일이 원본** | 🟡 **PRO-44 계약 선반영** (2026-09-03). 채팅 구간이 턴 스트림 `GET …/turns/{turnId}/events` · 11 메시지. 구현은 APP-541·APP-551 | 6채널 · 6 operation (STOMP 5 / SSE 1) · noteTopic 메시지 8 · 2서버 · AsyncAPI 3.0.0 · `info.version 4.0.0` |
+| [specs/asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) | ai → server 채팅 프레임 (**Valkey Stream** `heymoa:turn:{turnId}`) | heymoa-ai | **계획 문서** — 이벤트 스키마는 web-server 파일을 `$ref` | 🟡 **PRO-44 계약 선반영** (2026-09-03). SSE 에서 Valkey Stream 으로. 구현은 APP-550·APP-541 | 1채널 · 2 operation (send/receive) · 이벤트 **9종** 전부 `$ref` · AsyncAPI 3.0.0 · `info.version 3.0.0` |
+| [specs/openapi3-ai.yml](specs/openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | heymoa-ai | **수기 기록** — 구현이 먼저, 계약이 따라온다 (2.1절) | 🟡 **PRO-44 계약 선반영** (2026-09-03). 채팅 두 경로가 `202`. 구현은 APP-550 | 3경로 · 3 operation + callback 1 · OpenAPI 3.1.0 · `info.version 3.0.0` |
 | [agent-chat-flow.md](agent-chat-flow.md) | web → server → ai 채팅 루프 | 공동 | **수기 서술** — 계약이 아니라 흐름·경계 규칙 요약 | 🟢 구현 반영됨 | 시퀀스 3종 + 경계 규칙 표 |
 | `heymoa-web/openapi3.yml` (구현 레포) | web이 코드 생성에 쓰는 사본 | heymoa-web | **미러** — `openapi3-server.yml`에서 `/internal/**` 제거 | 🔴 **두 릴리스 뒤처짐** | 현재 37경로 · 49 operation · 45 schema / 미러하면 39경로 · 52 schema |
 
@@ -134,7 +134,7 @@ web 사본 복사 + `/internal` 삭제 → `pnpm orval`)은 사람이 한다.
 | server의 REST 시그니처·DTO | **server 코드** (계약 아님) | `./gradlew clean openapi3` → `specs/openapi3-server.yml` 복사 → web 사본 갱신 → `pnpm orval` | web 생성 훅이 낡은 채로 남는다 |
 | **새 컨트롤러 매핑 추가** | server 코드 + **`XxxControllerDocsTest`** | 위와 같음 | **DocsTest를 안 붙이면 계약에서 조용히 빠진다** |
 | 전사·노트 토픽 STOMP 메시지·목적지 | **`heymoa-server/asyncapi.yml`** (원본) | `*WebSocketDocsTest` 통과 → `specs/asyncapi-web-server.yml`의 STOMP 구간에 복사 | 미러가 갈라진다 |
-| agent 채팅 SSE 이벤트 | **`specs/asyncapi-web-server.yml`** (원본) | 끝. `asyncapi-server-ai.yml`이 `$ref`하므로 자동 반영 | 두 구간 포맷이 갈라져 passthrough가 깨진다 |
+| agent 채팅 SSE 이벤트 | **`specs/asyncapi-web-server.yml`** (원본) | 끝. `asyncapi-server-ai.yml`이 `$ref`하므로 자동 반영 | 두 구간 포맷이 갈라져 server 가 흘리는 `data` 가 깨진다 |
 | ai 내부 REST 요청·응답 | **`specs/openapi3-ai.yml`** (수기 원본) | ai 구현이 따라간다 | 계약과 구현이 갈라진다 |
 | **server가 ai에 주는 응답 필드** | server 코드 → `specs/openapi3-server.yml` | **ai의 `infrastructure/server/schemas/`도 같은 PR에서** | 필드가 조용히 유실된다 — pydantic이 extra를 허용한다 |
 | 채팅 흐름의 경계 규칙 | **`agent-chat-flow.md`** | 필요하면 경계 문서도 | 규칙이 구두 전승으로 남는다 |

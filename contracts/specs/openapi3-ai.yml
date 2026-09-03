@@ -13,22 +13,18 @@ info:
     - 데이터는 오직 API payload로만 이동한다 (cross-database 접근 금지).
     - toolCredentials는 요청 스코프에서만 존재한다. 저장·로깅 금지 (아래 각 필드 설명 참조).
 
-    ## 호출자가 거는 타임아웃 (heymoa-server 실측값)
+    ## 호출자가 거는 타임아웃 (heymoa-server)
 
-    이 값들이 응답 지연의 상한이다. 넘기면 server가 연결을 끊고 유저에게 오류가 간다.
+    두 채팅 경로는 `202` 로 끊는다(PRO-44). server 는 connect 5초 · read 5초를 건다 — 그 안에
+    `202` 가 안 오면 턴을 `FAILED(UPSTREAM_ERROR)` 로 굳힌다.
 
     | 경로 | connect | read |
     |---|---|---|
-    | `POST /internal/v1/agent-chats/{chatId}/messages` (SSE) | 5초 | **60초 유휴** — 행 간격 기준 |
-    | `POST /internal/v1/agent-chats/{chatId}/approvals/{approvalId}/resolve` (SSE) | 5초 | **60초 유휴** |
+    | `POST /internal/v1/agent-chats/{chatId}/messages` | 5초 | 5초 |
+    | `POST /internal/v1/agent-chats/{chatId}/approvals/{approvalId}/resolve` | 5초 | 5초 |
 
-    SSE의 60초는 전체 소요가 아니라 **입력 행 사이 간격**이다. 승인 대기·도구 실행처럼 이벤트가
-    없는 구간은 keepalive comment(15초 이하)로 채운다 — asyncapi-server-ai.yml 참조.
-
-    **승인 재개도 SSE다.** 예전에는 204만 내고 결과를 1차 스트림으로 보냈는데, 그러면 승인
-    대기 동안 그 연결이 살아 있어야 한다 — **사람을 기다리는 시간은 연결이 버티는 시간보다
-    길다.** 1차 스트림은 승인 카드를 끝으로 닫히고, 이 요청의 스트림이 나머지 절반을 나른다
-    (APP-482 · APP-487).
+    **프레임은 이 응답으로 오지 않는다.** ai 가 Valkey Stream `heymoa:turn:{turnId}` 에 쓰고 server 가
+    읽는다 — asyncapi-server-ai.yml 참조. 승인 재개도 같은 스트림에 이어 쓴다.
 
     ## 인증 — 이 방향은 비어 있다
 
@@ -39,8 +35,8 @@ info:
     **비대칭이 의도된 것이 아니라 구멍이라고 판정했다** — APP-500 이 그것을 받는다.
     대칭으로 가려면 server 의 ai 호출 둘(`AgentChatSseClient`, `analysis` 클라이언트)이 헤더를
     실어야 하므로, **먼저 정한 뒤 양쪽을 같은 변경으로 맞춘다** — 여기만 고치면 모든 호출이
-    401이 된다.
-  version: "2.1.0"
+    401이 된다. (server 의 채팅 클라이언트는 PRO-44 에서 `AgentChatAiClient` 가 됐다.)
+  version: "3.0.0"
 servers:
   - url: "/"
     description: "내부 네트워크의 heymoa-ai 인스턴스"
@@ -48,7 +44,7 @@ tags:
   - name: "Analyses"
     description: "회의 종료 후 비동기 분석 (202 + callback 패턴)"
   - name: "AgentChats"
-    description: "agent 채팅 (SSE 스트리밍)"
+    description: "agent 채팅 (202 + Valkey Stream)"
 paths:
   /internal/v1/analyses:
     post:
@@ -120,22 +116,22 @@ paths:
     post:
       tags:
         - "AgentChats"
-      summary: "agent 채팅 메시지 전송 (SSE 스트림 응답)"
+      summary: "agent 채팅 턴 시작 (202, 프레임은 Valkey Stream)"
       description: |
-        유저 메시지를 받아 LangGraph agent 루프를 실행하고,
-        응답을 text/event-stream(SSE)으로 스트리밍한다.
-        이벤트 스키마는 asyncapi-server-ai.yml 계약을 따른다
-        (message_start / turn_started / thinking_delta / token / tool_call_start /
-        tool_approval_request / tool_approval_resolved / tool_call_result /
-        message_end / error).
+        유저 메시지를 받아 **`202` 로 끊고**, 백그라운드 태스크가 LangGraph agent 루프를 실행하며
+        프레임을 Valkey Stream `heymoa:turn:{turnId}` 에 쓴다. 이벤트 스키마는 asyncapi-server-ai.yml
+        계약을 따른다 (message_start / thinking_delta / token / tool_call_start /
+        tool_approval_request / tool_approval_resolved / tool_call_result / message_end / error).
 
-        스트림 규약 세 가지는 어기면 조용히 깨진다:
-        - **반드시 message_end 또는 error로 끝낸다.** 종료 이벤트 없이 연결이 닫히면 server는
-          실패로 처리하고 응답을 저장하지 않는다.
-        - **message_end.content는 비어 있지 않은 문자열이어야 한다.** 아니면 server가 스트림을
-          실패시킨다 (저장을 건너뛰지 않는다).
+        스트림 규약 셋은 어기면 조용히 깨진다:
+        - **반드시 message_end · error · tool_approval_request 중 하나로 끝낸다.** 종료 프레임 없이
+          멈추면 server 의 워치독이 5분 침묵으로 실패를 굳힌다. 취소만 예외다 — 취소 키를 보면 조용히 멈춘다.
+        - **message_end.content는 비어 있지 않은 문자열이어야 한다.** 아니면 server가 실패로 굳힌다.
         - **approvalId·toolCallId는 이벤트 사이에서 짝이 맞아야 한다.** approvalId는 13자 TSID다 —
           아니면 승인 API가 404가 되어 카드가 죽는다.
+
+        **검증은 `202` 전에 끝난다.** 스키마 위반은 400. 종료 중(드레인)이면 503 — server 는 그것을
+        `UPSTREAM_ERROR` 로 굳힌다. `turnId` 는 필수다. 스트림 키가 그것이다.
 
         대화 상태는 chatId 기준으로 heymoa-ai의 LangGraph checkpointer가 유지한다
         (멀티턴 지원 — heymoa-server는 히스토리를 다시 보낼 필요 없음).
@@ -173,17 +169,17 @@ paths:
             schema:
               $ref: "#/components/schemas/AgentChatMessageRequest"
       responses:
-        "200":
+        "202":
           description: |
-            SSE 스트림. 각 이벤트는 `event: <type>` + `data: <json>` 형식이며
-            payload 스키마는 asyncapi-server-ai.yml에 정의한다.
-          content:
-            text/event-stream:
-              schema:
-                type: "string"
-                description: "asyncapi-server-ai.yml 계약을 따르는 SSE 이벤트 스트림"
+            턴을 받았다. 본문 없음. 프레임은 Valkey Stream `heymoa:turn:{turnId}` 로 온다.
         "400":
           description: "payload 검증 실패"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: "종료 중이라 새 턴을 받지 않는다"
           content:
             application/json:
               schema:
@@ -192,12 +188,11 @@ paths:
     post:
       tags:
         - "AgentChats"
-      summary: "쓰기 도구 승인·거절 (SSE 스트림 응답)"
+      summary: "쓰기 도구 승인·거절 (202, 같은 스트림에 이어 쓴다)"
       description: |
-        멈춰 있던 실행을 **이 요청의 스트림으로** 이어 간다.
-
-        1차 스트림은 승인 카드를 끝으로 이미 닫혔다. 그래서 이 응답이 **나머지 절반**을
-        나른다 — 도구 결과도 답변 본문도 여기로 온다. APPROVED면 도구를 실행하고,
+        멈춰 있던 실행을 이어 간다. **`202` 로 끊고** 백그라운드 태스크가 **같은 스트림 키**
+        `heymoa:turn:{turnId}` 에 나머지 절반을 쓴다 — 첫 프레임은 `tool_approval_resolved`,
+        그 뒤 도구 결과와 답변 본문, `message_end`. APPROVED면 도구를 실행하고,
         REJECTED면 도구 없이 agent가 거절을 반영해 답을 이어간다.
 
         **메시지 요청이 받는 것을 전부 다시 받는다.** ai 가 1차에서 붙들어 둔 것이 하나도
@@ -205,8 +200,8 @@ paths:
         것이 아니라 **server 가 그 턴의 USER 행에서 다시 읽은 것**이다 — 믿으면 승인 한 번으로
         다른 질문·다른 범위를 실행시킬 수 있다.
 
-        **판정은 헤더가 나가기 전에 한다.** 멈춰 선 자리가 이 승인이 아니면 404다.
-        스트림을 반쯤 열어 놓고는 상태 코드로 알릴 방법이 없다.
+        **판정은 `202` 전에 한다.** 멈춰 선 자리가 이 승인이 아니면 404다. server 는 그 404 를 받아
+        claim 을 되돌리고 브라우저에 404 를 준다.
 
         멱등성: 이미 확정된 approvalId 재호출은 새 실행을 만들지 않는다. 대기 중이 아니면 404다.
       operationId: "resolveToolApproval"
@@ -228,22 +223,23 @@ paths:
             schema:
               $ref: "#/components/schemas/ResolveToolApprovalRequest"
       responses:
-        "200":
+        "202":
           description: |
-            SSE 스트림. 답의 나머지 절반이 여기로 온다 — 메시지 경로와 **같은 모양**이다.
-          content:
-            text/event-stream:
-              schema:
-                type: "string"
-                description: "asyncapi-server-ai.yml 계약을 따르는 SSE 이벤트 스트림"
+            재개했다. 본문 없음. 나머지 절반은 같은 스트림 키로 온다.
         "404":
-          description: "대기 중인 승인 요청 없음 (타임아웃 만료 포함)"
+          description: "대기 중인 승인 요청 없음"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "400":
           description: "payload 검증 실패"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: "종료 중이라 새 턴을 받지 않는다"
           content:
             application/json:
               schema:
