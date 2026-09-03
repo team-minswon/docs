@@ -46,7 +46,7 @@ contracts/
 | [specs/asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) | ai → server 채팅 프레임 (**Valkey Stream** `heymoa:turn:{turnId}`) | heymoa-ai | **계획 문서** — 이벤트 스키마는 web-server 파일을 `$ref` | 🟢 구현 반영됨 (2026-09-03, APP-550 ai · APP-541 server). SSE 에서 Valkey Stream 으로 | 1채널 · 2 operation (send/receive) · 이벤트 **9종** 전부 `$ref` · AsyncAPI 3.0.0 · `info.version 3.0.0` |
 | [specs/openapi3-ai.yml](specs/openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | heymoa-ai | **수기 기록** — 구현이 먼저, 계약이 따라온다 (2.1절) | 🟢 구현 반영됨 (2026-09-03, APP-550). 채팅 두 경로가 `202` | 3경로 · 3 operation + callback 1 · OpenAPI 3.1.0 · `info.version 3.0.0` |
 | [agent-chat-flow.md](agent-chat-flow.md) | web → server → ai 채팅 루프 | 공동 | **수기 서술** — 계약이 아니라 흐름·경계 규칙 요약 | 🟢 구현 반영됨 | 시퀀스 3종 + 경계 규칙 표 |
-| `heymoa-web/openapi3.yml` (구현 레포) | web이 코드 생성에 쓰는 사본 | heymoa-web | **미러** — `openapi3-server.yml`에서 `/internal/**` 제거 | 🔴 **두 릴리스 뒤처짐** | 현재 37경로 · 49 operation · 45 schema / 미러하면 39경로 · 52 schema |
+| `heymoa-web/openapi3.yml` (구현 레포) | web이 코드 생성에 쓰는 사본 | heymoa-web | **미러** — `openapi3-server.yml`에서 `/internal/**` 제거 | 🟢 동기화됨 (2026-09-03, APP-551 · web `pro-44`) | 45경로 · 62 schema (internal 경로 8 · schema 35 제거) |
 
 **`asyncapi-web-server.yml`이 합본인 것이 여기서 가장 헷갈리는 지점이다.** 같은 파일 안에서
 전사·노트 토픽 STOMP 구간은 **미러**(고치면 덮인다), 채팅 SSE 구간은 **원본**(여기서 고쳐야
