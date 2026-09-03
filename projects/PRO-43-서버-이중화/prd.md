@@ -308,6 +308,7 @@ flowchart LR
 | [534](spec/APP-534/spec.md) | 인프라 | ECR · OIDC · ECS · Fargate **1대** · ~~**사설 호스팅 영역**~~ — **진행 중** (2026-09-02: 대상 그룹 `heymoa-app-fargate-tg` · task definition `heymoa-server:1` 완료. **리스너 전이라 트래픽은 EC2 다**) | 532 |
 | [535](spec/APP-535/spec.md) | **web** | 녹음 소켓 재연결·재전송 + 노트 토픽 8종 | 531 |
 | [536](spec/APP-536/spec.md) | **ai** | `SERVER_BASE_URL` 을 이름으로 (한 줄) | 534 와 **같이** |
+| [552](spec/APP-552/spec.md) | **ai · 인프라** | ai 를 Fargate 한 대로, server 가 Service Connect 이름 `heymoa-ai:8000` 으로 부른다. Valkey SG·`VALKEY_*`·`stopTimeout` 도 여기 | 534 뒤. **PRO-44 배포의 선행** (2026-09-03) |
 | [537](spec/APP-537/spec.md) | 인프라 | 🎯 **2대로 늘린다** | 531 · 533 · 534 · **APP-541 (PRO-44)** |
 
 > 🔴 **2026-09-02 정정 — 534 에서 사설 호스팅 영역(PHZ)을 뺐다.** 위 그림의 534 라벨도 같이
