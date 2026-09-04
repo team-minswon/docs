@@ -8,6 +8,7 @@
 - 계약 변경: 없음
 - 근거 계약·ADR: [ADR-0001](../../../../adr/0001-tsid-external-id.md) — 시도 키 `run_key` 가 TSID 라 시간순 정렬이 곧 주기 순서다 · [APP-543 spec](../../../PRO-33-회의-중-맥락-연결/spec/APP-543/spec.md) — apply 요청에서 `shortlist` 를 걷어냈고, 선별 정보는 서버로 가지 않는다 · heymoa-ai `harness/v005-2026-08-19/rules/persistence.md` — 정본 복제 금지, 질의 목록·예산·볼륨을 plan 에 먼저 적는 규칙
 - 읽은 문서: docs `origin/main @ bc5559e` · heymoa-ai `origin/pro-45/실시간-맥락-역할-경계-정리` (APP-554 PR #144 병합 뒤)
+- 구현: heymoa-ai [PR #146](https://github.com/team-minswon/heymoa-ai/pull/146) → `pro-45` @ `9d8372e7`. 구현에서 달라진 것(컬럼 이름·문서 스키마)은 아래에 반영했다
 
 ## 문제
 
@@ -44,8 +45,8 @@ sequenceDiagram
     participant S as heymoa-server
     C->>M: 모델 입력(앞 맥락·배치·선별 명제)
     M-->>C: 판정 결과
-    Note over C: 번호 표·변경·탈락을 JSON 으로 조립<br/>실패하면 오류 종류만 남기고 계속
-    C->>L: INSERT 시도 행 + metadata (같은 문장)
+    Note over C: 번호 표·변경·탈락을 `CycleRecord` 로 조립<br/>실패하면 오류 종류만 남기고 계속
+    C->>L: INSERT 시도 행 + record (같은 문장)
     C->>S: PUT apply
     S-->>C: 적용 / 거절
     C->>L: UPDATE 상태·실패 사유 (기존)
@@ -53,9 +54,11 @@ sequenceDiagram
 
 ### 저장 자리
 
-`live_context_attempts` 에 jsonb 컬럼 `metadata` 를 더한다. `transcript_units`·`candidate_index` 가 정식 컬럼 밖 속성을 `metadata` 에 두는 것과 같은 규칙이다(heymoa-ai `docs/design/erd.md`). 마이그레이션 한 장, 표 추가 없음. 옛 앱이 모르는 컬럼이라 되돌린 앱의 INSERT 는 그대로 통과한다.
+`live_context_attempts` 에 jsonb 컬럼 `record` 를 더한다(마이그레이션 `0013`). 이름을 `metadata` 로 두지 않는다 — 이 레포에서 `metadata` jsonb 는 `transcript_units`·`candidate_index` 처럼 "정식 컬럼 밖 자유형 속성" 인데, 여기 남기는 것은 스크립트가 키를 파싱하는 **모양이 고정된 문서**다. 자유형처럼 보이면 다음 사람이 키를 아무거나 넣는다.
 
-값은 `save_prepared`·`promote_prepared` 가 쓰는 INSERT 한 문장에 함께 실린다(`persistence/live/statements.py::attempt_values`). 별도 UPDATE 를 두지 않는다. 회수 경로(`recover_attempt`)는 모델을 다시 부르지 않으므로 처음 INSERT 한 값이 그대로 남는다.
+문서의 모양과 버전은 `application/dto/live/cycle_record.py::CycleRecord`(pydantic, `extra="forbid"`)가 정본이다. `schema_version` 이 문서 모양의 버전이고, 키를 더하거나 뜻을 바꾸면 올린다. 읽는 쪽은 같은 모델로 되읽어 모르는 버전·모르는 키를 거절한다. 조립이 실패한 주기는 같은 규칙의 `CycleRecordFailure`(버전과 오류 종류뿐)다. 만든 모델·프롬프트·선별의 버전은 `produced_by` 로 이름을 갈라 문서 모양의 버전과 섞이지 않게 한다. 표 추가 없음. 옛 앱이 모르는 컬럼이라 되돌린 앱의 INSERT 는 그대로 통과한다.
+
+값은 `save_prepared` 의 INSERT 한 문장에 함께 실린다(`persistence/live/statements.py::attempt_values`). 재시도 승격은 직접 경로(`promote_prepared`)와 마감 재조정 재생 두 곳에서 일어나므로 옮기는 칸을 `statements.py::promote_row` 한 벌로 두어 두 경로가 어긋나지 않게 한다 — 구현 리뷰에서 재조정 쪽이 `record` 를 빠뜨린 것이 잡혀 그렇게 모았다. 별도 UPDATE 를 두지 않는다. 회수 경로(`recover_attempt`)와 terminal 닫기는 원장 행을 다시 읽어 닫으므로 `record` 를 덮지 않는다.
 
 ### 담는 것
 
@@ -66,44 +69,46 @@ sequenceDiagram
 | 앞 맥락 | 줄 순서대로 세그먼트 id | `ModelInput.window` |
 | 배치 | 줄 순서대로 세그먼트 id | `ModelInput.batch` |
 | 선별 명제 | 슬롯 순서대로 명제 id·revision·올린 축(`SelectionChannel`)·근거 원문 세그먼트 id 목록 | `ModelInput.proposals` — `said` 는 지금 비어 있고 자리만 둔다 |
-| 선별에서 빠진 수 | 색인이 모르는 명제 수, 토큰 예산으로 밀린 명제 수 | `ModelInput.unindexed` · `_select_within_budget` 에 카운터 하나를 더해 `ModelInput` 에 실린다 |
+| 선별에서 빠진 수 | 색인이 모르는 명제 수, 토큰 예산으로 밀린 명제 수 | `ModelInput.unindexed` · `ModelInput.over_budget`(`_select_within_budget` 이 센다). 슬롯이 차서 못 본 명제는 후자에 안 든다 — 자리 수가 이미 말한다 |
 | 변경 | 출력 순번·연산·대상 슬롯·세우는 종류 | `ClassificationResult.changes` — 대상 슬롯은 `Change.target.id` 를 `ModelInput.proposals` 에서 찾아 되돌린다 |
-| 탈락 | 출력 순번·사유·대상 슬롯 | `ClassificationResult.drops` — 대상 슬롯은 파서의 `Dropped.target` 을 application 의 `Dropped` 까지 올린다. 원문(`raw`)은 넣지 않는다 |
-| 버전 | 모델·프롬프트·선별 버전 | `ClassificationResult.model_version`·`prompt_version`·`shortlist_version` |
+| 탈락 | 출력 순번·사유·대상 슬롯 | `ClassificationResult.drops` — 대상 슬롯은 파서의 `Dropped.target` 을 application 의 `Dropped.target_slot` 까지 올린다. 원문(`raw`)은 넣지 않는다 |
+| 만든 것의 버전 `produced_by` | 모델·프롬프트·선별 버전 | `ClassificationResult.model_version`·`prompt_version`·`shortlist_version` |
+| 문서 모양의 버전 `schema_version` | 지금 1 | `CycleRecord` 의 `Literal` |
 
-JSON 키 이름은 plan 이 정한다. 계약 어휘(`ordinal`·`snapshotKey`·`candidateId`)를 다시 들이지 않고 이 레포의 말로 짓는다. 모델 출력의 자리 번호 `output_ordinal` 은 우리 개념이라 그대로 쓴다(APP-554 spec).
+키 이름은 `CycleRecord` 가 정본이고 계약 어휘(`ordinal`·`snapshotKey`·`candidateId`)를 다시 들이지 않는다. 슬롯·줄 번호는 따로 적지 않고 배열 순서가 번호다(`ModelInput` 과 같은 규칙). 모델 출력의 자리 번호 `output_ordinal` 은 우리 개념이라 그대로 쓴다(APP-554 spec).
 
-조립은 application 층의 순수 함수 하나다. `ClassificationResult` 를 받아 JSON 값으로 바꾸고, `PreparedAttempt` 에 실려 어댑터가 컬럼에 쓴다. 파서의 `Dropped.lane`·`index` 는 읽는 곳이 없으므로 지운다(APP-545 가 이 이슈로 넘긴 판정).
+조립은 application 층의 순수 함수(`services/live/cycle_record.py::record_cycle`)다. `ClassificationResult` 를 받아 `CycleRecord` 를 만들고, 주기 실행이 JSON 으로 덤프해 `PreparedAttempt.record` 에 실으면 어댑터가 컬럼에 쓴다. 파서의 `Dropped.lane`·`index` 는 읽는 곳이 없으므로 지운다(APP-545 가 이 이슈로 넘긴 판정).
 
 크기는 정책이 이미 묶는다. 슬롯 수 `ClassificationPolicy.max_shortlist_items`, 앞 맥락 줄 수 `LiveContextPolicy.max_context_segments`, 변경·탈락 수는 출력 상한. 따로 잠그지 않는다.
 
 ### 이어 읽기
 
-지목된 명제는 `metadata` 안 변경 목록의 대상 슬롯으로 읽는다. 새로 만들어진 명제는 새 값을 두지 않고 `transcript_units.run_key` ↔ `candidate_ids` 를 `run_key` 로 조인해 읽는다. 이 조인은 피드 한 틱 뒤에 채워지고, 회수 경로로 끝난 주기는 `_record_batch` 를 건너뛰어 비어 있다. 그 구멍은 이 이슈가 메우지 않고 스크립트 출력에 빈 값으로 드러낸다.
+지목된 명제는 `record` 안 변경 목록의 대상 슬롯으로 읽는다. 새로 만들어진 명제는 새 값을 두지 않고 `transcript_units.run_key` ↔ `candidate_ids` 를 `run_key` 로 조인해 읽는다. 이 조인은 피드 한 틱 뒤에 채워지고, 회수 경로로 끝난 주기는 `_record_batch` 를 건너뛰어 비어 있다. 그 구멍은 이 이슈가 메우지 않고 스크립트 출력에 빈 값으로 드러낸다.
 
 ### 읽는 경로
 
-`scripts/` 에 스크립트 하나. note id 를 받아 `live_context_attempts` 를 `run_key` 순으로 읽고 주기마다 한 줄 JSONL 을 찍는다. 각 줄에 선별 슬롯·변경·탈락·상태·실패 사유·(조인된) 새 명제 id 가 실린다. 끝에 회의 단위 지목 비율을 낸다. 기존 `scripts/verify_live_context.py` 와 같은 자리이고 서비스 API 면적을 늘리지 않는다. 질의 두 개(원장 나열, `transcript_units` 조인)의 조건·빈도·예산·볼륨은 plan 이 표로 적는다(`persistence.md` "설계는 질의에서 시작합니다").
+`scripts/live_cycles.py --note <TSID>`. `live_context_attempts` 를 `run_key` 순으로 읽고 주기마다 한 줄 JSONL 을 찍는다. 각 줄에 상태·실패 사유·`record`(같은 `CycleRecord` 로 되읽은 것)·(조인된) 새 명제 id 가 실리고, 끝에 회의 단위 지목 비율을 분자·분모와 함께 낸다. 분모는 모델에게 보인 선별 슬롯 수의 합, 분자는 변경이 겨냥한 (주기, 슬롯) 의 고유 수다. DB 는 앱과 같은 `DatabaseSettings` 로 붙고, TSID 가 아닌 입력은 exit 2, 기록된 주기가 없으면 exit 1 로 끝나 입력 오류가 빈 성공처럼 보이지 않는다. 서비스 API 면적을 늘리지 않는다. 질의 두 개(원장 나열, `transcript_units` 조인)의 조건·빈도·예산·볼륨은 plan 의 표에 있다.
 
 ### 실패
 
-JSON 조립은 payload 조립(`_write_request`)과 **다른** try 안에 둔다. `_write_request` 의 예외 처리는 lane 을 `BLOCKED_CONTRACT` 로 막는 경로라 관측 실패가 거기로 흘러가면 안 된다. 조립이 실패하면 `metadata` 에 오류 종류 하나만 남기고 INSERT 는 그대로 진행한다. 실패 종류는 기존 dispatch 로그(`observability/live_dispatch.py`)에 필드 하나로 더한다.
+조립(`live_dispatch/execution.py::_build_cycle_record`)은 payload 조립(`_write_request`)과 **다른** try 안에 둔다. `_write_request` 의 예외 처리는 lane 을 `BLOCKED_CONTRACT` 로 막는 경로라 관측 실패가 거기로 흘러가면 안 된다. 조립이 실패하면 `record` 에 `CycleRecordFailure`(오류 종류 하나)만 남기고 INSERT 는 그대로 진행한다. `CancelledError` 는 `BaseException` 이라 삼키지 않는다. 실패 유형은 `cycle_record_error_type` 으로 보고·dispatch 로그·지표에 `unit_record_error_type` 옆에 선다.
 
 ### 보존
 
-정하지 않는다. 원장 행이 이미 영구 보존이고 어느 표에도 정리 장치가 없다. 주기당 크기는 **짐작**으로 수 KB 이내다(식별자 12건 + 세그먼트 id 수십 건 + 변경 몇 건). 실측은 plan 이 pair 실행 뒤 `pg_column_size` 로 재고, 되돌리는 조건은 "열린 질문"에 둔다.
+정하지 않는다. 원장 행이 이미 영구 보존이고 어느 표에도 정리 장치가 없다. 주기당 크기는 상한 크기 합성 기록으로 `pg_column_size` 를 쟀고 값은 PR #146 본문에 있다 — 처음 짐작한 "수 KB" 보다 작다. 실제 회의 값은 pair 를 안 돌려 아직 없고, 되돌리는 조건의 배수는 "열린 질문"에 남아 있다.
 
 ## 검토한 다른 안
 
 | 대안 | 왜 안 골랐나 |
 |---|---|
+| 컬럼 이름을 `metadata` 로 두고 자유형 dict 로 쓴다 | 스크립트가 키를 파싱하는 고정 모양이라 자유형처럼 보이면 다음 사람이 키를 아무거나 넣는다. 버전 없는 문서는 모양이 바뀔 때 읽는 쪽이 못 알아챈다. 구현 중 사용자가 짚어 `record` + `CycleRecord`(`schema_version`) 로 바꿨다 |
 | 별도 표, 선별 명제 하나가 한 행 | SQL 집계는 쉬워지지만 표·FK·인덱스가 하나 더 늘고 주기당 INSERT 가 최대 12개다. 되짚는 단위가 "시도 하나"이고 APP-538 plan 이 이미 `metadata` 컬럼으로 자리를 잡아 두었다 |
 | 저장하지 않고 구조화 로그만 채운다 | 코드는 가장 적지만 14일 뒤 사라지고, `transcript_units` 와 SQL 로 이어 읽을 수 없다. 완료 기준 "회의 단위 지목 비율"을 로그 질의로 내려면 매번 손으로 짜야 한다 |
 | 축별 rank·융합 점수까지 남긴다 | `retrieve_proposals` 안에서 버려지는 값이라 `ShortlistedProposal` 모양을 바꿔야 한다. "검색이 올렸는가"는 있고 없음으로 답이 나고, 순위가 필요한 것은 선별 회수율 개선 후속이다. 그때 더한다 |
 | 새로 만들어진 명제 id 를 피드 틱에서 원장 행에도 복사한다 | 같은 값이 `transcript_units.candidate_ids` 와 두 벌이 된다. `run_key` 조인 하나로 읽힌다 |
 | `deltas[].metadata` 로 선별 채널을 서버에 싣는다 | APP-543 이 그 자리를 열어 두었지만 지목된 delta 에만 붙고 목록 전체는 못 싣는다. 이슈가 "이 값은 서버로 가지 않는다"고 정했다 |
-| 회의가 끝나면 `metadata` 만 NULL 로 비운다 | 정리 경로가 하나 새로 생긴다. 부피가 실측되기 전에 만드는 장치는 추측이다 |
-| `metadata` 를 별도 UPDATE 로 뒤에 쓴다 | 왕복이 하나 늘고 그 UPDATE 자체가 또 하나의 실패 지점이 된다. 같은 INSERT 에 실으면 행이 있는 한 값도 있다 |
+| 회의가 끝나면 `record` 만 NULL 로 비운다 | 정리 경로가 하나 새로 생긴다. 부피가 실측되기 전에 만드는 장치는 추측이다 |
+| `record` 를 별도 UPDATE 로 뒤에 쓴다 | 왕복이 하나 늘고 그 UPDATE 자체가 또 하나의 실패 지점이 된다. 같은 INSERT 에 실으면 행이 있는 한 값도 있다 |
 | 이슈 문구대로 "낡은 색인" 판정을 새로 만든다 | 선별 로직 변경이다. 있는 값(`unindexed`)과 카운터 하나(예산으로 밀린 수)로 같은 물음에 답한다 |
 
 ## 범위 밖
@@ -111,7 +116,7 @@ JSON 조립은 payload 조립(`_write_request`)과 **다른** try 안에 둔다.
 - 선별 방식·렌더·프롬프트·출력 문법. 이 이슈는 관측만이다. 선별 회수율 개선은 후속(미발행)
 - 근거 원문 `said` 를 채우고 렌더하는 배관. APP-554 가 "540 이 받는 것을 기본"으로 넘겼지만 모델 입력을 바꾸는 일이라 관측 회차와 섞지 않는다. 별도 이슈로 발행한다. 이 이슈는 번호 표에 `said` 자리만 열어 두어 그 이슈가 채우면 기록이 따라간다
 - apply 요청·응답 계약. 서버로 가는 것은 없다
-- 옛 회의 백필. 배포 전 주기는 `metadata` 가 비어 있다
+- 옛 회의 백필. 배포 전 주기는 `record` 가 비어 있다
 - 화면. web 이 이 값을 읽는 일은 없다
 - HTTP 조회 면. 스크립트로 충분하다
 - 시도 원장의 `snapshot_key`·`payload_hash` 삭제. 다음 배포의 후속 마이그레이션(APP-522 자리)이고 이 마이그레이션에 섞지 않는다
@@ -121,34 +126,36 @@ JSON 조립은 payload 조립(`_write_request`)과 **다른** try 안에 둔다.
 
 **감지.** 세 층이다.
 
-- 기록 자체 — 통합 테스트(APP-538 plan 이 지목한 `tests/integration/test_live_context_persistence.py`)가 INSERT 뒤 `metadata` 의 번호 표가 `ModelInput` 과 같은지, 조립 실패 시 오류 종류만 남고 행은 있는지 본다
+- 기록 자체 — 단위 테스트(`tests/unit/application/live/test_cycle_record.py`)가 문서 모양·버전·본문 부재·되읽기를, 통합 테스트(`tests/integration/test_live_context_persistence.py`·`live_context_reconciliation/test_attempts.py`)가 INSERT·승격·재조정 승격·회수 뒤 `record` 가 남는지, `dispatch/test_cycle_record.py` 가 조립 실패 시 오류 종류만 남고 행은 있는지 본다
 - 이어 읽기 — pair 실시간 lane 을 한 회의 돌린 뒤 스크립트가 주기를 시간순으로 찍고 지목 비율을 낸다. 회수 경로 주기의 빈 조인이 빈 값으로 보인다
 - 배포 뒤 — dispatch 로그의 조립 실패 필드가 0 이 아니면 조립 코드가 어떤 입력에서 깨지는지 본다. 원장 행 수와 `metadata IS NULL` 행 수의 차이가 배포 전 회의 수와 맞는지 본다
 
-**감지하지 못하는 것.** 번호 표는 맞는데 스크립트의 지목 비율 정의가 물음과 어긋나는 경우다. 정의는 열린 질문에 있고, plan 이 확정하면 그 정의로 테스트 하나를 고정한다.
+**감지하지 못하는 것.** 번호 표는 맞는데 지목 비율 정의가 물음과 어긋나는 경우다. 정의는 위 "읽는 경로" 에 있고 스크립트가 분자·분모를 그대로 찍어 정의를 바꿔도 다시 돌릴 일이 없다. 그리고 조립 실패 뒤 `save_prepared` 가 마감을 넘겨 재조정으로 닫힌 주기는 원장에 실패 기록이 남지만 그 tick 의 보고에는 `cycle_record_error_type` 이 안 실린다 — 같은 마감 경로에서 `shortlist`·`unit_record_failure` 도 빠지는 기존 설계이고, 셋을 한 번에 볼 후속으로 둔다.
 
-**되돌리기.** 컬럼 추가만이라 앱을 되돌려도 옛 앱은 그 컬럼을 모르고 INSERT 가 통과한다. `deploy/README.md` "되돌린 앱과의 호환" 표의 어느 줄에도 걸리지 않는다 — 새 앱이 안 읽게 된 칸이 아니라 옛 앱이 모르는 칸이다. 되돌린 동안의 주기는 `metadata` 가 비고, 그것은 데이터 손실이 아니라 관측 공백이다. 마이그레이션 downgrade 는 컬럼을 지우며 그동안 쌓인 관측값이 사라진다. 원장 상태·payload 는 건드리지 않으므로 회수·재시도에는 영향이 없다.
+**되돌리기.** 컬럼 추가만이라 앱을 되돌려도 옛 앱은 그 컬럼을 모르고 INSERT 가 통과한다. `deploy/README.md` "되돌린 앱과의 호환" 표의 어느 줄에도 걸리지 않는다 — 새 앱이 안 읽게 된 칸이 아니라 옛 앱이 모르는 칸이다. 되돌린 동안의 주기는 `record` 가 비고, 그것은 데이터 손실이 아니라 관측 공백이다. 마이그레이션 downgrade 는 컬럼을 지우며 그동안 쌓인 관측값이 사라진다. 원장 상태·payload 는 건드리지 않으므로 회수·재시도에는 영향이 없다.
 
-**수용한 위험.** 회수 경로 주기의 새 명제 조인이 빈다는 것, 스크립트가 원장 컬럼을 직접 읽는다는 것(`payload` 를 조회원으로 쓰지 말라는 규칙은 실패 재현용 바이트에 대한 것이고 `metadata` 는 읽으라고 만드는 컬럼이다), 보존을 정하지 않는다는 것. 셋 다 사용자가 확인했다.
+**수용한 위험.** 회수 경로 주기의 새 명제 조인이 빈다는 것, 스크립트가 원장 컬럼을 직접 읽는다는 것(`payload` 를 조회원으로 쓰지 말라는 규칙은 실패 재현용 바이트에 대한 것이고 `record` 는 읽으라고 만드는 컬럼이다), 보존을 정하지 않는다는 것, 마감 재조정 경로의 보고 유실. 넷 다 사용자가 확인했다.
 
 ## 열린 질문
 
-- [ ] `metadata` 안 키 이름. 계약 어휘를 피하고 이 레포 말로 — plan 이 정한다
-- [ ] 지목 비율의 정의. 기본 안은 분모 = 회의 전체 주기의 선별 슬롯 수 합, 분자 = 변경의 대상이 된 고유 슬롯 수. 분모를 "열린 명제 수"로 할지는 스크립트를 첫 회의에 돌려 본 뒤 정한다
-- [ ] 되돌리는 조건의 숫자. 월 부피 얼마를 넘으면 보존 정책을 여는가 — plan 이 pair 실행 뒤 `pg_column_size` 실측을 적고, 그 값의 N 배를 조건으로 둔다
-- [ ] `ClassificationResult.analysis`(모델이 두 배열보다 먼저 채운 진단 칸)도 함께 남길지. 아무것도 안 낸 주기를 설명하는 유일한 값이지만 자유 텍스트라 크기가 정책으로 묶이지 않는다. 기본 안은 이번에는 넣지 않고, 빈 주기 분석이 필요해질 때 상한과 함께 더한다
+- [x] 키 이름 — `CycleRecord` 가 정본. 계약 어휘를 안 들이고, 만든 것의 버전은 `produced_by`, 문서 모양의 버전은 `schema_version` 으로 갈랐다
+- [x] 지목 비율의 정의 — 분모 = 모델에게 보인 선별 슬롯 수의 합, 분자 = 변경이 겨냥한 (주기, 슬롯) 의 고유 수. 스크립트가 분자·분모를 그대로 찍는다
+- [ ] 되돌리는 조건의 숫자 — pair 를 안 돌려 실제 회의 값이 없다. 합성 기록 실측(PR #146)으로는 처음 짐작보다 작다. 실제 회의를 재고 그 값의 N 배로 정하는 것을 후속으로 둔다
+- [x] `ClassificationResult.analysis` — 넣지 않는다. 읽는 스키마가 `extra="forbid"` 라 넣는 날 `schema_version` 을 올린다
 
 ## 성공 기준
 
-- [ ] pair 실시간 lane 을 한 회의 돌린 뒤 스크립트가 그 note 의 주기를 `run_key` 순으로 나열하고, 각 주기에 선별 슬롯(명제 id·revision·축)이 실려 있다
-- [ ] 각 선별 명제가 어느 축으로 올라왔는지 `metadata` 에서 조회된다
-- [ ] 변경 목록의 대상 슬롯이 그 주기의 선별 슬롯 안에 있고, 스크립트가 회의 단위 지목 비율을 숫자로 낸다
-- [ ] 거절된 주기(서버 422)의 행에도 `metadata` 가 있고 `failure` 와 함께 읽힌다
-- [ ] 조립을 강제로 실패시킨 단위 테스트에서 행은 INSERT 되고 `metadata` 에 오류 종류만 남는다
-- [ ] `metadata` 어디에도 전사 본문·명제 내용이 없다 — 통합 테스트가 문자열 필드 부재를 단언한다
-- [ ] 파서의 `Dropped` 에 `lane`·`index` 가 없고, application 의 `Dropped` 가 대상 슬롯을 든다
-- [ ] 골든 fixture 의 기대값이 바이트까지 같다 — 모델 입력·출력이 바뀌지 않았다는 판정
-- [ ] 검사 넷 통과
+판정 명령과 결과는 heymoa-ai PR #146 본문과 `docs/issues/APP-540-shortlist-ledger/artifact.html` 에 있다.
+
+- [ ] pair 실시간 lane 을 한 회의 돌린 뒤 스크립트가 그 note 의 주기를 `run_key` 순으로 나열하고, 각 주기에 선별 슬롯이 실려 있다 — **부분.** pair 는 안 돌렸고, 테스트 DB 에 상한 크기 주기 4개(정상·거절·조립 실패·배포 전)를 심은 smoke 로 스크립트가 4줄과 비율을 냈다
+- [x] 각 선별 명제가 어느 축으로 올라왔는지 `record` 에서 조회된다
+- [x] 변경 목록의 대상 슬롯이 그 주기의 선별 슬롯 안에 있고, 스크립트가 회의 단위 지목 비율을 숫자로 낸다
+- [x] 거절된 주기(서버 422)의 행에도 `record` 가 있고 `failure` 와 함께 읽힌다 — INSERT 가 PUT 앞이라 경로가 같다
+- [x] 조립을 강제로 실패시킨 단위 테스트에서 행은 INSERT 되고 `record` 에 오류 종류만 남는다
+- [x] `record` 어디에도 전사 본문·명제 내용이 없다 — 단위 테스트가 직렬화 JSON 에 본문 문자열이 없음을 단언한다(통합 층은 그 dict 를 옮기기만 해 거기서 다시 단언하지 않는다)
+- [x] 파서의 `Dropped` 에 `lane`·`index` 가 없고, application 의 `Dropped` 가 대상 슬롯을 든다
+- [x] 골든 fixture 의 기대값이 바이트까지 같다
+- [x] 검사 넷 통과 — pytest 실패 1 은 pro-45 base 에서도 같은 자리에서 빨간 채팅 lane 결함
 
 ---
 
