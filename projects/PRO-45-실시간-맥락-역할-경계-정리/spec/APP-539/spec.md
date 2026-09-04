@@ -8,6 +8,7 @@
 - 계약 변경: 없음
 - 근거 계약·ADR: [APP-547 spec](../APP-547/spec.md) "AI 가 지키는 것" — 인용 role 표를 풀지 유지할지는 AI 이슈가 정한다 · [APP-554 spec](../APP-554/spec.md) — 앞 맥락 인용(`REFERENCES`)을 열었고 role 표는 그대로 두었다 · [APP-452 spec](../../../PRO-33-회의-중-맥락-연결/spec/APP-452/spec.md) — private 평가 프로토콜(프롬프트 해시 pin, 두 라벨판 + adjudication) · heymoa-ai `docs/llmops/eval.md` — 판정은 규칙이 먼저, 비율은 게이트가 아니라 회차 비교 숫자
 - 읽은 문서: docs `origin/main @ a2441f4` · heymoa-ai `origin/pro-45/실시간-맥락-역할-경계-정리 @ 9d8372e7` · heymoa-ontology `main @ b15fcd5`
+- 구현: heymoa-ai [PR #147](https://github.com/team-minswon/heymoa-ai/pull/147) · heymoa-ontology 브랜치 `data/app-539-retraction-cases` · 이해 자료는 heymoa-ai `docs/issues/APP-539-retraction-threshold/`(`plan.md`·`review.md`·`docs/eval.md`·`docs/walkthrough.md`)
 
 ## 문제
 
@@ -64,9 +65,11 @@ flowchart LR
 
 한 판에 변수 하나다. 규칙 수정 판을 잰 뒤 프롬프트 수정 판을 잰다. 바꾸는 것은 셋뿐이다.
 
-- `CLOSE` 조건에 취소 표현의 예를 둔다. 예는 실제 표본에서 뽑은 표현(취소·엎다·접다·없던 걸로·보류)이고 지어내지 않는다
+- `CLOSE` 조건에 취소 표현의 예를 둔다. 예는 실제 표본에서 뽑은 표현(취소하자·엎자·접자·없던 걸로·안 하기로·번복)이고 지어내지 않는다. **보류·연기는 철회가 아니라고 같이 적는다** — 실제 표본에서 "보류"는 결정을 미루는 말이지 없던 것으로 하는 말이 아니었고, 평가 셋에서 음성 케이스로 두었다
 - `CLOSE`에는 `RETRACTS`를 쓴다고 다시 적는다. 조인 커밋이 뺀 문장이다
 - 거짓 문장을 지운다
+
+구현은 이 셋으로 끝났다. 세 판의 숫자는 heymoa-ai `docs/issues/APP-539-retraction-threshold/docs/eval.md`에 있고, 프롬프트 판이 게이트(음성 남발 0, 미발생률이 기준선보다 작다)를 통과해 규칙·프롬프트 둘 다 남겼다. 원인은 규칙이 지배적이었다 — 기준선에서 모델이 낸 `CLOSE`의 대부분이 `INVALID_EVIDENCE_ROLE`로 버려졌고, 규칙만 열어도 미발생률이 크게 내려갔다. 프롬프트는 그 위에서 미발생을 더 줄였다.
 
 "해결·완료는 REPLACE", "반대 의견만으로 CLOSE 안 함", 세 모드의 우선순위는 그대로다. 그 둘이 남발을 막던 문장이다. 프롬프트 정본은 레포의 `prompts.yml`이고 Langfuse 는 `scripts/register_prompts.py`로 올리는 사본이다. 버전은 본문 해시라 바꾸면 값이 바뀐다.
 
@@ -76,13 +79,17 @@ heymoa-ontology 의 데이터셋 하나로 산다. 카드·스키마·`raw/` 규
 
 내용은 실제 회의 위의 재구성이다. 씨앗은 실제 취소 장면 2~3건과 실제 표본에서 뽑은 취소 표현 목록이다. codex 가 브리프를 받아 실제 회의 문맥(register 가 사람 확정된 `server-meeting-replay-sessions-61`의 세션)에 취소·번복 장면과 그와 헷갈리는 음성 장면(내용 정정·반대 의견·ISSUE 해결·ACTION_ITEM 완료·보류)을 재구성해 넣는다. 브리프는 heymoa-ai 의 `docs/llmops/golden-dataset-brief.md`와 같은 제약을 건다 — 우리 분류 프롬프트를 읽지 않는다. 기밀은 재구성으로 지운다. 발화별 기대는 `RETRACT` / `RETRACT 아님` 둘이고, 라벨은 heymoa-ontology 의 라벨 프롬프트 방식(우리 어휘를 안 쓰는 별도 표현)으로 codex 가 먼저 달고 사람이 판정한다(`annotation/adjudicate.py`).
 
-크기와 분포는 plan 이 정한다. 기본 안은 취소 20 / 음성 40, 대본 6~8개.
+만든 것은 heymoa-ontology `datasets/meetings-retraction-cases-60`이다 — 대본 8, 발화 240, 라벨 60(취소 20 / 음성 40). 라벨은 codex 가 대본 작성과 독립된 두 판(`p=1`·`p=2`)으로 달았고 작성자 의도와 60건 중 59건이 맞았다. **사람 판정은 아직이다.** 카드의 등급은 `silver`·`cross_model`이고, 사람이 `p=2`를 판정해 `human_single`로 올리는 것이 후속이다. 취소 표현 목록의 정본은 이 데이터셋 카드다.
+
+게이트 통과선의 실측이 카드 "한계"에 기대는 것이 하나 있다. 대본의 결정 발화가 전부 같은 꼴("~하는 걸로 하죠")이라 실제 회의보다 쉬울 수 있고, 실제 취소 표본이 2~3건이라 그 차이를 이 데이터셋으로는 못 잰다.
 
 **쪼개지 않고 이 이슈 안에서 만든다.** 사용자 결정이다. 코드는 heymoa-ai 의 APP 브랜치에, 데이터셋은 heymoa-ontology 의 데이터셋 폴더에 각각 커밋하고 PR 도 둘이다(heymoa-ai 는 `pro-45` 로, heymoa-ontology 는 그 레포의 규칙대로). 순서는 데이터셋 → 기준선 회차 → 규칙 → 프롬프트이고 plan 이 단계로 적는다.
 
 ### 측정 도구
 
-`tests/evaluation/live_context/test_retraction.py`, `-m eval`. 데이터셋 경로 env 가 없으면 private set 처럼 실패한다(건너뛰지 않는다). 세션을 `tests/replay`의 세션 모양으로 읽어 live classifier 에 돌리고, 케이스마다 N회(기본 5, 인자) 반복해 다수결로 `RETRACT` 유무를 판정한다. 결과 JSON 한 줄에 미발생률·남발률·버려진 `CLOSE` 수·회차 사이 뒤집힌 케이스 수·프롬프트 해시·코드 rev 를 남긴다. 판정은 결정적이고 judge 는 안 쓴다(`docs/llmops/eval.md` "규칙 기반이 기본").
+`tests/evaluation/live_context/test_retraction.py`, `-m eval`. 데이터셋 경로 env(`APP539_RETRACTION_EVAL_ROOT`)가 없으면 private set 처럼 실패한다(건너뛰지 않는다). 세션을 `tests/replay`의 세션 모양으로 읽어 live classifier 에 돌리고, 세션마다 N회(`APP539_RETRACTION_ROUNDS`, 기본 5) 반복해 케이스마다 다수결로 판정한다. 결과 JSON 한 줄에 미발생률·남발률·낸 `CLOSE`·버려진 `CLOSE`·회차 사이 뒤집힌 케이스 수·모델·프롬프트 해시·코드 rev 를 남긴다. 판정은 결정적이고 judge 는 안 쓴다(`docs/llmops/eval.md` "규칙 기반이 기본").
+
+판정의 갈래는 `retraction/judge.py`의 `Verdict`가 갖는다 — 양성은 적중·미발생·오표적·대상 없음, 음성은 남발·정상. 대상 없음(앞 주기가 결정을 안 만들어 닫을 것이 없음)은 미발생률의 분모에서 빠지고, 오표적(취소는 냈는데 다른 명제를 닫음)은 남발률에 합쳐 센다. 동점은 나쁜 쪽으로 기운다. 회차가 0이거나 호출이 하나라도 실패했거나 표가 빠진 케이스가 있으면 `Summary.complete`가 거짓이라 판정이 아니다 — 한 회차의 실패가 다수결에 묻혀 초록으로 보이는 것을 막는다. 발화 하나가 주기 하나가 되도록 세션 파일의 발화 간격을 배치 시간 문턱보다 넓게 두었다(plan "측정의 정의").
 
 게이트는 둘이다. 음성 케이스의 남발 0(다수결). 미발생률은 기준선보다 작다. 남발이 더 나쁘다 — 닫힌 명제는 선별에서 빠져 다시 겨냥할 문법이 없어 사실상 영구이고, 살아남은 취소 결정은 다음 발화나 회의 뒤 분석이 고칠 여지가 있다.
 
@@ -129,27 +136,34 @@ sequenceDiagram
 
 **감지하지 못하는 것.** 재구성 대본이 실제 발화 분포와 다른 것. 취소 표현 목록을 실제에서 뽑아 줄이지만 없애지는 못한다. 실제 회의 검증은 표본이 2~3건이라 통계가 아니라 참고다.
 
+**구현하며 드러난 것.**
+
+- **오표적이 남는다.** 프롬프트 판에서 양성 20 중 4가 취소는 냈는데 다른 명제를 닫았다. 대본 하나에 결정이 여럿이라 "그건"이 어느 것인지 갈리는 자리다. 남발률에 합쳐 세므로 규칙 판보다 남발률이 조금 오른 것처럼 보이지만 음성 케이스의 남발은 두 판 다 0이다. 대상 선택은 선별·렌더의 문제라 이 이슈 밖이고 후속이다
+- **회차 편차가 크다.** 양성 20 중 16~17이 회차마다 뒤집힌다. 5회차 다수결로 가렸지만 넉넉하지 않다. 다음에 프롬프트를 만질 때는 회차나 케이스를 늘린다
+- **음성 케이스는 `RETRACT`가 안 났다는 것만 본다.** 내용 정정이 `CORRECT`·`AMEND`로, 해결·완료가 `REPLACE`로 갔는지는 이 자로 안 잰다. 그것은 골든(`tests/fixtures/live_context/cases.yml`)의 몫이다
+- **프롬프트 사본은 병합 뒤에 올린다.** `register_prompts.py --check`가 `live/context`의 갈림을 보고하는 상태로 병합한다. 병합 전에 Langfuse `production`을 바꾸면 pro-45 가 dev 로 가기 전에 운영 프롬프트가 먼저 바뀐다
+
 **되돌리기.** 규칙 한 줄과 프롬프트 몇 줄이라 revert 가 싸다. 프롬프트는 Langfuse 재등록으로 되돌린다. 원장에 이미 들어간 `RETRACT`는 되돌리지 않는다 — 닫힌 명제를 다시 여는 연산이 없다. 그래서 남발 게이트가 0 이다.
 
 **수용한 위험.** 실제 취소 표본이 얇아 재구성 케이스가 측정의 본체라는 것. 프롬프트 해시가 바뀌어 private gate 의 pin 이 깨진다는 것(이 기기엔 artifact 가 없다). APP-547 표를 우리가 푼다는 것(그 spec 이 AI 이슈에 넘긴 결정이다). 셋 다 사용자가 확인했다.
 
 ## 열린 질문
 
-- [ ] 재구성 데이터셋의 크기와 분포. 기본 안은 취소 20 / 음성 40, 대본 6~8개. plan 이 정한다
-- [ ] 미발생률의 통과선 숫자. 기준선 회차 전에는 못 정한다. plan 은 "기준선보다 작다"로 두고 실측 뒤 spec 에 적는다
-- [ ] 취소 표현 목록의 정본 자리. 데이터셋 카드에 두는 것이 기본 안이다
+- [x] 재구성 데이터셋의 크기와 분포 — 취소 20 / 음성 40, 대본 8. 음성은 내용 정정 12 · 반대 의견 8 · ISSUE 해결 8 · ACTION_ITEM 완료 6 · 보류 6 이다("평가 데이터셋" 절)
+- [x] 미발생률의 통과선 — 숫자로 박지 않는다. 기준선이 사실상 전부 미발생이라 "기준선보다 작다"는 아무 판이나 통과한다. 다음 판의 통과선은 **직전에 채택한 판의 미발생률 이하**이고, 채택한 판의 숫자는 heymoa-ai `docs/issues/APP-539-retraction-threshold/docs/eval.md`가 정본이다
+- [x] 취소 표현 목록의 정본 자리 — heymoa-ontology `datasets/meetings-retraction-cases-60` 카드
 
 ## 성공 기준
 
-- [ ] 재구성 평가 셋에서 기준선(지금 규칙·지금 프롬프트)의 미발생률·남발률·버려진 `CLOSE` 수가 N회 다수결 숫자로 남는다
-- [ ] 규칙 수정 판에서 버려진 `CLOSE` 수가 0 이다
-- [ ] 프롬프트 수정 판에서 음성 케이스의 남발이 0(다수결)이고 미발생률이 기준선보다 작다
-- [ ] 앞 맥락을 참조한 `CLOSE`가 골든에서 `RETRACT`로 남고, 나머지 골든 24건은 바이트까지 같다
-- [ ] `test_operation_citations.py`가 새 표를 고정하고 `_CITATION_ROLES`와 같다
-- [ ] pair 실시간 lane 에서 취소 발화가 `RETRACT` revision 을 만들고, 서버에서 그 명제가 `CLOSED`·`RETRACTED`다
-- [ ] 내용만 바뀐 발화는 `CORRECT`·`AMEND`로, 해결된 ISSUE 와 완료된 ACTION_ITEM 은 `REPLACE`로 남는다(평가 셋의 음성 케이스)
-- [ ] 프롬프트 사본이 Langfuse `production`에 재등록되어 `register_prompts.py --check`가 통과한다
-- [ ] 검사 넷 통과
+- [x] 재구성 평가 셋에서 기준선(지금 규칙·지금 프롬프트)의 미발생률·남발률·버려진 `CLOSE` 수가 N회 다수결 숫자로 남는다 — heymoa-ai `docs/issues/APP-539-retraction-threshold/docs/eval.md`
+- [x] 규칙 수정 판에서 버려진 `CLOSE` 수가 0 이다
+- [x] 프롬프트 수정 판에서 음성 케이스의 남발이 0(다수결)이고 미발생률이 기준선보다 작다
+- [x] 앞 맥락을 참조한 `CLOSE`가 골든에서 `RETRACT`로 남고, 나머지 골든 24건은 바이트까지 같다 — `retraction_with_reference`
+- [x] `test_operation_citations.py`가 새 표를 고정하고 `_CITATION_ROLES`와 같다
+- [x] pair 실시간 lane 에서 취소 발화가 `RETRACT` revision 을 만들고, 서버에서 그 명제가 `CLOSED`·`RETRACTED`다 — `tests/e2e/pair/test_live_lane.py`
+- [x] 음성 케이스(내용 정정·해결된 ISSUE·완료된 ACTION_ITEM)에서 `RETRACT`가 안 난다. 어느 연산으로 갔는지는 골든이 본다("구현하며 드러난 것")
+- [ ] 프롬프트 사본이 Langfuse `production`에 재등록되어 `register_prompts.py --check`가 통과한다 — **병합 뒤에 한다**("구현하며 드러난 것")
+- [x] 검사 넷 통과. `tests/integration/test_chat_turn_runs.py`의 실패 하나는 pro-45 base 에서도 같은 실패라 이 이슈 밖이다
 
 ---
 
