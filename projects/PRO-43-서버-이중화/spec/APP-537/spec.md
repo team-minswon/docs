@@ -12,7 +12,15 @@
 > 바로 그 종류다. 근거는 [APP-533 spec](../APP-533/spec.md) 의 2차 축소 정정 블록.
 > ⚠️ 아래 「앞의 **넷**이 진짜 작업이고」도 그래서 **다섯**이 됐다.
 
-> 🔴 **2026-09-02 추가 — 이슈가 아닌 선행 조건이 하나 더 있다: `service.instance.id`.**
+> ✅ **2026-09-04 정정 — 그 선행 조건은 이미 충족돼 있었다.**
+>
+> Grafana 의 `heymoa-server` 로그에 `aws_ecs_task_arn` · `aws_ecs_container_arn` ·
+> `container_id` · `cloud_availability_zone` · `aws_ecs_task_revision` 이 **전부 붙어 있다.**
+> 태스크 정의의 `OTEL_RESOURCE_PROVIDERS_AWS_ENABLED` 가 이미 일하고 있었다. `service.instance.id`
+> 자체는 SDK 가 만드는 UUID 라 재시작마다 바뀌지만, **어느 태스크인지는 위 속성들이 말한다.**
+> 두 대가 되어도 로그·지표·트레이스를 가를 수 있다. 아래 블록은 그때의 판단이라 남겨 둔다.
+
+> ~~🔴 **2026-09-02 추가 — 이슈가 아닌 선행 조건이 하나 더 있다: `service.instance.id`.**~~
 >
 > [APP-534](../APP-534/spec.md) 가 등록한 `heymoa-server:1` 의 OTel 설정은
 > `OTEL_SERVICE_NAME` 과 `OTEL_RESOURCE_ATTRIBUTES`(namespace·environment) 뿐이라
@@ -76,7 +84,7 @@ WebSocket 은 Upgrade 시점에 **TCP 로 이미** 한 인스턴스에 귀속되
 | 앞의 넷 중 하나라도 덜 끝났다 | **조용한 정지.** 절반의 화면이 오류 없이 멈춘다 |
 | `dereg` 를 [APP-535](../APP-535/spec.md) 전에 줄인다 | 재연결이 없는데 유예만 줄어 **더 자주 끊긴다** |
 | DB 연결이 모자란다 | 태스크 2 × 10 + ai 15 = **35**. `max_connections` 를 안 쟀다 |
-| 🔴 `service.instance.id` 가 없는 채로 늘린다 | 두 태스크의 지표·트레이스·로그가 **한 덩어리로 섞인다.** 반만 죽은 것을 봐도 **어느 쪽인지 모른다** |
+| ~~`service.instance.id` 가 없는 채로 늘린다~~ | ✅ **2026-09-04 정정 — 안 섞인다.** `aws_ecs_task_arn` · `container_id` · `cloud_availability_zone` 이 이미 붙는다 |
 
 ## 완료 기준
 
@@ -137,3 +145,18 @@ Fargate 로 갔다([552](../APP-552/spec.md)). **남은 선행은 `service.insta
 5. `pg_stat_activity` 로 연결 수. RDS 접속은 이제 EC2 가 없으니 일회성 Fargate 태스크 + ECS Exec 으로 간다(📌 아직 안 만들었다)
 6. **되돌리기**: `desiredCount 1`. 배포 설정은 `100 / 200` 을 그대로 둬도 된다 — 한 대에서도 새 것을 먼저
    올리고 옛 것을 빼는 쪽이 지금보다 낫다
+
+---
+
+## 2026-09-04 — 선행 둘이 미리 치워졌다
+
+| 무엇 | 어떻게 |
+|---|---|
+| 배포 설정 `0/100` → **`100/200`** | 이날 server 재배포가 세 번 필요해 먼저 바꿨다. 재배포에 API 가 안 빈다 — 실제로 세 번 다 `api.heymoa.app` 이 계속 응답했다 |
+| `service.instance.id` | **애초에 문제가 아니었다.** 위 정정 블록 |
+
+**남은 것은 `desiredCount 1 → 2` 뿐이다.** 롤링이 실제로 도는 시간과 두 대일 때의 비용은
+[롤링과 비용](../../docs/인프라와-배포/2026-09-04-롤링과-비용.md).
+
+⚠️ **하나 발견했다 — `stopTimeout` 이 `deregistration_delay` 보다 짧다.** ALB 는 60초를 기다리는데
+ECS 는 30초 뒤에 `SIGKILL` 한다. 긴 요청이 잘릴 수 있다. **안 고쳤다.**
