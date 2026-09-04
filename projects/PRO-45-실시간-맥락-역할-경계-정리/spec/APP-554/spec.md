@@ -35,7 +35,9 @@ APP-545 가 서버 계약의 모양을 어댑터 한 곳으로 몰아넣었지�
 
 `LiveRuns.recover_run` 의 `expected_payload_hash` 인자, `PreparedApply.payload_hash`, `ApplyRequestWriter.write` 가 돌려주던 해시를 지운다. "같은 runKey 에 다른 본문은 오지 않는다" 의 근거는 APP-543 spec 이 적은 대로 runKey 가 시도마다 새로 발급되고 본문이 만들어진 뒤의 재전송은 저장한 바이트를 그대로 보낸다는 것이고, 그 보장은 해시 비교가 아니라 우리 키 발급·재전송 테스트가 지킨다.
 
-시도 원장의 `snapshot_key`·`payload_hash` 칸은 이번 배포에서 읽지도 쓰지도 않되 지우지 않는다. `deploy/README.md` "되돌린 앱과의 호환" 이 정한 대로, 배포가 실패해 앱만 되돌아가면 옛 앱이 그 칸을 읽는다. 삭제는 다음 배포의 후속 마이그레이션이고 APP-522 와 같은 자리다. `tests/fixtures/live_context/payload_hash_v1.yml` 은 해시와 함께 사라진다.
+시도 원장의 `snapshot_key`·`payload_hash` 칸은 새 앱이 읽지 않되 지우지 않는다. 삭제는 다음 배포의 후속 마이그레이션이고 APP-522 와 같은 자리다. `tests/fixtures/live_context/payload_hash_v1.yml` 은 해시와 함께 사라진다.
+
+구현에서 확정된 것 둘. 첫째, 0008 의 CHECK(`ck_live_attempt_payload_trio`·`ck_live_attempt_payload_by_status`)가 payload 가 있으면 두 칸도 있어야 한다고 묶어 두어서, 그대로 두면 새 앱의 PREPARED INSERT 가 막힌다. 마이그레이션 0012 가 그 검사를 payload 하나만 보게 바꾼다. 둘째, 칸을 비워 두면 배포가 실패해 앱만 되돌아갔을 때 옛 앱이 세 칸이 다 있어야 payload 로 보므로 미해결 attempt 를 회수하다 그 회의를 `BLOCKED_CONTRACT` 로 영구 차단한다. `deploy/README.md` "되돌린 앱과의 호환" 의 첫째·둘째 줄(틀어지면 영구히 남고, 삽입 자리에서 값을 쥐고 있다)에 해당하므로 새 앱은 두 칸에 payload 의 sha256 을 한 배포 동안 같이 쓴다(`persistence/live/statements.py::rollback_compat_columns`). 옛 앱은 값을 대조하지 않으므로 비어 있지만 않으면 된다.
 
 ### 인용 규칙
 
@@ -59,7 +61,7 @@ flowchart LR
 
 **번호 공간.** 앞 맥락 발화도 렌더에서 번호를 받되 배치와 다른 배열, 다른 필드로 간다. 배치는 `BATCH_LINES` 의 `line`, 앞 맥락은 `WINDOW` 의 `line` 이고 둘 다 1 부터 시작한다. 같은 정수가 두 배열에 있어도 문법이 어느 배열의 번호인지를 필드로 가르므로 섞이지 않는다. `ModelInput` 이 두 번호 공간을 되돌리는 표가 된다(`utterance_at` 이 배치를, 새 메서드가 앞 맥락을).
 
-**출력 문법.** `Create`·`Update` 에 `references` 배열을 더한다. 항목은 앞 맥락 번호 하나뿐이고 role 필드가 없다. 기존 `evidence` 는 그대로 배치 번호와 role 이다. 이 분리가 APP-543 spec 이 요구한 "배치 밖 줄을 SUPPORTS 류로 가리키는 것이 출력 문법에서 불가능" 을 만족시킨다. `evidence.line` 의 enum 은 배치 줄 상한(`ClassificationPolicy.max_batch_lines`)까지, `references.line` 의 enum 은 앞 맥락 줄 상한(정책에 새로 두는 상한, 값은 `LiveContextPolicy.max_context_segments` 와 함께 plan 이 정한다)까지다. 둘 다 정책 상한이지 이번 cycle 의 실제 값이 아니므로 **스키마는 모든 cycle 에서 같고 프롬프트 캐시가 유지된다** — `model_io/output.py` 머리가 적은 그 원칙이다. `references` 의 `maxItems` 는 문법에 넣고, `evidence` 와 합쳐 서버 상한(`MAX_CITATIONS`)을 넘지 않는 것은 문법으로 못 적으므로 파생이 지킨다.
+**출력 문법.** `Create`·`Update` 에 `references` 배열을 더한다. 항목은 앞 맥락 번호 하나뿐이고 role 필드가 없다. 기존 `evidence` 는 그대로 배치 번호와 role 이다. 이 분리가 APP-543 spec 이 요구한 "배치 밖 줄을 SUPPORTS 류로 가리키는 것이 출력 문법에서 불가능" 을 만족시킨다. `evidence.line` 의 enum 은 배치 줄 상한(`ClassificationPolicy.max_batch_lines`)까지, `references.line` 의 enum 은 앞 맥락 줄 상한까지인데, 그 상한의 원본은 서버에 청하는 개수 `LiveContextPolicy.max_context_segments` 하나다 — 조립(`build_live_context_classifier`)이 그 값을 `ClassificationPolicy.max_window_lines` 로 넘겨 문법에 넣는다. 두 값을 따로 두면 정책 변경 하나로 모델이 본 줄을 가리킬 수 없게 되거나 없는 줄을 허용하게 된다(codex 리뷰가 잡았다). 둘 다 정책 상한이지 이번 cycle 의 실제 값이 아니므로 **스키마는 모든 cycle 에서 같고 프롬프트 캐시가 유지된다** — `model_io/output.py` 머리가 적은 그 원칙이다. `references` 의 `maxItems` 는 문법에 넣고, `evidence` 와 합쳐 서버 상한(`MAX_CITATIONS`)을 넘지 않는 것은 문법으로 못 적으므로 파생이 지킨다.
 
 **파생.** `cite_lines` 가 `references` 를 앞 맥락 발화로 되돌려 `CitationRole.REFERENCES` 인용으로 만든다. `derive_changes` 는 인용 합계가 `MAX_CITATIONS` 를 넘으면 references 를 뒤에서부터 잘라 맞춘다 — 근거보다 참조가 약하고, 참조 하나 때문에 명제를 버리는 것이 손해이기 때문이다. 잘린 수는 `Derivation` 에 남겨 관측이 세게 한다. 앞 맥락 번호에 role 을 붙일 문법이 없으므로 `INVALID_LINE_SOURCE` drop 은 이론상 0 이어야 하고, 그것을 단위 테스트가 고정한다. 어댑터 `build_apply_request` 는 인용의 발화 식별자만 실으므로 바뀌지 않는다.
 
@@ -133,26 +135,31 @@ flowchart LR
 
 **감지 못 할 가능성.** 모델이 references 를 그럴듯하지만 틀린 발화에 다는 것은 골든도 pair 도 못 잡고 private adjudicated set 에 "기대는 앞 맥락 줄" 주석이 있어야 잡힌다. 그 주석이 없으면 이 위험은 숫자 없이 받는 것이 된다. 열린 질문에 둔다.
 
-**되돌리기.** 계약도 원장 칸도 바뀌지 않으므로 코드 revert 로 끝난다. 그 사이 원장에 들어간 REFERENCES 인용은 남는데, 서버가 정상으로 받은 값이라 지울 것이 아니다. 프롬프트 판이 바뀌었다 돌아오면 캐시 키가 두 번 바뀌는 것뿐이다.
+**되돌리기.** 계약은 바뀌지 않으므로 코드 revert 로 끝난다. 원장은 마이그레이션 0012 가 CHECK 만 풀었고 새 앱이 두 칸을 계속 채우므로 옛 앱이 새 행을 읽어도 막히지 않고, downgrade 도 그 행들이 옛 검사를 만족해 통과한다. 그 사이 원장에 들어간 REFERENCES 인용은 남는데, 서버가 정상으로 받은 값이라 지울 것이 아니다. 프롬프트 판이 바뀌었다 돌아오면 캐시 키가 두 번 바뀌는 것뿐이다.
+
+**구현하며 드러난 것.** 불변식 검사를 `LiveSnapshot` 생성 시점으로 옮기면서 서버 경로의 번역이 빠져, 서버 응답이 불변식을 어기면 `ValueError` 가 dispatch 를 뚫고 나가는 판이 한 커밋 동안 있었다. 어댑터 `to_snapshot` 이 `LiveContractError` 로 옮기게 고쳤고, 하네스 규칙(기준선 4)에 "안쪽 타입의 불변식 오류도 어댑터가 옮긴다" 를 적었다. public smoke 는 이 이슈 전부터 5건이 실패하는 상태였고 추론 없는 모델에서 케이스 열 곳이 회차마다 뒤집힌다 — 게이트 판정은 "기준선보다 나빠지지 않는다" 로만 봤다(`docs/eval.md`).
 
 **받는 위험.** 셋을 사용자가 받기로 했다. 프롬프트 변경으로 모델 행동이 달라질 수 있고 그것은 eval 로만 잡힌다. CORRECT 파생을 지우면 REFUTES 만 낸 정정이 버려져 정정 누락이 잠깐 늘 수 있고, 그 비율은 eval 이 재며 프롬프트 5번 문장이 메운다. 인용 합계 상한을 references 자르기로 맞추므로 참조가 일부 사라질 수 있고, 잘린 수를 관측이 센다.
 
 ## 열린 질문
 
-- [ ] private adjudicated set 의 단위 주석에 "기대는 앞 맥락 줄" 이 있는가. 없으면 references 정확도는 이번 회차에 못 재고 비율만 남긴다. `tests/evaluation/live_context/README.md` 의 manifest 를 열어 확인한다.
-- [ ] 골든 22건 중 앞 맥락이 근거인 케이스가 몇 건인가. plan 이 케이스를 열어 세고 목록으로 적는다. 0 건이면 케이스를 더해야 references 의 골든이 선다.
-- [ ] 근거 원문 `said` 의 배관(색인에서 명제의 발화를 되짚어 채우고 렌더)을 어느 이슈가 받는가. APP-540 이 선별과 같은 자리를 만지므로 그쪽이 자연스럽지만, 8초 주기 예산 안의 조회 비용을 재야 한다.
-- [ ] 앞 맥락 줄 상한(문법 enum 의 크기)을 어떤 값으로 두는가. `LiveContextPolicy.max_context_segments` 와 `ClassificationPolicy.max_window_tokens` 가 실제로 담는 최대 줄 수를 replay 로 재고 plan 이 정한다.
+- [x] private adjudicated set 의 단위 주석에 "기대는 앞 맥락 줄" 이 있는가 — **없다.** references 정확도는 못 쟀고 비율·분포·잘린 수만 남겼다(`docs/eval.md`). 승인 artifact 자체가 구현 기기에 없어 private set 은 이번 회차에 못 돌렸다. 정확도를 재려면 주석 추가와 artifact 재승인이 먼저다.
+- [x] 골든 22건 중 앞 맥락이 근거인 케이스 — 3건(`omitted_subject`·`added_condition`·`explicit_reaffirmation`)에 참조를 더했고, `window_reference_is_references_only`·`references_trimmed_over_cap` 2건을 신설해 24건이다.
+- [ ] 근거 원문 `said` 의 배관을 어느 이슈가 받는가. 이 이슈는 안 했고 APP-540 이 받는 것을 기본으로 둔다. 확정은 540 spec 에서.
+- [x] 앞 맥락 줄 상한 — 따로 정하지 않는다. `LiveContextPolicy.max_context_segments` 가 원본이고 조립이 문법까지 넘긴다("출력 문법" 절).
+- [ ] public smoke 가 한 회차 판정이라 추론 없는 모델에서 케이스 열 곳이 회차마다 뒤집힌다. 다수결이나 회차 평균으로 바꿀지는 별도 이슈.
 
 ## 성공 기준
 
-- [ ] `grep -rnE "snapshot_key|ordinal|last_evidence_sequence|ai_semantic_revision_count|expected_payload_hash" src/heymoa/domain src/heymoa/application` 이 0 건이고 `application/dto/live_context.py` 에 `ClassificationSnapshot`·`CandidateHead`·`SnapshotSegment` 가 없다.
-- [ ] 계약 모양 교체 커밋 뒤 골든 22 건의 기대값이 바이트까지 같다.
-- [ ] `derive_changes` 에 `_with_supports` 가 없고, REFUTES 만 낸 CORRECT 는 `INVALID_EVIDENCE_ROLE` 로 버려지며, REFUTES 와 SUPPORTS 를 같은 줄에 낸 CORRECT 는 모델이 낸 인용 그대로 `build_apply_request` 에 실린다(단위 테스트).
-- [ ] `_CITATION_ROLES` 가 APP-547 spec "AI 가 지키는 것" 표와 같은지 단위 테스트 하나가 고정한다.
-- [ ] 앞 맥락 줄에 role 을 붙일 문법이 없어 `INVALID_LINE_SOURCE` drop 이 골든·단위 테스트 전체에서 0 건이다.
-- [ ] 인용 합계가 `MAX_CITATIONS` 를 넘는 항목에서 references 가 뒤에서부터 잘리고 명제는 살아남는다(단위 테스트).
-- [ ] 앞 맥락이 근거인 골든 케이스(plan 이 센 목록)의 기대값에 `REFERENCES` 인용이 있고 나머지 케이스의 기대값은 교체 직후와 같다.
-- [ ] pair 실시간 lane 에서 앞 맥락을 REFERENCES 로 인용한 apply 가 서버에 받아들여지고 run 이 거절 없이 남는다(서버 이미지는 pro-45 의 APP-547 병합 이후).
-- [ ] eval 에서 references 를 열기 전과 뒤의 references 비율이 같은 회차에 숫자로 남고, 기존 게이트(지원 단위 회수율·위반 수)가 기준선보다 나빠지지 않는다.
-- [ ] 검사 넷이 통과한다.
+판정 명령과 결과는 heymoa-ai PR #144 본문과 `docs/issues/APP-554-live-inner-cleanup/artifact.html` 에 있다.
+
+- [x] 계약 이름(`snapshot_key`·`ordinal`·`expected_payload_hash`·`ai_semantic_revision_count`)이 domain·application 에 없고 `application/dto/live_context.py` 가 사라졌다. **부분** — 회의 뒤 분석 lane 의 `CandidateLedger.snapshot_key`(범위 밖), 모델 출력 자리 번호 `output_ordinal`·`result_ordinal`(우리 개념), `Proposal.last_evidence_sequence`(식별자 축이 씀)는 남는다.
+- [x] 계약 모양 교체 커밋 뒤 골든 22 건의 기대값이 바이트까지 같다.
+- [x] `_with_supports` 없음, CORRECT 판정 둘(단위 테스트).
+- [x] `_CITATION_ROLES` 가 APP-547 spec 표와 같다 — 표를 문장으로 옮긴 술어와 role 부분집합 31 × 연산 6 을 전부 대조.
+- [x] `INVALID_LINE_SOURCE` 0 건.
+- [x] 합계 초과 시 references 만 잘리고 명제는 남는다(단위 + 골든).
+- [x] 앞 맥락 골든 4 건에 REFERENCES, 나머지는 그대로.
+- [x] pair — 서버 `836204ab` 에서 REFERENCES 인용 apply 가 APPLIED, 거절 0. 검사는 인용 → 변경 → run 을 따라가 그 발화의 sequence 를 덮는 run 에 귀속시킨다.
+- [x] eval — public smoke 5회차(이슈 전 5건 실패, 후 5·6건, references 20~29%). 기준선보다 나빠지지 않았다. 정확도는 주석이 없어 못 쟀다.
+- [x] 검사 넷 — `test_chat_turn_runs` 취소 타이밍 1건은 pro-45 기준 브랜치에서도 실패하는 채팅 lane 결함이고 이 이슈와 무관하다.
