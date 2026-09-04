@@ -4,7 +4,7 @@
 
 - 이슈: [APP-539](https://linear.app/minswon/issue/APP-539) — related [APP-554](https://linear.app/minswon/issue/APP-554)
 - 프로젝트: [PRO-45 실시간 맥락 역할 경계 정리](https://linear.app/minswon/project/bca75b57-97c0-4b34-bf76-57f273cb89d8) — PRD 는 [PRO-33 실시간 회의 맥락 분류](../../../PRO-33-회의-중-맥락-연결/prd.md)
-- 영향받는 서비스: heymoa-ai · heymoa-ontology(평가 데이터셋)
+- 영향받는 서비스: heymoa-ai · heymoa-ontology(평가 데이터셋, 같은 이슈에서 만든다)
 - 계약 변경: 없음
 - 근거 계약·ADR: [APP-547 spec](../APP-547/spec.md) "AI 가 지키는 것" — 인용 role 표를 풀지 유지할지는 AI 이슈가 정한다 · [APP-554 spec](../APP-554/spec.md) — 앞 맥락 인용(`REFERENCES`)을 열었고 role 표는 그대로 두었다 · [APP-452 spec](../../../PRO-33-회의-중-맥락-연결/spec/APP-452/spec.md) — private 평가 프로토콜(프롬프트 해시 pin, 두 라벨판 + adjudication) · heymoa-ai `docs/llmops/eval.md` — 판정은 규칙이 먼저, 비율은 게이트가 아니라 회차 비교 숫자
 - 읽은 문서: docs `origin/main @ a2441f4` · heymoa-ai `origin/pro-45/실시간-맥락-역할-경계-정리 @ 9d8372e7` · heymoa-ontology `main @ b15fcd5`
@@ -76,9 +76,9 @@ heymoa-ontology 의 데이터셋 하나로 산다. 카드·스키마·`raw/` 규
 
 내용은 실제 회의 위의 재구성이다. 씨앗은 실제 취소 장면 2~3건과 실제 표본에서 뽑은 취소 표현 목록이다. codex 가 브리프를 받아 실제 회의 문맥(register 가 사람 확정된 `server-meeting-replay-sessions-61`의 세션)에 취소·번복 장면과 그와 헷갈리는 음성 장면(내용 정정·반대 의견·ISSUE 해결·ACTION_ITEM 완료·보류)을 재구성해 넣는다. 브리프는 heymoa-ai 의 `docs/llmops/golden-dataset-brief.md`와 같은 제약을 건다 — 우리 분류 프롬프트를 읽지 않는다. 기밀은 재구성으로 지운다. 발화별 기대는 `RETRACT` / `RETRACT 아님` 둘이고, 라벨은 heymoa-ontology 의 라벨 프롬프트 방식(우리 어휘를 안 쓰는 별도 표현)으로 codex 가 먼저 달고 사람이 판정한다(`annotation/adjudicate.py`).
 
-크기와 분포는 열린 질문이다. 기본 안은 취소 20 / 음성 40, 대본 6~8개.
+크기와 분포는 plan 이 정한다. 기본 안은 취소 20 / 음성 40, 대본 6~8개.
 
-**이 데이터셋은 heymoa-ontology 의 자식 이슈로 쪼갠다.** 두 레포에 걸치고, 이 이슈의 측정이 그것에 막힌다(blockedBy). 쪼개는 것은 `/moa:split`이 한다.
+**쪼개지 않고 이 이슈 안에서 만든다.** 사용자 결정이다. 코드는 heymoa-ai 의 APP 브랜치에, 데이터셋은 heymoa-ontology 의 데이터셋 폴더에 각각 커밋하고 PR 도 둘이다(heymoa-ai 는 `pro-45` 로, heymoa-ontology 는 그 레포의 규칙대로). 순서는 데이터셋 → 기준선 회차 → 규칙 → 프롬프트이고 plan 이 단계로 적는다.
 
 ### 측정 도구
 
@@ -118,7 +118,6 @@ sequenceDiagram
 - 화면(취소선은 있다), 사람이 직접 철회하는 경로
 - 다회차 판정의 eval 하네스 공용화. 후속
 - private adjudicated set 의 re-pin. 이 기기에 artifact 가 없다. 돌리는 날 프롬프트 해시를 다시 pin 하는 것이 먼저다
-- 평가 데이터셋을 만드는 일 자체. heymoa-ontology 자식 이슈
 
 ## 실패와 되돌리기
 
@@ -136,10 +135,9 @@ sequenceDiagram
 
 ## 열린 질문
 
-- [ ] 재구성 데이터셋의 크기와 분포. 기본 안은 취소 20 / 음성 40, 대본 6~8개. heymoa-ontology 자식 이슈가 정한다
+- [ ] 재구성 데이터셋의 크기와 분포. 기본 안은 취소 20 / 음성 40, 대본 6~8개. plan 이 정한다
 - [ ] 미발생률의 통과선 숫자. 기준선 회차 전에는 못 정한다. plan 은 "기준선보다 작다"로 두고 실측 뒤 spec 에 적는다
 - [ ] 취소 표현 목록의 정본 자리. 데이터셋 카드에 두는 것이 기본 안이다
-- [ ] heymoa-ontology 자식 이슈 번호. `/moa:split`이 발행하면 여기와 이슈 본문에 적는다
 
 ## 성공 기준
 
