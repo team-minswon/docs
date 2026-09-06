@@ -11,7 +11,9 @@
 
 ## 문제
 
-PRO-45 의 server 쪽(APP-543)이 실시간 맥락 후보의 public 계약을 명제(proposal) 어휘로 바꿨다. 경로·operationId·스키마 이름·필드 이름·noteTopic 메시지 이름이 바뀌었고, 구조는 그대로다. 정본의 diff 를 열어 대조한 결과 두 REST operation 과 두 noteTopic 메시지 모두 이름만 바뀌었고 타입·enum·정렬 규칙·봉투는 같다. 같은 미러 갱신에 딸려 오는 다른 public 경로 넷(워크스페이스 멤버 · 알림 읽음 · 화자 지정)은 파라미터 description 만 달라졌다.
+PRO-45 의 server 쪽(APP-543)이 실시간 맥락 후보의 public 계약을 명제(proposal) 어휘로 바꿨다. 경로·operationId·스키마 이름·필드 이름·noteTopic 메시지 이름이 바뀌었다. 정본의 diff 를 열어 대조한 결과 두 REST operation 은 이름만 바뀌었고 타입·enum·정렬 규칙·봉투는 같다. 같은 미러 갱신에 딸려 오는 다른 public 경로 넷(워크스페이스 멤버 · 알림 읽음 · 화자 지정)은 파라미터 description 만 달라졌다.
+
+**noteTopic 메시지 둘은 이름만 바뀐 것이 아니다.** 옛 메시지가 싣던 outbox `eventId`(둘 다)와 `changeOrdinal`(`context.candidate.changed`)이 새 계약에 없다 — APP-546 이 발행을 outbox 복사본 없이 원장 행에서 투영하게 바꾸면서 메타가 사라졌고, docs 미러도 그렇게 갱신됐다. 처음 이 spec 은 「구조가 그대로」라고 적었고 그 위에 세운 첫 구현은 두 필드를 계속 필수로 요구해 정본의 예제 프레임을 전부 거부했다. codex 리뷰가 잡았다. web 이 그 메타에 기대던 자리는 둘이다 — 활동 이력의 React 키와 run 적용 이벤트의 중복 판정.
 
 PRO-45 PRD 는 「web 은 아직 public 후보 계약을 한 곳도 쓰지 않으므로 web 이 붙기 전에 이름을 바꾼다」를 전제했다. 이 전제는 이미 깨져 있었다. web 의 APP-454 가 옛 계약(`context-candidates` · `context.candidate.changed`) 위에 실시간 정리 레일을 세웠고, 그 코드가 dev 에 있다. server pro-45 가 dev 에 오른 지금 web dev 의 레일은 다음처럼 동작한다.
 
@@ -33,6 +35,8 @@ web 이 배포 창을 버티도록 둔 완화는 「모르는 필드 무시」(`
 **web 안의 어휘를 전면 교체한다.** `lib/notes/context-candidates/` 는 `lib/notes/proposals/` 가 되고, zod 스키마·파생 타입·reducer 상태·selector·presentation·컴포넌트·목·픽스처·e2e 의 식별자가 명제 어휘를 따른다. 필드는 계약이 정한 이름 그대로다(`proposalId` · `citations` · `runId` · `runs` · `resolvesProposalId`). web 만의 별칭을 두지 않는다.
 
 **어댑터 경계는 그대로 쓴다.** REST 는 생성 훅 → provider 의 `select` 에서 두 겹 봉투를 벗기고 zod 를 한 번 더 지난다. WS 는 `note-topic-protocol.ts` 의 discriminatedUnion 에 `proposal.changed` 와 `transcript-analysis-run.applied` 가 들어가고 같은 zod 를 쓴다. zod 가 남는 이유와 생성 타입과의 방향성 가드는 `ADAPTER.md` 가 이미 적어 둔 절차 그대로다 — 이번에도 그 절차를 따른다.
+
+**이벤트 메타 없이 중복을 가른다.** `proposal.changed` 의 중복·역순 판정은 이미 `(proposalId, revision)` 이었고, 활동 이력의 키도 같은 쌍으로 만든다. `transcript-analysis-run.applied` 의 중복 판정은 `range.runId` 다. reducer 상태의 「본 run 목록」이 그 키를 쓴다. 목과 테스트도 계약에 없는 필드를 싣지 않는다 — 목이 옛 메타를 더하면 파서 결함이 가려진다.
 
 **관대함의 범위는 유지한다.** 스키마는 계속 `z.object` 로 모르는 필드를 무시한다. 배포 창에서 server 가 필드를 더하는 경우는 여전히 이 완화로 버틴다. 이름 변경은 이 완화 밖이고, 그것은 배포 순서로 받는다(아래 「실패와 되돌리기」).
 
@@ -69,7 +73,7 @@ web 이 배포 창을 버티도록 둔 완화는 「모르는 필드 무시」(`
 
 ## 열린 질문
 
-- [ ] `synthetic-ledger-snapshot.json` 을 새 계약으로 다시 받을 수 있는가. server dev 에 합성 원장을 넣은 노트가 아직 있는지로 확인된다. 없으면 키 치환으로 간다
+- [x] `synthetic-ledger-snapshot.json` 을 새 계약으로 다시 받을 수 있는가 — 구현 시점에 로컬 server 가 없어 키 치환으로 갔다. 값은 건드리지 않았고 `synthetic-ledger-snapshot.test.ts` 의 판정(카드 수 · 포화 · coverage gap)이 변경 전과 같다. 나중에 다시 받으면 픽스처만 갈아끼운다
 
 ## 성공 기준
 
