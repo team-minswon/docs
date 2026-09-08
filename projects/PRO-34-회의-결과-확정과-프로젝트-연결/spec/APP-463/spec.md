@@ -126,3 +126,19 @@ server는 늦은 결과의 입력 버전과 현재 검토 버전을 비교하고
 - [ ] CLOSED/RESOLVED 질문은 원본과 평가 근거로 남고 철회·대체된 명제는 현재 관계 생성에서 제외된다. 이슈 해결은 관계 제안으로 표현하며 ISSUE에 계약 밖 RESOLVED 상태를 만들지 않는다. 요청하지 않은 영역과 요청했지만 누락된 결과를 fixture로 구분한다.
 - [ ] cursor가 종료 경계에 도달했어도 포기·부분 반영·미해결 시도가 있으면 정상 준비 완료로 처리하지 않는다. 실제 반영 성공과 정상 빈 결과를 실패 이력과 구분한다.
 - [ ] 모델용 문맥·번호 매핑·의미 검증과 준비 판단은 AI에서 수행하며 App Server에 같은 계산을 추가하지 않는다. App Server의 원본 revision·승인 CAS와 기존 apply 멱등 계약을 유지한다.
+
+## 전송 경계 구체화
+
+갱신: 2026-09-08. APP-463 4a 구현 대상이며 App Server 수용·통합 완료를 뜻하지 않는다.
+
+- 새 요청은 `POST /internal/v1/meeting-analyses`다. `requestId`, `previousRunId`(없으면 null), `requestedRegions`(RELATIONS/EVALUATION 중 중복 없는 비어 있지 않은 배열), `callbackUrl`, `inputs`를 받는다. `inputs`는 noteId·projectId·read·proposals·utterances·speakers 전체 원본이다. runId·inputVersion·보존 결과 참조는 AI가 구성하며 요청에서 받지 않는다.
+- 원본 명제 참조는 proposalId·revision이며 상태·closeReason·citations·질문 출처 resolves를 포함한다. read는 transcriptRevision·speakerRevision·speakerSourceRevision·boundarySequence·meetingEnded·complete·consistent·speakersProcessed·applies다. 버전을 모르면 null로 보내며 상태나 timestamp에서 만들어 채우지 않는다. applies는 같은 읽기의 저장 순서인 runId·fromSequence·toSequence·status다.
+- AI 접수 응답은 requestId·runId·noteId·projectId·inputVersion·previousRunId·status·requestedRegions·regions·retainedResults를 돌려준다. 최초/진행 중은 202, 종결은 200이며 종결은 승인 신호가 아니다. regions는 요청 영역마다 region·status(PENDING/SUCCEEDED/FAILED)와 성공 resultVersion 또는 실패 error(code/message)를 담는다. 접수 응답에 생성 본문은 넣지 않는다.
+- callback은 `/internal/v1/callbacks/meeting-analyses/{requestId}`로 X-Internal-Token을 실어 POST한다. URL 출처·경로는 접수 전에 검증하며 userinfo·query·fragment는 허용하지 않는다. 204가 수신 확인이며 다른 응답·연결 실패는 전달 실패다. AI가 자체 HTTP 재시도를 만들지 않는다.
+- callback은 접수 응답과 같은 실행 참조와 status=TERMINAL, 요청한 모든 영역의 종결 결과를 담는다. 성공은 region·status=SUCCEEDED·resultVersion·result, 실패는 region·status=FAILED·error(code/message)다. RELATIONS result는 contexts와 relations, EVALUATION result는 observations·scope·criteria·unavailableReason이다. 누락 배열을 성공 빈 배열로 채우지 않는다.
+- 관계는 source·target(proposalId/revision), kind(열린 대문자 문자열), definitionVersion·label·judgment·reason·citations다. 맥락은 proposal·explanation·citations·judgment, 평가 관찰은 axis·observation·suggestion·proposals·citations다. 이력 재전달은 보관 당시 kind·label·정의 버전을 쓰며 현재 AI enum으로 다시 판정하지 않는다.
+- retainedResults는 미요청 성공의 region·runId·resultVersion 참조다. 같은 입력의 종결 실행에서만 이어받고 연속 재생성에도 최초 성공 참조를 유지한다. 요청 영역과 겹치거나 중복된 참조는 계약 오류다. 입력이 바뀌면 전 영역을 새로 요청하며 과거 성공을 재사용하지 않는다.
+- 요청 문법·원본 참조·callback 오류는 400 INVALID_REQUEST, 같은 요청의 다른 내용/잘못된 이전 실행은 409 MEETING_ANALYSIS_CONFLICT, 보관 조회·쓰기·복원 오류는 503 MEETING_ANALYSIS_UNAVAILABLE로 구분한다. 오류 본문은 기존 AI의 code/message 형태다.
+- 준비 실패 코드 NOT_READY·NEW_SOURCE_REQUIRED·SOURCE_BINDING_UNAVAILABLE에는 새 원본이 필요하다. PROGRESS_READ_FAILED·EXECUTION_INTERRUPTED·GENERATION_TIMEOUT·GENERATION_FAILED·INVALID_OUTPUT의 재생성은 App Server 정책 한도 안에서 새 requestId로 수행한다. INPUT_TOO_LARGE는 입력을 자르지 않고 실패를 보존해 처리 한도 검토가 필요함을 드러낸다. 동일 POST 재전송은 항상 같은 실행을 조회·재전달한다.
+
+기계 판독 계약의 새 경로와 schema는 4b 연결 검증 후 AI 소유 `contracts/specs/openapi3-ai.yml`에 동기화한다. 기존 경로는 유지하며 server 생성 계약은 AI가 수정하지 않는다.
