@@ -798,15 +798,15 @@ components:
           $ref: '#/components/schemas/MeetingSourceReadBody'
         proposals:
           items:
-            $ref: '#/components/schemas/MeetingMeetingProposalBody'
+            $ref: '#/components/schemas/MeetingProposalBody'
           type: array
         utterances:
           items:
-            $ref: '#/components/schemas/MeetingMeetingUtteranceBody'
+            $ref: '#/components/schemas/MeetingUtteranceBody'
           type: array
         speakers:
           items:
-            $ref: '#/components/schemas/MeetingMeetingSpeakerBody'
+            $ref: '#/components/schemas/MeetingSpeakerBody'
           type: array
       required:
       - noteId
@@ -851,7 +851,7 @@ components:
       - toSequence
       - status
       type: object
-    MeetingMeetingProposalBody:
+    MeetingProposalBody:
       additionalProperties: false
       properties:
         reference:
@@ -883,7 +883,7 @@ components:
       - closeReason
       - citations
       type: object
-    MeetingMeetingSpeakerBody:
+    MeetingSpeakerBody:
       additionalProperties: false
       properties:
         id:
@@ -896,7 +896,7 @@ components:
       - id
       - name
       type: object
-    MeetingMeetingUtteranceBody:
+    MeetingUtteranceBody:
       additionalProperties: false
       properties:
         id:
@@ -1024,7 +1024,7 @@ components:
       - RUNNING
       - TERMINAL
       type: string
-    MeetingMeetingRegionReceipt:
+    MeetingRegionReceipt:
       additionalProperties: false
       properties:
         region:
@@ -1099,7 +1099,7 @@ components:
           type: array
         regions:
           items:
-            $ref: '#/components/schemas/MeetingMeetingRegionReceipt'
+            $ref: '#/components/schemas/MeetingRegionReceipt'
           type: array
         retainedResults:
           items:
@@ -1280,7 +1280,7 @@ components:
       - resultVersion
       - result
       type: object
-    MeetingMeetingRegionErrorBody:
+    MeetingRegionErrorBody:
       properties:
         code:
           minLength: 1
@@ -1306,7 +1306,7 @@ components:
           const: FAILED
           type: string
         error:
-          $ref: '#/components/schemas/MeetingMeetingRegionErrorBody'
+          $ref: '#/components/schemas/MeetingRegionErrorBody'
       required:
       - region
       - status
