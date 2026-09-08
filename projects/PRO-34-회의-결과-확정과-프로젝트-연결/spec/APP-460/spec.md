@@ -71,7 +71,7 @@ sourceSnapshot은 원본 묶음의 개념 이름이다. 기존 APP-463 요청의
 
 관계와 승인 효과의 참조는 type이 APPROVED 또는 REVIEW인 tagged ref로 구분한다. 각 참조의 itemId와 revision은 해당 종류의 저장 항목을 가리킨다. 검토본을 수정해도 관계가 가리키던 이전 항목 revision을 몰래 현재 revision으로 치환하지 않는다. 원본이 여러 영역에 표시돼도 검토 항목은 복제하지 않는다. 검토 항목은 포함 여부와 무관하게 출처를 보존하고, 제외된 항목을 향하는 관계는 승인 대상이 아니다.
 
-결과 적용 시 요청이 보관한 sourceSnapshot과 reviewSnapshot의 기준을 확인한다. AI 실행의 inputVersion을 서버 검토본 CAS로 사용하지 않는다. 원본이 바뀌어도 사람이 편집한 내용은 유지하며 원본·관계가 오래됐음을 표시한다. 새로 읽은 원본과 검토본으로 AI가 다시 판단한다. APP-463의 기존 원본 ProposalReference 입력은 그대로 호환하고, 검토본 입력은 AI owner의 명시적 계약 보완 후 연결한다.
+결과 적용 시 요청이 보관한 sourceSnapshot과 reviewSnapshot의 기준을 확인한다. AI 실행의 inputVersion을 서버 검토본 CAS로 사용하지 않는다. 원본이 바뀌어도 사람이 편집한 내용은 유지하며 원본·관계가 오래됐음을 표시한다. 기존 검토 항목의 originalProposalRef와 현재 원장 head revision이 다르면 새 분석 접수는 충돌로 거부한다. 출처를 자동으로 현재 head로 바꾸지 않는다. 이전 요청의 재전달과 과거 결과 보관은 유지하며 출처 갱신 정책은 별도로 확정한다. APP-463의 기존 원본 ProposalReference 입력은 그대로 호환한다.
 
 편집은 회의 시작자 권한과 검토 버전을 확인한다. 늦은 AI 결과는 입력 기준 및 검토 버전이 다른 현재 검토본을 덮지 않는다. 제외된 명제를 향하는 표시·관계 참조는 현재 검토 대상으로 남기지 않는다. 원본 명제·전사·화자 변경은 기존 결과를 오래된 것으로 표시하며, 새 관계 검토를 요구한다.
 
@@ -83,7 +83,9 @@ APP-462에 검토본 버전, 원본 참조, 수락한 관계, 비교한 프로�
 
 검토본 생성·수정은 회의 시작자만 할 수 있고 같은 회의의 note → review 잠금 순서를 사용한다. expectedReviewVersion과 expectedItemRevision을 확인하고 수정 항목·검토본 revision을 함께 증가시킨다. 다른 항목을 편집한 사이의 충돌도 409로 반환하며 사용자의 로컬 편집을 서버가 덮지 않는다. 제외는 항목 삭제가 아니며 원본 출처를 남긴다. 제외 항목을 가리키는 제안은 현재 승인 대상으로 쓰지 않는다.
 
-검토본을 분석할 때는 같은 DB 읽기의 원본과 검토본을 요청에 고정한다. 요청의 검토본 revision이 현재와 달라진 뒤 온 callback은 과거 요청의 결과로 보관하며 현재 결과로 승격하지 않는다. 새 원본 또는 새 검토본이면 새 requestId로 전 영역을 요청한다. 같은 입력의 부분 재생성만 previousRequestId를 지정하고, 서버는 이전 종결 실행·같은 원본 사실·같은 검토본 revision을 확인한 뒤 previousRunId를 전달한다。미요청 영역의 성공 결과는 원래 runId/resultVersion으로 참조하며 중간 실행으로 재발급하지 않는다. 미요청 영역에 성공 결과가 없으면 부분 재생성을 거부한다.
+검토본을 분석할 때는 같은 DB 읽기의 원본과 검토본을 요청에 고정한다. 요청의 검토본 revision이 현재와 달라진 뒤 온 callback은 과거 요청의 결과로 보관하며 현재 결과로 승격하지 않는다. 새 원본 또는 새 검토본이면 새 requestId로 전 영역을 요청한다. 같은 입력의 부분 재생성만 previousRequestId를 지정하고, 서버는 이전 종결 실행·같은 원본 사실·같은 검토본 revision을 확인한 뒤 previousRunId를 전달한다. 미요청 영역의 성공 결과는 원래 runId/resultVersion으로 참조하며 중간 실행으로 재발급하지 않는다. 미요청 영역에 성공 결과가 없으면 부분 재생성을 거부한다.
+
+최초 원장 head가 RETRACTED인 검토 항목은 원본 출처와 내용을 보존하되 제외 상태로 시작한다. 포함으로 바꾼 RETRACTED 출처는 분석 접수 시 거부한다. 제외 상태도 원장 revision 불일치의 자동 출처 교체를 허용하지 않는다.
 
 public 경로는 /v1/notes/{noteId}/meeting-review를 사용한다. 최초 생성은 POST, 조회는 GET이며 GET으로 저장을 만들지 않는다. 항목 추가는 하위 /items의 POST, 수정·제외는 /items/{itemId}의 PATCH다. 생성 계약은 실제 Controller 문서화 테스트에서 확정한다. APP-462 승인 저장 전의 projectApprovalVersion은 null이며 0을 저장 사실로 합성하지 않는다. AI resultVersion은 TSID 문자열, relation definitionVersion은 양의 정수다.
 
