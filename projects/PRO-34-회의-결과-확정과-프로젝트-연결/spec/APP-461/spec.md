@@ -94,7 +94,8 @@ APP-463의 원본·`reviewSnapshot`을 전달한다. 개념 요약의 meeting은
 `taskStatus`, `assigneeText`, `dueText`, `evidence`(근거 ID 목록)를 가진다. 뒤 세 값은 nullable이나
 업무 상태는 ACTION_ITEM에 필수다. 근거는 `id`, `noteId`, `segmentId`, `text`,
 `originalProposalRef`(nullable)다. 승인 관계는 `id`, 양쪽 `source/target` 승인 참조,
-열린 `kind`, `label`, `definitionVersion`, `reason`, 근거 ID 목록을 가진다.
+열린 `kind`, `label`, `definitionVersion`, `reason`, `conditions`(nullable), 근거 ID 목록을 가진다.
+승인 당시 조건을 다음 입력에도 그대로 전달하며 reason으로 합성하지 않는다.
 
 접수/진행 응답은 202, 종결 응답은 200이며 둘 다 생성 본문을 포함하지 않는다. 응답은
 `requestId/runId/projectId/noteId/inputVersion/previousRunId/purpose/status`와 단일
@@ -105,7 +106,7 @@ callback은 같은 상관관계와 `status:TERMINAL`, 목적별 성공 결과 �
 
 비교 결과는 `relations/updates/additions/limitations/unresolved`다. 관계는 REVIEW→APPROVED 참조,
 열린 종류·표시·정의 버전, 판단·조건·이유, `citations`와 `approvedEvidence`를 보존한다.
-update는 `target`(기대 revision 포함), `support`(REVIEW `item`과 전사 `citations`) 및 선택적인
+update는 `target`(기대 revision 포함), `support[]`(각 원소는 REVIEW `item`과 전사 `citations`) 및 선택적인
 `content/current/taskStatus/assigneeText/dueText`다. 미변경 필드는 생략한다. 담당·기한의 명시적
 null만 해제이며 content/current/taskStatus의 명시적 null은 허용하지 않는다.
 addition은 `source`(동일 support 형식)와 선택 담당·기한 원문이다. unresolved는 REVIEW `item`과 `reason`이다.
