@@ -33,6 +33,8 @@ server는 순서 있는 원본, 명제 revision과 반영 이력, 종료·화자
 
 중복 업체 응답은 기존 결과 확인 후 반환한다. 이후 전사가 추가돼도 중복 응답으로 예전 처리 대상을 넓히지 않는다. 성공 저장이 실패하면 화자 변경과 대상 보관도 함께 롤백한다. 대상 ID는 원본 식별자 목록이며 모델용 번호맵이나 입력 해시가 아니다.
 
+성공 상태만 있고 실제 결과 본문이 없는 업체 응답은 빈 처리 대상이 아니다. 수신을 종결하지 않고 기존 watchdog의 재조회에 맡긴다. watchdog·조립 실패의 마감도 수신과 같은 Job 잠금 아래 종결 여부를 다시 확인한다. 늦은 실패가 이미 저장된 성공과 처리 출처를 지우지 않는다.
+
 AI에 제공할 출처 필드명은 `speakerSourceSegmentIds`다. null은 증거 부재, 빈 목록은 실제 빈 처리 대상을 뜻한다. AI가 입력 전체 전사 ID와 정확한 집합 일치 및 중복 부재를 확인한다. 누락·외부 ID를 server가 잘라내거나 성공으로 판단하지 않는다. 기존 nullable revision 필드는 호환상 유지하며, 현재 maxSequence·updatedAt 또는 임의 값을 채우지 않는다. AI의 입력 해시는 AI가 계속 소유한다. 최종 전송 계약은 APP-463 owner가 보완하고 checkpoint를 맞춘 뒤 구현한다.
 
 결과 소속은 V26의 회의별 Job 유일성, 업체 결과 수신의 Job 잠금 및 종결 멱등성으로 유지한다. 현재 production의 raw speakerLabel 쓰기는 MapSpeakersToSegmentsHandler 한곳이며 그 호출자는 ReceiveDiarizationResultService다. 요청은 같은 DB 스냅샷에서 성공 Job의 mappingResult와 현재 전사를 읽는다. 기록의 각 전사 ID에 대해 현재 raw speakerLabel이 보관 결과와 일치할 때만 해당 출처를 제공한다. 없어진 대상·변경된 라벨·중복 기록은 출처 미확인이다. 이 대조는 저장된 값의 동일성 확인이며 화자 의미 판정이 아니다. 새로운 전사 ID의 누락 여부는 AI가 전체 집합으로 확인한다.
@@ -81,7 +83,7 @@ AI 관계·평가 생성은 APP-463, 프로젝트 비교·개념 요약 생성�
 
 ## 열린 질문
 
-- [ ] APP-463의 `speakerSourceSegmentIds` 전송·gate checkpoint를 맞춘다. 실제 목록 대조 및 nullable revision 유지 방향은 사용자 확인을 받았다.
+- [x] APP-463의 `speakerSourceSegmentIds` 전송·gate는 AI `73615ac`, docs `0c1da04`와 맞췄다. 실제 목록 대조 및 nullable revision 유지 방향은 사용자 확인을 받았다.
 - [ ] 음성 없는 회의·화자 분리 비활성·실패의 검토 진입 정책. 실패를 성공으로 바꾸지 않는 응답과 명제 검토 허용 범위를 정한다.
 - [ ] APP-461 프로젝트 비교 요청·결과와 APP-462 승인본 조회 계약. 제공자 spec checkpoint 이후 접속한다.
 - [ ] 화자 이름·참여 기록 변경의 stale 비교와 동시 편집 잠금 범위. 실제 모든 쓰기 경로를 확인한 뒤 정한다.
