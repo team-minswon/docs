@@ -808,6 +808,11 @@ components:
           items:
             $ref: '#/components/schemas/MeetingSpeakerBody'
           type: array
+        reviewSnapshot:
+          anyOf:
+          - $ref: '#/components/schemas/MeetingReviewSnapshotBody'
+          - type: 'null'
+          default: null
       required:
       - noteId
       - projectId
@@ -816,6 +821,65 @@ components:
       - utterances
       - speakers
       type: object
+    MeetingReviewSnapshotBody:
+      additionalProperties: false
+      type: object
+      required: [id, revision, items]
+      properties:
+        id:
+          $ref: '#/components/schemas/MeetingTsid'
+        revision:
+          $ref: '#/components/schemas/MeetingPositive'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MeetingReviewItemBody'
+    MeetingReviewItemBody:
+      additionalProperties: false
+      type: object
+      required: [reference, kind, content, included, citations, originalProposalRef]
+      properties:
+        reference:
+          $ref: '#/components/schemas/MeetingReviewReferenceBody'
+        kind:
+          $ref: '#/components/schemas/MeetingProposalKind'
+        content:
+          type: string
+        included:
+          type: boolean
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/MeetingOriginalCitationBody'
+        originalProposalRef:
+          anyOf:
+          - $ref: '#/components/schemas/MeetingProposalReferenceBody'
+          - type: 'null'
+    MeetingReviewReferenceBody:
+      additionalProperties: false
+      type: object
+      required: [type, itemId, revision]
+      properties:
+        type:
+          type: string
+          const: REVIEW
+        itemId:
+          $ref: '#/components/schemas/MeetingTsid'
+        revision:
+          $ref: '#/components/schemas/MeetingPositive'
+    MeetingReviewResultReferenceBody:
+      additionalProperties: false
+      type: object
+      required: [type, itemId, revision]
+      properties:
+        type:
+          type: string
+          const: REVIEW
+        itemId:
+          $ref: '#/components/schemas/MeetingTsidWire'
+        revision:
+          type: integer
+          exclusiveMinimum: 0
     MeetingTsid:
       pattern: ^[0-9A-HJKMNP-TV-Z]{13}$
       type: string
@@ -1158,9 +1222,13 @@ components:
     MeetingRelationBody:
       properties:
         source:
-          $ref: '#/components/schemas/MeetingRelationReferenceBody'
+          anyOf:
+          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
         target:
-          $ref: '#/components/schemas/MeetingRelationReferenceBody'
+          anyOf:
+          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
         kind:
           pattern: ^[A-Z][A-Z0-9_]*$
           type: string
@@ -1211,6 +1279,7 @@ components:
       - UNCERTAIN
       type: string
     MeetingRelationReferenceBody:
+      additionalProperties: false
       properties:
         proposalId:
           $ref: '#/components/schemas/MeetingTsidWire'
@@ -1228,7 +1297,9 @@ components:
       additionalProperties: false
       properties:
         proposal:
-          $ref: '#/components/schemas/MeetingRelationReferenceBody'
+          anyOf:
+          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
         explanation:
           minLength: 1
           type: string
@@ -1257,7 +1328,9 @@ components:
           type: string
         proposals:
           items:
-            $ref: '#/components/schemas/MeetingRelationReferenceBody'
+            anyOf:
+            - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+            - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
           type: array
         citations:
           items:
