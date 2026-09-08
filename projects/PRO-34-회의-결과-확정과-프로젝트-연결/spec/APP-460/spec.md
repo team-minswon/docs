@@ -77,6 +77,16 @@ sourceSnapshot은 원본 묶음의 개념 이름이다. 기존 APP-463 요청의
 
 APP-462에 검토본 버전, 원본 참조, 수락한 관계, 비교한 프로젝트 승인 버전과 표시·평가 결과 참조를 전달한다. 승인본과 프로젝트 현재 기억은 APP-462가 원자적으로 저장한다. 개념 요약은 승인 명제의 파생 설명으로 APP-462가 보관하며 회의 확정 조건에 포함하지 않는다.
 
+### 검토본 접수와 재생성의 저장 단위
+
+검토본은 회의별 하나의 meeting_reviews 행에 검토본 ID·revision과 항목 목록을 보관한다. 각 항목은 서버 발급 ID·1부터 증가하는 revision·kind·내용·포함 여부·실제 근거·원본 참조와 작성 출처를 갖는다. 최초 원본 명제에서 복사한 검토 항목도 별도 ID를 발급한다. 사람 추가의 originalProposalRef는 null이고 근거가 없으면 빈 목록이다. 내용 수정은 원장 revision을 만들지 않는다. 담당·기한은 nullable 원문이며 사람 검토본의 저장 값으로 보존한다.
+
+검토본 생성·수정은 회의 시작자만 할 수 있고 같은 회의의 note → review 잠금 순서를 사용한다. expectedReviewVersion과 expectedItemRevision을 확인하고 수정 항목·검토본 revision을 함께 증가시킨다. 다른 항목을 편집한 사이의 충돌도 409로 반환하며 사용자의 로컬 편집을 서버가 덮지 않는다. 제외는 항목 삭제가 아니며 원본 출처를 남긴다. 제외 항목을 가리키는 제안은 현재 승인 대상으로 쓰지 않는다.
+
+검토본을 분석할 때는 같은 DB 읽기의 원본과 검토본을 요청에 고정한다. 요청의 검토본 revision이 현재와 달라진 뒤 온 callback은 과거 요청의 결과로 보관하며 현재 결과로 승격하지 않는다. 새 원본 또는 새 검토본이면 새 requestId로 전 영역을 요청한다. 같은 입력의 부분 재생성만 previousRequestId를 지정하고, 서버는 이전 종결 실행·같은 원본 사실·같은 검토본 revision을 확인한 뒤 previousRunId를 전달한다。미요청 영역의 성공 결과는 원래 runId/resultVersion으로 참조하며 중간 실행으로 재발급하지 않는다. 미요청 영역에 성공 결과가 없으면 부분 재생성을 거부한다.
+
+public 경로는 /v1/notes/{noteId}/meeting-review를 사용한다. 최초 생성은 POST, 조회는 GET이며 GET으로 저장을 만들지 않는다. 항목 추가는 하위 /items의 POST, 수정·제외는 /items/{itemId}의 PATCH다. 생성 계약은 실제 Controller 문서화 테스트에서 확정한다. APP-462 승인 저장 전의 projectApprovalVersion은 null이며 0을 저장 사실로 합성하지 않는다. AI resultVersion은 TSID 문자열, relation definitionVersion은 양의 정수다.
+
 ## 검토한 다른 안
 
 | 대안 | 왜 안 골랐나 |
