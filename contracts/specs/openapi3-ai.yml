@@ -974,6 +974,15 @@ components:
           items:
             $ref: '#/components/schemas/MeetingAppliedRangeBody'
           type: array
+        speakerSourceSegmentIds:
+          anyOf:
+          - type: array
+            items:
+              $ref: '#/components/schemas/MeetingTsid'
+            uniqueItems: true
+          - type: 'null'
+          default: null
+          description: 실제 매핑 성공과 같은 트랜잭션에 보관한 대상 ID 목록. 생략/null은 출처 부재이며 빈 배열은 실제 빈 대상이다. 현재 raw 매핑이 보관 결과와 일치할 때만 제공한다. AI가 전체 전사와 대조한다.
       required:
       - transcriptRevision
       - speakerRevision

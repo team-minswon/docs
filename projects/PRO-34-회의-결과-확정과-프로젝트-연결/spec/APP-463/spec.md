@@ -81,7 +81,11 @@ AI는 철회·대체된 명제를 이력으로 유지하고 현재 관계 생성
 
 APP-463 생성 성공은 승인 또는 확정 가능 신호가 아니다. APP-461의 필수 프로젝트 비교 완료, 사용자 수정·제외 뒤 관계 재검토, 비교 대상 프로젝트 승인 버전 검증은 server가 판정한다. 승인 당시 평가 상태·버전도 보존하되 평가를 사실 명제로 승격하지 않는다. 이 문단의 server 저장·확정 구현은 APP-460·462의 후속 완료 조건이며 APP-463 구현 완료로 대체하지 않는다.
 
-**확인된 저장 출처의 공백.** server dev `5a707584`에는 전사·화자 매핑의 명시적 revision과 화자 처리가 대상으로 읽은 전사 revision/종료 구간을 저장한 필드가 없다. `DiarizationJob`의 완료 상태, 현재 maxSequence, createdAt/updatedAt, 같은 DB 읽기를 그 과거 처리 대상의 증거로 바꾸지 않는다. AI는 이 출처의 부재를 명시적으로 표현하고, 비어 있지 않은 회의에서 대상 일치를 확인하지 못하면 준비 성공을 반환하지 않는다. 필요한 최소 저장 출처 정보의 제공 계약은 APP-460 server spec에서 구체화할 미확정 사항이다. 실제 필드·수집 시점·통합 검증 전에는 이 경로를 사용자에게 열지 않는다. 정상 빈 회의는 처리할 전사·화자 대상이 없는 경우로 구분한다. 저장 출처의 기록·제공은 server, 준비 판단·입력 구성·모델 입력 추적은 AI 책임이다.
+**화자 처리 대상의 저장 출처.** server dev `5a707584`에는 전사·화자 매핑의 명시적 revision과 과거 처리 대상 기록이 없다. APP-460 spec `origin/docs/app-460/analysis-review @ 1082c9c`는 불변 전사를 실제로 읽은 ID와 raw speakerLabel 결과를 기존 DiarizationJob의 mappingResult에 성공과 같은 트랜잭션으로 보관한다. 같은 DB 스냅샷의 현재 raw 매핑이 그 기록과 일치할 때만 대상 ID 목록을 제공한다. 사람의 정정은 별도 원본 사실이며 기계 성공의 증거로 바꾸지 않는다.
+
+AI는 제공된 대상 ID 목록과 입력 전체 전사 ID의 집합 일치·중복 부재를 검사한다. 목록의 null은 출처 부재, 빈 목록은 실제 빈 처리 대상이다. 후속 전사가 추가되면 예전 대상 목록으로 준비 성공하지 않는다. 숫자 revision 필드는 호환상 유지하고, 실제 대상 목록이 없으면 기존 revision 연결을 검사한다. 두 증거가 함께 제공되어 서로 모순되면 새 원본을 요구한다. 필드가 없거나 null인 기존 요청의 입력 버전과 보관 snapshot은 변경하지 않아 같은 요청의 재전달을 유지한다.
+
+완료 상태, 현재 maxSequence, createdAt/updatedAt 또는 같은 DB 읽기 자체를 과거 처리 대상의 증거로 바꾸지 않는다. 과거 성공의 null을 현재 대상으로 채우지 않는다. 어느 방식으로도 출처를 확인할 수 없는 비어 있지 않은 회의는 SOURCE_BINDING_UNAVAILABLE다. 실제 server 저장·제공 통합 전에는 사용자에게 경로를 열지 않는다. 전사 본문·좌표의 불변 전제가 바뀌면 대상 ID만으로 증명할 수 없으므로 revision 계약도 함께 바꾼다.
 
 ## 검토한 다른 안
 
@@ -132,7 +136,7 @@ server는 늦은 결과의 입력 버전과 현재 검토 버전을 비교하고
 갱신: 2026-09-08. APP-463 4a 구현 대상이며 App Server 수용·통합 완료를 뜻하지 않는다.
 
 - 새 요청은 `POST /internal/v1/meeting-analyses`다. `requestId`, `previousRunId`(없으면 null), `requestedRegions`(RELATIONS/EVALUATION 중 중복 없는 비어 있지 않은 배열), `callbackUrl`, `inputs`를 받는다. `inputs`는 noteId·projectId·read·proposals·utterances·speakers 전체 원본이다. runId·inputVersion·보존 결과 참조는 AI가 구성하며 요청에서 받지 않는다.
-- 원본 명제 참조는 proposalId·revision이며 상태·closeReason·citations·질문 출처 resolves를 포함한다. read는 transcriptRevision·speakerRevision·speakerSourceRevision·boundarySequence·meetingEnded·complete·consistent·speakersProcessed·applies다. 버전을 모르면 null로 보내며 상태나 timestamp에서 만들어 채우지 않는다. applies는 같은 읽기의 저장 순서인 runId·fromSequence·toSequence·status다.
+- 원본 명제 참조는 proposalId·revision이며 상태·closeReason·citations·질문 출처 resolves를 포함한다. read는 transcriptRevision·speakerRevision·speakerSourceRevision·boundarySequence·meetingEnded·complete·consistent·speakersProcessed·applies와 선택적인 speakerSourceSegmentIds다. 버전을 모르면 null로 보내며 상태나 timestamp에서 만들어 채우지 않는다. speakerSourceSegmentIds는 실제 처리 대상의 원본 ID 목록이며 생략과 null은 출처 부재, 빈 배열은 실제 빈 대상을 뜻한다. applies는 같은 읽기의 저장 순서인 runId·fromSequence·toSequence·status다.
 - AI 접수 응답은 requestId·runId·noteId·projectId·inputVersion·previousRunId·status·requestedRegions·regions·retainedResults를 돌려준다. 최초/진행 중은 202, 종결은 200이며 종결은 승인 신호가 아니다. regions는 요청 영역마다 region·status(PENDING/SUCCEEDED/FAILED)와 성공 resultVersion 또는 실패 error(code/message)를 담는다. 접수 응답에 생성 본문은 넣지 않는다.
 - callback은 `/internal/v1/callbacks/meeting-analyses/{requestId}`로 X-Internal-Token을 실어 POST한다. URL 출처·경로는 접수 전에 검증하며 userinfo·query·fragment는 허용하지 않는다. 204가 수신 확인이며 다른 응답·연결 실패는 전달 실패다. AI가 자체 HTTP 재시도를 만들지 않는다.
 - callback은 접수 응답과 같은 실행 참조와 status=TERMINAL, 요청한 모든 영역의 종결 결과를 담는다. 성공은 region·status=SUCCEEDED·resultVersion·result, 실패는 region·status=FAILED·error(code/message)다. RELATIONS result는 contexts와 relations, EVALUATION result는 observations·scope·criteria·unavailableReason이다. 누락 배열을 성공 빈 배열로 채우지 않는다.
