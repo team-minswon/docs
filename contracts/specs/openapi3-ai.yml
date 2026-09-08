@@ -1010,6 +1010,10 @@ components:
     MeetingSourceReadBody:
       additionalProperties: false
       properties:
+        applyOrderKnown:
+          type: boolean
+          default: true
+          description: 반영 배열의 실제 종결 순서 출처 존재 여부다. 출처 없는 행을 버리거나 ID·시각으로 순서를 합성하지 않는다.
         transcriptRevision:
           anyOf:
           - $ref: '#/components/schemas/MeetingNonNegative'
