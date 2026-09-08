@@ -80,6 +80,40 @@ AI는 허용되는 끝점 종류·변경 대상·근거의 의미를 검증한�
 
 최초 조회와 사용자 갱신 요청은 APP-462가 접수한다. 원본·승인 버전이 바뀐 기존 요약은 오래됨을 표시하고 이전 버전을 보존한다. 늦은 callback이 현재 요약을 덮지 않도록 서버가 요청과 기준 버전을 비교한다. AI가 스스로 현재 요약이나 승인본을 고쳐 쓰지 않는다.
 
+### 프로젝트 분석 전송 경계
+
+`POST /internal/v1/project-analyses`는 `requestId`, `purpose`(`COMPARISON`/`CONCEPT_SUMMARY`),
+`previousRunId`(선택), `callbackUrl`, `inputs`를 받는다. callback 경로는
+`/internal/v1/callbacks/project-analyses/{requestId}`이며 query·fragment·userinfo를 허용하지 않는다.
+
+`inputs.project`는 `projectId`, `description`(nullable), `descriptionRevision`, `approvalVersion`,
+`complete`, `consistent`, `items`, `relations`, `evidence`를 가진다. 비교에만 `inputs.meeting`으로
+APP-463의 원본·`reviewSnapshot`을 전달한다. 개념 요약의 meeting은 null이다.
+
+승인항목은 `reference:{type:APPROVED,itemId,revision}`, `kind`, `content`, `current`,
+`taskStatus`, `assigneeText`, `dueText`, `evidence`(근거 ID 목록)를 가진다. 뒤 세 값은 nullable이나
+업무 상태는 ACTION_ITEM에 필수다. 근거는 `id`, `noteId`, `segmentId`, `text`,
+`originalProposalRef`(nullable)다. 승인 관계는 `id`, 양쪽 `source/target` 승인 참조,
+열린 `kind`, `label`, `definitionVersion`, `reason`, 근거 ID 목록을 가진다.
+
+접수/진행 응답은 202, 종결 응답은 200이며 둘 다 생성 본문을 포함하지 않는다. 응답은
+`requestId/runId/projectId/noteId/inputVersion/previousRunId/purpose/status`와 단일
+`outcome`(`PENDING`/`SUCCEEDED`/`FAILED`), `resultVersion`, `error`를 가진다.
+충돌은 409, 저장·복원 실패는 503이다. 종결 200 뒤에도 보관 callback을 재전달한다.
+callback은 같은 상관관계와 `status:TERMINAL`, 목적별 성공 결과 또는 실패 오류를 보낸다.
+수신 저장이 끝난 204만 ACK이며 redirect를 따르지 않는다.
+
+비교 결과는 `relations/updates/additions/limitations/unresolved`다. 관계는 REVIEW→APPROVED 참조,
+열린 종류·표시·정의 버전, 판단·조건·이유, `citations`와 `approvedEvidence`를 보존한다.
+update는 `target`(기대 revision 포함), `support`(REVIEW `item`과 전사 `citations`) 및 선택적인
+`content/current/taskStatus/assigneeText/dueText`다. 미변경 필드는 생략한다. 담당·기한의 명시적
+null만 해제이며 content/current/taskStatus의 명시적 null은 허용하지 않는다.
+addition은 `source`(동일 support 형식)와 선택 담당·기한 원문이다. unresolved는 REVIEW `item`과 `reason`이다.
+
+요약 결과는 `statements/criteria/unavailableReason`이다. 문장은 `section/title/explanation/sources`를
+가지며 출처는 `{type:DESCRIPTION,revision}` 또는 `{type:APPROVED,item:{type:APPROVED,itemId,revision},evidence:[ID]}`다.
+이전 요약은 입력·출처로 받지 않는다. 구체적인 생성 스키마는 구현 확인 뒤 AI 소유 OpenAPI에 반영한다.
+
 ### agent 읽기
 
 기존 도구 카탈로그에 승인항목 검색, 항목에서 승인된 관계·연결 항목·원본 근거 조회, 프로젝트 개념 요약 조회를 추가한다. 읽기 도구의 제공자는 APP-462의 서버다. 실제 제공 계약이 없을 때 다른 경로를 추측하거나 실패를 빈 결과로 바꾸지 않는다.
