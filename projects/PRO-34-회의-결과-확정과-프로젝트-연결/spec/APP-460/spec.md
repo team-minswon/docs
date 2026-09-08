@@ -63,6 +63,8 @@ AI에 제공할 출처 필드명은 `speakerSourceSegmentIds`다. null은 증거
 
 AI 관계 재검토는 sourceSnapshot과 reviewSnapshot을 구분한다. sourceSnapshot은 같은 DB 읽기의 전사·원본 명제·반영·화자 처리 사실이고, reviewSnapshot은 검토본 ID·revision 및 항목 ID·revision·종류·내용·포함 여부·선택적 원본 출처·실제 근거다. 사람 추가 항목에 존재하지 않는 원본이나 전사 근거를 채우지 않는다. 수정 후 재검토는 새 검토본 revision을 가진 새 요청이며, 이전 요청 본문을 바꾸거나 원본 proposal 참조 자리에 검토 ID를 넣지 않는다.
 
+sourceSnapshot은 원본 묶음의 개념 이름이다. 기존 APP-463 요청의 inputs 필드명을 바꾸지 않고 inputs.reviewSnapshot을 선택적으로 추가한다. 검토본을 사용한 결과 참조는 type=REVIEW·itemId·revision이고, 기존 원본 결과의 proposalId·revision 형식은 유지한다.
+
 관계와 승인 효과의 참조는 type이 APPROVED 또는 REVIEW인 tagged ref로 구분한다. 각 참조의 itemId와 revision은 해당 종류의 저장 항목을 가리킨다. 검토본을 수정해도 관계가 가리키던 이전 항목 revision을 몰래 현재 revision으로 치환하지 않는다. 원본이 여러 영역에 표시돼도 검토 항목은 복제하지 않는다. 검토 항목은 포함 여부와 무관하게 출처를 보존하고, 제외된 항목을 향하는 관계는 승인 대상이 아니다.
 
 결과 적용 시 요청이 보관한 sourceSnapshot과 reviewSnapshot의 기준을 확인한다. AI 실행의 inputVersion을 서버 검토본 CAS로 사용하지 않는다. 원본이 바뀌어도 사람이 편집한 내용은 유지하며 원본·관계가 오래됐음을 표시한다. 새로 읽은 원본과 검토본으로 AI가 다시 판단한다. APP-463의 기존 원본 ProposalReference 입력은 그대로 호환하고, 검토본 입력은 AI owner의 명시적 계약 보완 후 연결한다.
