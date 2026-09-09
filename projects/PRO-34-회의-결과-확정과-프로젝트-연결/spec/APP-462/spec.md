@@ -257,11 +257,11 @@ MEETING_REVIEW_NOT_FOUND는 같은 예외를 던지던 기존 검토 조회·수
 requestId, workspaceId, projectId, descriptionRevision, approvalVersion, reviewId, reviewRevision,
 comparison { requestId, runId, resultVersion },
 relations[]  고른 관계. source/target 은 { type: REVIEW|APPROVED, itemId, revision }, kind·label·definitionVersion·reason·conditions?·citations[]·approvedEvidence[]
-updates[]    기존 승인 항목에 적용할 효과. target(APPROVED), support[{ item(REVIEW), citations[] }], content?·current?·taskStatus?, assignee?: { value }, due?: { value }
+updates[]    기존 승인 항목에 적용할 효과. target(APPROVED), support[{ item(REVIEW), citations[] }], content?·current?·taskStatus?, assigneeText?·dueText?
 additions[]  새 승인 항목으로 만들 검토 항목. source{ item(REVIEW), citations[] }, assigneeText?·dueText?
 ```
 
-**생략과 해제는 모양으로 가릅니다.** updates 의 담당·기한은 래퍼입니다 — `assignee` 를 생략하면 미변경, `{ "value": null }` 은 명시적 해제입니다. Jackson 만으로는 생략과 null 을 못 가르므로 원문을 두 번 읽지 않고 계약에서 가릅니다. additions 는 새 항목이라 해제가 없고 null 이면 검토 항목 값을 씁니다.
+**생략과 해제는 값으로 가릅니다.** updates 의 `assigneeText`·`dueText` 는 생략하면 미변경, `null` 은 명시적 해제입니다. 검토본 항목 편집(APP-460 `PATCH …/items/{itemId}`)과 같은 규칙이고 서버는 같은 방식(`@JsonSetter`)으로 받습니다. additions 는 새 항목이라 해제가 없고 null 이면 검토 항목 값을 씁니다.
 
 관계 끝점은 source·target 모두 REVIEW 또는 APPROVED 를 허용합니다(회의 안 관계, 기존 지식 사이 관계 모두 사람이 고를 수 있습니다). 서버는 AI 가 제안한 것인지 대조하지 않고 실제 참조·근거·판만 검증합니다.
 
