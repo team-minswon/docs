@@ -247,3 +247,28 @@ MEETING_REVIEW_NOT_FOUND는 같은 예외를 던지던 기존 검토 조회·수
 만들지 않는 것: purpose `ACTION_ITEM_UPDATE`, 그 요청 Writer·callback Reader·수신 서비스, 요청 행의 itemId·itemRevision 컬럼, 검토 화면의 채우기 트리거. AI 쪽 adapter는 그대로 두되 서버가 요청을 보내지 않습니다.
 
 다시 필요해지면 새 purpose보다 비교(COMPARISON) 결과의 `additions`에 assigneeText·dueText 두 필드를 더하는 쪽이 먼저입니다. 비교는 이미 검토 끝에 전사·화자 사실·검토본을 받으므로 서버 배관 추가 없이 같은 효과가 납니다. 위 action-context GET은 유지하며 지금 소비자는 없습니다.
+
+
+### 회의 승인 public API
+
+`POST /v1/notes/{noteId}/approval` 로 회의 시작자가 검토본을 확정합니다. 요청은 비교 결과와 같은 모양으로 사람이 고른 것을 담습니다.
+
+```text
+requestId, workspaceId, projectId, descriptionRevision, approvalVersion, reviewId, reviewRevision,
+comparison { requestId, runId, resultVersion },
+relations[]  비교 제안 중 고른 관계 (source/target 은 REVIEW 또는 APPROVED 참조, kind·label·definitionVersion·judgment·reason·conditions·citations·approvedEvidence)
+updates[]    기존 승인 항목에 적용할 효과 (target APPROVED 참조, support[{item REVIEW 참조, citations}], content?·current?·taskStatus?·assigneeText?·dueText?)
+additions[]  새 승인 항목으로 만들 검토 항목 (source{item REVIEW 참조, citations}, assigneeText?·dueText?)
+```
+
+서버는 AI 가 제안한 것인지 대조하지 않고 실제 참조·근거·판만 검증합니다. 형식은 비교 callback 과 같은 presentation DTO 로 검사하고, 생략과 명시 null 은 원문 JSON 에서 따로 읽어 보존합니다.
+
+**판정 완료 규칙.** 포함된 검토 항목은 `additions` 또는 `updates[].support` 에 정확히 한 번 나와야 합니다. 빠지거나 겹치면 409 입니다. 제외한 항목은 나오면 안 됩니다.
+
+**한 트랜잭션의 순서.** 같은 요청 재전송 확인 → 프로젝트·회의·검토본·비교 요청 잠금과 판 CAS → 근거 저장(인용 segmentId 는 회의 원본 발화에 있어야 하며 같은 발화는 한 번만) → additions 로 새 승인 항목(kind·content 는 검토 항목, ACTION_ITEM 은 taskStatus OPEN, 담당·기한은 요청 값 우선 아니면 검토 값) → updates 로 기존 항목 판 상승(근거 추가와 명시 변경, 이전 값은 이력 보존) → relations 저장 → 승인 판 증가·승인 기록·검토본 동결. 중간 실패는 전체 롤백입니다.
+
+관계의 REVIEW 끝점은 같은 승인에서 만든 승인 항목으로 해소합니다. APPROVED 끝점이 같은 승인의 update 대상이면 오른 판으로 해소합니다. 그 외 APPROVED 끝점은 요청한 판 그대로이며 현재 판이 아니면 409 입니다.
+
+응답은 `approvalVersion`, 검토 항목 → 승인 항목 매핑 `items[]`, `relationIds`, `evidenceIds` 입니다. 같은 requestId 와 같은 본문의 재전송은 저장 결과를 그대로 돌려주고, 다른 본문이나 다른 requestId 의 재확정은 409 입니다. 회의 시작자가 아니면 403, 형식 오류는 400 입니다.
+
+접수 경합 재시도 wrapper 는 두지 않습니다. 최초 확정이 경합하면 진 쪽은 409 로 끝나고 클라이언트가 다시 읽습니다. 요약 자동 생성·재확정·삭제 정책은 이 API 범위가 아닙니다.
