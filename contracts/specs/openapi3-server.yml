@@ -8731,6 +8731,13 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    ProjectAnalysisCallbackRequest:
+      title: "ProjectAnalysisCallbackRequest"
+      oneOf:
+      - $ref: "#/components/schemas/ProjectComparisonSucceededCallback"
+      - $ref: "#/components/schemas/ProjectComparisonFailedCallback"
+      - $ref: "#/components/schemas/ProjectSummarySucceededCallback"
+      - $ref: "#/components/schemas/ProjectSummaryFailedCallback"
     ProjectKnowledgeListResponse:
       title: "ProjectKnowledgeListResponse"
       required:
@@ -9968,13 +9975,6 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
-    ProjectAnalysisCallbackRequest:
-      title: "ProjectAnalysisCallbackRequest"
-      oneOf:
-      - $ref: "#/components/schemas/ProjectComparisonSucceededCallback"
-      - $ref: "#/components/schemas/ProjectComparisonFailedCallback"
-      - $ref: "#/components/schemas/ProjectSummarySucceededCallback"
-      - $ref: "#/components/schemas/ProjectSummaryFailedCallback"
     TranscriptAnalysisRunResponse:
       title: "TranscriptAnalysisRunResponse"
       required:
@@ -13474,7 +13474,7 @@ components:
                         - "revision"
                       citations:
                         type: "array"
-                        description: "검토 항목의 실제 전사 근거. 하나 이상"
+                        description: "보관된 회의 입력 전체에 존재하는 전사 근거. 하나 이상"
                         nullable: false
                         items:
                           type: "string"
@@ -13550,7 +13550,7 @@ components:
                           - "revision"
                         citations:
                           type: "array"
-                          description: "검토 항목의 실제 전사 근거. 하나 이상"
+                          description: "보관된 회의 입력 전체에 존재하는 전사 근거. 하나 이상"
                           nullable: false
                           items:
                             type: "string"
@@ -13624,7 +13624,7 @@ components:
                     minLength: 1
                   citations:
                     type: "array"
-                    description: "검토 항목의 전사 근거"
+                    description: "보관된 회의 입력 전체에 존재하는 전사 근거"
                     nullable: false
                     items:
                       type: "string"
