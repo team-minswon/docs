@@ -59,7 +59,7 @@ APP-461의 전송 형식은 `contracts/specs/openapi3-ai.yml`의 프로젝트 �
 
 CONCEPT_SUMMARY 요청은 권한·설명 판·승인 판을 확인하고 프로젝트 행 잠금 아래 원본 전체를 같은 DB 스냅샷으로 읽는다. 요청 원문과 생성 상태를 함께 커밋한 뒤 AI를 호출한다. 같은 요청 ID는 저장 원문으로 수렴하고 생성 상태를 다시 시작하지 않는다. AI receipt는 실행 식별자를 고정하며 종결 200도 callback 본문을 대신하지 않는다.
 
-POST /internal/v1/callbacks/project-analyses/{requestId}는 기존 internal token 인증을 사용한다. 현재는 CONCEPT_SUMMARY만 수신한다. requestId/runId/projectId/inputVersion/purpose/status/outcome/resultVersion/result/error 및 nullable noteId/previousRunId를 읽고, 경로의 요청 ID와 보관 요청의 프로젝트·목적·실행을 대조한다. 요약의 noteId/previousRunId는 null이다. 종결 상태만 받으며 성공 본문과 실패 오류는 상호 배타적이다.
+POST /internal/v1/callbacks/project-analyses/{requestId}는 기존 internal token 인증을 사용한다. CONCEPT_SUMMARY와 COMPARISON의 성공·실패 종결을 수신한다. requestId/runId/projectId/inputVersion/purpose/status/outcome/resultVersion/result/error 및 nullable noteId/previousRunId를 읽고, 경로의 요청 ID와 보관 요청의 프로젝트·목적·실행을 대조한다. 요약의 noteId/previousRunId는 null이다. 종결 상태만 받으며 성공 본문과 실패 오류는 상호 배타적이다.
 
 JSON 형태는 presentation Reader, 실행 소속은 보관 요청, 요약 상태 전이는 도메인 객체가 지킨다. 수신 서비스는 저장 원본의 설명 revision 또는 승인 항목 revision·근거 소속만 대조한다. 관계 의미나 모델용 해시를 계산하지 않는다. callback 원문과 요약 상태는 프로젝트 → 요청 잠금 순서의 같은 트랜잭션으로 저장하며 성공 커밋 후에만 204를 반환한다.
 
@@ -71,9 +71,9 @@ JSON 형태는 presentation Reader, 실행 소속은 보관 요청, 요약 상�
 
 서버 9700f64e는 비교 요청의 저장·전송·receipt 연결까지 구현한다. 프로젝트 → 회의 → 검토본 잠금 순서의 같은 RR에서 승인 원본·전체 회의 원본·검토본을 읽는다. 실제 회의 시작자의 검토 권한과 요청 프로젝트 소속, 설명/승인 판 및 검토본 ID/revision을 대조한다. 원장 head가 바뀐 검토본 provenance는 자동 갱신하지 않고 충돌로 유지한다.
 
-보관 요청에 noteId/reviewId/reviewRevision을 추가하며 기존 요약은 null을 유지한다. 같은 요청 ID는 저장한 목적·요청자·출처·판을 대조한 뒤 최초 전송 원문으로 수렴한다. 비교는 요약 상태를 생성하지 않는다. 접수 응답의 noteId도 원본과 대조한다. 아직 비교 callback을 수신하거나 public/자동 실행에 연결하지 않으며 기존 요약 callback 경로는 비교 목적을 거부한다.
+보관 요청에 noteId/reviewId/reviewRevision을 추가하며 기존 요약은 null을 유지한다. 같은 요청 ID는 저장한 목적·요청자·출처·판을 대조한 뒤 최초 전송 원문으로 수렴한다. 비교는 요약 상태를 생성하지 않는다. 접수 응답의 noteId도 원본과 대조한다. 비교 callback은 공통 경로에서 수신하여 해당 요청에 미승인 원문으로 보관한다. public/자동 실행은 아직 연결하지 않았다.
 
-회의 입력 생성과 프로젝트 승인 입력 형식을 기존 요약/회의 분석과 공유한다. 화자 출처 부재 및 반영 순서 출처는 그대로 전달하며 서버가 준비 성공을 판정하지 않는다. 관련 검증은 중복 제외 41개이며 실제 저장 요청 원문을 AI DTO가 수용했다. AI 실행·비교 결과 생성·서버 callback 왕복은 아직 검증하지 않았다.
+회의 입력 생성과 프로젝트 승인 입력 형식을 기존 요약/회의 분석과 공유한다. 화자 출처 부재 및 반영 순서 출처는 그대로 전달하며 서버가 준비 성공을 판정하지 않는다. 관련 검증은 중복 제외 41개이며 실제 저장 요청 원문을 AI DTO가 수용했다. AI 합성 모델의 실제 route·PG 교환과 서버 HTTP·PG의 원문 보관을 검증했다. 승인 적용·실모델 품질·전체 제품 통합은 검증하지 않았다.
 
 ### 내부 조회 경로
 
@@ -153,15 +153,15 @@ server owner 조회 경로는 다음과 같다. 실제 검증 범위와 아직 �
 
 ## 현재 구현과 검증 범위
 
-목록·상세·요약 GET, 요약·비교 요청 저장과 AI 전송, 요약 종결과 비교 실패 callback HTTP가 구현돼 있다. 실제 PG+HTTP에서 승인 버전 유지와 변경 거절, 관계·근거 독립 페이지, 권한·프로젝트 소속, 생성·실패·근거 부족 중 이전 성공과 생성 출처 보존을 검증했다. 목록·상세는 현재 전체 승인 원본을 먼저 읽고 페이지를 나누며 근거별 추가 조회 비용이 남아 있다.
+목록·상세·요약 GET, 요약·비교 요청 저장과 AI 전송, 요약·비교 종결 callback HTTP가 구현돼 있다. 실제 PG+HTTP에서 승인 버전 유지와 변경 거절, 관계·근거 독립 페이지, 권한·프로젝트 소속, 생성·실패·근거 부족 중 이전 성공과 생성 출처 보존을 검증했다. 목록·상세는 현재 전체 승인 원본을 먼저 읽고 페이지를 나누며 근거별 추가 조회 비용이 남아 있다.
 
 요약 교환은 AI FastAPI·PG·합성 모델이 실제 원본 요청으로 생성한 callback을 서버 HTTP에 원문 그대로 전달해 PG에 저장했다. 동일 원문 재전달 204와 출처 불일치 400 롤백을 확인했다. 실모델 품질이나 전체 제품 흐름을 검증한 것은 아니다. 서버 구현 checkpoint는 feature/app-462-approved-knowledge @ 40179e85이며 생성 계약은 같은 코드의 문서화 테스트에서 생성했다.
 
-공통 callback 경로는 purpose=COMPARISON에서 TERMINAL/FAILED, null result/resultVersion, 필수 error만 수신한다. 프로젝트 → 요청 잠금 아래 저장한 목적·프로젝트·회의·실행·입력 판을 대조하고 원문을 보존한다. 같은 종결은 204이며 다른 종결은 409다. callback 이후 늦게 도착한 같은 접수 응답도 실행 소속을 바꾸지 않는다. 요약 생성 상태·승인 버전·검토본을 수정하지 않으며 로그에는 원문과 외부 오류 메시지를 남기지 않는다. 성공 비교는 아직 400으로 거절한다.
+공통 callback 경로는 purpose=COMPARISON에서 TERMINAL/SUCCEEDED 또는 FAILED를 수신한다. result/error는 nullable이더라도 필수이며, 성공은 결과와 resultVersion·null error, 실패는 null 결과/resultVersion과 오류를 요구한다. 프로젝트 → 요청 잠금 아래 저장한 목적·프로젝트·회의·실행·입력 판을 대조하고 원문을 보존한다. 같은 종결은 204이며 다른 종결은 409다. callback 이후 늦게 도착한 같은 접수 응답도 실행 소속을 바꾸지 않는다. 요약 생성 상태·승인 버전·검토본을 수정하지 않으며 로그에는 원문과 외부 오류 메시지를 남기지 않는다. 성공 비교는 관계·효과·미해결 항목의 참조를 보관 요청의 포함된 REVIEW와 현재 APPROVED item/revision, 해당 항목의 실제 근거 범위에 대조한다. 관계 kind는 열린 문자열로 보존하며 업무 의미를 재계산하지 않는다. 효과의 생략/명시 null은 원문에서 구분하고 content/current/taskStatus의 명시 null은 거절한다. 생성 계약은 목적·성공/실패의 네 분기를 oneOf로 표현한다.
 
-AI 실제 route·PG에서 만든 NOT_READY callback을 서버 HTTP·PG에 원문 그대로 두 번 전달해 204, 늦은 접수 응답, 소속·입력 변조의 409 롤백을 검증했다. 별도 준비 입력 fixture는 실제 화자 결과 수신 서비스의 전체 전사 읽기·매핑과 성공 저장, 실제 반영 서비스의 APPLIED 종결 순서, 검토 인용과 승인 항목 근거를 사용한다. 빈 turn 결과의 null 화자 매핑도 처리 출처를 유지하며 전사 revision을 인공으로 채우지 않는다. 이 요청 export는 AI DTO 대조까지만 검증했으며 성공 비교 실행 검증과 구분한다.
+AI 실제 route·PG에서 만든 NOT_READY callback을 서버 HTTP·PG에 원문 그대로 두 번 전달해 204, 늦은 접수 응답, 소속·입력 변조의 409 롤백을 검증했다. 별도 준비 입력 fixture는 실제 화자 결과 수신 서비스의 전체 전사 읽기·매핑과 성공 저장, 실제 반영 서비스의 APPLIED 종결 순서, 검토 인용과 승인 항목 근거를 사용한다. 빈 turn 결과의 null 화자 매핑도 처리 출처를 유지하며 전사 revision을 인공으로 채우지 않는다. 이 요청 원문으로 AI 실제 route·PG가 만든 MENTIONS 관계와 근거 추가 제안을 서버 HTTP·PG 수신 경계에 보관했다. 최초 요청 202/재접수 200과 같은 callback, 서버 두 번 204를 확인했다. 서버 fixture는 보관 요청을 복원하여 수신을 검증하며 승인 표가 빈 상태로 유지되는 것을 확인한 범위다. 기존 승인 항목에 대한 효과 적용이나 승인 통합을 뜻하지 않는다.
 
-남은 범위는 APP-460 public 검토·watchdog, APP-462 성공 비교 callback과 전체 승인 트랜잭션, 요약 public 최초 생성/명시 갱신, AI 도구 및 web 전체 통합이다. 해당 단계 전에는 fixture로 만든 승인본이나 요약을 실제 제품 데이터로 표시하지 않는다.
+남은 범위는 APP-460 public 검토·watchdog, APP-462 전체 승인 트랜잭션, 요약 public 최초 생성/명시 갱신, AI 도구 및 web 전체 통합이다. 해당 단계 전에는 fixture로 만든 승인본이나 요약을 실제 제품 데이터로 표시하지 않는다.
 
 
 현재 요약 HTTP 구현 묶음은 전체 1,495개 검증과 빌드를 통과했고, descriptor 보완 후 최종 clean 문서화·계약 생성 765개 검증을 통과했다. 생성 계약은 기존 57경로를 보존한 58경로다. public 경로와 도달 schema 62개는 같아 web 사본 변경은 없다. 이 검증은 승인 전체 구현이나 제품 통합 완료를 뜻하지 않는다.
