@@ -748,6 +748,15 @@ components:
           type: "string"
           default: ""
           description: "메시지 입력자 표시 이름 (도구 실행 기록·승인 카드 표시용)"
+        requestedByUserId:
+          type: "string"
+          default: ""
+          description: |
+            메시지 입력자의 사용자 id (TSID 13자리). **승인 지식 조회의 조회 주체다.**
+
+            server 의 지식 조회(`/internal/v1/projects/{projectId}/knowledge/*`)는 `requestedBy` 에
+            사용자 id 를 받아 워크스페이스 멤버를 확인하므로 표시 이름으로는 부를 수 없다 (APP-568).
+            비면 지식 조회만 `INVALID_REQUEST` 로 끝나고 턴은 산다.
         turnId:
           type: "string"
           default: ""
@@ -810,6 +819,10 @@ components:
             type: "string"
           description: "메시지 요청과 같다."
         requestedBy:
+          type: "string"
+          default: ""
+          description: "메시지 요청과 같다."
+        requestedByUserId:
           type: "string"
           default: ""
           description: "메시지 요청과 같다."
