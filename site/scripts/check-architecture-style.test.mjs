@@ -35,10 +35,6 @@ describe('아키텍처 현재 문서 문체 검사', () => {
       expect.objectContaining({ code: 'overview-first' }),
       expect.objectContaining({ code: 'missing-detail-graph' }),
     ]));
-    expect(findOverviewIssues('cloud-architecture', [
-      '<Diagram id="ca-overview" />',
-      '<Diagram id="ca-data" />',
-      '<Diagram id="ca-connectivity" />',
-    ].join('\n'))).toEqual([]);
+    expect(findOverviewIssues('cloud-architecture', '<Diagram id="ca-current" />')).toEqual([]);
   });
 });

@@ -39,12 +39,21 @@ const DOCS = [
 async function main() {
   const site = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
   const repo = path.dirname(site);
-  const files = await Promise.all(
-    DOCS.map(async (name) => ({
-      path: `${name}/README.md`,
-      content: await readFile(path.join(repo, name, "README.md"), "utf8"),
-    })),
-  );
+  // 현재 문서(README)와 날짜 기록을 함께 본다. 옛 판으로 내려간 그림도 여전히 쓰이는 그림이다.
+  const files = (
+    await Promise.all(
+      DOCS.map(async (name) => {
+        const dir = path.join(repo, name);
+        const names = (await readdir(dir)).filter((f) => f.endsWith(".md"));
+        return Promise.all(
+          names.map(async (f) => ({
+            path: `${name}/${f}`,
+            content: await readFile(path.join(dir, f), "utf8"),
+          })),
+        );
+      }),
+    )
+  ).flat();
   const svgs = await readdir(path.join(site, "static", "diagrams"));
   const available = new Set(
     svgs.filter((f) => f.endsWith(".svg")).map((f) => f.replace(/\.svg$/, "")),

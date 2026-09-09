@@ -30,8 +30,8 @@ const OVERVIEW_RULES = {
     details: ['sa-realtime', 'sa-postmeeting'],
   },
   'cloud-architecture': {
-    overview: 'ca-overview',
-    details: ['ca-data', 'ca-connectivity'],
+    overview: 'ca-current',
+    details: [],
   },
 };
 
