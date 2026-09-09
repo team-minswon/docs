@@ -3715,7 +3715,6 @@ paths:
                     kind: "DEPENDS_ON"
                     label: "의존"
                     definitionVersion: 1
-                    judgment: "PROPOSED"
                     reason: "회의에서 확인한 의존"
                     conditions: null
                     citations:
@@ -3736,8 +3735,10 @@ paths:
                     content: "보강한 결정"
                     current: true
                     taskStatus: "OPEN"
-                    assigneeText: "담당 원문"
-                    dueText: null
+                    assignee:
+                      value: "담당 원문"
+                    due:
+                      value: null
                   additions:
                   - source:
                       item:
@@ -3773,7 +3774,6 @@ paths:
                     kind: "DEPENDS_ON"
                     label: "의존"
                     definitionVersion: 1
-                    judgment: "PROPOSED"
                     reason: "회의에서 확인한 의존"
                     conditions: null
                     citations:
@@ -3794,8 +3794,10 @@ paths:
                     content: "보강한 결정"
                     current: true
                     taskStatus: "OPEN"
-                    assigneeText: "담당 원문"
-                    dueText: null
+                    assignee:
+                      value: "담당 원문"
+                    due:
+                      value: null
                   additions:
                   - source:
                       item:
@@ -3831,7 +3833,6 @@ paths:
                     kind: "DEPENDS_ON"
                     label: "의존"
                     definitionVersion: 1
-                    judgment: "PROPOSED"
                     reason: "회의에서 확인한 의존"
                     conditions: null
                     citations:
@@ -3852,8 +3853,10 @@ paths:
                     content: "보강한 결정"
                     current: true
                     taskStatus: "OPEN"
-                    assigneeText: "담당 원문"
-                    dueText: null
+                    assignee:
+                      value: "담당 원문"
+                    due:
+                      value: null
                   additions:
                   - source:
                       item:
@@ -3889,7 +3892,6 @@ paths:
                     kind: "DEPENDS_ON"
                     label: "의존"
                     definitionVersion: 1
-                    judgment: "PROPOSED"
                     reason: "회의에서 확인한 의존"
                     conditions: null
                     citations:
@@ -3910,8 +3912,10 @@ paths:
                     content: "보강한 결정"
                     current: true
                     taskStatus: "OPEN"
-                    assigneeText: "담당 원문"
-                    dueText: null
+                    assignee:
+                      value: "담당 원문"
+                    due:
+                      value: null
                   additions:
                   - source:
                       item:
@@ -9582,6 +9586,411 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    MeetingApprovalRequest:
+      title: "MeetingApprovalRequest"
+      required:
+      - "additions"
+      - "approvalVersion"
+      - "comparison"
+      - "descriptionRevision"
+      - "projectId"
+      - "relations"
+      - "requestId"
+      - "reviewId"
+      - "reviewRevision"
+      - "updates"
+      - "workspaceId"
+      type: "object"
+      properties:
+        comparison:
+          required:
+          - "requestId"
+          - "resultVersion"
+          - "runId"
+          type: "object"
+          properties:
+            requestId:
+              type: "string"
+              description: "비교 요청"
+              nullable: false
+              example: "0K9GVJT2C4Q1Z"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            resultVersion:
+              type: "string"
+              description: "비교 성공 결과 판"
+              nullable: false
+              example: "0HZX2K7M9Q4AH"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+            runId:
+              type: "string"
+              description: "비교 AI 실행"
+              nullable: false
+              example: "0HZX2K7M9Q4AG"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              minLength: 13
+              maxLength: 13
+          description: "승인 근거로 쓰는 비교 실행"
+          nullable: false
+        additions:
+          type: "array"
+          description: "새 승인 항목으로 만들 검토 항목. 없으면 빈 배열"
+          items:
+            required:
+            - "source"
+            type: "object"
+            properties:
+              source:
+                required:
+                - "citations"
+                - "item"
+                type: "object"
+                properties:
+                  item:
+                    required:
+                    - "itemId"
+                    - "revision"
+                    - "type"
+                    type: "object"
+                    properties:
+                      itemId:
+                        type: "string"
+                        description: "항목 ID"
+                        nullable: false
+                        example: "0HZX2K7M9Q4AN"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                        minLength: 13
+                        maxLength: 13
+                      type:
+                        type: "string"
+                        description: "REVIEW 는 이번 검토본, APPROVED 는 기존 승인 항목"
+                        nullable: false
+                        enum:
+                        - "REVIEW"
+                        - "APPROVED"
+                      revision:
+                        type: "integer"
+                        description: "요청 시점의 항목 판"
+                        nullable: false
+                        format: "int64"
+                        minimum: 1
+                    description: "검토 항목 참조. type 은 REVIEW"
+                    nullable: false
+                  citations:
+                    type: "array"
+                    description: "회의 원본 발화 ID. 하나 이상"
+                    items:
+                      type: "string"
+                      pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                      example: "0HZX2K7M9Q4AH"
+                    nullable: false
+                description: "검토 출처"
+                nullable: false
+              dueText:
+                type: "string"
+                description: "기한 원문. 생략이나 null 이면 검토 항목 값"
+                nullable: true
+                minLength: 1
+              assigneeText:
+                type: "string"
+                description: "담당 원문. 생략이나 null 이면 검토 항목 값"
+                nullable: true
+                minLength: 1
+          nullable: false
+        requestId:
+          type: "string"
+          description: "승인 요청 식별자. 같은 ID 와 같은 본문의 재전송은 저장 결과로 수렴"
+          nullable: false
+          example: "0K9GVJT2C4Q1Z"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        descriptionRevision:
+          type: "integer"
+          description: "비교 시점의 프로젝트 설명 판"
+          nullable: false
+          format: "int64"
+          minimum: 0
+        updates:
+          type: "array"
+          description: "기존 승인 항목에 적용할 효과. 없으면 빈 배열"
+          items:
+            required:
+            - "support"
+            - "target"
+            type: "object"
+            properties:
+              current:
+                type: "boolean"
+                description: "승인 후 현재성. 생략은 미변경"
+                nullable: false
+              due:
+                type: "object"
+                properties:
+                  value:
+                    type: "string"
+                    description: "기한 원문. null 은 해제"
+                    nullable: true
+                    minLength: 1
+                description: "기한 원문 변경. 생략은 미변경, value null 은 해제"
+                nullable: false
+              assignee:
+                type: "object"
+                properties:
+                  value:
+                    type: "string"
+                    description: "담당 원문. null 은 해제"
+                    nullable: true
+                    minLength: 1
+                description: "담당 원문 변경. 생략은 미변경, value null 은 해제"
+                nullable: false
+              support:
+                type: "array"
+                description: "효과를 뒷받침하는 검토 항목. 하나 이상"
+                items:
+                  required:
+                  - "citations"
+                  - "item"
+                  type: "object"
+                  properties:
+                    item:
+                      required:
+                      - "itemId"
+                      - "revision"
+                      - "type"
+                      type: "object"
+                      properties:
+                        itemId:
+                          type: "string"
+                          description: "항목 ID"
+                          nullable: false
+                          example: "0HZX2K7M9Q4AN"
+                          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                          minLength: 13
+                          maxLength: 13
+                        type:
+                          type: "string"
+                          description: "REVIEW 는 이번 검토본, APPROVED 는 기존 승인 항목"
+                          nullable: false
+                          enum:
+                          - "REVIEW"
+                          - "APPROVED"
+                        revision:
+                          type: "integer"
+                          description: "요청 시점의 항목 판"
+                          nullable: false
+                          format: "int64"
+                          minimum: 1
+                      description: "검토 항목 참조. type 은 REVIEW"
+                      nullable: false
+                    citations:
+                      type: "array"
+                      description: "회의 원본 발화 ID. 하나 이상"
+                      items:
+                        type: "string"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                        example: "0HZX2K7M9Q4AH"
+                      nullable: false
+                nullable: false
+              taskStatus:
+                type: "string"
+                description: "승인 후 업무 상태. 생략은 미변경"
+                nullable: false
+                enum:
+                - "OPEN"
+                - "COMPLETED"
+                - "CANCELLED"
+              content:
+                type: "string"
+                description: "승인 후 내용. 생략은 미변경"
+                nullable: false
+                minLength: 1
+              target:
+                required:
+                - "itemId"
+                - "revision"
+                - "type"
+                type: "object"
+                properties:
+                  itemId:
+                    type: "string"
+                    description: "항목 ID"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AN"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    minLength: 13
+                    maxLength: 13
+                  type:
+                    type: "string"
+                    description: "REVIEW 는 이번 검토본, APPROVED 는 기존 승인 항목"
+                    nullable: false
+                    enum:
+                    - "REVIEW"
+                    - "APPROVED"
+                  revision:
+                    type: "integer"
+                    description: "요청 시점의 항목 판"
+                    nullable: false
+                    format: "int64"
+                    minimum: 1
+                description: "효과를 받을 승인 항목. 요청한 판이 현재 판이어야 함"
+                nullable: false
+          nullable: false
+        relations:
+          type: "array"
+          description: "고른 관계. 없으면 빈 배열"
+          items:
+            required:
+            - "definitionVersion"
+            - "kind"
+            - "label"
+            - "reason"
+            - "source"
+            - "target"
+            type: "object"
+            properties:
+              reason:
+                type: "string"
+                description: "승인한 이유"
+                nullable: false
+                minLength: 1
+              citations:
+                type: "array"
+                description: "회의 원본 발화 ID. 없으면 빈 배열"
+                nullable: false
+                items:
+                  type: "string"
+                  pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  example: "0HZX2K7M9Q4AH"
+              definitionVersion:
+                type: "integer"
+                description: "생성 당시 정의 버전"
+                nullable: false
+                format: "int64"
+                minimum: 1
+              approvedEvidence:
+                type: "array"
+                description: "기존 승인 근거 ID. 없으면 빈 배열"
+                nullable: false
+                items:
+                  type: "string"
+                  pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  example: "0HZX2K7M9Q4AH"
+              kind:
+                type: "string"
+                description: "관계 종류. 열린 문자열"
+                nullable: false
+                minLength: 1
+              label:
+                type: "string"
+                description: "생성 당시 표시 이름"
+                nullable: false
+                minLength: 1
+              source:
+                required:
+                - "itemId"
+                - "revision"
+                - "type"
+                type: "object"
+                properties:
+                  itemId:
+                    type: "string"
+                    description: "항목 ID"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AN"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    minLength: 13
+                    maxLength: 13
+                  type:
+                    type: "string"
+                    description: "REVIEW 는 이번 검토본, APPROVED 는 기존 승인 항목"
+                    nullable: false
+                    enum:
+                    - "REVIEW"
+                    - "APPROVED"
+                  revision:
+                    type: "integer"
+                    description: "요청 시점의 항목 판"
+                    nullable: false
+                    format: "int64"
+                    minimum: 1
+                description: "관계 시작점"
+                nullable: false
+              conditions:
+                type: "string"
+                description: "조건. 없으면 null"
+                nullable: true
+                minLength: 1
+              target:
+                required:
+                - "itemId"
+                - "revision"
+                - "type"
+                type: "object"
+                properties:
+                  itemId:
+                    type: "string"
+                    description: "항목 ID"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AN"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    minLength: 13
+                    maxLength: 13
+                  type:
+                    type: "string"
+                    description: "REVIEW 는 이번 검토본, APPROVED 는 기존 승인 항목"
+                    nullable: false
+                    enum:
+                    - "REVIEW"
+                    - "APPROVED"
+                  revision:
+                    type: "integer"
+                    description: "요청 시점의 항목 판"
+                    nullable: false
+                    format: "int64"
+                    minimum: 1
+                description: "관계 끝점. 시작점과 같은 항목이면 409"
+                nullable: false
+          nullable: false
+        reviewId:
+          type: "string"
+          description: "확정할 검토본"
+          nullable: false
+          example: "0HZX2K7M9Q4AF"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        approvalVersion:
+          type: "integer"
+          description: "비교 시점의 프로젝트 승인 판"
+          nullable: false
+          format: "int64"
+          minimum: 0
+        projectId:
+          type: "string"
+          description: "회의가 속한 프로젝트"
+          nullable: false
+          example: "0HZX2K7M9Q4AE"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        reviewRevision:
+          type: "integer"
+          description: "검토본의 현재 판"
+          nullable: false
+          format: "int64"
+          minimum: 1
+        workspaceId:
+          type: "string"
+          description: "워크스페이스"
+          nullable: false
+          example: "0HZX2K7M9Q4AD"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
     AnalysisResponse:
       title: "AnalysisResponse"
       required:
@@ -13041,407 +13450,6 @@ components:
           nullable: false
           example:
           - "0HZX2K7M9Q4AR"
-    MeetingApprovalRequest:
-      title: "MeetingApprovalRequest"
-      required:
-      - "approvalVersion"
-      - "comparison"
-      - "descriptionRevision"
-      - "projectId"
-      - "requestId"
-      - "reviewId"
-      - "reviewRevision"
-      - "workspaceId"
-      - "relations"
-      - "updates"
-      - "additions"
-      type: "object"
-      properties:
-        comparison:
-          required:
-          - "requestId"
-          - "resultVersion"
-          - "runId"
-          type: "object"
-          properties:
-            requestId:
-              type: "string"
-              description: "비교 요청"
-              nullable: false
-              example: "0K9GVJT2C4Q1Z"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            resultVersion:
-              type: "string"
-              description: "비교 성공 결과 판"
-              nullable: false
-              example: "0HZX2K7M9Q4AH"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-            runId:
-              type: "string"
-              description: "비교 AI 실행"
-              nullable: false
-              example: "0HZX2K7M9Q4AG"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-              minLength: 13
-              maxLength: 13
-          description: "승인 근거로 쓰는 비교 실행"
-          nullable: false
-        additions:
-          type: "array"
-          description: "고른 additions"
-          items:
-            type: "object"
-            properties:
-              source:
-                type: "object"
-                properties:
-                  item:
-                    type: "object"
-                    properties:
-                      itemId:
-                        type: "string"
-                        description: "서버 항목 ID"
-                        nullable: false
-                        example: "0HZX2K7M9Q4AE"
-                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                        minLength: 13
-                        maxLength: 13
-                      type:
-                        type: "string"
-                        description: "참조 구분"
-                        nullable: false
-                        enum:
-                        - "REVIEW"
-                      revision:
-                        type: "integer"
-                        description: "요청에 보관된 항목 판"
-                        nullable: false
-                        format: "int64"
-                        minimum: 1
-                    description: "저장 원본의 항목 참조"
-                    nullable: false
-                    required:
-                    - "type"
-                    - "itemId"
-                    - "revision"
-                  citations:
-                    type: "array"
-                    description: "보관된 회의 입력 전체에 존재하는 전사 근거. 하나 이상"
-                    nullable: false
-                    items:
-                      type: "string"
-                      pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                      example: "0HZX2K7M9Q4AF"
-                description: "효과의 검토 출처"
-                nullable: false
-                required:
-                - "item"
-                - "citations"
-              dueText:
-                type: "string"
-                description: "기한 원문. 생략은 미변경, null은 해제"
-                nullable: true
-                minLength: 1
-              assigneeText:
-                type: "string"
-                description: "담당 원문. 생략은 미변경, null은 해제"
-                nullable: true
-                minLength: 1
-            required:
-            - "source"
-          nullable: false
-        requestId:
-          type: "string"
-          description: "승인 요청 식별자. 같은 ID 와 같은 본문의 재전송은 저장 결과로 수렴"
-          nullable: false
-          example: "0K9GVJT2C4Q1Z"
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-          minLength: 13
-          maxLength: 13
-        descriptionRevision:
-          type: "integer"
-          description: "비교 시점의 프로젝트 설명 판"
-          nullable: false
-          format: "int64"
-          minimum: 0
-        updates:
-          type: "array"
-          description: "고른 updates"
-          items:
-            type: "object"
-            properties:
-              current:
-                type: "boolean"
-                description: "승인 후 현재성. 생략은 미변경, null 거절"
-                nullable: false
-              dueText:
-                type: "string"
-                description: "기한 원문. 생략은 미변경, null은 해제"
-                nullable: true
-                minLength: 1
-              support:
-                type: "array"
-                description: "효과를 뒷받침하는 검토 항목. 하나 이상"
-                items:
-                  type: "object"
-                  properties:
-                    item:
-                      type: "object"
-                      properties:
-                        itemId:
-                          type: "string"
-                          description: "서버 항목 ID"
-                          nullable: false
-                          example: "0HZX2K7M9Q4AE"
-                          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                          minLength: 13
-                          maxLength: 13
-                        type:
-                          type: "string"
-                          description: "참조 구분"
-                          nullable: false
-                          enum:
-                          - "REVIEW"
-                        revision:
-                          type: "integer"
-                          description: "요청에 보관된 항목 판"
-                          nullable: false
-                          format: "int64"
-                          minimum: 1
-                      description: "저장 원본의 항목 참조"
-                      nullable: false
-                      required:
-                      - "type"
-                      - "itemId"
-                      - "revision"
-                    citations:
-                      type: "array"
-                      description: "보관된 회의 입력 전체에 존재하는 전사 근거. 하나 이상"
-                      nullable: false
-                      items:
-                        type: "string"
-                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                        example: "0HZX2K7M9Q4AF"
-                  required:
-                  - "item"
-                  - "citations"
-                nullable: false
-              assigneeText:
-                type: "string"
-                description: "담당 원문. 생략은 미변경, null은 해제"
-                nullable: true
-                minLength: 1
-              taskStatus:
-                type: "string"
-                description: "승인 후 업무 상태. 생략은 미변경, null 거절"
-                nullable: false
-                enum:
-                - "OPEN"
-                - "COMPLETED"
-                - "CANCELLED"
-              content:
-                type: "string"
-                description: "승인 후 내용. 생략은 미변경, null과 빈 문자열은 거절"
-                nullable: false
-                minLength: 1
-              target:
-                type: "object"
-                properties:
-                  itemId:
-                    type: "string"
-                    description: "서버 항목 ID"
-                    nullable: false
-                    example: "0HZX2K7M9Q4AE"
-                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                    minLength: 13
-                    maxLength: 13
-                  type:
-                    type: "string"
-                    description: "참조 구분"
-                    nullable: false
-                    enum:
-                    - "APPROVED"
-                  revision:
-                    type: "integer"
-                    description: "요청에 보관된 항목 판"
-                    nullable: false
-                    format: "int64"
-                    minimum: 1
-                description: "저장 원본의 항목 참조"
-                nullable: false
-                required:
-                - "type"
-                - "itemId"
-                - "revision"
-            required:
-            - "target"
-            - "support"
-          nullable: false
-        relations:
-          type: "array"
-          description: "고른 relations"
-          items:
-            type: "object"
-            properties:
-              reason:
-                type: "string"
-                description: "생성 당시 관계 reason"
-                nullable: false
-                minLength: 1
-              citations:
-                type: "array"
-                description: "보관된 회의 입력 전체에 존재하는 전사 근거"
-                nullable: false
-                items:
-                  type: "string"
-                  pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                  example: "0HZX2K7M9Q4AF"
-              judgment:
-                type: "string"
-                description: "검토 판단 상태"
-                nullable: false
-                enum:
-                - "PROPOSED"
-                - "UNCERTAIN"
-              definitionVersion:
-                type: "integer"
-                description: "생성 당시 정의 버전"
-                nullable: false
-                format: "int64"
-                minimum: 1
-              approvedEvidence:
-                type: "array"
-                description: "승인 항목의 근거"
-                nullable: false
-                items:
-                  type: "string"
-                  pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                  example: "0HZX2K7M9Q4AF"
-              kind:
-                type: "string"
-                description: "생성 당시 관계 kind"
-                nullable: false
-                minLength: 1
-              label:
-                type: "string"
-                description: "생성 당시 관계 label"
-                nullable: false
-                minLength: 1
-              source:
-                type: "object"
-                properties:
-                  itemId:
-                    type: "string"
-                    description: "서버 항목 ID"
-                    nullable: false
-                    example: "0HZX2K7M9Q4AE"
-                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                    minLength: 13
-                    maxLength: 13
-                  type:
-                    type: "string"
-                    description: "참조 구분"
-                    nullable: false
-                    enum:
-                    - "REVIEW"
-                  revision:
-                    type: "integer"
-                    description: "요청에 보관된 항목 판"
-                    nullable: false
-                    format: "int64"
-                    minimum: 1
-                description: "저장 원본의 항목 참조"
-                nullable: false
-                required:
-                - "type"
-                - "itemId"
-                - "revision"
-              conditions:
-                type: "string"
-                description: "조건. 미지정은 null"
-                nullable: true
-                minLength: 1
-              target:
-                type: "object"
-                properties:
-                  itemId:
-                    type: "string"
-                    description: "서버 항목 ID"
-                    nullable: false
-                    example: "0HZX2K7M9Q4AE"
-                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                    minLength: 13
-                    maxLength: 13
-                  type:
-                    type: "string"
-                    description: "참조 구분"
-                    nullable: false
-                    enum:
-                    - "APPROVED"
-                  revision:
-                    type: "integer"
-                    description: "요청에 보관된 항목 판"
-                    nullable: false
-                    format: "int64"
-                    minimum: 1
-                description: "저장 원본의 항목 참조"
-                nullable: false
-                required:
-                - "type"
-                - "itemId"
-                - "revision"
-            required:
-            - "source"
-            - "target"
-            - "kind"
-            - "label"
-            - "reason"
-            - "definitionVersion"
-            - "judgment"
-            - "conditions"
-            - "citations"
-            - "approvedEvidence"
-          nullable: false
-        reviewId:
-          type: "string"
-          description: "확정할 검토본"
-          nullable: false
-          example: "0HZX2K7M9Q4AF"
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-          minLength: 13
-          maxLength: 13
-        approvalVersion:
-          type: "integer"
-          description: "비교 시점의 프로젝트 승인 판"
-          nullable: false
-          format: "int64"
-          minimum: 0
-        projectId:
-          type: "string"
-          description: "회의가 속한 프로젝트"
-          nullable: false
-          example: "0HZX2K7M9Q4AE"
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-          minLength: 13
-          maxLength: 13
-        reviewRevision:
-          type: "integer"
-          description: "검토본의 현재 판"
-          nullable: false
-          format: "int64"
-          minimum: 1
-        workspaceId:
-          type: "string"
-          description: "워크스페이스"
-          nullable: false
-          example: "0HZX2K7M9Q4AD"
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-          minLength: 13
-          maxLength: 13
     ToolConnectionsResponse:
       title: "ToolConnectionsResponse"
       required:

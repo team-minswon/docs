@@ -251,24 +251,26 @@ MEETING_REVIEW_NOT_FOUND는 같은 예외를 던지던 기존 검토 조회·수
 
 ### 회의 승인 public API
 
-`POST /v1/notes/{noteId}/approval` 로 회의 시작자가 검토본을 확정합니다. 요청은 비교 결과와 같은 모양으로 사람이 고른 것을 담습니다.
+`POST /v1/notes/{noteId}/approval` 로 회의 시작자가 검토본을 확정합니다. 요청은 비교 결과와 같은 모양으로 사람이 고른 것을 담습니다. 식별자는 기존 공개 API 관례대로 13자리 문자열이고 형식 검증은 Bean Validation 입니다.
 
 ```text
 requestId, workspaceId, projectId, descriptionRevision, approvalVersion, reviewId, reviewRevision,
 comparison { requestId, runId, resultVersion },
-relations[]  비교 제안 중 고른 관계 (source/target 은 REVIEW 또는 APPROVED 참조, kind·label·definitionVersion·judgment·reason·conditions·citations·approvedEvidence)
-updates[]    기존 승인 항목에 적용할 효과 (target APPROVED 참조, support[{item REVIEW 참조, citations}], content?·current?·taskStatus?·assigneeText?·dueText?)
-additions[]  새 승인 항목으로 만들 검토 항목 (source{item REVIEW 참조, citations}, assigneeText?·dueText?)
+relations[]  고른 관계. source/target 은 { type: REVIEW|APPROVED, itemId, revision }, kind·label·definitionVersion·reason·conditions?·citations[]·approvedEvidence[]
+updates[]    기존 승인 항목에 적용할 효과. target(APPROVED), support[{ item(REVIEW), citations[] }], content?·current?·taskStatus?, assignee?: { value }, due?: { value }
+additions[]  새 승인 항목으로 만들 검토 항목. source{ item(REVIEW), citations[] }, assigneeText?·dueText?
 ```
 
-서버는 AI 가 제안한 것인지 대조하지 않고 실제 참조·근거·판만 검증합니다. 형식은 비교 callback 과 같은 presentation DTO 로 검사하고, 생략과 명시 null 은 원문 JSON 에서 따로 읽어 보존합니다.
+**생략과 해제는 모양으로 가릅니다.** updates 의 담당·기한은 래퍼입니다 — `assignee` 를 생략하면 미변경, `{ "value": null }` 은 명시적 해제입니다. Jackson 만으로는 생략과 null 을 못 가르므로 원문을 두 번 읽지 않고 계약에서 가릅니다. additions 는 새 항목이라 해제가 없고 null 이면 검토 항목 값을 씁니다.
+
+관계 끝점은 source·target 모두 REVIEW 또는 APPROVED 를 허용합니다(회의 안 관계, 기존 지식 사이 관계 모두 사람이 고를 수 있습니다). 서버는 AI 가 제안한 것인지 대조하지 않고 실제 참조·근거·판만 검증합니다.
 
 **판정 완료 규칙.** 포함된 검토 항목은 `additions` 또는 `updates[].support` 에 정확히 한 번 나와야 합니다. 빠지거나 겹치면 409 입니다. 제외한 항목은 나오면 안 됩니다.
 
-**한 트랜잭션의 순서.** 같은 요청 재전송 확인 → 프로젝트·회의·검토본·비교 요청 잠금과 판 CAS → 근거 저장(인용 segmentId 는 회의 원본 발화에 있어야 하며 같은 발화는 한 번만) → additions 로 새 승인 항목(kind·content 는 검토 항목, ACTION_ITEM 은 taskStatus OPEN, 담당·기한은 요청 값 우선 아니면 검토 값) → updates 로 기존 항목 판 상승(근거 추가와 명시 변경, 이전 값은 이력 보존) → relations 저장 → 승인 판 증가·승인 기록·검토본 동결. 중간 실패는 전체 롤백입니다.
+**한 트랜잭션의 순서.** 같은 요청 재전송 확인 → 프로젝트·회의·검토본·비교 요청 잠금과 판 CAS → 근거 저장(인용 segmentId 는 회의 원본 발화에 있어야 하며 같은 발화는 한 번만) → additions 로 새 승인 항목(kind·content 는 검토 항목, ACTION_ITEM 은 taskStatus OPEN, 담당·기한은 요청 값 우선 아니면 검토 값) → updates 로 기존 항목 판 상승(근거 추가와 명시 변경, 이전 값은 이력 보존) → relations 저장 → 승인 판 증가·승인 기록·검토본 동결. 중간 실패는 전체 롤백입니다. 재전송 확인과 최초 확정은 같은 Handler 가 같은 잠금 순서(권한 → 프로젝트 → 회의)를 밟습니다.
 
-관계의 REVIEW 끝점은 같은 승인에서 만든 승인 항목으로 해소합니다. APPROVED 끝점이 같은 승인의 update 대상이면 오른 판으로 해소합니다. 그 외 APPROVED 끝점은 요청한 판 그대로이며 현재 판이 아니면 409 입니다.
+관계의 REVIEW 끝점은 같은 승인에서 만든 승인 항목으로 해소합니다. APPROVED 끝점이 같은 승인의 update 대상이면 오른 판으로 해소합니다. 그 외 APPROVED 끝점은 요청한 판 그대로이며 현재 판이 아니면 409 입니다. 해소한 뒤 시작점과 끝점이 같은 항목이면 409 입니다.
 
-응답은 `approvalVersion`, 검토 항목 → 승인 항목 매핑 `items[]`, `relationIds`, `evidenceIds` 입니다. 같은 requestId 와 같은 본문의 재전송은 저장 결과를 그대로 돌려주고, 다른 본문이나 다른 requestId 의 재확정은 409 입니다. 회의 시작자가 아니면 403, 형식 오류는 400 입니다.
+응답은 `approvalVersion`, 검토 항목 → 승인 항목 매핑 `items[]`, `relationIds`, `evidenceIds` 입니다. 같은 requestId 와 같은 본문의 재전송은 저장 결과를 그대로 돌려주고, 다른 본문이나 다른 requestId 의 재확정은 409 입니다. 재전송 대조는 검증을 통과한 요청을 다시 직렬화한 본문으로 하므로 공백·키 순서 차이는 같은 요청입니다. 회의 시작자가 아니면 403, 형식 오류는 400 입니다.
 
 접수 경합 재시도 wrapper 는 두지 않습니다. 최초 확정이 경합하면 진 쪽은 409 로 끝나고 클라이언트가 다시 읽습니다. 요약 자동 생성·재확정·삭제 정책은 이 API 범위가 아닙니다.
