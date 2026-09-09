@@ -11,7 +11,7 @@
 
 ## 문제
 
-현재 server에는 프로젝트 승인 항목·관계·업무 상태·승인 버전이 없다. 원장의 Proposal revision과 OPEN/CLOSED는 분석 원본 이력이며 회의 승인이나 업무 완료 상태가 아니다. Project.description은 nullable 문자열이며 원본 설명 revision도 아직 없다.
+APP-462 착수 시점의 server에는 프로젝트 승인 항목·관계·업무 상태·승인 버전이 없었다. 원장의 Proposal revision과 OPEN/CLOSED는 분석 원본 이력이며 회의 승인이나 업무 완료 상태가 아니다. 당시 Project.description은 nullable 문자열이며 원본 설명 revision도 없었다.
 
 APP-461이 이전 승인본과 이번 회의를 비교하려면 승인 항목과 검토 항목을 구별해야 한다. 원본 명제를 직접 수정해 검토본으로 삼으면 승인 전 변경이 원장에 섞이고, 사람이 추가한 검토 항목에는 대응 원본이 없다.
 
@@ -55,7 +55,7 @@ APP-461의 전송 형식은 `contracts/specs/openapi3-ai.yml`의 프로젝트 �
 
 ### 내부 조회 경로
 
-AI 소비자와 맞출 server owner 경로는 다음과 같다. 실제 구현 전까지 사용자에게 노출하거나 호출 성공을 가정하지 않는다.
+server owner 조회 경로는 다음과 같다. 실제 검증 범위와 아직 연결하지 않은 생성·승인 흐름은 마지막 checkpoint 절에서 구분한다.
 
 | 메서드·경로 | 제공하는 사실 |
 |---|---|
@@ -80,6 +80,14 @@ AI 소비자와 맞출 server owner 경로는 다음과 같다. 실제 구현 �
 개념 요약은 승인 명제와 프로젝트 설명을 설명하는 파생 결과다. 원본 설명 revision과 승인 버전, 근거·생성 기준·결과 버전으로 보관한다. 기존 요약을 다음 요약의 원본 정본으로 삼지 않는다.
 
 최초 조회·사용자 갱신의 생성 요청은 회의 승인 이후 별도 처리다. 생성 중·성공·근거 부족·실패와 오래됨을 구분한다. 실패가 회의 승인을 되돌리거나 막지 않는다. 늦은 결과는 요청의 원본·승인 버전을 확인해 현재 요약을 덮지 않도록 하며, 과거 성공과 그 출처를 보존한다.
+
+### 내부 조회 DTO checkpoint 구현 범위
+
+세 경로는 AppResponse의 data로 본문을 반환한다. 목록 item은 reference(type=APPROVED/itemId/revision), kind/content/current/taskStatus/assigneeText/dueText/evidence(ID 목록)를 제공한다. 목록 currentOnly는 기본 true이며 false일 때 과거 항목도 포함한다. 상세 관계는 id/source/target/kind/label/definitionVersion/reason/conditions/current/evidence, 근거는 id/noteId/segmentId/text/originalProposalRef를 제공한다. 상세는 항목에 직접 연결된 모든 저장 관계와 항목·직접 관계의 근거를 읽으며 current 필드로 과거 관계를 구분한다. 상세 근거 페이지는 관계 페이지의 잘림과 독립된 전체 직접 근거 집합이다.
+
+요약 조회 data는 projectId/descriptionRevision/approvalVersion/status/generation/result/stale다. status는 NOT_REQUESTED/GENERATING/SUCCEEDED/UNAVAILABLE/FAILED이고, generation은 최신 접수 requestId와 그때의 descriptionRevision/approvalVersion 및 errorCode/unavailableReason을 보관한다. 결과 없는 프로젝트는 generation/result/stale가 null이다. result는 마지막 성공의 requestId/runId/inputVersion/resultVersion/descriptionRevision/approvalVersion와 summary(statements/criteria/unavailableReason)를 제공한다. stale는 마지막 성공의 두 기준 판과 현재 판의 불일치이며 성공이 없으면 null이다. 현재 생성이 실패하거나 근거 부족으로 끝나도 이전 성공 본문과 출처는 유지한다.
+
+요약 상태는 프로젝트별 저장 행에서 읽고 요청 ID로 늦은 종결을 대조한다. 최신 요청과 다른 종결은 현재 상태·이전 성공을 덮지 않는다. 이 저장 메서드는 후속 프로젝트 분석 요청/검증된 callback 연결이 사용할 경계이며 지금 조회 GET이 생성이나 AI 호출을 만들지 않는다. 상태가 없는 것은 실제 미접수이며 미구현 provider를 성공으로 가정하지 않는다. 원본 판이 바뀐 후 도착한 동일 최신 요청 결과는 생성 당시 판으로만 보관하여 stale로 표시한다.
 
 ## 검토한 다른 안
 
@@ -118,3 +126,11 @@ AI 소비자와 맞출 server owner 경로는 다음과 같다. 실제 구현 �
 - [ ] 이어 읽기 중 승인 버전 변경과 관계·근거 잘림을 AI가 완전한 원본으로 오인하지 않는다.
 - [ ] 요약 실패·늦은 응답에도 승인 사실과 기존 요약 출처가 보존된다.
 - [ ] 실제 AI→server 승인 지식 읽기와 다음 회의 비교를 통합 검증한다.
+
+## 조회 HTTP checkpoint 검증 범위
+
+목록·상세·요약 세 GET과 presentation DTO가 구현됐다. 실제 PG+HTTP에서 승인 버전 유지와 변경 거절, 관계·근거 독립 페이지, 권한·프로젝트 소속, 생성·실패·근거 부족 중 이전 성공과 생성 출처 보존을 검증했다. 요약 상태 쓰기는 후속 프로젝트 분석 요청/검증된 callback 연결이 사용할 저장 단위이며 테스트는 이 단위로 상태를 만든 뒤 실제 HTTP를 읽었다. AI provider와의 실통합, 요약 요청 전송 및 전체 회의 승인을 완료한 검증은 아니다.
+
+남은 범위는 APP-460 public 검토·watchdog, APP-462 프로젝트 분석 요청·callback, 전체 승인 트랜잭션, 요약 최초 생성/명시 갱신, AI 도구 및 web 실제 통합이다. 해당 단계 전에는 fixture로 만든 승인본이나 요약을 실제 제품 데이터로 표시하지 않는다.
+
+서버 구현 checkpoint: `feature/app-462-approved-knowledge @ e292fc4`. 전체 테스트 1,470개 통과 후 문서 설명 정합성을 보완했고, 최종 clean 문서화·계약 생성 756개 검증이 통과했다. `contracts/specs/openapi3-server.yml`은 해당 코드의 생성물이다. 기존 53경로 삭제 없이 내부 4경로가 추가되어 총 57경로다. public 경로와 도달 schema는 모두 동일하여 web 사본 변경은 없다.
