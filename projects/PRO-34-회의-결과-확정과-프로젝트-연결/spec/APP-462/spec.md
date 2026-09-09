@@ -196,3 +196,45 @@ callback 본문이 없거나 실패한 비교는 승인 근거가 되지 않습�
 회의당 하나의 승인 기록을 저장하고 승인 요청 ID도 유일하게 유지합니다. 기록에는 승인자, 실제 검토/분석 결과 참조와 사람이 선택한 요청, 결과의 검토→승인 항목 매핑·관계/근거 ID·승인 판을 보존합니다. 기존 승인 항목이 후속 회의에서 변경돼도 최초 승인 응답의 참조를 최신 값으로 치환하지 않습니다.
 
 승인 항목·근거·명시 관계 적용, 검토본의 확정 표시, 프로젝트 승인 판 증가와 승인 기록은 같은 트랜잭션에서 커밋합니다. 프로젝트→회의→검토본→분석 요청 순서를 유지하며 중간 오류는 전체를 롤백합니다. 최초 확정 경합에서 새 RR 읽기가 필요한 경우 기존 접수 경합 처리처럼 전체 트랜잭션만 재시도합니다. 모델 호출과 요약 생성은 승인 트랜잭션 안에서 수행하지 않습니다. 재확정과 원본 삭제 정책은 서로 다른 결정이며 삭제 정책은 계속 미정입니다.
+
+
+### 액션 아이템 제한 문맥 조회
+
+AI가 액션 아이템 하나를 재분석할 때 필요한 전사 문맥을 server가 **제한된 범위로** 읽어 주는 내부 경로입니다. 전체 전사를 읽고 자르지 않으며, 신규 저장소·풀·worker·범용 의존성 엔진을 만들지 않습니다. 문맥 선별·의미 인출은 계속 AI 몫이고 server는 저장 사실을 순서대로 읽는 경계만 맡습니다.
+
+| 메서드·경로 | 제공하는 사실 |
+|---|---|
+| GET /internal/v1/notes/{noteId}/review-items/{itemId}/action-context | 포함된 ACTION_ITEM 검토 항목의 현재 판, 직접 인용 발화와 그 앞뒤 발화, 발화별 화자 연결 사실 |
+
+인증은 기존 internal token이고 query의 requestedBy·workspaceId·projectId는 기존 지식 조회처럼 권한 주장으로 신뢰하지 않습니다. server가 workspace 접근, 프로젝트 소속, 회의의 프로젝트 소속을 다시 확인합니다. 경로·query 식별자는 TSID 라이브러리 타입으로 변환하며 자체 정규식을 두지 않습니다.
+
+| query | 계약 |
+|---|---|
+| revision | 필수, 1 이상. 검토 항목의 현재 revision과 정확히 같아야 합니다 |
+| surroundingSegments | 기본 2, 0~20. 각 직접 인용 sequence 앞뒤로 읽는 거리 |
+| maxSegments | 기본 40, 1~100. 직접 인용을 포함한 최대 발화 수 |
+| maxCharacters | 기본 20000, 1~100000. 항목 내용·담당·기한 원문·발화 본문·발화별 이름의 code point 합 |
+
+예산 숫자는 요청 상한이며 운영 성능을 보장하는 실측치가 아닙니다. 문자는 Kotlin `codePointCount` 기준이고 UTF-16 단위로 세지 않습니다. 이름은 발화마다 각각 셉니다 — 같은 참여자가 여러 번 나와도 발화별 비용이며 AI 쪽 dedup 방식과 다릅니다.
+
+응답은 AppResponse의 data이며 projectId/noteId/reviewId/reviewRevision, item(itemId/revision/kind/content/included/citations/originalProposalRef/assigneeText/dueText), utterances(id/sequence/text), segmentBindings(segmentId/speakerLabel/confirmed/participantId/userId/name), history, meetingTime, truncated입니다. nullable이더라도 필수 필드는 항상 직렬화합니다.
+
+**화자 매핑 책임.** speakerLabel은 `SpeakerA/B` 같은 분리 라벨이고 신원이 아닙니다. server가 기존 저장 우선순위인 발화별 지정 → 라벨 지정을 적용해 segmentBindings에 실제 사실을 싣습니다. 지정 row가 없으면 confirmed=false, 라벨 지정의 participantId=null은 확정된 비참여자입니다. 실제 participant/user/guest를 join하며 이름으로 계정을 추정하지 않습니다. AI는 라벨을 신원으로 해석하지 않고 발화별 사실을 그대로 보존하며, identity resolve·매핑 수정·우선순위 재계산을 하지 않습니다.
+
+**null의 뜻.** history와 meetingTime은 **제공 불가**를 뜻하는 null입니다. 과거 검토 항목 이력 제공 계약이 없어 빈 목록이나 timestamp 기반 revision을 만들지 않고, 실제 회의 시각·timezone 계약이 없어 note.createdAt 등으로 채우지 않습니다. 그래서 maxHistory query도 없습니다.
+
+**잘림 규칙.** 직접 인용은 전부 필수이며 줄이지 않습니다. 주변 발화만 sequence 오름차순 prefix로 줄이고, 의미나 크기로 다음 후보를 고르지 않습니다. 문장 중간을 잘라 성공으로 보내지 않습니다. 저장 조회는 직접 ID 조건과 note/sequence 범위 조건을 DB에서 적용하고 SQL limit을 두며, 본문은 maxCharacters+1까지만 읽어 초과를 검출합니다. 같은 읽기는 REPEATABLE_READ 하나의 읽기 트랜잭션입니다.
+
+| 상황 | 응답 |
+|---|---|
+| 프로젝트·회의 부재 | 기존 404 PROJECT_NOT_FOUND / NOTE_NOT_FOUND |
+| 검토본 또는 항목 부재 | **404 MEETING_REVIEW_NOT_FOUND** (신설) |
+| 종류가 ACTION_ITEM이 아님, 제외됨, revision 불일치, 직접 인용 없음 | 409 ACTION_CONTEXT_CONFLICT |
+| 항목 본문 또는 직접 인용만으로 예산 초과 | 422 ACTION_CONTEXT_LIMIT_EXCEEDED |
+| 직접 인용이 실제 전사에 없음, 화자 연결 출처가 다른 회의이거나 손상됨 | 503 ACTION_CONTEXT_SOURCE_UNAVAILABLE |
+
+MEETING_REVIEW_NOT_FOUND는 같은 예외를 던지던 기존 검토 조회·수정 경로에도 적용됩니다. 이전에는 공통 기본값인 400으로 떨어졌으므로 web은 검토본 부재를 404로 받게 됩니다. public 경로·스키마의 생성 계약 자체는 바뀌지 않았습니다.
+
+관측은 읽기 소요·성공/실패·반환 발화 수·잘림을 Micrometer에 저카디널리티 태그로 기록하며 본문·이름·토큰은 로그에 남기지 않습니다.
+
+검증은 실제 PG+HTTP에서 직접/주변 제한, nullable 보존, 개수·문자 초과, 계정/게스트/비참여자/미확인 구분, 권한·소속·제외·revision 대조, 다른 회의 참여자 거절, 검토본·항목 부재 404, 보충 Unicode 예산, 담당·기한 원문 예산, 동시 검토 편집·화자 지정에도 같은 읽기의 이전 사실 유지를 확인했습니다. 생성 계약은 기존 58경로에 이 내부 GET 하나를 더한 59경로이고 public 경로와 도달 schema는 같아 web 사본 변경은 없습니다. AI adapter의 실제 소비와 제품 통합은 검증하지 않았습니다.
