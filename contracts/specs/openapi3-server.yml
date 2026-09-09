@@ -1627,6 +1627,223 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       security:
       - internalToken: []
+  /internal/v1/projects/{projectId}/knowledge/relations:
+    get:
+      tags:
+      - "ProjectKnowledge"
+      summary: "승인 관계 홉 제한 확장 조회"
+      description: "항목 묶음에서 홉만큼 넓혀 관계와 끝점을 냅니다. 근거와 이어 읽기는 없고, 상한을 넘으면 잘림과 멈춘 홉을 싣\
+        습니다."
+      operationId: "expandProjectKnowledgeRelations"
+      parameters:
+      - name: "projectId"
+        in: "path"
+        description: "선택 프로젝트"
+        required: true
+        schema:
+          type: "string"
+          description: "선택 프로젝트"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AE"
+      - name: "workspaceId"
+        in: "query"
+        description: "runtime workspace. 실제 소속을 서버에서 대조합니다"
+        required: true
+        schema:
+          type: "string"
+          description: "runtime workspace. 실제 소속을 서버에서 대조합니다"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AD"
+      - name: "requestedBy"
+        in: "query"
+        description: "runtime 요청자. 현재 멤버 권한을 서버에서 대조합니다"
+        required: true
+        schema:
+          type: "string"
+          description: "runtime 요청자. 현재 멤버 권한을 서버에서 대조합니다"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AC"
+      - name: "approvalVersion"
+        in: "query"
+        description: "필수입니다. 판 고정이 이 조회의 계약이고 변경은 409"
+        required: true
+        schema:
+          type: "integer"
+          description: "필수입니다. 판 고정이 이 조회의 계약이고 변경은 409"
+          nullable: false
+          format: "int64"
+          minimum: 0
+        example: 4
+      - name: "itemId"
+        in: "query"
+        description: "확장을 시작할 항목. 반복해서 여러 개를 넘깁니다. 판은 안 받습니다"
+        required: true
+        schema:
+          type: "string"
+          description: "확장을 시작할 항목. 반복해서 여러 개를 넘깁니다. 판은 안 받습니다"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        example: "0HZX2K7M9Q4AN"
+      - name: "direction"
+        in: "query"
+        description: "확장 방향. 기본 BOTH"
+        required: false
+        schema:
+          type: "string"
+          description: "확장 방향. 기본 BOTH"
+          nullable: false
+          enum:
+          - "OUTGOING"
+          - "INCOMING"
+          - "BOTH"
+        example: "BOTH"
+      - name: "kind"
+        in: "query"
+        description: "관계 종류 필터. 반복 가능하고 서버는 뜻을 해석하지 않습니다"
+        required: false
+        schema:
+          type: "string"
+          description: "관계 종류 필터. 반복 가능하고 서버는 뜻을 해석하지 않습니다"
+          nullable: false
+        example: "NEW_KIND"
+      - name: "hops"
+        in: "query"
+        description: "넓힐 단계 수. 필수이며 설정 상한을 넘으면 400"
+        required: true
+        schema:
+          type: "integer"
+          description: "넓힐 단계 수. 필수이며 설정 상한을 넘으면 400"
+          nullable: false
+          format: "int32"
+          minimum: 1
+        example: 2
+      - name: "limit"
+        in: "query"
+        description: "돌려줄 관계 수 상한. 필수이며 설정 상한을 넘으면 400"
+        required: true
+        schema:
+          type: "integer"
+          description: "돌려줄 관계 수 상한. 필수이며 설정 상한을 넘으면 400"
+          nullable: false
+          format: "int32"
+          minimum: 1
+        example: 50
+      - name: "currentOnly"
+        in: "query"
+        description: "기본 true. false는 지난 관계도 포함합니다"
+        required: false
+        schema:
+          type: "string"
+          description: "기본 true. false는 지난 관계도 포함합니다"
+          nullable: false
+          enum:
+          - "true"
+          - "false"
+        example: "true"
+      responses:
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectKnowledgeRelationsResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      approvalVersion: 4
+                      relations:
+                      - hop: 1
+                        id: "0K9GVJT2C4Q1Z"
+                        source:
+                          itemId: "0HZX2K7M9Q4AN"
+                          revision: 2
+                          type: "APPROVED"
+                        target:
+                          itemId: "0HZX2K7M9Q4AM"
+                          revision: 1
+                          type: "APPROVED"
+                        kind: "NEW_KIND"
+                        label: "생성 당시 이름"
+                        definitionVersion: 4
+                        reason: "관계 이유"
+                        conditions: "관계 조건"
+                        current: true
+                      items:
+                      - reference:
+                          itemId: "0HZX2K7M9Q4AN"
+                          revision: 2
+                          type: "APPROVED"
+                        kind: "ACTION_ITEM"
+                        content: "확정된 할 일"
+                        current: true
+                        taskStatus: "OPEN"
+                        assigneeText: "디자인 팀"
+                        dueText: "다음 회의 전"
+                      truncated: true
+                      truncatedAtHop: 2
+                    error: null
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                PROJECT_KNOWLEDGE_CONFLICT:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "PROJECT_KNOWLEDGE_CONFLICT"
+                      message: "프로젝트 승인 기준이 변경되었습니다. 다시 조회해 주세요."
+                      details: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOT_FOUND"
+                      message: "존재하지 않는 리소스입니다."
+                      details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - internalToken: []
   /internal/v1/notes/{noteId}/review-items/{itemId}/action-context:
     get:
       tags:
@@ -13280,6 +13497,242 @@ components:
               description: "처리 결과 메시지"
               nullable: false
               example: "성공적으로 로그아웃했습니다."
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    ProjectKnowledgeRelationsResponse:
+      title: "ProjectKnowledgeRelationsResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "approvalVersion"
+          - "items"
+          - "relations"
+          - "truncated"
+          - "truncatedAtHop"
+          type: "object"
+          properties:
+            truncatedAtHop:
+              type: "integer"
+              description: "멈춘 홉. 안 잘렸으면 null"
+              nullable: true
+              format: "int32"
+              minimum: 1
+            truncated:
+              type: "boolean"
+              description: "상한에 걸려 멈췄는지. 이어 읽을 페이지라는 뜻이 아닙니다"
+            relations:
+              type: "array"
+              description: "닿은 관계. 홉이 붙고 근거는 없습니다"
+              items:
+                required:
+                - "current"
+                - "definitionVersion"
+                - "hop"
+                - "id"
+                - "kind"
+                - "label"
+                - "reason"
+                - "source"
+                - "target"
+                - "conditions"
+                type: "object"
+                properties:
+                  reason:
+                    type: "string"
+                    description: "관계 이유"
+                    nullable: false
+                  current:
+                    type: "boolean"
+                    description: "현재 유효 여부"
+                  definitionVersion:
+                    type: "integer"
+                    description: "관계 정의 판"
+                    nullable: false
+                    format: "int64"
+                    minimum: 1
+                  kind:
+                    type: "string"
+                    description: "관계 종류. 열린 문자열입니다"
+                    nullable: false
+                  hop:
+                    type: "integer"
+                    description: "이 관계에 처음 닿은 단계. 1부터"
+                    nullable: false
+                    format: "int32"
+                    minimum: 1
+                  label:
+                    type: "string"
+                    description: "생성 당시 관계 이름"
+                    nullable: false
+                  source:
+                    required:
+                    - "itemId"
+                    - "revision"
+                    - "type"
+                    type: "object"
+                    properties:
+                      itemId:
+                        type: "string"
+                        description: "원장과 별개인 승인 항목 ID"
+                        nullable: false
+                        example: "0HZX2K7M9Q4AN"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                        minLength: 13
+                        maxLength: 13
+                      type:
+                        type: "string"
+                        description: "승인 항목 참조 종류"
+                        nullable: false
+                        enum:
+                        - "APPROVED"
+                      revision:
+                        type: "integer"
+                        description: "참조 승인 항목 판"
+                        nullable: false
+                        format: "int64"
+                        minimum: 1
+                    description: "승인 항목 참조"
+                    nullable: false
+                  id:
+                    type: "string"
+                    description: "승인 관계 ID"
+                    nullable: false
+                    example: "0K9GVJT2C4Q1Z"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    minLength: 13
+                    maxLength: 13
+                  conditions:
+                    type: "string"
+                    description: "관계 조건"
+                    nullable: true
+                  target:
+                    required:
+                    - "itemId"
+                    - "revision"
+                    - "type"
+                    type: "object"
+                    properties:
+                      itemId:
+                        type: "string"
+                        description: "원장과 별개인 승인 항목 ID"
+                        nullable: false
+                        example: "0HZX2K7M9Q4AN"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                        minLength: 13
+                        maxLength: 13
+                      type:
+                        type: "string"
+                        description: "승인 항목 참조 종류"
+                        nullable: false
+                        enum:
+                        - "APPROVED"
+                      revision:
+                        type: "integer"
+                        description: "참조 승인 항목 판"
+                        nullable: false
+                        format: "int64"
+                        minimum: 1
+                    description: "승인 항목 참조"
+                    nullable: false
+            items:
+              type: "array"
+              description: "돌려준 관계의 끝점 항목. 근거는 없습니다"
+              items:
+                required:
+                - "content"
+                - "current"
+                - "kind"
+                - "reference"
+                - "taskStatus"
+                - "assigneeText"
+                - "dueText"
+                type: "object"
+                properties:
+                  reference:
+                    required:
+                    - "itemId"
+                    - "revision"
+                    - "type"
+                    type: "object"
+                    properties:
+                      itemId:
+                        type: "string"
+                        description: "원장과 별개인 승인 항목 ID"
+                        nullable: false
+                        example: "0HZX2K7M9Q4AN"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                        minLength: 13
+                        maxLength: 13
+                      type:
+                        type: "string"
+                        description: "승인 항목 참조 종류"
+                        nullable: false
+                        enum:
+                        - "APPROVED"
+                      revision:
+                        type: "integer"
+                        description: "참조 승인 항목 판"
+                        nullable: false
+                        format: "int64"
+                        minimum: 1
+                    description: "승인 항목 참조"
+                    nullable: false
+                  current:
+                    type: "boolean"
+                    description: "현재 유효 여부. 업무 상태와 별개"
+                  kind:
+                    type: "string"
+                    description: "승인 항목 종류"
+                    nullable: false
+                    enum:
+                    - "AGENDA"
+                    - "DECISION"
+                    - "ACTION_ITEM"
+                    - "ISSUE"
+                    - "QUESTION"
+                    - "STATUS_REPORT"
+                    - "INSIGHT"
+                  dueText:
+                    type: "string"
+                    description: "승인 기한 원문"
+                    nullable: true
+                  assigneeText:
+                    type: "string"
+                    description: "승인 담당 원문"
+                    nullable: true
+                  taskStatus:
+                    type: "string"
+                    description: "업무만 OPEN/COMPLETED/CANCELLED, 그 외 null"
+                    nullable: true
+                    enum:
+                    - "OPEN"
+                    - "COMPLETED"
+                    - "CANCELLED"
+                  content:
+                    type: "string"
+                    description: "승인 내용"
+                    nullable: false
+            approvalVersion:
+              type: "integer"
+              description: "이 결과의 승인 기준 판"
+              nullable: false
+              format: "int64"
+              minimum: 0
           description: "성공 응답 데이터"
           nullable: false
         success:
