@@ -42,11 +42,6 @@ const SECTIONS = [
     href: "/adr/",
     items: [],
   },
-  {
-    name: "다이어그램",
-    href: "/diagrams",
-    items: [],
-  },
 ] as const;
 
 export default function Home(): ReactNode {

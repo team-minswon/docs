@@ -3,7 +3,7 @@
  * 원본은 항상 루트이고 `site/docs` 는 생성물이다.
  *
  * 복사하면서 하는 일 넷 — README.md → index.md, 이전 기록·과거 문서 안내 붙이기,
- * 다이어그램 색인 생성, ADR 색인 생성.
+ * ADR 색인 생성.
  *
  * **바뀐 것만 쓴다.** 통째로 지우고 다시 쓰면 `pnpm start` 의 HMR 이 매번 전 페이지를
  * 새로 뜯는다. 내용이 같으면 건드리지 않고, 원본에서 없어진 것만 지운다.
@@ -81,48 +81,6 @@ function injectLastUpdate(text, { date, author }) {
     }
   }
   return `---\n${block}---\n\n` + text;
-}
-
-/** ```mermaid 블록마다 (가장 가까운 앞 제목, 다이어그램 종류)를 뽑는다. */
-function scanDiagrams(text) {
-  const found = [];
-  let heading = null;
-  let inFence = false;
-  let fenceKind = null;
-  let firstLine = null;
-
-  for (const raw of text.split("\n")) {
-    const line = raw.trimEnd();
-    if (!inFence && /^#{1,4}\s/.test(line)) {
-      heading = line.replace(/^#+\s*/, "").trim();
-      continue;
-    }
-    if (!inFence) {
-      const graph = line.match(/<Diagram\s+id=["']([^"']+)["']/);
-      if (graph) found.push({ heading, kind: "draw.io", id: graph[1] });
-    }
-    if (!inFence && /^```\s*mermaid\s*$/.test(line)) {
-      inFence = true;
-      firstLine = null;
-      continue;
-    }
-    if (inFence) {
-      if (/^```\s*$/.test(line)) {
-        found.push({ heading, kind: fenceKind ?? "diagram" });
-        inFence = false;
-        fenceKind = null;
-        continue;
-      }
-      if (firstLine === null && line.trim()) {
-        firstLine = line.trim();
-        // 숫자를 빼면 `stateDiagram-v2` 가 `stateDiagram-v` 로 잘린다.
-        fenceKind = (firstLine.match(/^[A-Za-z][A-Za-z0-9-]*/) ?? [
-          "diagram",
-        ])[0];
-      }
-    }
-  }
-  return found;
 }
 
 /** 하위 폴더 → 이전 기록 날짜 목록(최신순). */
@@ -226,7 +184,6 @@ async function main() {
   let md = 0;
   let asset = 0;
   let changed$ = 0;
-  const diagrams = [];
 
   const copyOne = async (src, relFromRepo) => {
     const isMd = src.endsWith(".md");
@@ -256,28 +213,6 @@ async function main() {
       raw = dropDeadLinks(raw, path.dirname(src));
     }
 
-    // 색인은 현재 문서의 그림만 담는다. 이전 기록은 세지 않는다.
-    const route =
-      "/" +
-      rel
-        .replace(/\.md$/, "")
-        .replace(/(^|\/)index$/, "$1")
-        .replace(/^\.\//, "");
-    for (const d of frozen ? [] : scanDiagrams(raw)) {
-      diagrams.push({ ...d, route, doc: relFromRepo, ...changed });
-    }
-    if (!frozen) {
-      for (const m of raw.matchAll(/!\[([^\]]*)\]\(([^)]+\.(?:svg|png))\)/g)) {
-        diagrams.push({
-          heading: m[1] || path.basename(m[2]),
-          kind: m[2].endsWith(".drawio.svg") ? "draw.io" : "image",
-          route,
-          doc: relFromRepo,
-          ...changed,
-        });
-      }
-    }
-
     if (
       await writeIfChanged(dest, injectLastUpdate(rewriteLinks(raw), changed))
     )
@@ -297,14 +232,13 @@ async function main() {
     }
   }
 
-  if (await writeDiagramIndex(diagrams)) changed$ += 1;
   const adr = await writeAdrIndex();
   if (adr.rewritten) changed$ += 1;
   const gone = await prune();
 
   console.log(
     `동기화 — 대상 ${md + asset} · 바뀜 ${changed$} · 지움 ${gone}` +
-      ` (다이어그램 ${diagrams.length} · ADR ${adr.count} · 이전 기록 ${[...VERSIONS.values()].flat().length})`,
+      ` (ADR ${adr.count} · 이전 기록 ${[...VERSIONS.values()].flat().length})`,
   );
 }
 
@@ -358,77 +292,6 @@ ${rows.map((r) => `| ${r.no} | [${r.title.replace(/\|/g, "\\|")}](/adr/${r.slug}
   return { count: rows.length, rewritten };
 }
 
-/** 다이어그램의 버전은 **원본 문서의 마지막 커밋 날짜**다 — 손으로 붙이면 반드시 안 올린다. */
-async function writeDiagramIndex(diagrams) {
-  const KIND = {
-    flowchart: "흐름도",
-    graph: "흐름도",
-    sequenceDiagram: "시퀀스",
-    stateDiagram: "상태",
-    "stateDiagram-v2": "상태",
-    erDiagram: "ER",
-    classDiagram: "클래스",
-    "draw.io": "draw.io",
-    image: "이미지",
-    interactive: "인터랙티브",
-  };
-
-  // 같은 그림을 한 문서에서 두 번 참조해도 목록에는 한 줄만 남는다.
-  const unique = [
-    ...new Map(
-      diagrams.map((d) => [
-        `${d.doc}\u001f${d.kind}\u001f${d.heading ?? ""}`,
-        d,
-      ]),
-    ).values(),
-  ];
-  const sorted = unique.sort(
-    (a, b) => b.date.localeCompare(a.date) || a.doc.localeCompare(b.doc),
-  );
-
-  // 섹션 앵커는 계산하지 않는다 — github-slugger 와 미세하게 어긋나면 조용히 깨진다.
-  const rows = sorted
-    .map((d) => {
-      const stale = d.tracked ? "" : " ⚠︎";
-      const where = d.heading ? d.heading.replace(/\|/g, "\\|") : "—";
-      return `| ${KIND[d.kind] ?? d.kind} · ${where} | [${d.doc}](${d.route}) | ${d.date}${stale} |`;
-    })
-    .join("\n");
-
-  const byDoc = new Map();
-  for (const d of sorted) byDoc.set(d.doc, (byDoc.get(d.doc) ?? 0) + 1);
-
-  // author 까지 넣어야 한다 — showLastUpdateAuthor 가 켜져 있어 date 만 있으면
-  // 작성자를 찾으러 git 으로 내려갔다가 "추적되지 않는 파일" 경고를 뱉는다.
-  const newest = sorted[0]?.date ?? new Date().toISOString().slice(0, 10);
-
-  const body = `---
-title: 다이어그램
-description: 문서에 실린 다이어그램 전체와 마지막 변경일
-last_update:
-  date: ${newest}
-  author: sync-content.mjs
----
-
-# 다이어그램
-
-문서에 등록된 다이어그램의 전체 목록이다. 이 문서는 자동 생성 및 갱신된다.
-
-${
-  diagrams.length
-    ? `총 **${sorted.length}개** · 문서 ${byDoc.size}곳
-
-| 다이어그램 | 문서 | 마지막 변경 |
-|---|---|---|
-${rows}
-
-${sorted.some((d) => !d.tracked) ? "⚠︎ 는 아직 커밋되지 않아 파일 수정시각을 쓴 항목이다.\n" : ""}`
-    : "**아직 그림이 하나도 없다.** 문서에 mermaid 블록이나 이미지를 넣으면 여기 저절로 잡힌다.\n"
-}
-`;
-
-  return writeIfChanged(path.join(OUT_DOCS, "diagrams.md"), body);
-}
 
 main().catch((e) => {
   console.error(e);

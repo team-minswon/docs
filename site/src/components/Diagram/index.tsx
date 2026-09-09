@@ -1,5 +1,6 @@
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import DiagramShell, { type ShellApi } from '../DiagramShell';
 import styles from './styles.module.css';
 
 /**
@@ -30,9 +31,6 @@ type Model = {
   /** 노드 id → 붙어 있는 간선. 이웃 강조가 매번 전체를 훑지 않게 미리 모은다. */
   incident: Map<string, Link[]>;
 };
-
-const ZOOM_MIN = 0.15;
-const ZOOM_MAX = 4;
 
 /**
  * 라벨을 한 줄짜리 글자로 편다.
@@ -89,7 +87,6 @@ function parseModel(svg: SVGSVGElement): Model {
   return { cells, links, incident };
 }
 
-type View = { x: number; y: number; k: number };
 
 /**
  * Docusaurus 는 테마를 `<html data-theme>` 에 적는다. 그 값만 필요하므로
@@ -118,16 +115,12 @@ export default function Diagram({
 }) {
   const src = useBaseUrl(`/diagrams/${id}.svg`);
   const colorMode = useColorMode();
-  const shellRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
   const [model, setModel] = useState<Model | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [view, setView] = useState<View>({ x: 0, y: 0, k: 1 });
-  const [full, setFull] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -169,38 +162,9 @@ export default function Diagram({
     };
   }, [src, id]);
 
-  /** 그림 전체가 보이도록 배율과 위치를 맞춘다. */
-  const fit = useCallback(() => {
-    const stage = stageRef.current;
-    const svg = svgRef.current;
-    if (!stage || !svg) return;
-    const box = svg.viewBox.baseVal;
-    if (!box.width || !box.height) return;
-    const pad = 28;
-    const kx = (stage.clientWidth - pad * 2) / box.width;
-    const ky = (stage.clientHeight - pad * 2) / box.height;
-    // 화면 트리처럼 세로로 아주 긴 그림은 통째로 맞추면 글자가 안 읽힌다.
-    // 세로가 가로보다 한참 더 빡빡하면 **가로만** 맞추고 세로는 넘치게 둔다.
-    const tall = ky < kx * 0.6;
-    const k = Math.min(tall ? kx : Math.min(kx, ky), ZOOM_MAX);
-    setView({
-      k,
-      x: (stage.clientWidth - box.width * k) / 2,
-      y: tall ? pad : (stage.clientHeight - box.height * k) / 2,
-    });
-  }, []);
-
-  useEffect(() => {
-    if (model) fit();
-  }, [model, fit, full]);
-
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-    const observer = new ResizeObserver(() => fit());
-    observer.observe(stage);
-    return () => observer.disconnect();
-  }, [fit]);
+  /** 확대·이동·전체화면은 껍데기가 맡는다. 여기서는 전체 보기만 다시 부른다. */
+  const shell = useRef<ShellApi | null>(null);
+  const fit = useCallback(() => shell.current?.fit(), []);
 
   // draw.io 는 색을 `light-dark(밝은색, 어두운색)` 으로 낸다. 어느 쪽을 고를지는
   // SVG 의 color-scheme 이 정하므로 사이트 테마에 맞춰 직접 박아 준다.
@@ -210,14 +174,6 @@ export default function Diagram({
     if (svg) svg.style.colorScheme = colorMode === 'dark' ? 'dark' : 'light';
   }, [colorMode, model]);
 
-  useEffect(() => {
-    const onChange = () => {
-      if (document.fullscreenElement === shellRef.current) setFull(true);
-      else if (document.fullscreenElement === null) setFull(false);
-    };
-    document.addEventListener('fullscreenchange', onChange);
-    return () => document.removeEventListener('fullscreenchange', onChange);
-  }, []);
 
   /**
  * 고른 노드와 그 이웃만 남기고 나머지 노드·간선을 흐린다.
@@ -270,87 +226,8 @@ export default function Diagram({
     fit();
   }, [fit]);
 
-  const zoomBy = useCallback((factor: number, at?: { x: number; y: number }) => {
-    const stage = stageRef.current;
-    if (!stage) return;
-    setView((v) => {
-      const k = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, v.k * factor));
-      const px = at?.x ?? stage.clientWidth / 2;
-      const py = at?.y ?? stage.clientHeight / 2;
-      const ratio = k / v.k;
-      // 확대는 화면 가운데(또는 커서)를 축으로 돈다. 축을 안 잡으면
-      // 확대할 때마다 보던 자리가 옆으로 밀린다.
-      return { k, x: px - (px - v.x) * ratio, y: py - (py - v.y) * ratio };
-    });
-  }, []);
-
-  /**
-   * 휠은 **페이지를 굴리게 둔다.** 그림 위에서 휠이 확대로 바뀌면 문서를 읽다가
-   * 그림에 커서가 닿는 순간 스크롤이 멈춰 버린다.
-   * 확대는 버튼으로 하고, 휠은 ⌘/Ctrl 을 누른 동안에만 확대로 쓴다.
-   */
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-    const onWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return;
-      event.preventDefault();
-      const rect = stage.getBoundingClientRect();
-      zoomBy(Math.exp(-event.deltaY * 0.004), {
-        x: event.clientX - rect.left,
-        y: event.clientY - rect.top,
-      });
-    };
-    stage.addEventListener('wheel', onWheel, { passive: false });
-    return () => stage.removeEventListener('wheel', onWheel);
-  }, [zoomBy]);
-
-  /**
-   * 끌어서 이동.
-   *
-   * `setPointerCapture` 는 쓰지 않는다 — 무대가 포인터를 잡으면 뒤따르는
-   * click 이 전부 무대로 재조준돼서 **버튼도 노드도 눌리지 않는다.**
-   * 대신 누르는 동안만 window 에 붙였다 뗀다.
-   */
-  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
-  const onPointerDown = (event: React.PointerEvent) => {
-    if (event.button !== 0) return;
-    // 조작 버튼 위에서 시작한 누름은 이동이 아니다.
-    if ((event.target as Element).closest('button')) return;
-    const start = { x: event.clientX, y: event.clientY, moved: false };
-    drag.current = start;
-
-    const move = (e: PointerEvent) => {
-      const dx = e.clientX - start.x;
-      const dy = e.clientY - start.y;
-      if (!start.moved && Math.hypot(dx, dy) < 4) return;
-      if (!start.moved) stageRef.current?.setAttribute('data-dragging', '');
-      start.moved = true;
-      start.x = e.clientX;
-      start.y = e.clientY;
-      setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
-    };
-    const up = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
-      stageRef.current?.removeAttribute('data-dragging');
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
-  };
-
+  /** 무대에서 온 클릭. 끌기와 조작 버튼은 껍데기가 이미 걸러 준다. */
   const onStageClick = (event: React.MouseEvent) => {
-    // 끌어서 옮긴 직후의 click 은 선택으로 치지 않는다.
-    if (drag.current?.moved) {
-      drag.current = null;
-      return;
-    }
-    drag.current = null;
-    // 조작 버튼은 무대 위에 떠 있다. 여기 눌린 것까지 "빈 곳"으로 치면
-    // 확대하자마자 전체 보기로 돌아간다.
-    if ((event.target as Element).closest('button')) return;
     const hit = (event.target as Element).closest('[data-cell-id]');
     const cellId = hit?.getAttribute('data-cell-id');
     const cell = cellId ? model?.cells.get(cellId) : undefined;
@@ -363,27 +240,6 @@ export default function Diagram({
     else setSelected(cell.id);
   };
 
-  /**
-   * 전체화면.
-   *
-   * Fullscreen API 가 늘 되는 건 아니다 — iframe 안이거나 권한 정책이 막으면
-   * 조용히 거부된다(그러면 버튼이 "아무 일도 안 하는" 것처럼 보인다).
-   * 그래서 거부되면 화면을 덮는 방식으로 물러난다. 어디서든 동작한다.
-   */
-  const toggleFull = () => {
-    if (document.fullscreenElement) {
-      void document.exitFullscreen();
-      return;
-    }
-    if (full) {
-      setFull(false);
-      return;
-    }
-    const shell = shellRef.current;
-    const request = shell?.requestFullscreen?.();
-    if (request) request.then(undefined, () => setFull(true));
-    else setFull(true);
-  };
 
 
   if (error) {
@@ -395,53 +251,15 @@ export default function Diagram({
   }
 
   return (
-    <div
-      ref={shellRef}
-      className={`hm-diagram ${styles.shell}`}
-      data-diagram={id}
-      data-full={full || undefined}
-      role="region"
-      aria-label={caption ?? id}
-      tabIndex={-1}
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape') return;
-        if (full && !document.fullscreenElement) setFull(false);
-        else clear();
-      }}
-    >
-      <div
-        ref={stageRef}
-        className={styles.stage}
-        title="요소를 누르면 연결된 것만 남는다 · 끌어서 이동 · 빈 곳을 누르면 전체 보기"
-        onClick={onStageClick}
-        onPointerDown={onPointerDown}
-      >
-        <div
-          ref={canvasRef}
-          className={styles.canvas}
-          style={{
-            transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})`,
-          }}
-        />
-
-        <div className={styles.controls}>
-          <button type="button" aria-label="축소" title="축소 · ⌘/Ctrl + 휠" onClick={() => zoomBy(1 / 1.7)}>
-            −
-          </button>
-          <button type="button" aria-label="확대" title="확대 · ⌘/Ctrl + 휠" onClick={() => zoomBy(1.7)}>
-            +
-          </button>
-          <button
-            type="button"
-            aria-label={full ? '전체화면 끄기' : '전체화면'}
-            aria-pressed={full}
-            onClick={toggleFull}
-          >
-            {full ? '↙' : '⤢'}
-          </button>
-        </div>
-
-      </div>
-    </div>
+    <DiagramShell
+      label={caption ?? id}
+      diagramId={id}
+      title="요소를 누르면 연결된 것만 남는다 · 끌어서 이동 · 빈 곳을 누르면 전체 보기"
+      fitMode="width-first"
+      canvasRef={canvasRef}
+      apiRef={shell}
+      onStageClick={onStageClick}
+      onEscape={clear}
+    />
   );
 }

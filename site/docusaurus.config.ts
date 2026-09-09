@@ -5,7 +5,7 @@ import { themes as prismThemes } from 'prism-react-renderer';
 const REPO_URL = 'https://github.com/team-minswon/docs';
 
 /** sync-content.mjs 가 만드는 페이지. 저장소에 원본이 없다. */
-const GENERATED_DOCS = new Set(['diagrams.md', 'adr/index.md']);
+const GENERATED_DOCS = new Set(['adr/index.md']);
 
 const config: Config = {
   title: 'HeyMoa 기술 문서',
@@ -115,7 +115,6 @@ const config: Config = {
         { to: '/architecture/', label: '아키텍처', position: 'left' },
         { to: '/flows/', label: '핵심 흐름', position: 'left' },
         { to: '/adr/', label: '설계 결정', position: 'left' },
-        { to: '/diagrams', label: '다이어그램', position: 'left' },
         { href: 'https://heymoa.app', label: 'heymoa.app', position: 'right' },
       ],
     },
@@ -128,7 +127,6 @@ const config: Config = {
           items: [
             { label: '아키텍처', to: '/architecture/' },
             { label: '핵심 흐름', to: '/flows/' },
-            { label: '다이어그램', to: '/diagrams' },
           ],
         },
         {
