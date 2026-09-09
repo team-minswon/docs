@@ -1685,15 +1685,18 @@ paths:
         example: 4
       - name: "itemId"
         in: "query"
-        description: "확장을 시작할 항목. 반복해서 여러 개를 넘깁니다. 판은 안 받습니다"
+        description: "확장을 시작할 항목. `itemId=A&itemId=B` 로 반복합니다. 판은 안 받습니다"
         required: true
         schema:
-          type: "string"
-          description: "확장을 시작할 항목. 반복해서 여러 개를 넘깁니다. 판은 안 받습니다"
+          type: "array"
+          description: "확장을 시작할 항목. `itemId=A&itemId=B` 로 반복합니다. 판은 안 받습니다"
           nullable: false
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-          minLength: 13
-          maxLength: 13
+          items:
+            type: "string"
+            pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+            example: "0HZX2K7M9Q4AN"
+        style: "form"
+        explode: true
         example: "0HZX2K7M9Q4AN"
       - name: "direction"
         in: "query"
@@ -1710,12 +1713,17 @@ paths:
         example: "BOTH"
       - name: "kind"
         in: "query"
-        description: "관계 종류 필터. 반복 가능하고 서버는 뜻을 해석하지 않습니다"
+        description: "관계 종류 필터. `kind=A&kind=B` 로 반복합니다. 서버는 뜻을 해석하지 않습니다"
         required: false
         schema:
-          type: "string"
-          description: "관계 종류 필터. 반복 가능하고 서버는 뜻을 해석하지 않습니다"
+          type: "array"
+          description: "관계 종류 필터. `kind=A&kind=B` 로 반복합니다. 서버는 뜻을 해석하지 않습니다"
           nullable: false
+          items:
+            type: "string"
+            example: "NEW_KIND"
+        style: "form"
+        explode: true
         example: "NEW_KIND"
       - name: "hops"
         in: "query"
