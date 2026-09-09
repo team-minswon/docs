@@ -222,6 +222,16 @@ Reader는 저장 사실을 읽고 Writer는 승인된 변경을 저장한다. JS
 
 **구현 결과.** APP-461은 승인 목록·항목 상세(직접 관계·근거)·개념 요약 읽기 도구까지 연결했고, 이 절의 다단계 탐색은 [APP-565](https://linear.app/minswon/issue/APP-565)(AI 코어·어댑터·도구·관측)와 [APP-563](https://linear.app/minswon/issue/APP-563)(서버 일괄 확장 조회)로 옮겼다. 위 절의 결정은 그대로 유효하며 두 이슈가 이 절을 근거로 쓴다.
 
+**APP-565 1~3단계 구현 결과(heymoa-ai PR #154).** 탐색 코어를 서버 없이 먼저 넣었다. 값·port·서비스는 `heymoa-ai` `src/heymoa/application/{dto,interfaces,services}/knowledge_graph.py`, 예산은 `infrastructure/policies/knowledge-graph.yml`이다. 구현하며 이 절에 더해 정한 것은 다음과 같다.
+
+- 종료 사유는 상한별로 가른다(깊이·항목·관계·조회 횟수·시간). 어느 상한이 실제로 잘라내는지가 지표 라벨로 남아야 예산을 옮길 근거가 되기 때문이다. 실패·취소·승인 버전 충돌은 사유가 아니라 오류로 올리고 부분 결과를 만들지 않는다.
+- 요청 깊이가 정책 상한을 넘으면 거절하지 않고 상한까지 읽어 깊이 제한으로 돌려준다. 거절은 모델이 다시 부르는 왕복만큼 사용자의 답을 늦추고 결과는 같다. 잘린 사실은 사유·도달 깊이와 부르는 쪽이 아는 요청 깊이로 출력에 적는다.
+- 결과 값은 조회 횟수·도달 깊이를 들고 있어 관측이 그린다. 상한은 읽기 직전에 보므로 한 페이지·한 조회 시간만큼은 넘을 수 있고, 시간 상한은 진행 중인 조회를 끊지 않는다(HTTP timeout이 자른다).
+- 확장 응답의 끝점 항목은 돌려준 관계의 양 끝 전부이고 그 밖의 항목은 없어야 한다. 관계 없이 온 항목은 어디서 왔는지 알 수 없어 값이 거절한다. 서버가 여분을 주면 어댑터가 걸러 넘긴다. 관계 없는 시작 항목은 결과 항목에 남지 않으므로 도구 출력이 요청의 시작 참조로 "연결 없음"을 보인다.
+- 합성 Reader가 가정한 서버 계약: 응답에 읽은 승인 버전이 실리고 요청과 다르면 충돌, 다음 페이지는 같은 frontier 묶음·방향·승인 버전으로만 이어 읽으며 cursor를 다른 묶음에 재사용하지 않고, scope 밖·옛 revision의 frontier는 빈 결과가 아니라 오류다. APP-563이 이와 다르게 정하면 어댑터가 맞추고 코어는 바뀌지 않는다.
+
+서버 어댑터·agent 도구·관측 연결과 프로젝트 간 제안 생성은 APP-563 계약 checkpoint 뒤 같은 이슈의 후속 PR이다.
+
 ## 검토한 다른 안
 
 | 대안 | 왜 안 골랐나 |
@@ -258,7 +268,7 @@ Reader는 저장 사실을 읽고 Writer는 승인된 변경을 저장한다. JS
 - [x] 산출물별 화자 의존성 선언·재사용 근거와 변경 입력 재처리 — 보류로 닫았다. 서버에 화자 완료·확정 시점이 없어 재요청 계기가 없고, 담당·기한은 사람이 입력한다. 다시 열면 비교 `additions`의 담당·기한 원문을 서버가 읽는 것으로 간다.
 - [ ] 제목·요약의 사용자 편집 우선권, 클러스터 중첩·정제 제안의 검토 단위, 프로젝트 간 연결의 승인 주체와 다중 프로젝트 기준 보관. APP-563·APP-565와 소비자 화면 계약에서 확정한다.
 - [x] 화자 변경 통지와 실제 재요청의 연결 — 위와 같은 이유로 보류. 기존 실행 수명(같은 요청 재전달, 새 입력은 새 요청)이 그대로 남는다.
-- [ ] 서버 일괄 Graph Reader의 정확한 페이지·근거 선택 계약 및 공개 읽기 이벤트 호환성 — APP-563이 계약을, APP-565가 소비자 검증을 맡는다.
+- [ ] 서버 일괄 Graph Reader의 정확한 페이지·근거 선택 계약 및 공개 읽기 이벤트 호환성 — APP-563이 계약을, APP-565가 소비자 검증을 맡는다. AI 코어가 가정한 계약(응답의 승인 버전, 관계 끝점만 항목으로, frontier 묶음별 cursor, scope 밖·옛 revision은 오류)은 위 「Agentic RAG의 그래프 읽기」의 APP-565 구현 결과에 있다.
 - [x] APP-462의 생성 계약과 실제 endpoint를 이용한 읽기 연결 — 목록·상세·요약과 항목 문맥 읽기는 서버 export 원문으로 소비를 검증했다(heymoa-ai `tests/fixtures/project_knowledge/`, `tests/fixtures/action_context/`). 승인 효과의 서버 저장과 승인 → 다음 회의 비교 통합은 APP-460/462 뒤 pair로 본다.
 - [ ] 실제 연속 회의의 대체·공존·완료 판정 품질과 긴 프로젝트 비용. 검토한 실제 사례와 호출 관측으로 후속 확인한다.
 
@@ -273,6 +283,6 @@ Reader는 저장 사실을 읽고 Writer는 승인된 변경을 저장한다. JS
 - [x] 열린 관계 종류가 서버의 의미 분기 없이 보관·재전달되고 승인 효과의 기존 항목·새 항목 참조와 미변경·해제가 구분된다. — `tests/unit/infrastructure/server/test_project_callback.py`, `tests/unit/application/project_analysis/test_run.py`
 - [x] 프로젝트 설명과 승인본의 원본을 요약 문장마다 추적하며 대체·철회·미승인·AI 평가가 현재 사실로 섞이지 않는다. — `tests/unit/infrastructure/agent/project_analysis/test_outputs.py`
 - [x] 요약 불가·생성 실패·오래됨·조회 실패를 구분하고 요약 실패가 비교 성공·회의 승인을 취소하지 않는다. — `test_generation.py`, `tests/unit/infrastructure/server/test_project_knowledge.py`
-- [ ] agent가 업무 → 결정 → 배경 이슈와 실제 근거를 승인 상태·기준 버전·방향을 유지한 채 읽는다. — 목록·상세 한 단계까지(`tests/unit/infrastructure/tools/test_project_knowledge.py`), 다단계는 APP-565
+- [ ] agent가 업무 → 결정 → 배경 이슈와 실제 근거를 승인 상태·기준 버전·방향을 유지한 채 읽는다. — 목록·상세 한 단계까지(`tests/unit/infrastructure/tools/test_project_knowledge.py`), 다단계 코어는 합성 Reader로 검증(`tests/unit/application/knowledge_graph/`, APP-565 PR #154). 도구 연결과 실제 서버 export 검증은 APP-563 뒤
 - [x] 다른 프로젝트·접근 거절·잘린 조회를 빈 결과로 숨기지 않고 이어 읽기와 이력 여부를 전달한다. — `test_project_knowledge.py`, `tests/unit/infrastructure/server/test_action_context.py`
 - [ ] AI 계약 fixture와 실패 검증 후 APP-460·462·464의 실제 저장·승인·표시 통합을 검증한다. — 서버 export 교환까지 검증했고 전체 통합은 APP-460/462/464 뒤 pair
