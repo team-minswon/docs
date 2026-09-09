@@ -1,8 +1,8 @@
 # 클라우드 아키텍처 (CA)
 
-갱신: 2026-08-17
+갱신: 2026-09-09
 
-아래는 AWS에 적용하기 전의 목표 구조다. 콘솔과 CLI로 확인하기 전에는 실제 환경과 같다고 볼 수 없다.
+아래는 AWS에 적용하기 전의 목표 구조다. 그 다음 그림은 2026-09-09 AWS API로 확인한 실제 구성이다.
 
 화면과 애플리케이션의 책임은 각각 [정보 아키텍처](../information-architecture/)와 [애플리케이션 아키텍처](../application-architecture/)에 있다. 여기서는 서비스가 어느 네트워크 경계에 놓이고 외부와 어떤 길로 통신하는지만 다룬다.
 
@@ -15,6 +15,10 @@ ALB와 NAT Gateway는 모두 public subnet을 사용하지만 서로 연결되�
 SQS는 VPC 밖에서 실행 단위 사이의 event를 전달한다. `audio-assembly` Lambda는 `meeting-end`를 받아 S3의 audio segment를 합치고 `audio-assembled`를 다시 발행한다. RDS와 Redis에는 연결하지 않는다. GitHub Actions·IAM·ECR·ECS는 서비스 트래픽과 별개의 배포 control plane으로 표시했다. IAM은 네트워크 통로가 아니라 배포와 runtime 권한을 제한한다.
 
 private app subnet에서 S3로 가는 요청은 Gateway Endpoint를 사용한다. 외부 API로 나가는 요청은 같은 가용 영역의 NAT Gateway를 거친다. 아래에서는 이 포함관계와 연결을 배포·데이터·운영 관점으로 나누어 검토한다.
+
+## 실제 구성
+
+<Diagram id="ca-current" caption="AWS 실제 구성 · 2026-09-09 실측" />
 
 ## AWS 안팎의 경계
 

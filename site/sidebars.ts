@@ -84,7 +84,7 @@ const sidebars: SidebarsConfig = {
     sectionDoc('architecture', 'information-architecture', '정보 구조 (IA)', '목표'),
     sectionDoc('architecture', 'application-architecture', '애플리케이션 아키텍처 (AA)', '목표'),
     sectionDoc('architecture', 'system-architecture', '시스템 아키텍처 (SA)', '목표'),
-    sectionDoc('architecture', 'cloud-architecture', '클라우드 아키텍처 (CA)', '목표'),
+    sectionDoc('architecture', 'cloud-architecture', '클라우드 아키텍처 (CA)', '현재'),
   ].filter((item): item is SidebarItem => item !== null),
 
   // 구조가 아니라 순서를 묻는 문서다. 같은 시스템을 다루지만 질문이 달라 따로 뒀다.
