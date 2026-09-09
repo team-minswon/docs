@@ -31,17 +31,6 @@
   overflow: hidden;
   touch-action: none;
   cursor: grab;
-  background:
-    repeating-linear-gradient(
-      0deg,
-      transparent 0 23px,
-      var(--ifm-color-emphasis-200) 23px 24px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 23px,
-      var(--ifm-color-emphasis-200) 23px 24px
-    );
   background-color: var(--ifm-background-surface-color);
 }
 
