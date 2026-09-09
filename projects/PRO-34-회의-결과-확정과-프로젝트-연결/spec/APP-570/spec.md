@@ -52,7 +52,7 @@ V46~V57 을 지우고 `V46__pro_34_meeting_results_and_project_knowledge.sql` �
 
 **항목 이력.** `approved_knowledge_item_revisions.snapshot` JSONB 는 `approved_knowledge_items` 와 같은 값 열(content, current, task_status, assignee_text, due_text)이 되고 근거는 `approved_knowledge_item_revision_evidence` 조인 표다. 지금은 변경 직전 값만 잡지만 이제는 **모든 판을 쓴다** — 생성 때 1판, 갱신 때마다 새 판. `(item_id, revision)` UNIQUE 는 그대로다. 최신 판의 값이 항목 표와 이력 표에 둘 다 있게 되는데, 항목 표는 현재 값의 조회 자리이고 이력 표는 판의 기록 자리라 역할이 다르다. APP-568 의 형제인 판 이력 조회가 이력 표만 읽으면 된다.
 
-**승인 계보.** `meeting_approvals.result` JSONB 는 없어진다. `approval_version` 은 열이 되고, 검토 항목 → 승인 항목 대응은 `meeting_approval_items(approval_id, review_item_id, review_item_revision, item_id, item_revision)` 표가 된다. 관계·근거·항목 판은 자기를 만든 승인을 `approval_id` NOT NULL 로 가리킨다. 항목 표 자체에는 `approval_id` 를 두지 않는다 — 1판의 `approval_id` 가 그 사실이고 두 곳에 쓰면 두 벌이다. 관계·근거·항목 판이 승인 행을 FK 로 가리키므로 승인 행을 먼저 만들고 대응은 다 쓴 뒤 적는다(`RecordMeetingApprovalHandler` 의 `open`·`close`). 재전송 응답(`MeetingApprovalResult`)은 승인 행 + 승인 항목 표 + `approval_id` 로 고른 관계·근거를 ID 오름차순으로 모아 만든다(`MeetingApprovalResultQueryDao`). 최초 응답도 같은 조립을 쓴다. 두 경로가 같은 모양을 내야 재전송 대조가 맞는다.
+**승인 계보.** `meeting_approvals.result` JSONB 는 없어진다. `approval_version` 은 열이 되고, 검토 항목 → 승인 항목 대응은 `meeting_approval_items(approval_id, review_item_id, review_item_revision, item_id, item_revision)` 표가 된다. 관계·근거·항목 판은 자기를 만든 승인을 `approval_id` NOT NULL 로 가리킨다. 항목 표 자체에는 `approval_id` 를 두지 않는다 — 1판의 `approval_id` 가 그 사실이고 두 곳에 쓰면 두 벌이다. 관계·근거·항목 판이 승인 행을 FK 로 가리키므로 승인 행을 먼저 만든다. `RecordMeetingApprovalHandler` 가 행을 만들고 쓰기 람다에 그 ID 를 넘긴 뒤 돌아온 대응을 적고 검토본을 얼린다 — 호출 하나라 대응 없는 승인 행이 남을 수 없다. 재전송 응답(`MeetingApprovalResult`)은 승인 행 + 승인 항목 표 + `approval_id` 로 고른 관계·근거를 ID 오름차순으로 모아 만든다(`MeetingApprovalResultQueryDao`). 최초 응답도 같은 조립을 쓴다. 두 경로가 같은 모양을 내야 재전송 대조가 맞는다.
 
 **요약.** `project_concept_summaries.generation`·`last_success` JSONB 는 스칼라 열이 된다. 진행 중 요청은 `generation_request_id`(FK `project_analysis_requests`)·`generation_error_code`·`generation_unavailable_reason`, 마지막 성공은 `success_request_id`(FK)·`success_result_version`·`success_criteria`. 요청의 설명 판·승인 판·run·input version 은 요청 행에 이미 있어 다시 쓰지 않는다. 문장은 `project_summary_statements(id, request_id, section, title, explanation)`, 문장의 출처는 `project_summary_statement_sources(id, statement_id, type, revision, item_id, item_revision)`, 출처의 근거는 `project_summary_statement_source_evidence(source_id, evidence_id)` 다. 문장이 **요청**에 매달리므로 새 성공이 와도 이전 문장을 지우지 않는다 — 그 요청의 결과라는 사실은 그대로다. 요약 행의 `success_request_id` 가 어느 요청의 문장이 현재인지 가리킨다. `ProjectConceptSummary` 의 `begin`·`succeed`·`fail`·`unavailable` 의 상태 규칙은 그대로이고, 요청 판을 요청 행이 가지므로 판 대조는 요청 ID 대조로 준다. 읽기는 `ProjectConceptSummaryQueryDao` 가 요약 행·요청 행·문장 표를 합쳐 값으로 낸다.
 
@@ -63,6 +63,8 @@ V46~V57 을 지우고 `V46__pro_34_meeting_results_and_project_knowledge.sql` �
 **남는 JSONB.** 서버가 해석하지 않는 값만 남는다. 이 범위에서는 없다. `*_requests.request_body`·`callback_body`, `meeting_approvals.request_body` 는 교환 원문이라 TEXT 그대로다.
 
 **DB 제약은 참조와 유일성까지.** PK·FK·UNIQUE 만 둔다. enum 값 집합, 판 > 0, 종류별 필수 열 같은 값 규칙은 도메인이 지키고 CHECK 로 다시 걸지 않는다 — 쓰기마다 붙는 연산이고 규칙이 바뀌면 마이그레이션이 하나 더 생긴다.
+
+승인 항목의 값(`ApprovedKnowledgeItemValues`)에서 근거는 `Set` 이다. 순서가 사실이 아니므로 판이 실제로 바뀌었는지 비교할 때 정렬을 맞출 일이 없다.
 
 ### 읽기 전략
 
@@ -82,7 +84,7 @@ V46~V57 을 지우고 `V46__pro_34_meeting_results_and_project_knowledge.sql` �
 
 `approved_knowledge_evidence.note_id`·`meeting_approvals.note_id` 는 자식 표 CASCADE 관례의 예외로 **명시적 RESTRICT** 다. 승인 근거가 된 회의는 지금은 삭제를 막고, 나중에 관계 공백을 재연결하는 구조로 삭제를 구현한다. 마이그레이션 머리 주석에 이 방향을 적는다.
 
-`DeleteNoteService` 는 잠근 노트에 승인 기록이 있으면 새 `BaseException` 을 던지고, 핸들러가 새 `AppErrorType` 409 로 옮긴다. 이름은 이미 있는 `PROJECT_HAS_NOTES`·`MEETING_IN_PROGRESS` 와 같은 결로 짓는다. `NoteControllerDocsTest` 에 케이스 하나가 늘어 계약에 409 응답이 생긴다. 이것이 이 이슈의 유일한 계약 변경이다.
+`DeleteNoteService` 는 잠근 노트를 `NoteDeletionGuard` 에 물어보고, `project` 의 구현이 승인 기록을 보고 새 `BaseException` 을 던진다. 핸들러가 새 `AppErrorType` 409 로 옮긴다. 삭제를 막을 이유는 승인을 아는 쪽에 두고 `note` 는 그것을 모른다. 이름은 이미 있는 `PROJECT_HAS_NOTES`·`MEETING_IN_PROGRESS` 와 같은 결로 짓는다. `NoteControllerDocsTest` 에 케이스 하나가 늘어 계약에 409 응답이 생긴다. 이것이 이 이슈의 유일한 계약 변경이다.
 
 ### 코드에서 빠지는 것
 
