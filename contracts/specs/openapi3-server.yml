@@ -223,10 +223,10 @@ paths:
     post:
       tags:
       - "ProjectAnalysisCallback"
-      summary: "프로젝트 요약 종결 callback"
-      description: "CONCEPT_SUMMARY 종결 결과를 보관 요청에 연결합니다. 저장 커밋 후 204이며 같은 결과 재전달도\
-        \ 204입니다. 요청·실행·기존 결과 불일치는 409, 잘못된 결과 형식이나 출처는 400입니다. 오래된 요청의 결과는 보관하되 최\
-        신 생성 상태를 덮지 않습니다. COMPARISON 수신은 아직 지원하지 않습니다."
+      summary: "프로젝트 분석 종결 callback"
+      description: "요약 종결 또는 비교 실패 결과를 보관 요청에 연결합니다. 저장 커밋 후 204이며 같은 결과 재전달도 204입\
+        니다. 요청·실행·기존 결과 불일치는 409, 잘못된 결과 형식이나 출처는 400입니다. 오래된 요청의 결과는 보관하되 최신 생성 상\
+        태를 덮지 않습니다. COMPARISON은 FAILED만 수신하며 성공 효과는 아직 지원하지 않습니다."
       operationId: "projectSummaryCallback"
       parameters:
       - name: "requestId"
@@ -245,7 +245,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ProjectSummaryCallbackRequest"
+              $ref: "#/components/schemas/ProjectAnalysisCallbackRequest"
             examples:
               projectSummaryCallback_BadRequest:
                 value:
@@ -8846,213 +8846,6 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
-    ProjectSummaryCallbackRequest:
-      title: "ProjectSummaryCallbackRequest"
-      required:
-      - "inputVersion"
-      - "outcome"
-      - "projectId"
-      - "purpose"
-      - "requestId"
-      - "runId"
-      - "status"
-      - "noteId"
-      - "previousRunId"
-      - "resultVersion"
-      - "result"
-      - "error"
-      type: "object"
-      properties:
-        result:
-          type: "object"
-          properties:
-            unavailableReason:
-              type: "string"
-              description: "문장이 없으면 비어 있지 않은 사유, 문장이 있으면 null"
-              nullable: true
-            criteria:
-              type: "string"
-              description: "요약 판단 기준"
-              nullable: false
-              minLength: 1
-            statements:
-              type: "array"
-              description: "요약 문장. 근거 부족이면 빈 배열"
-              items:
-                type: "object"
-                properties:
-                  sources:
-                    type: "array"
-                    description: "문장별 출처. 하나 이상 필요합니다"
-                    items:
-                      type: "object"
-                      properties:
-                        item:
-                          type: "object"
-                          properties:
-                            itemId:
-                              type: "string"
-                              description: "승인 항목"
-                              nullable: false
-                              example: "0HZX2K7M9Q4AE"
-                              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                              minLength: 13
-                              maxLength: 13
-                            type:
-                              type: "string"
-                              description: "승인 항목 참조 구분"
-                              nullable: false
-                              enum:
-                              - "APPROVED"
-                            revision:
-                              type: "integer"
-                              description: "보관한 승인 항목 판"
-                              nullable: false
-                              format: "int64"
-                              minimum: 1
-                          description: "APPROVED 출처의 승인 항목 참조"
-                          nullable: false
-                          required:
-                          - "type"
-                          - "itemId"
-                          - "revision"
-                        evidence:
-                          type: "array"
-                          description: "APPROVED 항목에 속한 근거 ID. 하나 이상 필요합니다"
-                          nullable: false
-                          items:
-                            type: "string"
-                            pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                            example: "0HZX2K7M9Q4AF"
-                        type:
-                          type: "string"
-                          description: "출처 종류"
-                          nullable: false
-                          enum:
-                          - "DESCRIPTION"
-                          - "APPROVED"
-                        revision:
-                          type: "integer"
-                          description: "DESCRIPTION 출처의 설명 판"
-                          nullable: false
-                          format: "int64"
-                          minimum: 0
-                      required:
-                      - "type"
-                    nullable: false
-                  section:
-                    type: "string"
-                    description: "요약 구분"
-                    nullable: false
-                    enum:
-                    - "PURPOSE_SCOPE"
-                    - "CONCEPTS"
-                    - "DIRECTION"
-                    - "OPEN_QUESTIONS"
-                  explanation:
-                    type: "string"
-                    description: "원본에 근거한 설명"
-                    nullable: false
-                    minLength: 1
-                  title:
-                    type: "string"
-                    description: "요약 제목"
-                    nullable: false
-                    minLength: 1
-                required:
-                - "section"
-                - "title"
-                - "explanation"
-                - "sources"
-              nullable: false
-          description: "성공 본문. 실패 시 null"
-          nullable: true
-          required:
-          - "statements"
-          - "criteria"
-          - "unavailableReason"
-        inputVersion:
-          type: "string"
-          description: "AI가 발급한 입력 버전"
-          nullable: false
-          minLength: 1
-        purpose:
-          type: "string"
-          description: "보관 요청의 목적. 현재 요약만 지원합니다"
-          nullable: false
-          enum:
-          - "CONCEPT_SUMMARY"
-        requestId:
-          type: "string"
-          description: "경로와 같은 보관 요청"
-          nullable: false
-          example: "0K9GVJT2C4Q1Z"
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-          minLength: 13
-          maxLength: 13
-        previousRunId:
-          type: "string"
-          description: "요약 요청에서는 null"
-          nullable: true
-        resultVersion:
-          type: "string"
-          description: "성공 결과 버전. 실패 시 null"
-          nullable: true
-          example: "0K9GVJT2C4Q1Z"
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-          minLength: 13
-          maxLength: 13
-        noteId:
-          type: "string"
-          description: "요약 요청에서는 null"
-          nullable: true
-        runId:
-          type: "string"
-          description: "AI 실행"
-          nullable: false
-          example: "0HZX2K7M9Q4AF"
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-          minLength: 13
-          maxLength: 13
-        error:
-          type: "object"
-          properties:
-            code:
-              type: "string"
-              description: "AI가 전달한 열린 오류 코드"
-              nullable: false
-              minLength: 1
-            message:
-              type: "string"
-              description: "AI 오류 설명. 로그에는 기록하지 않습니다"
-              nullable: false
-              minLength: 1
-          description: "실패 오류. 성공 시 null"
-          nullable: true
-          required:
-          - "code"
-          - "message"
-        projectId:
-          type: "string"
-          description: "보관 원본의 프로젝트"
-          nullable: false
-          example: "0HZX2K7M9Q4AE"
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-          minLength: 13
-          maxLength: 13
-        outcome:
-          type: "string"
-          description: "실행 결과"
-          nullable: false
-          enum:
-          - "SUCCEEDED"
-          - "FAILED"
-        status:
-          type: "string"
-          description: "종결 상태"
-          nullable: false
-          enum:
-          - "TERMINAL"
     InternalTranscriptSegmentsResponse:
       title: "InternalTranscriptSegmentsResponse"
       required:
@@ -10521,6 +10314,214 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    ProjectAnalysisCallbackRequest:
+      title: "ProjectAnalysisCallbackRequest"
+      required:
+      - "inputVersion"
+      - "outcome"
+      - "projectId"
+      - "purpose"
+      - "requestId"
+      - "runId"
+      - "status"
+      - "noteId"
+      - "previousRunId"
+      - "resultVersion"
+      - "result"
+      - "error"
+      type: "object"
+      properties:
+        result:
+          type: "object"
+          properties:
+            unavailableReason:
+              type: "string"
+              description: "문장이 없으면 비어 있지 않은 사유, 문장이 있으면 null"
+              nullable: true
+            criteria:
+              type: "string"
+              description: "요약 판단 기준"
+              nullable: false
+              minLength: 1
+            statements:
+              type: "array"
+              description: "요약 문장. 근거 부족이면 빈 배열"
+              items:
+                type: "object"
+                properties:
+                  sources:
+                    type: "array"
+                    description: "문장별 출처. 하나 이상 필요합니다"
+                    items:
+                      type: "object"
+                      properties:
+                        item:
+                          type: "object"
+                          properties:
+                            itemId:
+                              type: "string"
+                              description: "승인 항목"
+                              nullable: false
+                              example: "0HZX2K7M9Q4AE"
+                              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                              minLength: 13
+                              maxLength: 13
+                            type:
+                              type: "string"
+                              description: "승인 항목 참조 구분"
+                              nullable: false
+                              enum:
+                              - "APPROVED"
+                            revision:
+                              type: "integer"
+                              description: "보관한 승인 항목 판"
+                              nullable: false
+                              format: "int64"
+                              minimum: 1
+                          description: "APPROVED 출처의 승인 항목 참조"
+                          nullable: false
+                          required:
+                          - "type"
+                          - "itemId"
+                          - "revision"
+                        evidence:
+                          type: "array"
+                          description: "APPROVED 항목에 속한 근거 ID. 하나 이상 필요합니다"
+                          nullable: false
+                          items:
+                            type: "string"
+                            pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                            example: "0HZX2K7M9Q4AF"
+                        type:
+                          type: "string"
+                          description: "출처 종류"
+                          nullable: false
+                          enum:
+                          - "DESCRIPTION"
+                          - "APPROVED"
+                        revision:
+                          type: "integer"
+                          description: "DESCRIPTION 출처의 설명 판"
+                          nullable: false
+                          format: "int64"
+                          minimum: 0
+                      required:
+                      - "type"
+                    nullable: false
+                  section:
+                    type: "string"
+                    description: "요약 구분"
+                    nullable: false
+                    enum:
+                    - "PURPOSE_SCOPE"
+                    - "CONCEPTS"
+                    - "DIRECTION"
+                    - "OPEN_QUESTIONS"
+                  explanation:
+                    type: "string"
+                    description: "원본에 근거한 설명"
+                    nullable: false
+                    minLength: 1
+                  title:
+                    type: "string"
+                    description: "요약 제목"
+                    nullable: false
+                    minLength: 1
+                required:
+                - "section"
+                - "title"
+                - "explanation"
+                - "sources"
+              nullable: false
+          description: "성공 본문. 실패 시 null"
+          nullable: true
+          required:
+          - "statements"
+          - "criteria"
+          - "unavailableReason"
+        inputVersion:
+          type: "string"
+          description: "AI가 발급한 입력 버전"
+          nullable: false
+          minLength: 1
+        purpose:
+          type: "string"
+          description: "보관 요청의 목적. 비교는 실패 종결만 지원합니다"
+          nullable: false
+          enum:
+          - "COMPARISON"
+          - "CONCEPT_SUMMARY"
+        requestId:
+          type: "string"
+          description: "경로와 같은 보관 요청"
+          nullable: false
+          example: "0K9GVJT2C4Q1Z"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        previousRunId:
+          type: "string"
+          description: "현재 요약·비교 요청에서는 null"
+          nullable: true
+        resultVersion:
+          type: "string"
+          description: "성공 결과 버전. 실패 시 null"
+          nullable: true
+          example: "0K9GVJT2C4Q1Z"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        noteId:
+          type: "string"
+          description: "요약 요청에서는 null, 비교는 보관 요청의 회의 ID"
+          nullable: true
+        runId:
+          type: "string"
+          description: "AI 실행"
+          nullable: false
+          example: "0HZX2K7M9Q4AF"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        error:
+          type: "object"
+          properties:
+            code:
+              type: "string"
+              description: "AI가 전달한 열린 오류 코드"
+              nullable: false
+              minLength: 1
+            message:
+              type: "string"
+              description: "AI 오류 설명. 로그에는 기록하지 않습니다"
+              nullable: false
+              minLength: 1
+          description: "실패 오류. 성공 시 null"
+          nullable: true
+          required:
+          - "code"
+          - "message"
+        projectId:
+          type: "string"
+          description: "보관 원본의 프로젝트"
+          nullable: false
+          example: "0HZX2K7M9Q4AE"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        outcome:
+          type: "string"
+          description: "실행 결과"
+          nullable: false
+          enum:
+          - "SUCCEEDED"
+          - "FAILED"
+        status:
+          type: "string"
+          description: "종결 상태"
+          nullable: false
+          enum:
+          - "TERMINAL"
     ProjectResponse:
       title: "ProjectResponse"
       required:
