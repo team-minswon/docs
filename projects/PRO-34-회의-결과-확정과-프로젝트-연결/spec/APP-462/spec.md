@@ -238,3 +238,20 @@ MEETING_REVIEW_NOT_FOUND는 같은 예외를 던지던 기존 검토 조회·수
 관측은 읽기 소요·성공/실패·반환 발화 수·잘림을 Micrometer에 저카디널리티 태그로 기록하며 본문·이름·토큰은 로그에 남기지 않습니다.
 
 검증은 실제 PG+HTTP에서 직접/주변 제한, nullable 보존, 개수·문자 초과, 계정/게스트/비참여자/미확인 구분, 권한·소속·제외·revision 대조, 다른 회의 참여자 거절, 검토본·항목 부재 404, 보충 Unicode 예산, 담당·기한 원문 예산, 동시 검토 편집·화자 지정에도 같은 읽기의 이전 사실 유지를 확인했습니다. 생성 계약은 기존 58경로에 이 내부 GET 하나를 더한 59경로이고 public 경로와 도달 schema는 같아 web 사본 변경은 없습니다. AI adapter의 실제 소비와 제품 통합은 검증하지 않았습니다.
+
+
+### 액션 아이템 판단 요청 (ACTION_ITEM_UPDATE)
+
+AI가 액션 아이템의 내용·기한(SCHEDULE)과 담당(ASSIGNEE)을 전사와 화자 연결 사실에서 채워 **제안**하는 분석입니다. 기존 `POST /internal/v1/project-analyses` 경로에 목적 `ACTION_ITEM_UPDATE`를 더합니다. 전사·화자는 요청에 싣지 않으며 AI가 위 action-context GET으로 최신 사실을 다시 읽습니다.
+
+**트리거는 하나입니다.** 확정 전, 사용자가 검토 화면에서 항목의 담당·기한 채우기를 요청하는 순간 서버가 요청을 만듭니다. 화자 분리 완료 시점이나 검토본 확정 시점의 자동 트리거는 두지 않습니다. 화자 신원 연결은 사람이 라벨별·발화별로 붙이는 것이라 "끝"이 없고, 확정 뒤 검토본은 동결이라 결과를 쓸 자리가 없기 때문입니다. `trigger` 필드는 보내지 않습니다.
+
+**축은 항상 둘 다 보냅니다.** binding이 없으면 AI가 ASSIGNEE를 미확정으로 돌려줍니다. 서버가 축을 고르려면 어느 축이 해결됐는지를 상태로 들어야 하는데 지금 필요하지 않습니다.
+
+요청 inputs는 workspaceId·requestedBy·projectId·noteId와 target(type=REVIEW, itemId, revision), axes=[SCHEDULE, ASSIGNEE]입니다. 보관 요청은 기존 `project_analysis_requests` 행이며 noteId·reviewId·reviewRevision에 더해 대상 itemId·itemRevision을 보관합니다. descriptionRevision·approvalVersion은 요청 시점의 현재 값을 그대로 채웁니다. 같은 requestId·같은 입력은 같은 run이고, 입력이 바뀌면 새 requestId와 previousRunId입니다.
+
+callback은 기존 공통 경로로 옵니다(purpose=ACTION_ITEM_UPDATE, noteId 필수). result는 target(type=REVIEW, itemId, revision), content(생략=미변경, null 불가), assigneeText·dueText(생략=미변경, null=명시적 해제), citations(segmentId 목록), unresolved(이유 목록)입니다. 담당·기한은 원문 표현이며 계정 ID나 날짜가 아닙니다. 서버는 target의 회의·항목·revision이 보관 요청과 같은지, citations가 회의 전사에 있는지만 대조합니다.
+
+**제안은 callback 본문 자체입니다.** 검토 항목에 임시 값 컬럼이나 상태를 추가하지 않습니다. 화면은 (noteId, itemId)의 최신 요청을 읽어 제안을 보여주고, target.revision이 현재 항목 revision과 다르면 stale로 표시합니다. 사람이 받아들이면 기존 검토 항목 수정(revision CAS)으로 assigneeText·dueText·content를 씁니다. 서버가 제안을 검토 항목이나 승인 항목에 자동 반영하지 않습니다.
+
+실패 코드는 기존 error.code에 실립니다. 문맥 읽기 실패는 NOT_FOUND / CONFLICT / ACCESS_DENIED / UNAVAILABLE / INPUT_TOO_LARGE / INVALID_RESPONSE, 생성 실패는 GENERATION_TIMEOUT / INVALID_OUTPUT / GENERATION_FAILED입니다. 서버는 열린 문자열로 보존합니다.
