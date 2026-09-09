@@ -8,7 +8,7 @@
  */
 
 /** AWS 아이콘 노드의 표준 크기. 라벨은 아이콘 아래에 붙는다. */
-export const ICON = 60;
+const ICON = 60;
 
 const FONT = "Helvetica";
 
@@ -23,23 +23,17 @@ const GROUP_KIND = {
   private: { icon: "group_subnet", stroke: "#00A4A6", dashed: 0 },
   security: { icon: "group_security_group", stroke: "#DD3522", dashed: 1 },
   account: { icon: "group_account", stroke: "#E7157B", dashed: 0 },
-  /** AWS 밖의 묶음. AWS 팔레트를 쓰지 않고 중립 회색 상자로 둔다. */
-  plain: null,
-  app: null,
-  lane: null,
 };
 
-/** 중립 상자(AWS 밖)의 종류별 색. 배경은 아주 옅게 깔아 층을 구분한다. */
+/** 중립 상자(AWS 밖)의 종류별 색. AWS 팔레트를 쓰지 않고 회색 계열로 둔다. */
 const PLAIN_GROUP = {
   plain: { stroke: "#a8a29e", fill: "none", font: "#57534e", dashed: 1 },
-  /** 시퀀스의 loop·alt 묶음. 배경 없이 테두리만 둘러 메시지를 가리지 않는다. */
-  frame: { stroke: "#9aa1ab", fill: "none", font: "#5b6472", dashed: 0 },
   app: { stroke: "#7c7f93", fill: "#f7f7fb", font: "#4c4f69", dashed: 0 },
   lane: { stroke: "#c9c6c1", fill: "#faf9f7", font: "#77716a", dashed: 0 },
 };
 
 /** 노드 종류별 상자 색. AWS 아이콘을 쓰지 않는 노드에만 적용된다. */
-export const BOX = {
+const BOX = {
   external: { fill: "#f0efed", stroke: "#777169", font: "#1c1917" },
   vendor: { fill: "#fbeef1", stroke: "#b06a7e", font: "#1c1917" },
   app: { fill: "#e8eefc", stroke: "#4c6fbf", font: "#152449" },
@@ -63,7 +57,7 @@ export const BOX = {
 };
 
 /** 간선 종류별 선 모양. 실선은 동기 호출, 점선은 비동기·의존이다. */
-export const EDGE = {
+const EDGE = {
   request: { stroke: "#3f4a5a", dashed: 0, width: 1.4 },
   stream: { stroke: "#1f7a8c", dashed: 0, width: 2 },
   data: { stroke: "#3f8f6d", dashed: 0, width: 1.4 },
@@ -86,15 +80,17 @@ const LABEL_ROOM = 46;
  * 이름과 부제를 한 라벨로 합친다. 부제는 한 단계 작고 흐리게 —
  * 같은 크기로 두면 어느 쪽이 이름인지 한눈에 안 들어온다.
  *
- * draw.io 는 라벨 HTML 을 속성 안에 이스케이프해 넣는다. 그래서 글자는 `esc` 로,
- * 태그는 이미 이스케이프된 형태로 직접 쓴다.
+ * 이 속성값은 draw.io 가 **HTML 로 해석한다**(`html=1`). 그래서 태그는 한 겹만
+ * 이스케이프해 넣고(속성값에서 `<br>` 이 되도록), 사람이 쓴 글자는 두 겹 넣는다.
+ * 한 겹만 넣으면 라벨의 `<b>` 가 태그로 먹혀 **뒷부분이 에러 없이 사라진다.**
  */
 function labelHtml(label, sub) {
-  if (!sub) return esc(label);
+  const text = (s) => esc(esc(s));
+  if (!sub) return text(label);
   return (
-    esc(label) +
+    text(label) +
     "&lt;br&gt;&lt;span style=&quot;font-size:9px;opacity:0.72&quot;&gt;" +
-    esc(sub) +
+    text(sub) +
     "&lt;/span&gt;"
   );
 }
@@ -116,7 +112,7 @@ function iconStyle(resIcon, tone) {
 }
 
 /** 서비스 계열별 AWS 브랜드 색(그라디언트|본색). draw.io 팔레트와 같은 값이다. */
-export const TONE = {
+const TONE = {
   compute: "#F78E04|#D05C17",
   network: "#F78E04|#8C4FFF",
   storage: "#60A337|#277116",
@@ -129,7 +125,7 @@ export const TONE = {
   general: "#7D8998|#5A6B86",
 };
 
-function groupStyle(kind, label) {
+function groupStyle(kind) {
   const plain = PLAIN_GROUP[kind];
   if (plain) {
     return (
@@ -139,23 +135,13 @@ function groupStyle(kind, label) {
     );
   }
   const g = GROUP_KIND[kind] ?? GROUP_KIND.region;
-  if (!g.icon) {
-    return (
-      "rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=2;" +
-      `fontFamily=${FONT};fontSize=12;fontStyle=1;container=1;collapsible=0;pointerEvents=0;` +
-      `fillColor=none;strokeColor=${g.stroke};fontColor=${g.stroke};dashed=${g.dashed};`
-    );
-  }
   return (
     "sketch=0;outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;" +
     `fontFamily=${FONT};fontSize=12;fontStyle=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;` +
     `shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.${g.icon};` +
-    `strokeColor=${g.stroke};fillColor=none;verticalAlign=top;align=left;spacingLeft=32;fontColor=${g.stroke};dashed=${g.dashed};` +
-    (label ? "" : "")
+    `strokeColor=${g.stroke};fillColor=none;verticalAlign=top;align=left;spacingLeft=32;fontColor=${g.stroke};dashed=${g.dashed};`
   );
 }
-
-/** 참여자 한 명. 머리 상자와 아래로 내려가는 생명선이 셀 하나다. */
 
 function boxStyle(kind, opts = {}) {
   const c = BOX[kind] ?? BOX.ui;
@@ -212,7 +198,11 @@ const SIDE_POINT = {
  */
 export function toDrawio(spec) {
   const groups = new Map(spec.groups?.map((g) => [g.id, { ...g }]) ?? []);
-  const nodes = new Map(spec.nodes.map((n) => [n.id, { ...n }]));
+  const nodes = new Map();
+  for (const n of spec.nodes) {
+    if (nodes.has(n.id)) throw new Error(`노드 id 중복: ${n.id}`);
+    nodes.set(n.id, { ...n });
+  }
 
   for (const n of nodes.values()) {
     n.w ??= n.icon ? ICON : 160;
@@ -256,7 +246,7 @@ export function toDrawio(spec) {
   for (const g of [...groups.values()].sort((a, b) => depth(a) - depth(b))) {
     const { x, y } = rel(g);
     cells.push(
-      `<mxCell id="${esc(g.id)}" value="${esc(g.label)}" style="${groupStyle(g.kind, g.label)}" vertex="1" parent="${esc(g.parent ?? "1")}">` +
+      `<mxCell id="${esc(g.id)}" value="${esc(g.label)}" style="${groupStyle(g.kind)}" vertex="1" parent="${esc(g.parent ?? "1")}">` +
         `<mxGeometry x="${x}" y="${y}" width="${g.w}" height="${g.h}" as="geometry"/></mxCell>`,
     );
   }

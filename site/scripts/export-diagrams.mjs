@@ -16,7 +16,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { readdir, mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { readdir, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -69,6 +69,9 @@ async function fresh(src, dest) {
  * 그라디언트 id 의 무작위 토큰도 지운다. draw.io 는 내보낼 때마다 새로 뽑으므로, 그림이
  * 하나도 안 바뀌었는데 파일은 매번 달라진다 — 그러면 `git status` 가 거짓말을 하게 된다.
  * 파일당 토큰은 하나뿐이고 id 의 나머지가 색을 담고 있어, 떼어내도 id 는 여전히 서로 다르다.
+ *
+ * 임베드된 원본 XML 의 `dx`/`dy` 도 같은 이유로 뗀다 — 그건 draw.io 로 열었을 때의
+ * **스크롤 위치**라, 그림이 하나도 안 바뀌어도 사람이 한 번 열었다 저장하면 값이 달라진다.
  */
 function slim(svg) {
   const start = svg.indexOf("<svg");
@@ -79,12 +82,16 @@ function slim(svg) {
       "",
     )
     .replace(/<image[^>]*xlink:href="data:image\/png[^"]*"[^>]*\/>/g, "")
-    .replace(/drawio-svg-[A-Za-z0-9_-]{20}-/g, "drawio-svg-");
+    .replace(/drawio-svg-[A-Za-z0-9_-]{20}-/g, "drawio-svg-")
+    .replace(/ dx=(&quot;|")-?\d+\1 dy=(&quot;|")-?\d+\2/g, "");
 }
 
 await mkdir(OUT, { recursive: true });
 
 const files = (await readdir(SRC)).filter((f) => f.endsWith(".drawio")).sort();
+if (only && !files.includes(`${only}.drawio`)) {
+  throw new Error(`${only} 라는 다이어그램이 없다. 있는 것: ${files.map((f) => f.replace(/\.drawio$/, "")).join(", ")}`);
+}
 let done = 0;
 let skipped = 0;
 for (const file of files) {
@@ -96,16 +103,30 @@ for (const file of files) {
     skipped += 1;
     continue;
   }
-  execFileSync(cli, ["-x", "-f", "svg", "-e", "-b", "12", "-o", dest, src], {
-    stdio: ["ignore", "ignore", "pipe"],
-  });
-
-  const raw = await readFile(dest, "utf8");
-  if (!raw.includes("content=")) {
-    throw new Error(`${id}: 원본 XML 이 SVG 에 안 들어갔다 (-e 실패)`);
+  // 임시 파일에 뽑아 검사까지 통과한 것만 자리에 놓는다. 곧바로 dest 에 쓰면
+  // 검사에 걸려 throw 할 때 **깨진 파일이 새 mtime 으로 남아** fresh() 가 그 뒤로
+  // 영원히 건너뛴다. 중간에 Ctrl-C 를 맞아도 같다.
+  const tmp = `${dest}.tmp`;
+  let raw;
+  let svg;
+  try {
+    execFileSync(cli, ["-x", "-f", "svg", "-e", "-b", "12", "-o", tmp, src], {
+      // 잘린 .drawio 를 물리면 Electron 이 렌더러를 못 띄우고 그대로 매달린다.
+      stdio: ["ignore", "ignore", "inherit"],
+      timeout: 60_000,
+    });
+    raw = await readFile(tmp, "utf8");
+    if (!raw.includes("content=")) {
+      throw new Error(`${id}: 원본 XML 이 SVG 에 안 들어갔다 (-e 실패)`);
+    }
+    svg = slim(raw);
+    if (svg.includes("data:image/png") || svg.includes("requiredFeatures")) {
+      throw new Error(`${id}: 라벨 PNG 를 못 걷었다 — draw.io 출력 형식이 바뀌었다`);
+    }
+    await writeFile(dest, svg);
+  } finally {
+    await rm(tmp, { force: true });
   }
-  const svg = slim(raw);
-  await writeFile(dest, svg);
 
   const cells = (svg.match(/data-cell-id="/g) ?? []).length;
   const kb = (n) => `${Math.round(n / 1024)}KB`;

@@ -1,7 +1,5 @@
 # site — tech.heymoa.app
 
-갱신: 2026-08-19
-
 저장소 루트의 문서를 [Docusaurus](https://docusaurus.io/)로 내보내는 껍데기다.
 **문서 원본은 여기 없다.** `../architecture`·`../flows`·`../adr` 이 원본이고,
 `scripts/sync-content.mjs` 가 `start`·`build` 앞에서 `site/docs/` 로 복사한다.
@@ -41,7 +39,9 @@ pnpm build
 이전 기록에는 현재 문서로 가는 안내를 붙인다. 당시 내용을 보존해야 하므로 끊어진 링크도 고치지 않는다.
 사이드바의 이전 기록 목록은 파일에서 자동으로 만든다. 기록이 늘어나도 설정을 수정할 필요가 없다.
 
-`last_update` 는 **원본 파일의 마지막 커밋**에서 가져온다. 얕은 클론(`--depth 1`)이면 날짜가 빠지고 경고가 뜬다 — 빌드는 통과한다.
+`last_update` 는 **원본 파일의 마지막 커밋**에서 가져온다. 얕은 클론(`--depth 1`)에서는
+git 이 에러 없이 tip 커밋을 돌려줘 모든 문서가 같은 날짜가 되므로, 동기화 단계에서 세운다 —
+CI 라면 `fetch-depth: 0` 으로 받아야 한다.
 
 ## 배포 — Cloudflare Pages
 
@@ -53,7 +53,7 @@ pnpm build
 | 환경변수 | `NODE_VERSION=22` |
 
 저장소가 private 이어도 된다 — Cloudflare 가 GitHub App 으로 읽는다.
-`package.json` 의 `deploy` 스크립트는 Docusaurus 기본값(GitHub Pages)이라 **쓰지 않는다.**
+GitHub Pages 로 올리지 않으므로 `docusaurus deploy` 관련 설정은 두지 않는다.
 
 ## 직접 손대는 것
 

@@ -14,7 +14,6 @@ import styles from './styles.module.css';
 
 type Cell = {
   id: string;
-  label: string;
   container: boolean;
 };
 
@@ -22,7 +21,6 @@ type Link = {
   id: string;
   from: string;
   to: string;
-  label: string;
 };
 
 type Model = {
@@ -31,25 +29,6 @@ type Model = {
   /** 노드 id → 붙어 있는 간선. 이웃 강조가 매번 전체를 훑지 않게 미리 모은다. */
   incident: Map<string, Link[]>;
 };
-
-/**
- * 라벨을 한 줄짜리 글자로 편다.
- *
- * draw.io 는 SVG 의 `content` 로 XML 을 다시 넣으면서 한 번 더 이스케이프한다.
- * 그래서 XML 파서를 거쳐도 `&#10;` 같은 문자 참조가 글자 그대로 남는다 — 여기서 푼다.
- */
-function plainLabel(raw: string | null): string {
-  if (!raw) return '';
-  return raw
-    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/\s*\n\s*/g, ' · ')
-    .trim();
-}
 
 function parseModel(svg: SVGSVGElement): Model {
   const cells = new Map<string, Cell>();
@@ -65,13 +44,12 @@ function parseModel(svg: SVGSVGElement): Model {
     const id = cell.getAttribute('id');
     if (!id || id === '0' || id === '1') continue;
     const style = cell.getAttribute('style') ?? '';
-    const label = plainLabel(cell.getAttribute('value'));
 
     if (cell.getAttribute('edge') === '1') {
       const from = cell.getAttribute('source');
       const to = cell.getAttribute('target');
       if (!from || !to) continue;
-      const link = { id, from, to, label };
+      const link = { id, from, to };
       links.push(link);
       for (const end of [from, to]) {
         const list = incident.get(end);
@@ -82,7 +60,7 @@ function parseModel(svg: SVGSVGElement): Model {
     }
     // 글자만 있는 주석 셀은 고를 대상이 아니다.
     if (style.startsWith('text;')) continue;
-    cells.set(id, { id, label, container: style.includes('container=1') });
+    cells.set(id, { id, container: style.includes('container=1') });
   }
   return { cells, links, incident };
 }
@@ -136,10 +114,6 @@ export default function Diagram({
         canvasRef.current.innerHTML = text;
         const svg = canvasRef.current.querySelector('svg');
         if (!svg) throw new Error('SVG 를 찾지 못했다');
-        // 크기는 viewBox 그대로 못박는다. 지우면 감싼 div 에 폭이 없어 0 으로 접힌다.
-        const box = svg.viewBox.baseVal;
-        svg.setAttribute('width', `${box.width}`);
-        svg.setAttribute('height', `${box.height}`);
         svgRef.current = svg;
         const parsed = parseModel(svg);
         for (const link of parsed.links) {

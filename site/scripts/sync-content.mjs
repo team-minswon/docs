@@ -38,6 +38,32 @@ const VERSION_FILE = /^(\d{4}-\d{2}-\d{2})\.md$/;
 /** 버전 폴더 경로 → 이전 기록 날짜(최신순). */
 let VERSIONS = new Map();
 
+/**
+ * 얕은 클론에서 갱신일이 통째로 거짓말을 한다.
+ *
+ * `git log -1 -- <파일>` 은 shallow 저장소에서 **에러를 내지 않고** grafted tip 을
+ * 돌려준다. 그러면 모든 문서의 `last_update` 가 "오늘" 로 같아지고, 그 날짜가 페이지마다
+ * 그대로 노출된 채 빌드는 초록으로 끝난다. CI 기본값이 `fetch-depth: 1` 이라
+ * 아무도 모르게 그렇게 된다 — 그래서 조용히 넘기지 않고 여기서 세운다.
+ */
+function assertFullClone() {
+  let shallow;
+  try {
+    shallow = execFileSync("git", ["rev-parse", "--is-shallow-repository"], {
+      cwd: REPO,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return; // git 이 없거나 저장소가 아니면 어차피 mtime 으로 떨어진다
+  }
+  if (shallow === "true") {
+    throw new Error(
+      "얕은 클론이다. 문서 갱신일이 전부 오늘로 찍힌다 — CI 라면 fetch-depth: 0 으로 받아라.",
+    );
+  }
+}
+
 /** site/docs 는 git 이력이 없다. 반드시 **원본 경로**로 조회해야 한다. */
 function lastChange(srcAbs) {
   try {
@@ -69,16 +95,15 @@ async function lastChangeOrMtime(srcAbs) {
 
 function injectLastUpdate(text, { date, author }) {
   const block = author
-    ? `last_update:\n  date: ${date}\n  author: ${author}\n`
+    ? `last_update:\n  date: ${date}\n  author: ${JSON.stringify(author)}\n`
     : `last_update:\n  date: ${date}\n`;
 
-  if (text.startsWith("---\n")) {
-    const end = text.indexOf("\n---\n", 4);
-    if (end !== -1) {
-      const fm = text.slice(4, end + 1);
-      if (fm.includes("last_update:")) return text;
-      return `---\n${fm}${block}---\n` + text.slice(end + 5);
-    }
+  // `startsWith("---\n")` 로 보면 CRLF 파일을 놓쳐서 **두 번째 frontmatter 를 얹는다**.
+  // 그러면 원본 frontmatter 가 본문으로 내려와 `title: …` 이 글자로 보인다.
+  const fm = text.match(/^---\r?\n([\s\S]*?\r?\n)---\r?\n/);
+  if (fm) {
+    if (fm[1].includes("last_update:")) return text;
+    return `---\n${fm[1]}${block}---\n` + text.slice(fm[0].length);
   }
   return `---\n${block}---\n\n` + text;
 }
@@ -177,6 +202,7 @@ function rewriteLinks(text) {
 }
 
 async function main() {
+  assertFullClone();
   await mkdir(OUT_DOCS, { recursive: true });
 
   VERSIONS = await scanVersionFolders();
@@ -245,7 +271,9 @@ async function main() {
 /** 손으로 유지하는 목록은 ADR 이 하나 늘 때마다 낡는다. 그래서 파일에서 읽어 세운다. */
 async function writeAdrIndex() {
   const dir = path.join(REPO, "adr");
+  if (!existsSync(dir)) return { count: 0, rewritten: false };
   const rows = [];
+  const cell = (v) => String(v).replace(/\|/g, "\\|");
 
   for (const name of (await readdir(dir)).sort()) {
     const no = name.match(/^(\d{4})-.*\.md$/)?.[1];
@@ -263,6 +291,7 @@ async function writeAdrIndex() {
   const newest =
     rows
       .map((r) => r.date)
+      .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
       .sort()
       .at(-1) ?? new Date().toISOString().slice(0, 10);
 
@@ -282,7 +311,7 @@ last_update:
 
 | # | 결정 | 상태 | 작성일 |
 |---|---|---|---|
-${rows.map((r) => `| ${r.no} | [${r.title.replace(/\|/g, "\\|")}](/adr/${r.slug}) | ${r.status} | ${r.date} |`).join("\n")}
+${rows.map((r) => `| ${r.no} | [${cell(r.title)}](/adr/${r.slug}) | ${cell(r.status)} | ${cell(r.date)} |`).join("\n")}
 `;
 
   const rewritten = await writeIfChanged(

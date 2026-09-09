@@ -13,7 +13,7 @@
  */
 import { readdir, readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { toDrawio } from "./diagram/kit.mjs";
 
 const SITE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -34,9 +34,12 @@ const files = (await readdir(SPEC_DIR))
 
 let made = 0;
 let skipped = 0;
+let matched = false;
 for (const file of files) {
-  const spec = (await import(path.join(SPEC_DIR, file))).default;
+  // 경로를 그대로 넘기면 Node 가 URL 로 읽어서 `#`·`?` 가 든 폴더에서 죽는다.
+  const spec = (await import(pathToFileURL(path.join(SPEC_DIR, file)).href)).default;
   if (only && spec.id !== only) continue;
+  matched = true;
   const dest = path.join(OUT, `${spec.id}.drawio`);
   const prev = await readFile(dest, "utf8").catch(() => "");
   if (prev && !prev.startsWith(MINE) && !force) {
@@ -49,6 +52,9 @@ for (const file of files) {
   const e = spec.edges?.length ?? 0;
   console.log(`  ${spec.id}.drawio — 노드 ${n} · 간선 ${e}`);
   made += 1;
+}
+if (only && !matched) {
+  throw new Error(`${only} 라는 명세가 없다.`);
 }
 console.log(`다이어그램 ${made}개를 ${path.relative(process.cwd(), OUT)} 에 썼다.`);
 if (skipped) {

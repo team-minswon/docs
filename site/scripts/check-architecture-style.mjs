@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -5,7 +6,7 @@ import path from 'node:path';
 const RULES = [
   ['rhetorical-heading', /^>\s*\*\*[^*\n]+\?\*\*/gm],
   ['personified-diagram', /그림이\s+(?:말하는|답하는)|그림이[^.\n]*진다|답하는 질문/g],
-  ['personified-document', /(?:문서|색)(?:가|는|이)[^.\n]*진다/g],
+  ['personified-document', /문서(?:가|는|이)[^.\n]*진다/g],
   ['reading-time-copy', /10초 안에 읽혀야/g],
   ['question-heading', /^#{1,6}\s+[^\n]*\?\s*$/gm],
   ['warning-symbol', /⚠️|❌|✅/gu],
@@ -21,18 +22,14 @@ const RULES = [
  * 상세 그림을 이 목록대로 갖는다. 순서가 바뀌면 문서가 결론부터 읽히지 않는다.
  */
 const OVERVIEW_RULES = {
-  'application-architecture': {
-    overview: 'aa-overview',
-    details: [],
-  },
+  'information-architecture': { overview: 'ia-screens', details: [] },
+  'application-architecture': { overview: 'aa-overview', details: [] },
   'system-architecture': {
     overview: 'sa-overview',
     details: ['sa-realtime', 'sa-postmeeting'],
   },
-  'cloud-architecture': {
-    overview: 'ca-current',
-    details: [],
-  },
+  'cloud-architecture': { overview: 'ca-current', details: [] },
+  'ai-agent': { overview: 'agent-overview', details: [] },
 };
 
 export function findStyleIssues(markdown) {
@@ -46,13 +43,19 @@ export function findStyleIssues(markdown) {
 export function findOverviewIssues(name, markdown) {
   const rule = OVERVIEW_RULES[name];
   if (!rule) return [];
-  const ids = [...markdown.matchAll(/<Diagram\s+id=["']([^"']+)["']/g)].map((match) => match[1]);
+  const ids = [...markdown.matchAll(/<Diagram\b[^>]*?\bid=["']([^"']+)["']/g)].map((match) => match[1]);
   const issues = [];
   if (ids[0] !== rule.overview) {
     issues.push({ code: 'overview-first', line: 1, text: `${rule.overview} must be first` });
   }
   for (const id of rule.details) {
     if (!ids.includes(id)) issues.push({ code: 'missing-detail-graph', line: 1, text: id });
+  }
+  // 순서까지 본다. 존재만 보면 상세 둘이 뒤바뀌어도 통과해서, 위 주석이 약속한
+  // "결론부터 읽힌다" 가 지켜지지 않는다.
+  const found = ids.filter((id) => rule.details.includes(id));
+  if (found.length === rule.details.length && found.join() !== rule.details.join()) {
+    issues.push({ code: 'detail-order', line: 1, text: `${rule.details.join(' → ')} 순서로 둔다` });
   }
   return issues;
 }
@@ -84,4 +87,6 @@ async function main() {
   console.log(`문체 검사 — 현재 문서 ${docs.length}개`);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
+// realpath 로 비교한다. pnpm 이나 worktree 가 심볼릭 링크로 부르면 경로가 안 맞아
+// "검사 통과" 가 아니라 "검사 안 함" 이 된다.
+if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

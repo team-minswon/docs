@@ -29,10 +29,10 @@ const config: Config = {
     { tagName: 'link', attributes: { rel: 'manifest', href: '/site.webmanifest' } },
   ],
 
+  // 배포는 Cloudflare Pages 다(README 참고). `docusaurus deploy` 는 쓰지 않으므로
+  // organizationName/projectName 도 두지 않는다.
   url: 'https://tech.heymoa.app',
   baseUrl: '/',
-  organizationName: 'team-minswon',
-  projectName: 'docs',
 
   // 문서에 남은 상대 링크가 아직 정본이므로, 라우트로 잡히지 않는 링크는 경고로만 본다.
   onBrokenLinks: 'warn',
@@ -158,13 +158,11 @@ const config: Config = {
       options: {
         maxTextSize: 90000,
         layout: 'elk',
-        // 기본 간격은 참여자 하나에 200px 을 쓴다. 아홉이면 1986px 이 되어 본문 칸
-        // (823px)에서 41% 로 눌리고 글자가 6px 이 된다. 칸을 넘기지 않으려면 그림
-        // 쪽이 좁아져야 한다.
-        sequence: { actorMargin: 16, width: 116, boxMargin: 6, noteMargin: 6 },
         // 묶음 상자의 기본 배경이 노랑이다. 노랑은 이 문서에서 "사람을 기다리는 자리"
-        // 라는 뜻으로 쓰므로, 배경으로 쓰면 뜻이 겹친다. 회색 테두리만 남긴다.
-        themeVariables: { clusterBkg: '#fafaf9', clusterBorder: '#d6d3d1' },
+        // 라는 뜻으로 쓰므로, 배경으로 쓰면 뜻이 겹친다. 테두리만 남긴다.
+        // 배경색을 박으면 안 된다 — themeVariables 는 라이트·다크에 똑같이 적용돼서
+        // 다크에서 밝은 글자가 밝은 배경 위에 놓인다.
+        themeVariables: { clusterBkg: 'transparent', clusterBorder: '#a8a29e' },
         fontFamily: "'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif",
       },
     },

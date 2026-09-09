@@ -5,7 +5,7 @@
  * 보내므로 **눈으로는 안 잡힌다.** CI 에 걸지 않는다 — 문서를 고친 사람이 돌리면 된다.
  */
 import { readdir, readFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -56,17 +56,34 @@ async function walk(dir) {
   return out;
 }
 
-/** 코드 펜스 밖의 줄만 돌려준다. 펜스 안의 `# 주석`·링크는 문서가 아니다. */
-function* codeFreeLines(text) {
-  let inFence = false;
+/**
+ * 코드 펜스 밖의 줄만 돌려준다. 펜스 안의 `# 주석`·링크는 문서가 아니다.
+ *
+ * 펜스를 만날 때마다 뒤집기만 하면 **패리티가 한 번 어긋나는 순간 그 파일의 나머지
+ * 링크가 통째로 침묵한다.** 백틱으로 시작하는 인라인 코드(`` ```mermaid``` 은 … ``)
+ * 하나면 그렇게 된다. CommonMark 대로 연 펜스의 표시를 기억하고 같은 문자로 그만큼
+ * 이상 길게 닫힐 때만 닫는다.
+ */
+export function* codeFreeLines(text) {
+  let fence = null;
   let i = 0;
   for (const raw of text.split('\n')) {
     i += 1;
-    if (/^\s*(```|~~~)/.test(raw)) {
-      inFence = !inFence;
-      continue;
+    const m = raw.match(/^\s*(`{3,}|~{3,})(.*)$/);
+    if (m) {
+      const mark = { char: m[1][0], len: m[1].length };
+      if (!fence) {
+        // 여는 펜스의 언어 표시에는 백틱이 못 들어간다. 들어 있으면 인라인 코드다.
+        if (!(mark.char === '`' && m[2].includes('`'))) {
+          fence = mark;
+          continue;
+        }
+      } else if (mark.char === fence.char && mark.len >= fence.len && !m[2].trim()) {
+        fence = null;
+        continue;
+      }
     }
-    if (!inFence) yield [i, raw];
+    if (!fence) yield [i, raw];
   }
 }
 
@@ -91,7 +108,7 @@ async function anchorsOf(file) {
 }
 
 /** `[라벨](대상 "제목")` 에서 대상만. 이미지(`![]`)와 바깥 링크는 버린다. */
-function* linksOf(text) {
+export function* linksOf(text) {
   for (const [line, raw] of codeFreeLines(text)) {
     for (const m of raw.matchAll(/(!?)\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
       if (m[1] === '!') continue;
@@ -135,7 +152,10 @@ async function main() {
   if (broken.length) process.exit(1);
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+// realpath 로 비교한다. 이 가드가 없으면 import 만 해도 전수 스캔이 돌아 테스트할 수 없다.
+if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}

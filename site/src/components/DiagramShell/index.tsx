@@ -20,7 +20,8 @@ type Props = {
   /** 스크린리더가 읽을 이름. */
   label: string;
   title?: string;
-  /** 무대에 붙는 `data-diagram` 값. 없으면 붙이지 않는다. */
+/** 껍데기에 붙는 `data-diagram` 값. draw.io 그림만 넘긴다 — custom.css 가 이걸로
+   * 목차를 접을 문서를 가른다. mermaid 는 넘기지 않는다. */
   diagramId?: string;
   /** 그림을 직접 밀어 넣는 쪽(`Diagram`)이 캔버스를 잡을 수 있게 넘겨준다. */
   canvasRef?: React.RefObject<HTMLDivElement | null>;
@@ -72,9 +73,15 @@ export default function DiagramShell({
 
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 1 });
   const [full, setFull] = useState(false);
+  /** 네이티브 전체화면에 들어간 게 **이 껍데기**였는지. 남의 퇴장에 같이 나가지 않게 본다. */
+  const wasFull = useRef(false);
   // 배율을 잡기 전에는 그림을 내보이지 않는다. 안 그러면 원래 크기로 한 번
   // 그려졌다가 맞는 크기로 튀는 게 보인다.
   const [ready, setReady] = useState(false);
+
+  // 사용자가 한 번이라도 확대·이동했으면 그 자리를 지킨다. 창 크기가 바뀔 때마다
+  // 전체 보기로 되돌리면 라벨을 읽으려 확대해 둔 것이 스크롤 한 번에 풀린다.
+  const touched = useRef(false);
 
   /** 그림 전체가 보이도록 배율과 위치를 맞춘다. */
   const fit = useCallback(() => {
@@ -98,21 +105,43 @@ export default function DiagramShell({
       x: (stage.clientWidth - box.width * k) / 2,
       y: tall ? pad : (stage.clientHeight - box.height * k) / 2,
     });
+    touched.current = false;
     setReady(true);
   }, [canvas, fitMode]);
 
+  /**
+   * 그림이 끝내 안 오면 기다리다 그냥 있는 것을 내보인다.
+   *
+   * `fit()` 은 `<svg>` 가 있어야 `ready` 를 켠다. mermaid 문법이 틀리면 원본
+   * 컴포넌트가 `<svg>` 없이 에러 상자만 내므로, 이게 없으면 **오류가 "로딩 중"으로
+   * 위장된다.** 작성자도 사용자도 원인을 못 본다.
+   */
   useEffect(() => {
-    if (apiRef) apiRef.current = { fit };
+    if (ready) return;
+    const timer = setTimeout(() => setReady(true), 3000);
+    return () => clearTimeout(timer);
+  }, [ready]);
+
+  useEffect(() => {
+    if (!apiRef) return;
+    apiRef.current = { fit };
+    return () => {
+      apiRef.current = null;
+    };
   }, [apiRef, fit]);
 
+  // `children` 은 넣지 않는다 — 부모가 다시 그릴 때마다 새 객체라, 사이트 테마를
+  // 토글하는 것만으로 배율이 초기화된다. 늦게 오는 SVG 는 아래 MutationObserver 가 잡는다.
   useLayoutEffect(() => {
     fit();
-  }, [fit, full, children]);
+  }, [fit, full]);
 
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
-    const observer = new ResizeObserver(() => fit());
+    const observer = new ResizeObserver(() => {
+      if (!touched.current) fit();
+    });
     observer.observe(stage);
     return () => observer.disconnect();
   }, [fit]);
@@ -126,10 +155,12 @@ export default function DiagramShell({
     return () => observer.disconnect();
   }, [canvas, fit]);
 
+  // 한 문서에 그림이 여럿이다. 다른 그림의 전체화면이 끝났다고 내 상태를 끄면 안 된다.
   useEffect(() => {
     const onChange = () => {
       if (document.fullscreenElement === shellRef.current) setFull(true);
-      else if (document.fullscreenElement === null) setFull(false);
+      else if (document.fullscreenElement === null && wasFull.current) setFull(false);
+      wasFull.current = document.fullscreenElement === shellRef.current;
     };
     document.addEventListener('fullscreenchange', onChange);
     return () => document.removeEventListener('fullscreenchange', onChange);
@@ -138,10 +169,13 @@ export default function DiagramShell({
   const zoomBy = useCallback((factor: number, at?: { x: number; y: number }) => {
     const stage = stageRef.current;
     if (!stage) return;
+    touched.current = true;
+    const cx = stage.clientWidth / 2;
+    const cy = stage.clientHeight / 2;
     setView((v) => {
       const k = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, v.k * factor));
-      const px = at?.x ?? stage.clientWidth / 2;
-      const py = at?.y ?? stage.clientHeight / 2;
+      const px = at?.x ?? cx;
+      const py = at?.y ?? cy;
       const ratio = k / v.k;
       // 확대는 화면 가운데(또는 커서)를 축으로 돈다. 축을 안 잡으면
       // 확대할 때마다 보던 자리가 옆으로 밀린다.
@@ -178,28 +212,39 @@ export default function DiagramShell({
    * 대신 누르는 동안만 window 에 붙였다 뗀다.
    */
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const stopDrag = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopDrag.current?.(), []);
+
   const onPointerDown = (event: React.PointerEvent) => {
     if (event.button !== 0) return;
     // 조작 버튼 위에서 시작한 누름은 이동이 아니다.
     if ((event.target as Element).closest('button')) return;
+    // 손가락 둘이면 이동 루프가 둘이 되어 같은 view 를 서로 민다. 먼저 온 것만 받는다.
+    if (stopDrag.current) return;
+    const id = event.pointerId;
     const start = { x: event.clientX, y: event.clientY, moved: false };
     drag.current = start;
 
     const move = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
       const dx = e.clientX - start.x;
       const dy = e.clientY - start.y;
       if (!start.moved && Math.hypot(dx, dy) < 4) return;
-      if (!start.moved) stageRef.current?.setAttribute('data-dragging', '');
       start.moved = true;
+      touched.current = true;
       start.x = e.clientX;
       start.y = e.clientY;
       setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
     };
-    const up = () => {
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      stopDrag.current?.();
+    };
+    stopDrag.current = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
-      stageRef.current?.removeAttribute('data-dragging');
+      stopDrag.current = null;
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -225,7 +270,7 @@ export default function DiagramShell({
    * 그래서 거부되면 화면을 덮는 방식으로 물러난다. 어디서든 동작한다.
    */
   const toggleFull = () => {
-    if (document.fullscreenElement) {
+    if (document.fullscreenElement === shellRef.current) {
       void document.exitFullscreen();
       return;
     }
@@ -250,7 +295,9 @@ export default function DiagramShell({
       tabIndex={-1}
       onKeyDown={(event) => {
         if (event.key !== 'Escape') return;
-        if (full && !document.fullscreenElement) setFull(false);
+        // 네이티브 전체화면은 브라우저가 알아서 끈다. 여기서 더 하면 선택까지 풀린다.
+        if (document.fullscreenElement) return;
+        if (full) setFull(false);
         else onEscape?.();
       }}
     >
@@ -272,6 +319,8 @@ export default function DiagramShell({
           {children}
         </div>
 
+        {!ready && <div className={styles.spinner} aria-hidden />}
+
         <div className={styles.controls}>
           <button
             type="button"
@@ -291,7 +340,7 @@ export default function DiagramShell({
           </button>
           <button
             type="button"
-            aria-label={full ? '전체화면 끄기' : '전체화면'}
+            aria-label="전체화면"
             aria-pressed={full}
             onClick={toggleFull}
           >

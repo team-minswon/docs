@@ -26,10 +26,11 @@
 
 .stage {
   position: relative;
-  flex: 1;
   height: var(--diagram-height);
   overflow: hidden;
-  touch-action: none;
+  /* 세로 스크롤은 페이지에 돌려준다. none 이면 무대가 화면 대부분을 덮는 탓에
+     손가락으로 문서를 읽다 그림에 닿는 순간 페이지가 멈춘다. */
+  touch-action: pan-y pinch-zoom;
   cursor: grab;
   background-color: var(--ifm-background-surface-color);
 }
@@ -68,10 +69,9 @@
     filter 140ms ease;
 }
 
-/* 상관없는 것 — 자리는 남기되 읽히지 않게. 흐림까지 걸어야 선이 눈에 안 걸린다. */
+/* 상관없는 것 — 자리는 남기되 읽히지 않게. */
 .dim {
   opacity: 0.12;
-  filter: blur(0.7px);
 }
 
 /* 걸린 이웃과 그 사이의 선. 선은 굵게, 상자는 살짝만 — 작은 상자에 굵은 테두리를
@@ -143,4 +143,25 @@
 /* 간선 셀에 붙는 표시. 클릭을 통과시키고, 강조 굵기를 노드와 따로 준다. */
 .link {
   pointer-events: none;
+}
+
+/* 배율을 잡기 전에는 캔버스를 숨겨 둔다 — 그동안 무대가 그냥 비어 있으면
+   아직 안 온 건지 깨진 건지 알 수 없다. 그 자리에 도는 표시를 둔다. */
+.spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin: -0.8rem 0 0 -0.8rem;
+  border: 2px solid var(--ifm-color-emphasis-300);
+  border-top-color: var(--ifm-color-primary);
+  border-radius: 50%;
+  animation: diagram-spin 700ms linear infinite;
+}
+
+@keyframes diagram-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }

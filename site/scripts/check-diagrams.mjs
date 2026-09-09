@@ -5,11 +5,12 @@
  * 없는 id 를 부르지 않는지, 같은 그림을 두 곳에서 쓰지 않는지,
  * 만들어 놓고 아무도 안 쓰는 그림이 없는지.
  */
+import { realpathSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-const REF = /<Diagram\s+id=["']([^"']+)["']/g;
+const REF = /<Diagram\b[^>]*?\bid=["']([^"']+)["']/g;
 
 export function validate(files, available) {
   const issues = [];
@@ -67,4 +68,6 @@ async function main() {
   console.log(`다이어그램 검사 — 문서 ${files.length}개 · 그림 ${available.size}개 모두 연결됨`);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
+// realpath 로 비교한다. pnpm 이나 worktree 가 심볼릭 링크로 부르면 경로가 안 맞아
+// "검사 통과" 가 아니라 "검사 안 함" 이 된다.
+if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
