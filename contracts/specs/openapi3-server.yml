@@ -3669,7 +3669,8 @@ paths:
       description: "회의 시작자가 검토본을 확정합니다. 비교 제안 중 고른 관계·효과를 비교 결과와 같은 모양으로 보내면 승인 항목\
         ·근거·관계·승인 기록을 한 트랜잭션으로 저장하고 검토본을 동결합니다. 같은 requestId 와 같은 본문의 재전송은 저장한 결과로\
         \ 수렴합니다. 포함된 검토 항목은 additions 나 updates.support 에 정확히 한 번 나와야 합니다. 프로젝트 판·\
-        검토본 판·비교 실행 결과·원본이 달라졌거나 판정이 빠지면 409, 회의 시작자가 아니면 403, 형식 오류는 400 입니다."
+        검토본 판·비교 실행 결과·원본이 달라졌거나, 지금 검토본 판으로 돌린 회의 안 관계 분석의 성공 결과가 없거나, 판정이 빠지면 409,\
+        \ 회의 시작자가 아니면 403, 형식 오류는 400 입니다."
       operationId: "approveMeetingReview"
       parameters:
       - name: "noteId"
@@ -8511,6 +8512,243 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    ProposalChangesResponse:
+      title: "ProposalChangesResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "changes"
+          type: "object"
+          properties:
+            changes:
+              type: "array"
+              description: "커서 이후의 변경. 오래된 것부터, 각 행은 불변"
+              items:
+                required:
+                - "addedCitations"
+                - "cursor"
+                - "metadata"
+                - "operation"
+                - "proposalId"
+                - "revisions"
+                - "addedCitationsRevision"
+                type: "object"
+                properties:
+                  addedCitationsRevision:
+                    type: "integer"
+                    description: "REAFFIRM 이 인용을 더한 판. REAFFIRM 이 아니면 null"
+                    nullable: true
+                    example: 1
+                    format: "int64"
+                    minimum: 1
+                  cursor:
+                    type: "string"
+                    description: "이 행의 커서. 다음 조회의 since"
+                    nullable: false
+                    example: "1024"
+                    pattern: "^[A-Za-z0-9_-]{1,64}$"
+                  metadata:
+                    type: "object"
+                    description: "요청이 준 판정 metadata 그대로"
+                  addedCitations:
+                    type: "array"
+                    description: "REAFFIRM 이 더한 인용. 아니면 빈 배열"
+                    items:
+                      required:
+                      - "metadata"
+                      - "role"
+                      - "segmentId"
+                      - "sequence"
+                      type: "object"
+                      properties:
+                        sequence:
+                          type: "integer"
+                          description: "세그먼트의 sequence"
+                          nullable: false
+                          example: 9
+                          format: "int64"
+                          minimum: 1
+                        metadata:
+                          type: "object"
+                          description: "요청이 준 인용 metadata 그대로"
+                        role:
+                          type: "string"
+                          description: "인용 역할"
+                          nullable: false
+                          example: "SUPPORTS"
+                          enum:
+                          - "SUPPORTS"
+                          - "REFUTES"
+                          - "CONDITIONS"
+                          - "RETRACTS"
+                          - "REFERENCES"
+                        segmentId:
+                          type: "string"
+                          description: "인용한 세그먼트"
+                          nullable: false
+                          example: "0HZX2K7M9Q4AH"
+                          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                          minLength: 13
+                          maxLength: 13
+                    nullable: false
+                  revisions:
+                    type: "array"
+                    description: "이 변경이 만든 판. REAFFIRM 이면 빈 배열, RESOLVE 면 닫힌 질문 뒤에\
+                      \ 결과들"
+                    items:
+                      required:
+                      - "citations"
+                      - "content"
+                      - "createdSequence"
+                      - "kind"
+                      - "metadata"
+                      - "proposalId"
+                      - "revision"
+                      - "status"
+                      - "closeReason"
+                      type: "object"
+                      properties:
+                        metadata:
+                          type: "object"
+                          description: "요청이 준 판 metadata 그대로"
+                        citations:
+                          type: "array"
+                          description: "이 변경이 이 판에 더한 인용"
+                          items:
+                            required:
+                            - "metadata"
+                            - "role"
+                            - "segmentId"
+                            - "sequence"
+                            type: "object"
+                            properties:
+                              sequence:
+                                type: "integer"
+                                description: "세그먼트의 sequence"
+                                nullable: false
+                                example: 8
+                                format: "int64"
+                                minimum: 1
+                              metadata:
+                                type: "object"
+                                description: "요청이 준 인용 metadata 그대로"
+                              role:
+                                type: "string"
+                                description: "인용 역할"
+                                nullable: false
+                                example: "SUPPORTS"
+                                enum:
+                                - "SUPPORTS"
+                                - "REFUTES"
+                                - "CONDITIONS"
+                                - "RETRACTS"
+                                - "REFERENCES"
+                              segmentId:
+                                type: "string"
+                                description: "인용한 세그먼트"
+                                nullable: false
+                                example: "0HZX2K7M9Q4AH"
+                                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                                minLength: 13
+                                maxLength: 13
+                          nullable: false
+                        createdSequence:
+                          type: "integer"
+                          description: "명제가 태어난 sequence"
+                          nullable: false
+                          example: 8
+                          format: "int64"
+                          minimum: 1
+                        kind:
+                          type: "string"
+                          description: "명제 종류"
+                          nullable: false
+                          example: "DECISION"
+                          enum:
+                          - "AGENDA"
+                          - "DECISION"
+                          - "ACTION_ITEM"
+                          - "ISSUE"
+                          - "QUESTION"
+                          - "STATUS_REPORT"
+                          - "INSIGHT"
+                        closeReason:
+                          type: "string"
+                          description: "닫힌 이유. OPEN 이면 null"
+                          nullable: true
+                          example: "RETRACTED"
+                          enum:
+                          - "RETRACTED"
+                          - "RESOLVED"
+                        content:
+                          type: "string"
+                          description: "판의 본문"
+                          nullable: false
+                          example: "금요일에 배포한다"
+                          minLength: 1
+                          maxLength: 500
+                        proposalId:
+                          type: "string"
+                          description: "판이 속한 명제"
+                          nullable: false
+                          example: "0K9GVJT2C4Q2A"
+                          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                          minLength: 13
+                          maxLength: 13
+                        status:
+                          type: "string"
+                          description: "판 시점의 상태"
+                          nullable: false
+                          example: "OPEN"
+                          enum:
+                          - "OPEN"
+                          - "CLOSED"
+                        revision:
+                          type: "integer"
+                          description: "판 번호"
+                          nullable: false
+                          example: 1
+                          format: "int64"
+                          minimum: 1
+                    nullable: false
+                  operation:
+                    type: "string"
+                    description: "변경의 종류"
+                    nullable: false
+                    example: "CREATE"
+                    enum:
+                    - "CREATE"
+                    - "AMEND"
+                    - "CORRECT"
+                    - "RETRACT"
+                    - "RESOLVE"
+                    - "REAFFIRM"
+                  proposalId:
+                    type: "string"
+                    description: "변경의 대상 명제. RESOLVE 면 닫힌 질문"
+                    nullable: false
+                    example: "0K9GVJT2C4Q2A"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    minLength: 13
+                    maxLength: 13
+              nullable: false
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
     MeetingApprovalRequest:
       title: "MeetingApprovalRequest"
       required:
@@ -8906,243 +9144,6 @@ components:
           pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
           minLength: 13
           maxLength: 13
-    ProposalChangesResponse:
-      title: "ProposalChangesResponse"
-      required:
-      - "data"
-      - "error"
-      - "success"
-      type: "object"
-      properties:
-        data:
-          required:
-          - "changes"
-          type: "object"
-          properties:
-            changes:
-              type: "array"
-              description: "커서 이후의 변경. 오래된 것부터, 각 행은 불변"
-              items:
-                required:
-                - "addedCitations"
-                - "cursor"
-                - "metadata"
-                - "operation"
-                - "proposalId"
-                - "revisions"
-                - "addedCitationsRevision"
-                type: "object"
-                properties:
-                  addedCitationsRevision:
-                    type: "integer"
-                    description: "REAFFIRM 이 인용을 더한 판. REAFFIRM 이 아니면 null"
-                    nullable: true
-                    example: 1
-                    format: "int64"
-                    minimum: 1
-                  cursor:
-                    type: "string"
-                    description: "이 행의 커서. 다음 조회의 since"
-                    nullable: false
-                    example: "1024"
-                    pattern: "^[A-Za-z0-9_-]{1,64}$"
-                  metadata:
-                    type: "object"
-                    description: "요청이 준 판정 metadata 그대로"
-                  addedCitations:
-                    type: "array"
-                    description: "REAFFIRM 이 더한 인용. 아니면 빈 배열"
-                    items:
-                      required:
-                      - "metadata"
-                      - "role"
-                      - "segmentId"
-                      - "sequence"
-                      type: "object"
-                      properties:
-                        sequence:
-                          type: "integer"
-                          description: "세그먼트의 sequence"
-                          nullable: false
-                          example: 9
-                          format: "int64"
-                          minimum: 1
-                        metadata:
-                          type: "object"
-                          description: "요청이 준 인용 metadata 그대로"
-                        role:
-                          type: "string"
-                          description: "인용 역할"
-                          nullable: false
-                          example: "SUPPORTS"
-                          enum:
-                          - "SUPPORTS"
-                          - "REFUTES"
-                          - "CONDITIONS"
-                          - "RETRACTS"
-                          - "REFERENCES"
-                        segmentId:
-                          type: "string"
-                          description: "인용한 세그먼트"
-                          nullable: false
-                          example: "0HZX2K7M9Q4AH"
-                          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                          minLength: 13
-                          maxLength: 13
-                    nullable: false
-                  revisions:
-                    type: "array"
-                    description: "이 변경이 만든 판. REAFFIRM 이면 빈 배열, RESOLVE 면 닫힌 질문 뒤에\
-                      \ 결과들"
-                    items:
-                      required:
-                      - "citations"
-                      - "content"
-                      - "createdSequence"
-                      - "kind"
-                      - "metadata"
-                      - "proposalId"
-                      - "revision"
-                      - "status"
-                      - "closeReason"
-                      type: "object"
-                      properties:
-                        metadata:
-                          type: "object"
-                          description: "요청이 준 판 metadata 그대로"
-                        citations:
-                          type: "array"
-                          description: "이 변경이 이 판에 더한 인용"
-                          items:
-                            required:
-                            - "metadata"
-                            - "role"
-                            - "segmentId"
-                            - "sequence"
-                            type: "object"
-                            properties:
-                              sequence:
-                                type: "integer"
-                                description: "세그먼트의 sequence"
-                                nullable: false
-                                example: 8
-                                format: "int64"
-                                minimum: 1
-                              metadata:
-                                type: "object"
-                                description: "요청이 준 인용 metadata 그대로"
-                              role:
-                                type: "string"
-                                description: "인용 역할"
-                                nullable: false
-                                example: "SUPPORTS"
-                                enum:
-                                - "SUPPORTS"
-                                - "REFUTES"
-                                - "CONDITIONS"
-                                - "RETRACTS"
-                                - "REFERENCES"
-                              segmentId:
-                                type: "string"
-                                description: "인용한 세그먼트"
-                                nullable: false
-                                example: "0HZX2K7M9Q4AH"
-                                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                                minLength: 13
-                                maxLength: 13
-                          nullable: false
-                        createdSequence:
-                          type: "integer"
-                          description: "명제가 태어난 sequence"
-                          nullable: false
-                          example: 8
-                          format: "int64"
-                          minimum: 1
-                        kind:
-                          type: "string"
-                          description: "명제 종류"
-                          nullable: false
-                          example: "DECISION"
-                          enum:
-                          - "AGENDA"
-                          - "DECISION"
-                          - "ACTION_ITEM"
-                          - "ISSUE"
-                          - "QUESTION"
-                          - "STATUS_REPORT"
-                          - "INSIGHT"
-                        closeReason:
-                          type: "string"
-                          description: "닫힌 이유. OPEN 이면 null"
-                          nullable: true
-                          example: "RETRACTED"
-                          enum:
-                          - "RETRACTED"
-                          - "RESOLVED"
-                        content:
-                          type: "string"
-                          description: "판의 본문"
-                          nullable: false
-                          example: "금요일에 배포한다"
-                          minLength: 1
-                          maxLength: 500
-                        proposalId:
-                          type: "string"
-                          description: "판이 속한 명제"
-                          nullable: false
-                          example: "0K9GVJT2C4Q2A"
-                          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                          minLength: 13
-                          maxLength: 13
-                        status:
-                          type: "string"
-                          description: "판 시점의 상태"
-                          nullable: false
-                          example: "OPEN"
-                          enum:
-                          - "OPEN"
-                          - "CLOSED"
-                        revision:
-                          type: "integer"
-                          description: "판 번호"
-                          nullable: false
-                          example: 1
-                          format: "int64"
-                          minimum: 1
-                    nullable: false
-                  operation:
-                    type: "string"
-                    description: "변경의 종류"
-                    nullable: false
-                    example: "CREATE"
-                    enum:
-                    - "CREATE"
-                    - "AMEND"
-                    - "CORRECT"
-                    - "RETRACT"
-                    - "RESOLVE"
-                    - "REAFFIRM"
-                  proposalId:
-                    type: "string"
-                    description: "변경의 대상 명제. RESOLVE 면 닫힌 질문"
-                    nullable: false
-                    example: "0K9GVJT2C4Q2A"
-                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                    minLength: 13
-                    maxLength: 13
-              nullable: false
-          description: "성공 응답 데이터"
-          nullable: false
-        success:
-          type: "boolean"
-          description: "요청 성공 여부"
-          nullable: false
-          example: true
-        error:
-          nullable: true
-          enum:
-          - null
-          description: "성공 시 null인 오류 정보"
     CurrentTranscriptionSessionNullableResponse:
       title: "CurrentTranscriptionSessionNullableResponse"
       required:
