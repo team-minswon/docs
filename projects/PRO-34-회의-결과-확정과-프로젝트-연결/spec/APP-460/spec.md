@@ -89,6 +89,28 @@ APP-462에 검토본 버전, 원본 참조, 수락한 관계, 비교한 프로�
 
 public 경로는 /v1/notes/{noteId}/meeting-review를 사용한다. 최초 생성은 POST, 조회는 GET이며 GET으로 저장을 만들지 않는다. 항목 추가는 하위 /items의 POST, 수정·제외는 /items/{itemId}의 PATCH다. 생성 계약은 실제 Controller 문서화 테스트에서 확정한다. APP-462 승인 저장 전의 projectApprovalVersion은 null이며 0을 저장 사실로 합성하지 않는다. AI resultVersion은 TSID 문자열, relation definitionVersion은 양의 정수다.
 
+### public 검토본 저장 계약
+
+검토본 생성·조회는 `/v1/notes/{noteId}/meeting-review`, 항목 추가는 그 하위 `/items`, 항목 수정은 `/items/{itemId}`에서 처리한다. 같은 회의의 반복 생성은 기존 검토본을 200으로 반환한다. 조회는 워크스페이스 구성원에게 허용하며 저장이 없으면 404다. 생성·추가·수정은 회의 시작자 권한을 확인한다. 항목 추가 성공은 201, 수정 성공은 200이다.
+
+응답은 noteId, reviewId, reviewVersion, items를 포함한다. 항목은 itemId, revision, kind, content, included, citations, originalProposalRef, authoredByUserId, edited, assigneeText, dueText를 제공한다. 이 응답에는 아직 저장하지 않은 프로젝트 승인 버전이나 분석 준비 성공을 합성하지 않는다. 전체 확정·분석 상태 봉투는 후속 public 단위에서 연결한다.
+
+추가 요청은 expectedReviewVersion을, 수정 요청은 expectedReviewVersion과 expectedItemRevision을 요구한다. 수정에서 content·included 생략은 유지이며 명시 null은 400이다. 담당·기한 원문은 생략하면 유지하고 명시 null이면 지운다. 공백 내용·담당·기한은 저장하지 않는다. 같은 값의 수정은 revision을 증가시키지 않는다. 오래된 검토본·항목 revision은 409다.
+
+TSID 파싱은 기존 TSID 라이브러리를 사용한다. 별도 정규식으로 64비트 범위를 흉내 내지 않는다. DTO/Reader는 전송 형태와 누락·null을 구분하고, 검토 항목은 내용·근거 중복 등 자체 불변식을 지킨다. application은 권한, 실제 근거의 회의 소속, 잠금과 CAS를 조율한다. 저장 로그는 트랜잭션 커밋 뒤 식별자와 revision만 남긴다.
+
+### 분석 수신의 책임 분리
+
+callback Reader는 보관할 원문을 유지하며 영역별 DTO를 읽는다. 영역·상태·평가 축·판정은 닫힌 enum으로 읽고 관계 kind는 열린 문자열로 보존한다. 결과 값은 자체 형식과 필수 조합을 검증한다. 빈 평가 관찰에는 공백이 아닌 평가 불가 이유가 필요하며 관찰이 있으면 그 이유는 null이다. 이 검사는 결과의 의미나 품질을 판정하지 않는다.
+
+application은 같은 요청에 보관한 참조·전사 ID와 결과의 참조를 대조하고 이전 성공의 원래 실행 참조를 확인한다. 수신 서비스가 JSON 트리를 직접 탐색하지 않는다. 동일 callback 재전달은 저장소에서 JSON 동등성을 확인하고 최초 보관 원문을 유지한다. 숫자·문자열의 암묵적 변환과 TSID 범위 초과는 수신 전에 거부한다.
+
+### 기존 live와 요약 입력 경계
+
+live apply·조회와 기존 분석/명제/프로젝트 경로는 TSID 라이브러리 타입으로 입력을 변환한다. 본문의 live 대상·인용과 구식 후보 참조도 라이브러리로 확인한다. 유효하지 않은 TSID 요청으로 새 run을 만들지 않는다. 단순 길이 검사나 서버 자체 정규식을 TSID 판정으로 사용하지 않는다.
+
+명제 본문의 NFC 정규화와 빈 문자열·500 코드포인트 제한은 도메인의 생성·수정 경계가 소유한다. 공백과 줄바꿈은 기존 계약대로 보존한다. 입력 범위 조합은 명령/조회 DTO가 확인하고 실제 전사 연속성·참조 소속·revision은 application이 대조한다. 구식 분석 저장 서비스는 presentation DTO를 직접 소비하지 않는다. 빈 항목과 부적합 근거의 기존 부분 수용 정책은 유지한다.
+
 ## 검토한 다른 안
 
 | 대안 | 왜 안 골랐나 |
