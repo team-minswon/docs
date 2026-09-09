@@ -1,11 +1,13 @@
 # 승인 지식의 저장과 조회 경계
 
+갱신: 2026-09-09
+
 > 검토한 회의 항목을 원자적으로 승인하고, 승인한 항목·관계·근거를 권한과 버전이 유지되는 경로로 읽는다.
 
 - 이슈: [APP-462](https://linear.app/minswon/issue/APP-462)
 - 프로젝트: [PRO-34 회의 결과 확정과 프로젝트 연결](../../prd.md)
 - 영향받는 서비스: heymoa-server · heymoa-ai · heymoa-web
-- 계약 변경: server 소유 프로젝트 지식 내부 조회 및 회의 승인·요약 조회. 이 문서는 구현 전 경계이며 최종 기계 판독 계약은 server 문서화 테스트의 생성물이다.
+- 계약 변경: server 소유 프로젝트 지식 내부 조회 및 회의 승인·요약 조회. 구현 및 미구현 범위는 아래에서 구분하며 최종 기계 판독 계약은 server 문서화 테스트의 생성물이다.
 - 근거 계약·ADR: `contracts/README.md`, `contracts/specs/openapi3-server.yml`, APP-461 프로젝트 분석 계약, PRO-45의 AI 의미 판단/server 저장·권한·CAS 구분
 - 읽은 문서: docs `origin/main @ b43a3f5`, `origin/docs/app-461/project-analysis @ fd30f0c`, `origin/docs/app-460/analysis-review @ 16ae432`, server APP-460 `eca02a99`, Linear APP-462 및 사용자 추가 지시
 
@@ -53,6 +55,18 @@ APP-461의 전송 형식은 `contracts/specs/openapi3-ai.yml`의 프로젝트 �
 
 기존 항목 update의 support는 복수 검토 항목과 각 전사 근거의 목록이다. 추가·기존 항목 변경·원문 해제는 AI 생성 계약의 구분을 유지한다. 서버가 관계 이름으로 승인 효과를 채우지 않으며 요청의 실제 참조·근거 범위와 값 형식만 검증한다. 동일 요청 재전달은 보관 본문을 사용하고 종결 응답만으로 callback 본문 수신을 대신하지 않는다.
 
+### 요약 요청과 종결 수신
+
+CONCEPT_SUMMARY 요청은 권한·설명 판·승인 판을 확인하고 프로젝트 행 잠금 아래 원본 전체를 같은 DB 스냅샷으로 읽는다. 요청 원문과 생성 상태를 함께 커밋한 뒤 AI를 호출한다. 같은 요청 ID는 저장 원문으로 수렴하고 생성 상태를 다시 시작하지 않는다. AI receipt는 실행 식별자를 고정하며 종결 200도 callback 본문을 대신하지 않는다.
+
+POST /internal/v1/callbacks/project-analyses/{requestId}는 기존 internal token 인증을 사용한다. 현재는 CONCEPT_SUMMARY만 수신한다. requestId/runId/projectId/inputVersion/purpose/status/outcome/resultVersion/result/error 및 nullable noteId/previousRunId를 읽고, 경로의 요청 ID와 보관 요청의 프로젝트·목적·실행을 대조한다. 요약의 noteId/previousRunId는 null이다. 종결 상태만 받으며 성공 본문과 실패 오류는 상호 배타적이다.
+
+JSON 형태는 presentation Reader, 실행 소속은 보관 요청, 요약 상태 전이는 도메인 객체가 지킨다. 수신 서비스는 저장 원본의 설명 revision 또는 승인 항목 revision·근거 소속만 대조한다. 관계 의미나 모델용 해시를 계산하지 않는다. callback 원문과 요약 상태는 프로젝트 → 요청 잠금 순서의 같은 트랜잭션으로 저장하며 성공 커밋 후에만 204를 반환한다.
+
+같은 결과의 재전달은 204, 기존 실행·결과와 다른 값은 409다. 잘못된 전송 형태나 출처는 400, 보관 요청 부재는 404, 보관 원본 복구 불가는 503이다. 실패·근거 부족에서는 마지막 성공을 보존하고, 과거 요청 종결은 그 요청에만 저장한다. 현재 최신 요청의 결과라도 원본 판이 바뀌었으면 생성 당시 판으로 보관하여 stale로 제공한다.
+
+접수·실행 연결·종결 로그는 커밋 이후 기록한다. 외부 HTTP 로그는 기존 공용 경계를 재사용하며 요청·응답 본문 및 원문을 포함한 예외는 로그에 남기지 않는다. AI 오류 코드는 열린 문자열 그대로 보존한다. 조회 GET은 요청 생성이나 재전달을 일으키지 않으며 public 생성·갱신 경로는 후속 구현이다.
+
 ### 내부 조회 경로
 
 server owner 조회 경로는 다음과 같다. 실제 검증 범위와 아직 연결하지 않은 생성·승인 흐름은 마지막 checkpoint 절에서 구분한다.
@@ -87,7 +101,7 @@ server owner 조회 경로는 다음과 같다. 실제 검증 범위와 아직 �
 
 요약 조회 data는 projectId/descriptionRevision/approvalVersion/status/generation/result/stale다. status는 NOT_REQUESTED/GENERATING/SUCCEEDED/UNAVAILABLE/FAILED이고, generation은 최신 접수 requestId와 그때의 descriptionRevision/approvalVersion 및 errorCode/unavailableReason을 보관한다. 결과 없는 프로젝트는 generation/result/stale가 null이다. result는 마지막 성공의 requestId/runId/inputVersion/resultVersion/descriptionRevision/approvalVersion와 summary(statements/criteria/unavailableReason)를 제공한다. stale는 마지막 성공의 두 기준 판과 현재 판의 불일치이며 성공이 없으면 null이다. 현재 생성이 실패하거나 근거 부족으로 끝나도 이전 성공 본문과 출처는 유지한다.
 
-요약 상태는 프로젝트별 저장 행에서 읽고 요청 ID로 늦은 종결을 대조한다. 최신 요청과 다른 종결은 현재 상태·이전 성공을 덮지 않는다. 이 저장 메서드는 후속 프로젝트 분석 요청/검증된 callback 연결이 사용할 경계이며 지금 조회 GET이 생성이나 AI 호출을 만들지 않는다. 상태가 없는 것은 실제 미접수이며 미구현 provider를 성공으로 가정하지 않는다. 원본 판이 바뀐 후 도착한 동일 최신 요청 결과는 생성 당시 판으로만 보관하여 stale로 표시한다.
+요약 상태는 프로젝트별 저장 행에서 읽고 요청 ID로 늦은 종결을 대조한다. 최신 요청과 다른 종결은 현재 상태·이전 성공을 덮지 않는다. 이 저장 메서드는 요약 요청과 검증된 callback이 사용하며 조회 GET은 생성이나 AI 호출을 만들지 않는다. 상태가 없는 것은 실제 미접수이며 미구현 provider를 성공으로 가정하지 않는다. 원본 판이 바뀐 후 도착한 동일 최신 요청 결과는 생성 당시 판으로만 보관하여 stale로 표시한다.
 
 ## 검토한 다른 안
 
@@ -111,6 +125,8 @@ server owner 조회 경로는 다음과 같다. 실제 검증 범위와 아직 �
 
 ## 열린 질문
 
+- [ ] 승인 근거인 원본 회의의 삭제 정책. 현재 근거 FK는 유지하며 명시적 삭제 차단 또는 근거 보존 후 원본 삭제 중 결정이 필요하다. 프로젝트 소유 요약·요청 기록의 종속 삭제와 구분한다.
+
 - [ ] 명시적 승인 효과 봉투, 새 항목 생성과 기존 업무의 근거 추가를 구분하는 필드. OPEN/COMPLETED/CANCELLED 상태와 함께 APP-461의 실제 fixture로 검증한다.
 - [ ] 승인 public API·멱등 키·저장 엔티티와 CAS 잠금 순서. APP-460 검토 저장 계약과 함께 구체화한다.
 - [ ] 확정한 상세 이어 읽기 봉투의 실제 조회·문서화 테스트와 이력 조회 전송 필드 검증.
@@ -127,10 +143,13 @@ server owner 조회 경로는 다음과 같다. 실제 검증 범위와 아직 �
 - [ ] 요약 실패·늦은 응답에도 승인 사실과 기존 요약 출처가 보존된다.
 - [ ] 실제 AI→server 승인 지식 읽기와 다음 회의 비교를 통합 검증한다.
 
-## 조회 HTTP checkpoint 검증 범위
+## 현재 구현과 검증 범위
 
-목록·상세·요약 세 GET과 presentation DTO가 구현됐다. 실제 PG+HTTP에서 승인 버전 유지와 변경 거절, 관계·근거 독립 페이지, 권한·프로젝트 소속, 생성·실패·근거 부족 중 이전 성공과 생성 출처 보존을 검증했다. 요약 상태 쓰기는 후속 프로젝트 분석 요청/검증된 callback 연결이 사용할 저장 단위이며 테스트는 이 단위로 상태를 만든 뒤 실제 HTTP를 읽었다. AI provider와의 실통합, 요약 요청 전송 및 전체 회의 승인을 완료한 검증은 아니다.
+목록·상세·요약 GET과 요약 요청 저장·AI 전송·callback HTTP가 구현돼 있다. 실제 PG+HTTP에서 승인 버전 유지와 변경 거절, 관계·근거 독립 페이지, 권한·프로젝트 소속, 생성·실패·근거 부족 중 이전 성공과 생성 출처 보존을 검증했다. 목록·상세는 현재 전체 승인 원본을 먼저 읽고 페이지를 나누며 근거별 추가 조회 비용이 남아 있다.
 
-남은 범위는 APP-460 public 검토·watchdog, APP-462 프로젝트 분석 요청·callback, 전체 승인 트랜잭션, 요약 최초 생성/명시 갱신, AI 도구 및 web 실제 통합이다. 해당 단계 전에는 fixture로 만든 승인본이나 요약을 실제 제품 데이터로 표시하지 않는다.
+요약 교환은 AI FastAPI·PG·합성 모델이 실제 원본 요청으로 생성한 callback을 서버 HTTP에 원문 그대로 전달해 PG에 저장했다. 동일 원문 재전달 204와 출처 불일치 400 롤백을 확인했다. 실모델 품질이나 전체 제품 흐름을 검증한 것은 아니다. 서버 구현 checkpoint는 feature/app-462-approved-knowledge @ 40179e85이며 생성 계약은 같은 코드의 문서화 테스트에서 생성했다.
 
-서버 구현 checkpoint: `feature/app-462-approved-knowledge @ e292fc4`. 전체 테스트 1,470개 통과 후 문서 설명 정합성을 보완했고, 최종 clean 문서화·계약 생성 756개 검증이 통과했다. `contracts/specs/openapi3-server.yml`은 해당 코드의 생성물이다. 기존 53경로 삭제 없이 내부 4경로가 추가되어 총 57경로다. public 경로와 도달 schema는 모두 동일하여 web 사본 변경은 없다.
+남은 범위는 APP-460 public 검토·watchdog, APP-462 비교 요청·callback과 전체 승인 트랜잭션, 요약 public 최초 생성/명시 갱신, AI 도구 및 web 전체 통합이다. 해당 단계 전에는 fixture로 만든 승인본이나 요약을 실제 제품 데이터로 표시하지 않는다.
+
+
+현재 요약 HTTP 구현 묶음은 전체 1,495개 검증과 빌드를 통과했고, descriptor 보완 후 최종 clean 문서화·계약 생성 765개 검증을 통과했다. 생성 계약은 기존 57경로를 보존한 58경로다. public 경로와 도달 schema 62개는 같아 web 사본 변경은 없다. 이 검증은 승인 전체 구현이나 제품 통합 완료를 뜻하지 않는다.
