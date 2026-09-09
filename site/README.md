@@ -65,6 +65,7 @@ GitHub Pages 로 올리지 않으므로 `docusaurus deploy` 관련 설정은 두
 | `src/css/custom.css` | 글꼴 · 강조색 · 한국어 줄바꿈. 그 외는 Docusaurus 기본값을 쓴다 |
 | `diagrams/*.drawio` | 그림 원본. draw.io 로 열어 직접 고칠 수 있다 |
 | `scripts/diagram/*.mjs` | 다이어그램 배치 명세. 좌표를 손으로 적고 그룹 크기·간선 부착면만 계산한다 |
+| `scripts/graph.mjs` | `.drawio` 에서 노드·간선·포함 관계를 뽑는다. 뷰어가 읽는 `*.graph.json` 이 여기서 나온다 |
 | `src/components/Diagram/` | 그림 뷰어 — 확대·축소 · 전체화면 · 요소를 누르면 연결된 것만 남는다 |
 
 뷰어에서 **휠은 페이지를 굴린다.** 그림 위에서 휠이 확대로 바뀌면 문서를 읽어 내려가다
@@ -79,11 +80,14 @@ GitHub Pages 로 올리지 않으므로 `docusaurus deploy` 관련 설정은 두
 
 ```bash
 pnpm build-diagrams    # 명세(scripts/diagram/) → diagrams/*.drawio
-pnpm export-diagrams   # *.drawio → static/diagrams/*.svg  (draw.io 데스크톱 필요)
-pnpm check-diagrams    # 문서가 부르는 id 와 실제 그림이 맞는지
+pnpm export-diagrams   # *.drawio → static/diagrams/*.{svg,graph.json}  (draw.io 데스크톱 필요)
+pnpm check-diagrams    # 문서가 부르는 id, 그리고 그래프가 그림과 맞는지
 pnpm diagrams          # 위의 둘. prestart · prebuild 가 이걸 부른다
 ```
 
-CI 에는 draw.io 가 없다 — `--optional` 로 조용히 건너뛰고 커밋된 SVG 를 쓴다. 그래서 `static/diagrams/*.svg` 를 저장소에 커밋한다.
-SVG 는 `data-cell-id` 와 원본 XML(`content` 속성)을 함께 갖고 있어서, 뷰어가
-그림과 연결 관계를 **같은 파일 하나**에서 읽는다 — 둘이 어긋날 수가 없다.
+CI 에는 draw.io 가 없다 — `--optional` 로 조용히 건너뛰고 커밋된 산출물을 쓴다.
+그래서 `static/diagrams/` 의 `*.svg` 와 `*.graph.json` 을 **둘 다 커밋한다.**
+
+그림과 연결 관계는 같은 `.drawio` 하나에서 **나란히** 뽑는다. draw.io 가 셀마다 붙여 주는
+`data-cell-id` 가 둘을 잇고, `check-diagrams` 가 그래프의 셀이 그림에 실제로 있는지 대조한다.
+그래서 둘이 어긋난 채로는 빌드가 지나가지 못한다.

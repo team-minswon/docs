@@ -1,0 +1,293 @@
+{
+ "width": 1498,
+ "height": 958,
+ "labels": {
+  "system": "HeyMoa 내부",
+  "client-area": "웹 클라이언트",
+  "server-area": "서버 실행 단위",
+  "langgraph-runtime": "AI · LangGraph",
+  "storage-area": "실행 상태 저장",
+  "async-area": "회의 종료 후 조립",
+  "speech-area": "음성 처리",
+  "tools-area": "외부 도구",
+  "identity-area": "인증 · 메일",
+  "ops-area": "관측",
+  "user": "사용자",
+  "web": "heymoa-web · 마이크 캡처 · REST · WS · SSE",
+  "alb": "ALB + ACM · TLS 종료 · host routing",
+  "api": "api · 업무 규칙 · 승인 · 종료 후 workflow",
+  "realtime": "realtime · audio ingress · SSE fan-out",
+  "watchdog": "Session watchdog · 미완료 session 정리",
+  "ai": "heymoa-ai · Agent stream · 분석 graph",
+  "analysis-queue": "meeting-analysis · SQS · 화자 매핑 확정 뒤",
+  "dlq": "Dead-letter queue · 재시도 한도 초과",
+  "postgres": "PostgreSQL · 제품 상태 · checkpoint",
+  "redis": "Redis · ticket · fan-out · 승인",
+  "end-queue": "meeting-end · SQS · 열린 실행 0",
+  "audio-assembly": "audio-assembly · AWS Lambda",
+  "s3": "S3 · 30초 segment · 합본",
+  "assembly-queue": "audio-assembled · SQS · 조립 완료 통보",
+  "soniox": "Soniox · 실시간 STT",
+  "pyannote": "pyannote · 종료 후 화자 분리",
+  "openai": "OpenAI · Agent · 분석 model",
+  "linear": "Linear · 승인된 issue 쓰기",
+  "github": "GitHub · 승인된 repository 쓰기",
+  "google-oauth": "Google OAuth2 · 사용자 인증",
+  "ses": "Amazon SES · 초대 · 알림 메일",
+  "grafana": "Grafana Cloud · Collector 없이 직접 OTLP",
+  "langfuse": "Langfuse · model 호출 · Agent trace",
+  "cloudwatch": "CloudWatch · container · Lambda log · alarm"
+ },
+ "edges": [
+  {
+   "id": "user__web",
+   "from": "user",
+   "to": "web"
+  },
+  {
+   "id": "web__alb",
+   "from": "web",
+   "to": "alb",
+   "label": "REST · WS · SSE"
+  },
+  {
+   "id": "alb__api",
+   "from": "alb",
+   "to": "api",
+   "label": "REST"
+  },
+  {
+   "id": "alb__realtime",
+   "from": "alb",
+   "to": "realtime",
+   "label": "WebSocket · SSE"
+  },
+  {
+   "id": "api__ai",
+   "from": "api",
+   "to": "ai",
+   "label": "chat · analysis"
+  },
+  {
+   "id": "realtime__ai",
+   "from": "realtime",
+   "to": "ai",
+   "label": "Agent stream"
+  },
+  {
+   "id": "ai__api",
+   "from": "ai",
+   "to": "api",
+   "label": "권한 검사된 context"
+  },
+  {
+   "id": "api__redis",
+   "from": "api",
+   "to": "redis",
+   "label": "ticket · 승인"
+  },
+  {
+   "id": "realtime__redis",
+   "from": "realtime",
+   "to": "redis",
+   "label": "ticket · fan-out"
+  },
+  {
+   "id": "realtime__postgres",
+   "from": "realtime",
+   "to": "postgres",
+   "label": "session · 전사"
+  },
+  {
+   "id": "watchdog__postgres",
+   "from": "watchdog",
+   "to": "postgres",
+   "label": "끊긴 session 확인"
+  },
+  {
+   "id": "ai__postgres",
+   "from": "ai",
+   "to": "postgres",
+   "label": "checkpoint · 결과"
+  },
+  {
+   "id": "realtime__soniox",
+   "from": "realtime",
+   "to": "soniox",
+   "label": "오디오 · 전사"
+  },
+  {
+   "id": "realtime__s3",
+   "from": "realtime",
+   "to": "s3",
+   "label": "30초 오디오 segment"
+  },
+  {
+   "id": "ai__openai",
+   "from": "ai",
+   "to": "openai",
+   "label": "model 요청"
+  },
+  {
+   "id": "ai__linear",
+   "from": "ai",
+   "to": "linear",
+   "label": "승인된 쓰기"
+  },
+  {
+   "id": "ai__github",
+   "from": "ai",
+   "to": "github"
+  },
+  {
+   "id": "api__google-oauth",
+   "from": "api",
+   "to": "google-oauth",
+   "label": "OAuth2"
+  },
+  {
+   "id": "api__ses",
+   "from": "api",
+   "to": "ses",
+   "label": "메일"
+  },
+  {
+   "id": "api__pyannote",
+   "from": "api",
+   "to": "pyannote",
+   "label": "presigned audio URL"
+  },
+  {
+   "id": "pyannote__api",
+   "from": "pyannote",
+   "to": "api",
+   "label": "서명된 webhook"
+  },
+  {
+   "id": "api__end-queue",
+   "from": "api",
+   "to": "end-queue",
+   "label": "열린 실행 0"
+  },
+  {
+   "id": "end-queue__audio-assembly",
+   "from": "end-queue",
+   "to": "audio-assembly",
+   "label": "조립 요청"
+  },
+  {
+   "id": "audio-assembly__s3",
+   "from": "audio-assembly",
+   "to": "s3",
+   "label": "GET segment · PUT 합본"
+  },
+  {
+   "id": "audio-assembly__assembly-queue",
+   "from": "audio-assembly",
+   "to": "assembly-queue",
+   "label": "조립 완료"
+  },
+  {
+   "id": "assembly-queue__api",
+   "from": "assembly-queue",
+   "to": "api",
+   "label": "소비"
+  },
+  {
+   "id": "api__analysis-queue",
+   "from": "api",
+   "to": "analysis-queue",
+   "label": "화자 매핑 확정"
+  },
+  {
+   "id": "analysis-queue__ai",
+   "from": "analysis-queue",
+   "to": "ai",
+   "label": "소비"
+  },
+  {
+   "id": "end-queue__dlq",
+   "from": "end-queue",
+   "to": "dlq",
+   "label": "재시도 한도 초과"
+  },
+  {
+   "id": "analysis-queue__dlq",
+   "from": "analysis-queue",
+   "to": "dlq"
+  },
+  {
+   "id": "api__grafana",
+   "from": "api",
+   "to": "grafana",
+   "label": "OTLP"
+  },
+  {
+   "id": "realtime__grafana",
+   "from": "realtime",
+   "to": "grafana"
+  },
+  {
+   "id": "ai__grafana",
+   "from": "ai",
+   "to": "grafana"
+  },
+  {
+   "id": "ai__langfuse",
+   "from": "ai",
+   "to": "langfuse",
+   "label": "LLM trace"
+  },
+  {
+   "id": "audio-assembly__cloudwatch",
+   "from": "audio-assembly",
+   "to": "cloudwatch",
+   "label": "log · error"
+  },
+  {
+   "id": "watchdog__cloudwatch",
+   "from": "watchdog",
+   "to": "cloudwatch",
+   "label": "기동 · 비정상 종료"
+  }
+ ],
+ "parent": {
+  "user": "client-area",
+  "web": "client-area",
+  "alb": "server-area",
+  "api": "server-area",
+  "realtime": "server-area",
+  "watchdog": "server-area",
+  "ai": "langgraph-runtime",
+  "analysis-queue": "langgraph-runtime",
+  "dlq": "langgraph-runtime",
+  "postgres": "storage-area",
+  "redis": "storage-area",
+  "end-queue": "async-area",
+  "audio-assembly": "async-area",
+  "s3": "async-area",
+  "assembly-queue": "async-area",
+  "soniox": "speech-area",
+  "pyannote": "speech-area",
+  "openai": "tools-area",
+  "linear": "tools-area",
+  "github": "tools-area",
+  "google-oauth": "identity-area",
+  "ses": "identity-area",
+  "grafana": "ops-area",
+  "langfuse": "ops-area",
+  "cloudwatch": "ops-area"
+ },
+ "containers": [
+  "system",
+  "client-area",
+  "server-area",
+  "langgraph-runtime",
+  "storage-area",
+  "async-area",
+  "speech-area",
+  "tools-area",
+  "identity-area",
+  "ops-area"
+ ]
+}

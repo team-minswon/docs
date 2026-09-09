@@ -1,0 +1,91 @@
+{
+ "width": 1098,
+ "height": 718,
+ "labels": {
+  "vpc": "VPC 안",
+  "WEB": "heymoa-web · 마이크 캡처 · 뷰어",
+  "ALB": "ALB · host routing",
+  "API": "api · 티켓 발급",
+  "RT": "realtime · 수신 · 중계 · 팬아웃 · 적재",
+  "SN": "Soniox · 실시간 STT",
+  "RED": "Redis · 티켓 · 팬아웃",
+  "PG": "PostgreSQL · heymoa · 세션 · 세그먼트",
+  "S3": "S3 · 30초 오디오 세그먼트"
+ },
+ "edges": [
+  {
+   "id": "WEB__ALB",
+   "from": "WEB",
+   "to": "ALB",
+   "label": "REST · 티켓 요청"
+  },
+  {
+   "id": "WEB__ALB_ws",
+   "from": "WEB",
+   "to": "ALB",
+   "label": "STOMP over WebSocket · WebM/Opus"
+  },
+  {
+   "id": "WEB__ALB_sse",
+   "from": "WEB",
+   "to": "ALB",
+   "label": "SSE · 전사와 상태"
+  },
+  {
+   "id": "ALB__API",
+   "from": "ALB",
+   "to": "API"
+  },
+  {
+   "id": "ALB__RT",
+   "from": "ALB",
+   "to": "RT"
+  },
+  {
+   "id": "API__RED",
+   "from": "API",
+   "to": "RED",
+   "label": "티켓 발급"
+  },
+  {
+   "id": "RT__RED",
+   "from": "RT",
+   "to": "RED",
+   "label": "ticket consume · fan-out"
+  },
+  {
+   "id": "RT__PG",
+   "from": "RT",
+   "to": "PG",
+   "label": "session · segment 쓰기"
+  },
+  {
+   "id": "RT__S3",
+   "from": "RT",
+   "to": "S3",
+   "label": "S3 PUT · 30초 세그먼트"
+  },
+  {
+   "id": "RT__SN",
+   "from": "RT",
+   "to": "SN",
+   "label": "WebSocket · audio relay"
+  },
+  {
+   "id": "SN__RT",
+   "from": "SN",
+   "to": "RT",
+   "label": "interim · final transcript"
+  }
+ ],
+ "parent": {
+  "ALB": "vpc",
+  "API": "vpc",
+  "RT": "vpc",
+  "RED": "vpc",
+  "PG": "vpc"
+ },
+ "containers": [
+  "vpc"
+ ]
+}

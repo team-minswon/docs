@@ -1,0 +1,129 @@
+{
+ "width": 1377,
+ "height": 890,
+ "labels": {
+  "lane-assemble": "1. 오디오 조립",
+  "lane-speaker": "2. 화자 분리와 확인",
+  "lane-analysis": "3. 회의 분석",
+  "WEB": "heymoa-web · 종료 · 화자 확인 · 검토",
+  "WD": "워치독 · 돌아오지 않는 회의",
+  "API": "api · 게이트 · 제출 · 결과 수용 · 매핑",
+  "QD": "meeting-end · SQS 표준 큐",
+  "WK": "조립 함수 · 세그먼트를 하나로 잇는다",
+  "S3": "S3 · 세그먼트 · 합본",
+  "QM": "audio-assembled · SQS 표준 큐",
+  "PY": "pyannote · 화자 분리",
+  "QA": "meeting-analysis · SQS 표준 큐",
+  "AI": "heymoa-ai · 회의 분석",
+  "PG": "PostgreSQL · heymoa · heymoa_ai",
+  "DLQ": "Dead-letter queue · 처리 실패의 종착"
+ },
+ "edges": [
+  {
+   "id": "WEB__API",
+   "from": "WEB",
+   "to": "API",
+   "label": "회의 종료"
+  },
+  {
+   "id": "WEB__API_map",
+   "from": "WEB",
+   "to": "API",
+   "label": "화자 매핑 확정"
+  },
+  {
+   "id": "WD__API",
+   "from": "WD",
+   "to": "API",
+   "label": "타임아웃 종료"
+  },
+  {
+   "id": "API__QD",
+   "from": "API",
+   "to": "QD",
+   "label": "열린 실행 0 이면 발행"
+  },
+  {
+   "id": "QD__WK",
+   "from": "QD",
+   "to": "WK",
+   "label": "소비"
+  },
+  {
+   "id": "WK__S3",
+   "from": "WK",
+   "to": "S3",
+   "label": "GET 세그먼트 · PUT 합본"
+  },
+  {
+   "id": "WK__QM",
+   "from": "WK",
+   "to": "QM",
+   "label": "발행"
+  },
+  {
+   "id": "QM__API",
+   "from": "QM",
+   "to": "API",
+   "label": "소비"
+  },
+  {
+   "id": "API__PY",
+   "from": "API",
+   "to": "PY",
+   "label": "presigned URL 요청"
+  },
+  {
+   "id": "PY__API",
+   "from": "PY",
+   "to": "API",
+   "label": "서명된 webhook"
+  },
+  {
+   "id": "API__PG",
+   "from": "API",
+   "to": "PG",
+   "label": "화자 결과 · 자동 매핑"
+  },
+  {
+   "id": "API__QA",
+   "from": "API",
+   "to": "QA",
+   "label": "매핑 확정 뒤 발행"
+  },
+  {
+   "id": "QA__AI",
+   "from": "QA",
+   "to": "AI",
+   "label": "소비"
+  },
+  {
+   "id": "AI__PG",
+   "from": "AI",
+   "to": "PG",
+   "label": "요약 · 결정 · 할 일"
+  },
+  {
+   "id": "QD__DLQ",
+   "from": "QD",
+   "to": "DLQ",
+   "label": "재시도 한도 초과"
+  },
+  {
+   "id": "QM__DLQ",
+   "from": "QM",
+   "to": "DLQ"
+  },
+  {
+   "id": "QA__DLQ",
+   "from": "QA",
+   "to": "DLQ"
+  }
+ ],
+ "parent": {},
+ "containers": [
+  "lane-assemble",
+  "lane-speaker",
+  "lane-analysis"
+ ]
+}

@@ -62,11 +62,15 @@
 }
 
 .canvas [data-cell-id] {
-  /* 누를 수 있다는 걸 알려 주는 유일한 신호다 — 설명 문구를 두지 않았으므로. */
-  cursor: pointer;
   transition:
     opacity 140ms ease,
     filter 140ms ease;
+}
+
+/* 누를 수 있다는 걸 알려 주는 유일한 신호다 — 설명 문구를 두지 않았으므로.
+   장식 셀(로고·상자 뒤 그림자 카드)에는 안 붙는다. */
+.hit {
+  cursor: pointer;
 }
 
 /* 상관없는 것 — 자리는 남기되 읽히지 않게. */
@@ -88,11 +92,12 @@
   stroke-width: 1.8px;
 }
 
-/* 고른 것 하나. 여기만 확실히 튀어야 한다. */
+/* 고른 것 하나. 여기만 확실히 튀어야 한다.
+   가장 넓게 퍼지던 한 겹은 뺐다 — 무엇이 켜졌는지는 보여도 어디까지가 그 요소인지가
+   흐려진다. 남은 두 겹이 윤곽을 따라 붙는다. */
 .pick {
   filter: drop-shadow(0 0 2px var(--ifm-color-primary))
-    drop-shadow(0 0 6px var(--ifm-color-primary))
-    drop-shadow(0 0 14px var(--ifm-color-primary));
+    drop-shadow(0 0 5px var(--ifm-color-primary));
 }
 
 .error {
@@ -163,5 +168,14 @@
 @keyframes diagram-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas [data-cell-id] {
+    transition: none;
+  }
+  .spinner {
+    animation-duration: 2s;
   }
 }

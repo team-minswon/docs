@@ -1,0 +1,109 @@
+{
+ "width": 1118,
+ "height": 718,
+ "labels": {
+  "vpc": "VPC 안",
+  "regional": "리전 서비스 · VPC 밖",
+  "API": "api",
+  "RT": "realtime",
+  "AI": "ai",
+  "RDS": "RDS PostgreSQL · Multi-AZ · heymoa · heymoa_ai",
+  "RED": "ElastiCache Redis",
+  "VPE": "S3 Gateway Endpoint · 라우팅 테이블 항목",
+  "NAT": "NAT Gateway · outbound 전용",
+  "WK": "조립 함수 · AWS Lambda · VPC 밖",
+  "S3": "S3 · 세그먼트 · 합본",
+  "SQS": "SQS · 회의 종료 뒤 작업"
+ },
+ "edges": [
+  {
+   "id": "API__RDS",
+   "from": "API",
+   "to": "RDS",
+   "label": "heymoa"
+  },
+  {
+   "id": "RT__RDS",
+   "from": "RT",
+   "to": "RDS",
+   "label": "heymoa"
+  },
+  {
+   "id": "AI__RDS",
+   "from": "AI",
+   "to": "RDS",
+   "label": "heymoa_ai"
+  },
+  {
+   "id": "API__RED",
+   "from": "API",
+   "to": "RED"
+  },
+  {
+   "id": "RT__RED",
+   "from": "RT",
+   "to": "RED"
+  },
+  {
+   "id": "RT__VPE",
+   "from": "RT",
+   "to": "VPE",
+   "label": "private route"
+  },
+  {
+   "id": "VPE__S3",
+   "from": "VPE",
+   "to": "S3",
+   "label": "Gateway Endpoint"
+  },
+  {
+   "id": "WK__S3",
+   "from": "WK",
+   "to": "S3",
+   "label": "direct AWS API"
+  },
+  {
+   "id": "WK__SQS",
+   "from": "WK",
+   "to": "SQS",
+   "label": "소비 · 발행"
+  },
+  {
+   "id": "WK__RDS",
+   "from": "WK",
+   "to": "RDS",
+   "label": "잡 행만"
+  },
+  {
+   "id": "API__NAT",
+   "from": "API",
+   "to": "NAT",
+   "label": "발행 · 소비"
+  },
+  {
+   "id": "AI__NAT",
+   "from": "AI",
+   "to": "NAT",
+   "label": "소비"
+  },
+  {
+   "id": "NAT__SQS",
+   "from": "NAT",
+   "to": "SQS"
+  }
+ ],
+ "parent": {
+  "API": "vpc",
+  "RT": "vpc",
+  "AI": "vpc",
+  "RDS": "vpc",
+  "RED": "vpc",
+  "WK": "regional",
+  "S3": "regional",
+  "SQS": "regional"
+ },
+ "containers": [
+  "vpc",
+  "regional"
+ ]
+}

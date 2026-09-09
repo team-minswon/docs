@@ -1,0 +1,309 @@
+{
+ "width": 1983,
+ "height": 794,
+ "labels": {
+  "frontend-area": "heymoa-web",
+  "web": "heymoa-web · 화면 · 마이크 캡처 · REST · WS · SSE",
+  "server-area": "heymoa-server · Spring Boot · Kotlin",
+  "auth": "auth · 로그인 · OAuth2 callback · 권한",
+  "workspace": "workspace · 워크스페이스 · 구성원 · 접근 범위",
+  "transcription": "transcription · ticket · 오디오 segment · 실시간 연결",
+  "note": "note · 회의 노트 · 전사 segment",
+  "analysis": "analysis · 종료 · 화자 매핑 · 분석 제출",
+  "agentchat": "agent-chat · 대화 요청 · SSE · 도구 승인",
+  "agentcontext": "agent-context · 권한 검사 뒤 context 제공",
+  "integration": "integration · Linear · GitHub 연결과 쓰기 중계",
+  "server-telemetry": "Server telemetry · trace · metric · log",
+  "ai-area": "heymoa-ai · FastAPI",
+  "context": "Context service · context 조회 · 정규화 · cache",
+  "ai-telemetry": "AI telemetry · OTel 신호 · LLM trace",
+  "langgraph-area": "LangGraph workflows",
+  "agent-runtime": "Agent runtime · profile routing · interrupt · resume",
+  "meeting-analysis": "Meeting analysis · 요약 · 결정 · action item 병렬 실행",
+  "tool-execution": "Tool execution · 승인된 쓰기 작업 수행",
+  "data-area": "서버가 가진 데이터",
+  "postgres-heymoa": "PostgreSQL · heymoa · 사용자 · 회의 · 전사",
+  "redis": "Redis · ticket · fan-out · 승인 알림",
+  "s3": "S3 · 오디오 segment · 합본",
+  "neo": "NEO 검색 색인 · 회의 · 지식 검색",
+  "ai-data-area": "AI 가 가진 상태",
+  "postgres-ai": "PostgreSQL · heymoa_ai · checkpoint · thread · 결과",
+  "tool-area": "외부 · 모델 · 이슈 트래커",
+  "openai": "OpenAI · language model",
+  "linear": "Linear · issue 생성 · 수정",
+  "github": "GitHub · repository · issue",
+  "obs-area": "관측",
+  "grafana": "Grafana Cloud · trace · metric · log",
+  "langfuse": "Langfuse · LLM trace · prompt",
+  "google-oauth": "Google OAuth2",
+  "ses": "Amazon SES · 초대 · 알림 메일",
+  "soniox": "Soniox · 실시간 전사",
+  "pyannote": "pyannote · 화자 분리",
+  "sqs": "SQS queue · 분석 작업 인계"
+ },
+ "edges": [
+  {
+   "id": "web__auth",
+   "from": "web",
+   "to": "auth",
+   "label": "로그인 · 세션"
+  },
+  {
+   "id": "web__workspace",
+   "from": "web",
+   "to": "workspace"
+  },
+  {
+   "id": "web__transcription",
+   "from": "web",
+   "to": "transcription",
+   "label": "오디오 · ticket"
+  },
+  {
+   "id": "web__note",
+   "from": "web",
+   "to": "note",
+   "label": "노트 · 전사"
+  },
+  {
+   "id": "web__analysis",
+   "from": "web",
+   "to": "analysis"
+  },
+  {
+   "id": "web__agentchat",
+   "from": "web",
+   "to": "agentchat",
+   "label": "대화 · SSE"
+  },
+  {
+   "id": "web__integration",
+   "from": "web",
+   "to": "integration"
+  },
+  {
+   "id": "auth__google-oauth",
+   "from": "auth",
+   "to": "google-oauth",
+   "label": "OAuth2"
+  },
+  {
+   "id": "workspace__ses",
+   "from": "workspace",
+   "to": "ses",
+   "label": "초대 메일"
+  },
+  {
+   "id": "transcription__soniox",
+   "from": "transcription",
+   "to": "soniox",
+   "label": "오디오 · 전사"
+  },
+  {
+   "id": "analysis__pyannote",
+   "from": "analysis",
+   "to": "pyannote",
+   "label": "화자 분리"
+  },
+  {
+   "id": "analysis__sqs",
+   "from": "analysis",
+   "to": "sqs",
+   "label": "분석 작업 발행"
+  },
+  {
+   "id": "integration__linear",
+   "from": "integration",
+   "to": "linear",
+   "label": "OAuth · 메타데이터"
+  },
+  {
+   "id": "integration__github",
+   "from": "integration",
+   "to": "github"
+  },
+  {
+   "id": "auth__postgres-heymoa",
+   "from": "auth",
+   "to": "postgres-heymoa",
+   "label": "신원"
+  },
+  {
+   "id": "workspace__postgres-heymoa",
+   "from": "workspace",
+   "to": "postgres-heymoa"
+  },
+  {
+   "id": "note__postgres-heymoa",
+   "from": "note",
+   "to": "postgres-heymoa",
+   "label": "노트 · segment"
+  },
+  {
+   "id": "analysis__postgres-heymoa",
+   "from": "analysis",
+   "to": "postgres-heymoa",
+   "label": "회의 상태"
+  },
+  {
+   "id": "note__redis",
+   "from": "note",
+   "to": "redis",
+   "label": "fan-out"
+  },
+  {
+   "id": "transcription__redis",
+   "from": "transcription",
+   "to": "redis",
+   "label": "ticket"
+  },
+  {
+   "id": "transcription__s3",
+   "from": "transcription",
+   "to": "s3",
+   "label": "오디오 segment"
+  },
+  {
+   "id": "analysis__s3",
+   "from": "analysis",
+   "to": "s3",
+   "label": "합본"
+  },
+  {
+   "id": "analysis__neo",
+   "from": "analysis",
+   "to": "neo",
+   "label": "회의 색인"
+  },
+  {
+   "id": "agentchat__agent-runtime",
+   "from": "agentchat",
+   "to": "agent-runtime",
+   "label": "Agent 요청 · 스트림"
+  },
+  {
+   "id": "analysis__meeting-analysis",
+   "from": "analysis",
+   "to": "meeting-analysis",
+   "label": "분석 작업"
+  },
+  {
+   "id": "sqs__meeting-analysis",
+   "from": "sqs",
+   "to": "meeting-analysis",
+   "label": "작업 소비"
+  },
+  {
+   "id": "context__agentcontext",
+   "from": "context",
+   "to": "agentcontext",
+   "label": "권한 검사된 context"
+  },
+  {
+   "id": "agent-runtime__context",
+   "from": "agent-runtime",
+   "to": "context",
+   "label": "context 조회"
+  },
+  {
+   "id": "meeting-analysis__context",
+   "from": "meeting-analysis",
+   "to": "context",
+   "label": "회의 context"
+  },
+  {
+   "id": "agent-runtime__tool-execution",
+   "from": "agent-runtime",
+   "to": "tool-execution",
+   "label": "조건부 도구 실행"
+  },
+  {
+   "id": "agent-runtime__openai",
+   "from": "agent-runtime",
+   "to": "openai",
+   "label": "모델 호출"
+  },
+  {
+   "id": "meeting-analysis__openai",
+   "from": "meeting-analysis",
+   "to": "openai"
+  },
+  {
+   "id": "tool-execution__linear",
+   "from": "tool-execution",
+   "to": "linear",
+   "label": "승인된 쓰기"
+  },
+  {
+   "id": "tool-execution__github",
+   "from": "tool-execution",
+   "to": "github"
+  },
+  {
+   "id": "agent-runtime__postgres-ai",
+   "from": "agent-runtime",
+   "to": "postgres-ai",
+   "label": "checkpoint · thread"
+  },
+  {
+   "id": "meeting-analysis__postgres-ai",
+   "from": "meeting-analysis",
+   "to": "postgres-ai",
+   "label": "분석 결과"
+  },
+  {
+   "id": "server-telemetry__grafana",
+   "from": "server-telemetry",
+   "to": "grafana",
+   "label": "OTLP"
+  },
+  {
+   "id": "ai-telemetry__grafana",
+   "from": "ai-telemetry",
+   "to": "grafana"
+  },
+  {
+   "id": "ai-telemetry__langfuse",
+   "from": "ai-telemetry",
+   "to": "langfuse",
+   "label": "LLM trace"
+  }
+ ],
+ "parent": {
+  "web": "frontend-area",
+  "auth": "server-area",
+  "workspace": "server-area",
+  "transcription": "server-area",
+  "note": "server-area",
+  "analysis": "server-area",
+  "agentchat": "server-area",
+  "agentcontext": "server-area",
+  "integration": "server-area",
+  "server-telemetry": "server-area",
+  "context": "ai-area",
+  "ai-telemetry": "ai-area",
+  "agent-runtime": "langgraph-area",
+  "meeting-analysis": "langgraph-area",
+  "tool-execution": "langgraph-area",
+  "postgres-heymoa": "data-area",
+  "redis": "data-area",
+  "s3": "data-area",
+  "neo": "data-area",
+  "postgres-ai": "ai-data-area",
+  "openai": "tool-area",
+  "linear": "tool-area",
+  "github": "tool-area",
+  "grafana": "obs-area",
+  "langfuse": "obs-area"
+ },
+ "containers": [
+  "frontend-area",
+  "server-area",
+  "ai-area",
+  "langgraph-area",
+  "data-area",
+  "ai-data-area",
+  "tool-area",
+  "obs-area"
+ ]
+}

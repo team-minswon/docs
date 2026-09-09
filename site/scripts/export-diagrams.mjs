@@ -1,10 +1,14 @@
 /**
- * `site/diagrams/*.drawio` → `site/static/diagrams/*.svg`.
+ * `site/diagrams/*.drawio` → `site/static/diagrams/*.{svg,graph.json}`.
  *
- * 내보낸 SVG 는 두 가지를 갖고 있어야 뷰어가 동작한다.
- *   - `data-cell-id` — draw.io 가 셀마다 붙여 준다. 클릭·강조가 이걸로 붙는다.
- *   - `content` — `--embed-diagram` 이 넣는 원본 XML. 어느 노드가 어느 노드에
- *     연결됐는지는 SVG 만 봐서는 모르므로 여기서 읽는다.
+ * 그림과 그래프를 **같은 원본에서 나란히** 뽑는다.
+ *   - `.svg` — draw.io 가 셀마다 `data-cell-id` 를 붙여 준다. 클릭·강조가 이걸로 붙는다.
+ *   - `.graph.json` — 어느 노드가 어느 노드에 연결됐는지. SVG 만 봐서는 모른다.
+ *
+ * 예전에는 `--embed-diagram` 으로 원본 XML 을 SVG 안에 심고 브라우저가 다시 팠다.
+ * 여기서 뽑아도 출처가 같은 `.drawio` 한 곳이라 어긋날 수 없는 건 그대로인데,
+ * 페이지에서 파싱이 사라지고 SVG 의 31% 를 차지하던 XML 이 빠지고 그래프를 여기서
+ * 검사할 수 있게 된다.
  *
  * draw.io 데스크톱이 있어야 한다. CI 에는 없으므로 **결과 SVG 를 커밋한다**.
  *
@@ -19,6 +23,7 @@ import { existsSync } from "node:fs";
 import { readdir, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { extractGraph } from "./graph.mjs";
 
 const SITE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const SRC = path.join(SITE, "diagrams");
@@ -50,10 +55,11 @@ if (!cli) {
   process.exit(1);
 }
 
-/** `.svg` 가 `.drawio` 보다 새것이면 다시 뽑을 이유가 없다. */
-async function fresh(src, dest) {
-  const [a, b] = await Promise.all([stat(src), stat(dest).catch(() => null)]);
-  return b != null && b.mtimeMs >= a.mtimeMs;
+/** 산출물이 둘 다 `.drawio` 보다 새것이면 다시 뽑을 이유가 없다. */
+async function fresh(src, outs) {
+  const a = await stat(src);
+  const stats = await Promise.all(outs.map((o) => stat(o).catch(() => null)));
+  return stats.every((b) => b != null && b.mtimeMs >= a.mtimeMs);
 }
 
 /**
@@ -69,9 +75,6 @@ async function fresh(src, dest) {
  * 그라디언트 id 의 무작위 토큰도 지운다. draw.io 는 내보낼 때마다 새로 뽑으므로, 그림이
  * 하나도 안 바뀌었는데 파일은 매번 달라진다 — 그러면 `git status` 가 거짓말을 하게 된다.
  * 파일당 토큰은 하나뿐이고 id 의 나머지가 색을 담고 있어, 떼어내도 id 는 여전히 서로 다르다.
- *
- * 임베드된 원본 XML 의 `dx`/`dy` 도 같은 이유로 뗀다 — 그건 draw.io 로 열었을 때의
- * **스크롤 위치**라, 그림이 하나도 안 바뀌어도 사람이 한 번 열었다 저장하면 값이 달라진다.
  */
 function slim(svg) {
   const start = svg.indexOf("<svg");
@@ -82,8 +85,7 @@ function slim(svg) {
       "",
     )
     .replace(/<image[^>]*xlink:href="data:image\/png[^"]*"[^>]*\/>/g, "")
-    .replace(/drawio-svg-[A-Za-z0-9_-]{20}-/g, "drawio-svg-")
-    .replace(/ dx=(&quot;|")-?\d+\1 dy=(&quot;|")-?\d+\2/g, "");
+    .replace(/drawio-svg-[A-Za-z0-9_-]{20}-/g, "drawio-svg-");
 }
 
 await mkdir(OUT, { recursive: true });
@@ -99,10 +101,12 @@ for (const file of files) {
   if (only && id !== only) continue;
   const src = path.join(SRC, file);
   const dest = path.join(OUT, `${id}.svg`);
-  if (!only && !force && (await fresh(src, dest))) {
+  const graphDest = path.join(OUT, `${id}.graph.json`);
+  if (!only && !force && (await fresh(src, [dest, graphDest]))) {
     skipped += 1;
     continue;
   }
+  const graph = extractGraph(await readFile(src, "utf8"));
   // 임시 파일에 뽑아 검사까지 통과한 것만 자리에 놓는다. 곧바로 dest 에 쓰면
   // 검사에 걸려 throw 할 때 **깨진 파일이 새 mtime 으로 남아** fresh() 가 그 뒤로
   // 영원히 건너뛴다. 중간에 Ctrl-C 를 맞아도 같다.
@@ -110,32 +114,49 @@ for (const file of files) {
   let raw;
   let svg;
   try {
-    execFileSync(cli, ["-x", "-f", "svg", "-e", "-b", "12", "-o", tmp, src], {
+    execFileSync(cli, ["-x", "-f", "svg", "-b", "12", "-o", tmp, src], {
       // 잘린 .drawio 를 물리면 Electron 이 렌더러를 못 띄우고 그대로 매달린다.
       stdio: ["ignore", "ignore", "inherit"],
       timeout: 60_000,
     });
     raw = await readFile(tmp, "utf8");
-    if (!raw.includes("content=")) {
-      throw new Error(`${id}: 원본 XML 이 SVG 에 안 들어갔다 (-e 실패)`);
-    }
     svg = slim(raw);
     if (svg.includes("data:image/png") || svg.includes("requiredFeatures")) {
       throw new Error(`${id}: 라벨 PNG 를 못 걷었다 — draw.io 출력 형식이 바뀌었다`);
     }
+    // 그래프가 가리키는 셀이 그림에 실제로 있는지 본다. 여기서 안 보면
+    // 클릭·강조가 **에러 없이** 아무 일도 안 하는 그림이 통과한다.
+    const drawn = new Set(
+      [...svg.matchAll(/data-cell-id="([^"]*)"/g)].map(([, cellId]) => cellId),
+    );
+    const missing = [...Object.keys(graph.labels), ...graph.edges.map((e) => e.id)].filter(
+      (cellId) => !drawn.has(cellId),
+    );
+    if (missing.length) {
+      throw new Error(`${id}: 그래프에 있는데 그림에 없는 셀 ${missing.length}개 — ${missing.slice(0, 5).join(", ")}`);
+    }
+    // 그림 크기를 그래프에 같이 넣는다. 뷰어가 SVG 를 받기 전에 자리를 잡아 둘 수 있어야
+    // 그림이 도착할 때 본문이 밀리지 않는다.
+    const box = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+    if (!box) throw new Error(`${id}: SVG 에 viewBox 가 없다`);
     await writeFile(dest, svg);
+    await writeFile(
+      graphDest,
+      `${JSON.stringify({ width: Number(box[1]), height: Number(box[2]), ...graph }, null, 1)}\n`,
+    );
   } finally {
     await rm(tmp, { force: true });
   }
 
-  const cells = (svg.match(/data-cell-id="/g) ?? []).length;
   const kb = (n) => `${Math.round(n / 1024)}KB`;
-  console.log(`  ${id}.svg — 셀 ${cells} · ${kb(raw.length)} → ${kb(svg.length)}`);
+  console.log(
+    `  ${id} — 노드 ${Object.keys(graph.labels).length} · 간선 ${graph.edges.length} · ${kb(raw.length)} → ${kb(svg.length)}`,
+  );
   done += 1;
 }
 const where = path.relative(process.cwd(), OUT);
 console.log(
   skipped
-    ? `SVG ${done}개를 ${where} 에 썼다. 안 바뀐 ${skipped}개는 건너뛰었다.`
-    : `SVG ${done}개를 ${where} 에 썼다.`,
+    ? `그림 ${done}장을 ${where} 에 썼다. 안 바뀐 ${skipped}장은 건너뛰었다.`
+    : `그림 ${done}장을 ${where} 에 썼다.`,
 );

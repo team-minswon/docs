@@ -1,0 +1,170 @@
+{
+ "width": 1308,
+ "height": 830,
+ "labels": {
+  "outside": "VPC 밖에서 들어오는 쪽 · 운영 주체",
+  "vpc": "VPC",
+  "edge": "엣지 · public 층",
+  "appt": "app 층 · private",
+  "datt": "data 층 · private",
+  "egress": "나가는 길",
+  "U": "사용자",
+  "PY": "pyannote · 배포 webhook",
+  "OPS": "운영자",
+  "CF": "Cloudflare · API 호스트 프록시",
+  "ALB": "ALB · TLS 종료 · host routing",
+  "API": "api",
+  "RT": "realtime",
+  "AI": "ai",
+  "RDS": "RDS · 업무 · AI 데이터",
+  "RED": "Redis · 실행 상태",
+  "VPE": "S3 Gateway Endpoint",
+  "NATG": "NAT Gateway · outbound 전용",
+  "S3": "S3 · 리전 서비스",
+  "NET": "인터넷 · 외부 vendor · 리전 서비스",
+  "APPT": "ECS 애플리케이션 서비스 · SSM 접속 · 인바운드 포트 없음"
+ },
+ "edges": [
+  {
+   "id": "U__CF",
+   "from": "U",
+   "to": "CF",
+   "label": "API 호스트"
+  },
+  {
+   "id": "CF__ALB",
+   "from": "CF",
+   "to": "ALB",
+   "label": "프록시"
+  },
+  {
+   "id": "U__ALB",
+   "from": "U",
+   "to": "ALB",
+   "label": "실시간 호스트 · DNS 프록시 없음"
+  },
+  {
+   "id": "PY__ALB",
+   "from": "PY",
+   "to": "ALB",
+   "label": "서명된 webhook"
+  },
+  {
+   "id": "ALB__API",
+   "from": "ALB",
+   "to": "API",
+   "label": "REST"
+  },
+  {
+   "id": "ALB__RT",
+   "from": "ALB",
+   "to": "RT",
+   "label": "WebSocket · SSE"
+  },
+  {
+   "id": "API__AI",
+   "from": "API",
+   "to": "AI",
+   "label": "API 요청"
+  },
+  {
+   "id": "RT__AI",
+   "from": "RT",
+   "to": "AI",
+   "label": "응답 중계"
+  },
+  {
+   "id": "API__RDS",
+   "from": "API",
+   "to": "RDS",
+   "label": "업무 데이터"
+  },
+  {
+   "id": "RT__RDS",
+   "from": "RT",
+   "to": "RDS"
+  },
+  {
+   "id": "AI__RDS",
+   "from": "AI",
+   "to": "RDS",
+   "label": "AI 데이터"
+  },
+  {
+   "id": "API__RED",
+   "from": "API",
+   "to": "RED",
+   "label": "실행 상태"
+  },
+  {
+   "id": "RT__VPE",
+   "from": "RT",
+   "to": "VPE",
+   "label": "S3 Gateway Endpoint"
+  },
+  {
+   "id": "VPE__S3",
+   "from": "VPE",
+   "to": "S3",
+   "label": "private route"
+  },
+  {
+   "id": "RT__NATG",
+   "from": "RT",
+   "to": "NATG",
+   "label": "Soniox 전사"
+  },
+  {
+   "id": "API__NATG",
+   "from": "API",
+   "to": "NATG",
+   "label": "pyannote · SES"
+  },
+  {
+   "id": "AI__NATG",
+   "from": "AI",
+   "to": "NATG",
+   "label": "OpenAI · Linear · GitHub"
+  },
+  {
+   "id": "APPT__NATG",
+   "from": "APPT",
+   "to": "NATG",
+   "label": "관측 · 기동 · 작업 큐"
+  },
+  {
+   "id": "NATG__NET",
+   "from": "NATG",
+   "to": "NET"
+  },
+  {
+   "id": "OPS__APPT",
+   "from": "OPS",
+   "to": "APPT",
+   "label": "SSM 접속"
+  }
+ ],
+ "parent": {
+  "U": "outside",
+  "PY": "outside",
+  "OPS": "outside",
+  "CF": "edge",
+  "ALB": "edge",
+  "API": "appt",
+  "RT": "appt",
+  "AI": "appt",
+  "RDS": "datt",
+  "RED": "datt",
+  "VPE": "egress",
+  "NATG": "egress",
+  "APPT": "outside"
+ },
+ "containers": [
+  "outside",
+  "vpc",
+  "edge",
+  "appt",
+  "datt",
+  "egress"
+ ]
+}

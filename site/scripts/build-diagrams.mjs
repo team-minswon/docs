@@ -38,6 +38,9 @@ let matched = false;
 for (const file of files) {
   // 경로를 그대로 넘기면 Node 가 URL 로 읽어서 `#`·`?` 가 든 폴더에서 죽는다.
   const spec = (await import(pathToFileURL(path.join(SPEC_DIR, file)).href)).default;
+  // 이 폴더에는 다이어그램 명세와 그것을 만드는 kit 만 둔다. 다른 걸 두면
+  // 여기서 명세로 읽혀 알아보기 어려운 곳에서 터진다.
+  if (!spec?.id) throw new Error(`${file}: 다이어그램 명세가 아니다 (default export 에 id 가 없다)`);
   if (only && spec.id !== only) continue;
   matched = true;
   const dest = path.join(OUT, `${spec.id}.drawio`);

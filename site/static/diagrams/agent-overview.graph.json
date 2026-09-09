@@ -1,0 +1,375 @@
+{
+ "width": 1883,
+ "height": 968,
+ "labels": {
+  "chat-flow": "채팅 · 요청 판단과 도구 실행",
+  "linear-agent": "Linear Agent · Linear 작업 책임",
+  "github-agent": "GitHub Agent · GitHub 작업 책임",
+  "analysis-flow": "회의 후 분석 · 병렬 workflow",
+  "chat-request": "채팅 요청",
+  "profile-route": "대화 맥락 선택 · profile · 요청 위치에 맞는 prompt · context · tool",
+  "profile-meeting": "공유 회의록 맥락 · meeting profile",
+  "profile-note": "개인 회의록 맥락 · note profile",
+  "profile-workspace": "워크스페이스 맥락 · 회의록 목록과 검색 도구",
+  "orchestrate": "이번 실행 책임 결정 · orchestrate · 호출 묶음 전체를 맡을 갈래 하나",
+  "direct-tools": "HeyMoa 내부 조회 · direct_tools · 읽기 도구 실행",
+  "refusal": "잘못된 호출 정리 · refusal · 미처리 tool call 에 오류 결과",
+  "chat-end": "사용자에게 답변",
+  "linear-prep": "작업만 전달 · prep · 부모 대화 대신 이번 task 만",
+  "linear-model": "다음 행동 선택 · model · Linear intent 에 허용된 도구만",
+  "linear-approval": "쓰기 승인 대기 · 같은 chat_id checkpoint 에서 재개",
+  "linear-tools": "권한 확인 · 실행 · intent · 연동 · 승인 · Linear guard",
+  "linear-finish": "완료 결과 정리 · 마지막 모델 답변을 결과로",
+  "linear-stop": "중단 결과 정리 · 반복 호출 · 연속 실패 · 상한",
+  "linear-collect": "대화로 결과 반환 · 원래 tool call 에 대응하는 결과",
+  "github-prep": "작업만 전달 · prep · 부모 대화 대신 이번 task 만",
+  "github-model": "다음 행동 선택 · model · GitHub intent 에 허용된 도구만",
+  "github-approval": "쓰기 승인 대기 · 같은 chat_id checkpoint 에서 재개",
+  "github-tools": "권한 확인 · 실행 · intent · 연동 · 승인 · GitHub guard",
+  "github-finish": "완료 결과 정리 · 마지막 모델 답변을 결과로",
+  "github-stop": "중단 결과 정리 · 반복 호출 · 연속 실패 · 상한",
+  "github-collect": "대화로 결과 반환 · 원래 tool call 에 대응하는 결과",
+  "analysis-request": "회의 분석 요청",
+  "singleflight": "중복 실행 확인 · analysis_id 가 같으면 한 번만",
+  "archive": "보관 결과 조회",
+  "resend": "기존 결과 재전송",
+  "analysis-start": "새 분석 시작 · 세 section 을 동시에",
+  "section-overview": "회의 개요 분석",
+  "section-actions": "할 일 분석",
+  "section-decisions": "결정 사항 분석",
+  "merge": "세 분석 결과 합치기 · sections reducer",
+  "store": "분석 결과 보관",
+  "callback": "분석 결과 전달 · callback",
+  "index": "전사 색인 · 분석과 동시 · text-embedding-3-small",
+  "analysis-end": "전달 완료"
+ },
+ "edges": [
+  {
+   "id": "chat-request__profile-route",
+   "from": "chat-request",
+   "to": "profile-route"
+  },
+  {
+   "id": "profile-route__profile-meeting",
+   "from": "profile-route",
+   "to": "profile-meeting",
+   "label": "공유 회의록"
+  },
+  {
+   "id": "profile-route__profile-note",
+   "from": "profile-route",
+   "to": "profile-note",
+   "label": "개인 회의록"
+  },
+  {
+   "id": "profile-route__profile-workspace",
+   "from": "profile-route",
+   "to": "profile-workspace",
+   "label": "그 밖의 요청"
+  },
+  {
+   "id": "profile-meeting__orchestrate",
+   "from": "profile-meeting",
+   "to": "orchestrate"
+  },
+  {
+   "id": "profile-note__orchestrate",
+   "from": "profile-note",
+   "to": "orchestrate"
+  },
+  {
+   "id": "profile-workspace__orchestrate",
+   "from": "profile-workspace",
+   "to": "orchestrate"
+  },
+  {
+   "id": "orchestrate__direct-tools",
+   "from": "orchestrate",
+   "to": "direct-tools",
+   "label": "HeyMoa 호출만"
+  },
+  {
+   "id": "direct-tools__orchestrate",
+   "from": "direct-tools",
+   "to": "orchestrate",
+   "label": "ToolMessage"
+  },
+  {
+   "id": "orchestrate__refusal",
+   "from": "orchestrate",
+   "to": "refusal",
+   "label": "혼합 · 미등록 호출"
+  },
+  {
+   "id": "refusal__orchestrate",
+   "from": "refusal",
+   "to": "orchestrate",
+   "label": "오류 ToolMessage"
+  },
+  {
+   "id": "orchestrate__chat-end",
+   "from": "orchestrate",
+   "to": "chat-end",
+   "label": "도구 호출 없음"
+  },
+  {
+   "id": "orchestrate__linear-prep",
+   "from": "orchestrate",
+   "to": "linear-prep",
+   "label": "Linear handoff"
+  },
+  {
+   "id": "linear-collect__orchestrate",
+   "from": "linear-collect",
+   "to": "orchestrate",
+   "label": "ToolMessage"
+  },
+  {
+   "id": "orchestrate__github-prep",
+   "from": "orchestrate",
+   "to": "github-prep",
+   "label": "GitHub handoff"
+  },
+  {
+   "id": "github-collect__orchestrate",
+   "from": "github-collect",
+   "to": "orchestrate",
+   "label": "ToolMessage"
+  },
+  {
+   "id": "linear-prep__linear-model",
+   "from": "linear-prep",
+   "to": "linear-model"
+  },
+  {
+   "id": "linear-model__linear-approval",
+   "from": "linear-model",
+   "to": "linear-approval",
+   "label": "쓰기 포함"
+  },
+  {
+   "id": "linear-approval__linear-tools",
+   "from": "linear-approval",
+   "to": "linear-tools",
+   "label": "승인 · 거절 반영"
+  },
+  {
+   "id": "linear-tools__linear-model",
+   "from": "linear-tools",
+   "to": "linear-model",
+   "label": "계속 실행"
+  },
+  {
+   "id": "linear-model__linear-finish",
+   "from": "linear-model",
+   "to": "linear-finish",
+   "label": "도구 호출 없음"
+  },
+  {
+   "id": "linear-model__linear-stop",
+   "from": "linear-model",
+   "to": "linear-stop",
+   "label": "같은 호출 반복"
+  },
+  {
+   "id": "linear-tools__linear-stop",
+   "from": "linear-tools",
+   "to": "linear-stop",
+   "label": "실패 · 단계 상한"
+  },
+  {
+   "id": "linear-finish__linear-collect",
+   "from": "linear-finish",
+   "to": "linear-collect",
+   "label": "완료 요약"
+  },
+  {
+   "id": "linear-stop__linear-collect",
+   "from": "linear-stop",
+   "to": "linear-collect",
+   "label": "중단 · 부분 실행 요약"
+  },
+  {
+   "id": "github-prep__github-model",
+   "from": "github-prep",
+   "to": "github-model"
+  },
+  {
+   "id": "github-model__github-approval",
+   "from": "github-model",
+   "to": "github-approval",
+   "label": "쓰기 포함"
+  },
+  {
+   "id": "github-approval__github-tools",
+   "from": "github-approval",
+   "to": "github-tools",
+   "label": "승인 · 거절 반영"
+  },
+  {
+   "id": "github-tools__github-model",
+   "from": "github-tools",
+   "to": "github-model",
+   "label": "계속 실행"
+  },
+  {
+   "id": "github-model__github-finish",
+   "from": "github-model",
+   "to": "github-finish",
+   "label": "도구 호출 없음"
+  },
+  {
+   "id": "github-model__github-stop",
+   "from": "github-model",
+   "to": "github-stop",
+   "label": "같은 호출 반복"
+  },
+  {
+   "id": "github-tools__github-stop",
+   "from": "github-tools",
+   "to": "github-stop",
+   "label": "실패 · 단계 상한"
+  },
+  {
+   "id": "github-finish__github-collect",
+   "from": "github-finish",
+   "to": "github-collect",
+   "label": "완료 요약"
+  },
+  {
+   "id": "github-stop__github-collect",
+   "from": "github-stop",
+   "to": "github-collect",
+   "label": "중단 · 부분 실행 요약"
+  },
+  {
+   "id": "analysis-request__singleflight",
+   "from": "analysis-request",
+   "to": "singleflight"
+  },
+  {
+   "id": "singleflight__archive",
+   "from": "singleflight",
+   "to": "archive",
+   "label": "새 실행 가능"
+  },
+  {
+   "id": "archive__resend",
+   "from": "archive",
+   "to": "resend",
+   "label": "결과 있음"
+  },
+  {
+   "id": "archive__analysis-start",
+   "from": "archive",
+   "to": "analysis-start",
+   "label": "결과 없음"
+  },
+  {
+   "id": "analysis-start__section-overview",
+   "from": "analysis-start",
+   "to": "section-overview"
+  },
+  {
+   "id": "analysis-start__section-actions",
+   "from": "analysis-start",
+   "to": "section-actions"
+  },
+  {
+   "id": "analysis-start__section-decisions",
+   "from": "analysis-start",
+   "to": "section-decisions"
+  },
+  {
+   "id": "section-overview__merge",
+   "from": "section-overview",
+   "to": "merge"
+  },
+  {
+   "id": "section-actions__merge",
+   "from": "section-actions",
+   "to": "merge"
+  },
+  {
+   "id": "section-decisions__merge",
+   "from": "section-decisions",
+   "to": "merge"
+  },
+  {
+   "id": "merge__store",
+   "from": "merge",
+   "to": "store"
+  },
+  {
+   "id": "store__callback",
+   "from": "store",
+   "to": "callback"
+  },
+  {
+   "id": "resend__callback",
+   "from": "resend",
+   "to": "callback",
+   "label": "그대로 다시 보낸다"
+  },
+  {
+   "id": "callback__analysis-end",
+   "from": "callback",
+   "to": "analysis-end"
+  },
+  {
+   "id": "analysis-request__index",
+   "from": "analysis-request",
+   "to": "index",
+   "label": "동시에 시작"
+  },
+  {
+   "id": "index__analysis-end",
+   "from": "index",
+   "to": "analysis-end"
+  }
+ ],
+ "parent": {
+  "chat-request": "chat-flow",
+  "profile-route": "chat-flow",
+  "profile-meeting": "chat-flow",
+  "profile-note": "chat-flow",
+  "profile-workspace": "chat-flow",
+  "orchestrate": "chat-flow",
+  "direct-tools": "chat-flow",
+  "refusal": "chat-flow",
+  "chat-end": "chat-flow",
+  "linear-prep": "linear-agent",
+  "linear-model": "linear-agent",
+  "linear-approval": "linear-agent",
+  "linear-tools": "linear-agent",
+  "linear-finish": "linear-agent",
+  "linear-stop": "linear-agent",
+  "linear-collect": "linear-agent",
+  "github-prep": "github-agent",
+  "github-model": "github-agent",
+  "github-approval": "github-agent",
+  "github-tools": "github-agent",
+  "github-finish": "github-agent",
+  "github-stop": "github-agent",
+  "github-collect": "github-agent",
+  "analysis-request": "analysis-flow",
+  "singleflight": "analysis-flow",
+  "archive": "analysis-flow",
+  "resend": "analysis-flow",
+  "analysis-start": "analysis-flow",
+  "section-overview": "analysis-flow",
+  "section-actions": "analysis-flow",
+  "section-decisions": "analysis-flow",
+  "merge": "analysis-flow",
+  "store": "analysis-flow",
+  "callback": "analysis-flow",
+  "index": "analysis-flow",
+  "analysis-end": "analysis-flow"
+ },
+ "containers": [
+  "chat-flow",
+  "linear-agent",
+  "github-agent",
+  "analysis-flow"
+ ]
+}

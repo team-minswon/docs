@@ -1,0 +1,475 @@
+{
+ "width": 1944,
+ "height": 1388,
+ "labels": {
+  "g-entry": "진입",
+  "user": "사용자",
+  "cloudflare": "Cloudflare · REST host proxy",
+  "vercel": "Vercel · Next.js · heymoa-web 배포",
+  "g-ops-in": "배포 · 운영 주체",
+  "github-actions": "GitHub Actions · OIDC · image build · deploy",
+  "operator": "운영자",
+  "g-speech": "음성 처리",
+  "soniox": "Soniox · 실시간 STT",
+  "pyannote": "pyannote · speaker diarization",
+  "g-tools": "모델 · 이슈 트래커",
+  "openai": "OpenAI · model API",
+  "linear": "Linear · 승인 후 issue 쓰기",
+  "github": "GitHub · 승인 후 repository 쓰기",
+  "g-idp": "인증",
+  "google-oauth": "Google OAuth · 로그인 · 연동 인증",
+  "g-obs": "관측",
+  "grafana": "Grafana Cloud · metric · trace",
+  "langfuse": "Langfuse · LLM · Agent trace",
+  "aws": "AWS Cloud",
+  "region": "Region · ap-northeast-2",
+  "vpc": "VPC",
+  "az-a": "가용 영역 A",
+  "pub-a": "Public subnet A",
+  "nat-a": "NAT Gateway A",
+  "app-a": "Private app subnet A",
+  "api-a": "api task A · Spring Boot",
+  "realtime-a": "realtime task A · Spring Boot",
+  "ai-a": "ai task A · FastAPI · LangGraph",
+  "data-a": "Private data subnet A",
+  "rds-writer": "RDS writer · Multi-AZ primary",
+  "redis-a": "Redis node A",
+  "az-b": "가용 영역 B",
+  "pub-b": "Public subnet B",
+  "nat-b": "NAT Gateway B",
+  "app-b": "Private app subnet B",
+  "api-b": "api task B · Spring Boot",
+  "realtime-b": "realtime task B · Spring Boot",
+  "ai-b": "ai task B · FastAPI · LangGraph",
+  "data-b": "Private data subnet B",
+  "rds-standby": "RDS standby · 동기 대기",
+  "redis-b": "Redis node B",
+  "igw": "Internet Gateway",
+  "alb": "ALB · ACM 인증서 · TLS 종료",
+  "s3-endpoint": "S3 Gateway Endpoint",
+  "regional": "리전 서비스 · VPC 밖",
+  "async": "비동기 처리 · 회의 종료 뒤",
+  "sqs": "Amazon SQS",
+  "audio-assembly": "audio-assembly · AWS Lambda",
+  "s3": "Amazon S3",
+  "delivery": "배포 제어",
+  "ecr": "Amazon ECR",
+  "ecs": "Amazon ECS",
+  "iam": "AWS IAM",
+  "runtime": "운영 · 관측 · 보안 · 메일",
+  "secrets": "Secrets Manager",
+  "cloudwatch": "CloudWatch",
+  "ssm": "Systems Manager",
+  "acm": "Certificate Manager",
+  "ses": "Amazon SES"
+ },
+ "edges": [
+  {
+   "id": "user__vercel",
+   "from": "user",
+   "to": "vercel",
+   "label": "web"
+  },
+  {
+   "id": "vercel__cloudflare",
+   "from": "vercel",
+   "to": "cloudflare",
+   "label": "REST host"
+  },
+  {
+   "id": "cloudflare__igw",
+   "from": "cloudflare",
+   "to": "igw",
+   "label": "프록시"
+  },
+  {
+   "id": "user__igw",
+   "from": "user",
+   "to": "igw",
+   "label": "realtime host"
+  },
+  {
+   "id": "igw__alb",
+   "from": "igw",
+   "to": "alb",
+   "label": "HTTPS"
+  },
+  {
+   "id": "alb__api-a",
+   "from": "alb",
+   "to": "api-a",
+   "label": "api 대상 그룹"
+  },
+  {
+   "id": "alb__realtime-a",
+   "from": "alb",
+   "to": "realtime-a",
+   "label": "realtime 대상 그룹"
+  },
+  {
+   "id": "alb__api-b",
+   "from": "alb",
+   "to": "api-b"
+  },
+  {
+   "id": "alb__realtime-b",
+   "from": "alb",
+   "to": "realtime-b"
+  },
+  {
+   "id": "api-a__ai-a",
+   "from": "api-a",
+   "to": "ai-a",
+   "label": "내부 요청"
+  },
+  {
+   "id": "realtime-a__ai-a",
+   "from": "realtime-a",
+   "to": "ai-a",
+   "label": "Agent 스트림"
+  },
+  {
+   "id": "api-b__ai-b",
+   "from": "api-b",
+   "to": "ai-b"
+  },
+  {
+   "id": "realtime-b__ai-b",
+   "from": "realtime-b",
+   "to": "ai-b"
+  },
+  {
+   "id": "api-a__rds-writer",
+   "from": "api-a",
+   "to": "rds-writer",
+   "label": "읽기 · 쓰기"
+  },
+  {
+   "id": "api-b__rds-writer",
+   "from": "api-b",
+   "to": "rds-writer",
+   "label": "읽기 · 쓰기"
+  },
+  {
+   "id": "rds-writer__rds-standby",
+   "from": "rds-writer",
+   "to": "rds-standby",
+   "label": "동기 복제"
+  },
+  {
+   "id": "rds-standby__rds-writer",
+   "from": "rds-standby",
+   "to": "rds-writer",
+   "label": "자동 장애 조치"
+  },
+  {
+   "id": "realtime-a__redis-a",
+   "from": "realtime-a",
+   "to": "redis-a",
+   "label": "티켓 · 팬아웃"
+  },
+  {
+   "id": "realtime-b__redis-b",
+   "from": "realtime-b",
+   "to": "redis-b"
+  },
+  {
+   "id": "realtime-a__s3-endpoint",
+   "from": "realtime-a",
+   "to": "s3-endpoint",
+   "label": "private route"
+  },
+  {
+   "id": "realtime-b__s3-endpoint",
+   "from": "realtime-b",
+   "to": "s3-endpoint"
+  },
+  {
+   "id": "s3-endpoint__s3",
+   "from": "s3-endpoint",
+   "to": "s3",
+   "label": "Gateway Endpoint"
+  },
+  {
+   "id": "api-a__nat-a",
+   "from": "api-a",
+   "to": "nat-a",
+   "label": "outbound 전용"
+  },
+  {
+   "id": "realtime-a__nat-a",
+   "from": "realtime-a",
+   "to": "nat-a"
+  },
+  {
+   "id": "ai-a__nat-a",
+   "from": "ai-a",
+   "to": "nat-a"
+  },
+  {
+   "id": "api-b__nat-b",
+   "from": "api-b",
+   "to": "nat-b"
+  },
+  {
+   "id": "realtime-b__nat-b",
+   "from": "realtime-b",
+   "to": "nat-b"
+  },
+  {
+   "id": "ai-b__nat-b",
+   "from": "ai-b",
+   "to": "nat-b"
+  },
+  {
+   "id": "nat-b__soniox",
+   "from": "nat-b",
+   "to": "soniox",
+   "label": "STT 스트림"
+  },
+  {
+   "id": "nat-a__pyannote",
+   "from": "nat-a",
+   "to": "pyannote",
+   "label": "화자 분리"
+  },
+  {
+   "id": "nat-a__openai",
+   "from": "nat-a",
+   "to": "openai",
+   "label": "model API"
+  },
+  {
+   "id": "nat-a__linear",
+   "from": "nat-a",
+   "to": "linear",
+   "label": "승인 후 쓰기"
+  },
+  {
+   "id": "nat-b__github",
+   "from": "nat-b",
+   "to": "github"
+  },
+  {
+   "id": "nat-a__google-oauth",
+   "from": "nat-a",
+   "to": "google-oauth",
+   "label": "OAuth"
+  },
+  {
+   "id": "nat-a__ses",
+   "from": "nat-a",
+   "to": "ses",
+   "label": "invitation 메일"
+  },
+  {
+   "id": "api-a__sqs",
+   "from": "api-a",
+   "to": "sqs",
+   "label": "meeting-end · meeting-analysis"
+  },
+  {
+   "id": "sqs__audio-assembly",
+   "from": "sqs",
+   "to": "audio-assembly",
+   "label": "meeting-end"
+  },
+  {
+   "id": "audio-assembly__s3",
+   "from": "audio-assembly",
+   "to": "s3",
+   "label": "GET 세그먼트 · PUT 합본"
+  },
+  {
+   "id": "audio-assembly__sqs",
+   "from": "audio-assembly",
+   "to": "sqs",
+   "label": "audio-assembled"
+  },
+  {
+   "id": "sqs__ai-a",
+   "from": "sqs",
+   "to": "ai-a",
+   "label": "meeting-analysis"
+  },
+  {
+   "id": "sqs__api-a",
+   "from": "sqs",
+   "to": "api-a",
+   "label": "audio-assembled"
+  },
+  {
+   "id": "github-actions__iam",
+   "from": "github-actions",
+   "to": "iam",
+   "label": "OIDC assume role"
+  },
+  {
+   "id": "github-actions__ecr",
+   "from": "github-actions",
+   "to": "ecr",
+   "label": "image push"
+  },
+  {
+   "id": "github-actions__ecs",
+   "from": "github-actions",
+   "to": "ecs",
+   "label": "task definition · service 갱신"
+  },
+  {
+   "id": "ecr__ecs",
+   "from": "ecr",
+   "to": "ecs",
+   "label": "image source"
+  },
+  {
+   "id": "iam__ecs",
+   "from": "iam",
+   "to": "ecs",
+   "label": "deploy · execution · task role"
+  },
+  {
+   "id": "secrets__ecs",
+   "from": "secrets",
+   "to": "ecs",
+   "label": "기동 시 secret 주입"
+  },
+  {
+   "id": "acm__alb",
+   "from": "acm",
+   "to": "alb",
+   "label": "TLS 인증서"
+  },
+  {
+   "id": "ecs__app-a",
+   "from": "ecs",
+   "to": "app-a",
+   "label": "롤링 교체"
+  },
+  {
+   "id": "ecs__app-b",
+   "from": "ecs",
+   "to": "app-b",
+   "label": "롤링 교체"
+  },
+  {
+   "id": "operator__ssm",
+   "from": "operator",
+   "to": "ssm",
+   "label": "운영 접근"
+  },
+  {
+   "id": "ssm__ecs",
+   "from": "ssm",
+   "to": "ecs",
+   "label": "ECS Exec"
+  },
+  {
+   "id": "api-a__cloudwatch",
+   "from": "api-a",
+   "to": "cloudwatch",
+   "label": "컨테이너 로그"
+  },
+  {
+   "id": "audio-assembly__cloudwatch",
+   "from": "audio-assembly",
+   "to": "cloudwatch",
+   "label": "함수 로그"
+  },
+  {
+   "id": "api-a__grafana",
+   "from": "api-a",
+   "to": "grafana",
+   "label": "직접 OTLP"
+  },
+  {
+   "id": "ai-a__grafana",
+   "from": "ai-a",
+   "to": "grafana"
+  },
+  {
+   "id": "ai-a__langfuse",
+   "from": "ai-a",
+   "to": "langfuse",
+   "label": "LLM trace"
+  }
+ ],
+ "parent": {
+  "user": "g-entry",
+  "cloudflare": "g-entry",
+  "vercel": "g-entry",
+  "github-actions": "g-ops-in",
+  "operator": "g-ops-in",
+  "soniox": "g-speech",
+  "pyannote": "g-speech",
+  "openai": "g-tools",
+  "linear": "g-tools",
+  "github": "g-tools",
+  "google-oauth": "g-idp",
+  "grafana": "g-obs",
+  "langfuse": "g-obs",
+  "region": "aws",
+  "vpc": "region",
+  "az-a": "vpc",
+  "pub-a": "az-a",
+  "nat-a": "pub-a",
+  "app-a": "az-a",
+  "api-a": "app-a",
+  "realtime-a": "app-a",
+  "ai-a": "app-a",
+  "data-a": "az-a",
+  "rds-writer": "data-a",
+  "redis-a": "data-a",
+  "az-b": "vpc",
+  "pub-b": "az-b",
+  "nat-b": "pub-b",
+  "app-b": "az-b",
+  "api-b": "app-b",
+  "realtime-b": "app-b",
+  "ai-b": "app-b",
+  "data-b": "az-b",
+  "rds-standby": "data-b",
+  "redis-b": "data-b",
+  "igw": "vpc",
+  "alb": "vpc",
+  "s3-endpoint": "vpc",
+  "regional": "region",
+  "async": "regional",
+  "sqs": "async",
+  "audio-assembly": "async",
+  "s3": "async",
+  "delivery": "regional",
+  "ecr": "delivery",
+  "ecs": "delivery",
+  "iam": "delivery",
+  "runtime": "regional",
+  "secrets": "runtime",
+  "cloudwatch": "runtime",
+  "ssm": "runtime",
+  "acm": "runtime",
+  "ses": "runtime"
+ },
+ "containers": [
+  "g-entry",
+  "g-ops-in",
+  "g-speech",
+  "g-tools",
+  "g-idp",
+  "g-obs",
+  "aws",
+  "region",
+  "vpc",
+  "az-a",
+  "pub-a",
+  "app-a",
+  "data-a",
+  "az-b",
+  "pub-b",
+  "app-b",
+  "data-b",
+  "regional",
+  "async",
+  "delivery",
+  "runtime"
+ ]
+}

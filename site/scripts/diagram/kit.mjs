@@ -149,7 +149,7 @@ function boxStyle(kind, opts = {}) {
   return (
     `rounded=1;arcSize=8;whiteSpace=wrap;html=1;verticalAlign=middle;align=center;fontFamily=${FONT};` +
     `fontSize=${opts.fontSize ?? 11};fillColor=${c.fill};${strokeDecl}fontColor=${c.font};` +
-    (opts.dashed ?? c.dashed ? "dashed=1;dashPattern=4 3;" : "") +
+    (c.dashed ? "dashed=1;dashPattern=4 3;" : "") +
     (opts.bold ? "fontStyle=1;" : "")
   );
 }
@@ -220,7 +220,7 @@ export function toDrawio(spec) {
       ...[...groups.values()].filter((c) => c.parent === g.id),
     ];
     if (!kids.length) throw new Error(`빈 그룹: ${g.id}`);
-    const pad = g.pad ?? { t: 34, r: 18, b: 18, l: 18 };
+    const pad = { t: 34, r: 18, b: 18, l: 18 };
     const x0 = Math.min(...kids.map((k) => k.x));
     const y0 = Math.min(...kids.map((k) => k.y));
     const x1 = Math.max(...kids.map((k) => k.x + k.w));
@@ -277,8 +277,8 @@ export function toDrawio(spec) {
       { ...a, h: a.bboxH ?? a.h },
       { ...b, h: b.bboxH ?? b.h },
     );
-    const [ex, ey] = e.exitPoint ?? (e.exit ? SIDE_POINT[e.exit] : auto.exit);
-    const [nx, ny] = e.entryPoint ?? (e.entry ? SIDE_POINT[e.entry] : auto.entry);
+    const [ex, ey] = e.exit ? SIDE_POINT[e.exit] : auto.exit;
+    const [nx, ny] = e.entry ? SIDE_POINT[e.entry] : auto.entry;
     const k = EDGE[e.kind ?? "request"];
     const style =
       // 선이 겹치는 자리는 한쪽이 넘어가게 둔다 — 어느 선이 어디로 가는지
@@ -295,14 +295,11 @@ export function toDrawio(spec) {
       ? `<Array as="points">${e.via.map(([px, py]) => `<mxPoint x="${px}" y="${py}"/>`).join("")}</Array>`
       : "";
     // 라벨은 기본이 선의 한가운데다. 짧은 선이 모이면 글자끼리 겹치므로
-    // `at`(-1 출발쪽 ~ 1 도착쪽) 과 `nudge`([dx,dy]) 로 비켜 놓는다.
+    // `at`(-1 출발쪽 ~ 1 도착쪽) 으로 비켜 놓는다.
     const at = e.at != null ? ` x="${e.at}"` : "";
-    const nudge = e.nudge
-      ? `<mxPoint as="offset" x="${e.nudge[0]}" y="${e.nudge[1]}"/>`
-      : "";
     cells.push(
       `<mxCell id="${esc(id)}" value="${esc(e.label ?? "")}" style="${style}" edge="1" parent="1" source="${esc(e.from)}" target="${esc(e.to)}">` +
-        `<mxGeometry relative="1"${at} as="geometry">${points}${nudge}</mxGeometry></mxCell>`,
+        `<mxGeometry relative="1"${at} as="geometry">${points}</mxGeometry></mxCell>`,
     );
   }
 

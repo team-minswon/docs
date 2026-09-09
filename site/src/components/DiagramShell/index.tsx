@@ -27,13 +27,6 @@ type Props = {
   canvasRef?: React.RefObject<HTMLDivElement | null>;
   /** 바깥에서 `fit()` 을 부를 수 있게 열어 둔다. */
   apiRef?: React.MutableRefObject<ShellApi | null>;
-  /**
-   * 처음 배율을 어떻게 잡나.
-   *   contain     — 그림 전체가 들어오게. mermaid 처럼 세로로 긴 그림의 기본값이다.
-   *   width-first — 세로가 훨씬 빡빡하면 가로만 맞추고 세로는 넘치게 둔다.
-   *                 draw.io 의 화면 트리처럼 글자가 작아지면 못 읽는 그림에 쓴다.
-   */
-  fitMode?: 'contain' | 'width-first';
   onStageClick?: (event: React.MouseEvent) => void;
   onEscape?: () => void;
   children?: React.ReactNode;
@@ -61,7 +54,6 @@ export default function DiagramShell({
   diagramId,
   canvasRef,
   apiRef,
-  fitMode = 'contain',
   onStageClick,
   onEscape,
   children,
@@ -95,19 +87,20 @@ export default function DiagramShell({
     // 무대가 아직 자리를 못 잡았으면(탭이 숨어 있거나 첫 그림 전) 손대지 않는다.
     // 여기서 계산하면 배율이 음수가 된다. 크기가 잡히면 ResizeObserver 가 다시 부른다.
     if (stage.clientWidth <= pad * 2 || stage.clientHeight <= pad * 2) return;
-    const kx = (stage.clientWidth - pad * 2) / box.width;
-    const ky = (stage.clientHeight - pad * 2) / box.height;
-    // 세로가 가로보다 한참 더 빡빡할 때만 가로를 우선한다. 그 판단은 부르는 쪽이 한다.
-    const tall = fitMode === 'width-first' && ky < kx * 0.6;
-    const k = Math.min(tall ? kx : Math.min(kx, ky), ZOOM_MAX);
+    // 그림 전체가 들어오게 맞춘다. 더 크게 보고 싶으면 확대해서 끌어 본다.
+    const k = Math.min(
+      (stage.clientWidth - pad * 2) / box.width,
+      (stage.clientHeight - pad * 2) / box.height,
+      ZOOM_MAX,
+    );
     setView({
       k,
       x: (stage.clientWidth - box.width * k) / 2,
-      y: tall ? pad : (stage.clientHeight - box.height * k) / 2,
+      y: (stage.clientHeight - box.height * k) / 2,
     });
     touched.current = false;
     setReady(true);
-  }, [canvas, fitMode]);
+  }, [canvas]);
 
   /**
    * 그림이 끝내 안 오면 기다리다 그냥 있는 것을 내보인다.
