@@ -36,7 +36,7 @@ info:
     대칭으로 가려면 server 의 ai 호출 둘(`AgentChatSseClient`, `analysis` 클라이언트)이 헤더를
     실어야 하므로, **먼저 정한 뒤 양쪽을 같은 변경으로 맞춘다** — 여기만 고치면 모든 호출이
     401이 된다. (server 의 채팅 클라이언트는 PRO-44 에서 `AgentChatAiClient` 가 됐다.)
-  version: "3.2.0"
+  version: "3.3.0"
 servers:
   - url: "/"
     description: "내부 네트워크의 heymoa-ai 인스턴스"
@@ -853,7 +853,9 @@ components:
       enum:
       - RELATIONS
       - EVALUATION
+      - SUMMARY
       type: string
+      description: SUMMARY 는 RELATIONS 결과를 골격으로 쓰므로 같은 요청에 RELATIONS 가 있어야 하고 retainedResults 로 대신할 수 없다. RELATIONS 가 실패하면 SUMMARY 는 같은 사유로 실패한다.
     MeetingApplyStatus:
       enum:
       - IN_PROGRESS
@@ -1166,7 +1168,7 @@ components:
         requestedRegions:
           items:
             $ref: '#/components/schemas/MeetingAnalysisRegion'
-          maxItems: 2
+          maxItems: 3
           minItems: 1
           type: array
           uniqueItems: true
@@ -1455,6 +1457,334 @@ components:
       - resultVersion
       - result
       type: object
+    MeetingSummarySucceededBody:
+      additionalProperties: false
+      properties:
+        region:
+          const: SUMMARY
+          type: string
+        status:
+          const: SUCCEEDED
+          type: string
+        resultVersion:
+          $ref: '#/components/schemas/MeetingTsidWire'
+        result:
+          $ref: '#/components/schemas/MeetingSummaryBody'
+      required:
+      - region
+      - status
+      - resultVersion
+      - result
+      type: object
+    MeetingSummaryBody:
+      description: 회의 명제를 주제 클러스터로 묶은 골격(코드)과 그 위의 서술(모델)이다. 철회를 뺀 모든 명제가 어느 클러스터엔가 있다. 명제·관계 참조만 담고 새 명제를 만들지 않으며, 문장은 kind 가 없다. 화면은 클러스터를 묶음, 명제를 노드, 관계를 엣지로 좌표 없이 그린다.
+      additionalProperties: false
+      properties:
+        clusters:
+          items:
+            $ref: '#/components/schemas/MeetingClusterBody'
+          type: array
+        headline:
+          anyOf:
+          - $ref: '#/components/schemas/MeetingHeadlineBody'
+          - type: 'null'
+          description: 클러스터가 하나도 없으면(정상 빈 회의, 관계 없는 명제만 있는 회의) null 이고 lead·paragraphs 도 빈다.
+        lead:
+          items:
+            $ref: '#/components/schemas/MeetingLeadSentenceBody'
+          type: array
+        paragraphs:
+          items:
+            $ref: '#/components/schemas/MeetingSummaryParagraphBody'
+          type: array
+      required:
+      - clusters
+      - headline
+      - lead
+      - paragraphs
+      type: object
+    MeetingClusterBody:
+      description: 안건 하나를 뿌리로 한 묶음이거나(agenda 있음) 어느 안건에도 닿지 않는 연결 성분(agenda null)이다. 큰 묶음은 모델이 주제로 나눠 여러 묶음이 되고, 관계가 하나도 없는 명제(소속 없는 안건 포함)는 모아서 역시 주제로 나눈다(agenda null, relations 빈 목록). 묶음을 안건 후보로 올리는 것은 서버의 승인 흐름이다(후보로서의 쓸모는 아직 실측되지 않았다). ordinal 은 paragraphs 와 짝이 맞는다.
+      additionalProperties: false
+      properties:
+        ordinal:
+          exclusiveMinimum: 0
+          type: integer
+        agenda:
+          anyOf:
+          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          - type: 'null'
+          description: 뿌리 안건이다. 큰 묶음을 주제로 나누면 같은 안건이 여러 묶음의 뿌리가 된다(하위 주제).
+        center:
+          anyOf:
+          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          - type: 'null'
+          description: 묶음의 가운데 노드다. 안건이 있으면 안건, 없으면 관계를 가장 많이 맺은 결정·이슈, 관계 없는 묶음이면 null. 화면이 이 노드를 가운데 놓고 그린다.
+        members:
+          items:
+            $ref: '#/components/schemas/MeetingClusterMemberBody'
+          type: array
+        relations:
+          items:
+            $ref: '#/components/schemas/MeetingRelationKeyBody'
+          type: array
+        also:
+          items:
+            anyOf:
+            - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+            - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          type: array
+        signals:
+          $ref: '#/components/schemas/MeetingClusterSignalsBody'
+      required:
+      - ordinal
+      - agenda
+      - center
+      - members
+      - relations
+      - also
+      - signals
+      type: object
+    MeetingClusterMemberBody:
+      additionalProperties: false
+      properties:
+        proposal:
+          anyOf:
+          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+        kind:
+          $ref: '#/components/schemas/MeetingProposalKind'
+        uncertain:
+          type: boolean
+          description: UNCERTAIN 판정 관계로만 클러스터에 들어온 구성원이면 true 다.
+      required:
+      - proposal
+      - kind
+      - uncertain
+      type: object
+    MeetingRelationKeyBody:
+      description: 같은 실행의 RELATIONS 결과 안에서 관계 하나를 가리키는 (source, target, kind) 삼중항이다. 관계에는 식별자가 없고 선별이 이 셋으로 중복을 합친다.
+      additionalProperties: false
+      properties:
+        source:
+          anyOf:
+          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+        target:
+          anyOf:
+          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+        kind:
+          pattern: ^[A-Z][A-Z0-9_]*$
+          type: string
+      required:
+      - source
+      - target
+      - kind
+      type: object
+    MeetingClusterSignalsBody:
+      description: 리드가 어느 클러스터를 먼저 말할지 고르는 데 쓴 값이다. 코드가 세고 모델은 고르지 않는다.
+      additionalProperties: false
+      properties:
+        proposals:
+          minimum: 0
+          type: integer
+        conclusions:
+          minimum: 0
+          type: integer
+          description: 결정과 할 일의 수다.
+        open:
+          minimum: 0
+          type: integer
+          description: 결론 없이 남은 질문·이슈의 수다.
+        agendaSequence:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          description: 뿌리 안건의 첫 인용 발화 sequence 다. 뿌리가 없으면 null 이다.
+      required:
+      - proposals
+      - conclusions
+      - open
+      - agendaSequence
+      type: object
+    MeetingHeadlineBody:
+      description: timeline 에 서는 한 줄이다. 리드의 첫 문장을 자른 것이 아니다.
+      additionalProperties: false
+      properties:
+        text:
+          minLength: 1
+          type: string
+        clusters:
+          items:
+            exclusiveMinimum: 0
+            type: integer
+          minItems: 1
+          type: array
+      required:
+      - text
+      - clusters
+      type: object
+    MeetingLeadSentenceBody:
+      additionalProperties: false
+      properties:
+        text:
+          minLength: 1
+          type: string
+        clusters:
+          items:
+            exclusiveMinimum: 0
+            type: integer
+          minItems: 1
+          type: array
+      required:
+      - text
+      - clusters
+      type: object
+    MeetingSummaryParagraphBody:
+      additionalProperties: false
+      properties:
+        ordinal:
+          exclusiveMinimum: 0
+          type: integer
+        topic:
+          minLength: 1
+          type: string
+          description: 뿌리 안건이 있으면 코드가 안건 본문을 넣고, 없으면 모델이 쓴 한 줄이다.
+        slots:
+          $ref: '#/components/schemas/MeetingParagraphSlotsBody'
+        sentences:
+          items:
+            $ref: '#/components/schemas/MeetingSummarySentenceBody'
+          type: array
+        open:
+          items:
+            anyOf:
+            - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+            - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          description: 결론 없이 남은 질문·이슈다. 서술이 아니라 참조다.
+          type: array
+      required:
+      - ordinal
+      - topic
+      - slots
+      - sentences
+      - open
+      type: object
+    MeetingParagraphSlotsBody:
+      description: 단락의 골격이다. 코드가 관계로 채우며, 어느 관계에도 안 붙은 인사이트·현황은 observations 에 남는다.
+      additionalProperties: false
+      properties:
+        decisions:
+          items:
+            $ref: '#/components/schemas/MeetingDecisionSlotBody'
+          type: array
+        actions:
+          items:
+            $ref: '#/components/schemas/MeetingActionSlotBody'
+          type: array
+        issues:
+          items:
+            $ref: '#/components/schemas/MeetingIssueSlotBody'
+          type: array
+        observations:
+          items:
+            anyOf:
+            - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+            - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          type: array
+      required:
+      - decisions
+      - actions
+      - issues
+      - observations
+      type: object
+    MeetingDecisionSlotBody:
+      additionalProperties: false
+      properties:
+        proposal:
+          anyOf:
+          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+        insights:
+          items:
+            anyOf:
+            - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+            - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          description: SUPPORTS_DECISION 으로 이 결정에 붙은 인사이트다.
+          type: array
+      required:
+      - proposal
+      - insights
+      type: object
+    MeetingActionSlotBody:
+      additionalProperties: false
+      properties:
+        proposal:
+          anyOf:
+          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+        progress:
+          items:
+            anyOf:
+            - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+            - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          description: REPORTS_PROGRESS 로 이 할 일에 붙은 현황이다.
+          type: array
+      required:
+      - proposal
+      - progress
+      type: object
+    MeetingIssueSlotBody:
+      additionalProperties: false
+      properties:
+        proposal:
+          anyOf:
+          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+        background:
+          items:
+            anyOf:
+            - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+            - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          description: 이 이슈가 BACKGROUND 로 배경이 된 결정이다.
+          type: array
+        resolvedBy:
+          items:
+            anyOf:
+            - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+            - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          description: RESOLVES 로 이 이슈를 해결하는 결정이다.
+          type: array
+      required:
+      - proposal
+      - background
+      - resolvedBy
+      type: object
+    MeetingSummarySentenceBody:
+      additionalProperties: false
+      properties:
+        text:
+          minLength: 1
+          type: string
+        proposals:
+          items:
+            anyOf:
+            - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+            - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          minItems: 1
+          type: array
+        relations:
+          items:
+            $ref: '#/components/schemas/MeetingRelationKeyBody'
+          type: array
+      required:
+      - text
+      - proposals
+      - relations
+      type: object
     MeetingRegionErrorBody:
       properties:
         code:
@@ -1471,6 +1801,7 @@ components:
       anyOf:
       - $ref: '#/components/schemas/MeetingRelationsSucceededBody'
       - $ref: '#/components/schemas/MeetingEvaluationSucceededBody'
+      - $ref: '#/components/schemas/MeetingSummarySucceededBody'
       - $ref: '#/components/schemas/MeetingRegionFailedBody'
     MeetingRegionFailedBody:
       additionalProperties: false
@@ -1543,7 +1874,7 @@ components:
         requestedRegions:
           items:
             $ref: '#/components/schemas/MeetingAnalysisRegion'
-          maxItems: 2
+          maxItems: 3
           minItems: 1
           type: array
         regions:
