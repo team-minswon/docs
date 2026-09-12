@@ -3,7 +3,7 @@
  "height": 1134,
  "labels": {
   "web": "Vercel · Next.js",
-  "user": "사용자",
+  "user": "사용자 / 브라우저",
   "cf": "Cloudflare · DNS",
   "gha": "GitHub Actions · CI/CD",
   "cloud": "AWS Cloud",
@@ -18,13 +18,13 @@
   "cka": "ElastiCache Valkey 9.1 · primary",
   "azb": "Availability Zone · ap-northeast-2b",
   "pubb": "Public subnet",
+  "svc": "ECS Service · heymoa-server · (Kotlin · Spring Boot)",
+  "svct": "Fargate task × N",
   "prvb": "Private subnet",
   "rdsb": "RDS PostgreSQL 18.4 · standby",
   "ckb": "ElastiCache Valkey 9.1 · replica",
   "ecscl": "ECS Cluster · Fargate",
-  "svc": "ECS Service · heymoa-server (Kotlin · Spring Boot)",
-  "svct": "Fargate task × N",
-  "aic": "ECS Service · heymoa-ai (Python · FastAPI · LangGraph)",
+  "aic": "ECS Service · heymoa-ai · (Python · FastAPI · LangGraph)",
   "aict": "Fargate task × N",
   "reg2": "리전 서비스",
   "acm": "ACM",
@@ -34,11 +34,11 @@
   "ses": "SES",
   "cw": "CloudWatch Logs",
   "extg": "외부 서비스",
-  "x0": "Soniox · 실시간 전사",
-  "x1": "pyannote.ai · 화자 분리",
-  "x2": "OpenRouter · LLM 게이트웨이",
-  "x3": "Langfuse · LLM 실행 추적",
-  "x4": "Grafana Cloud · 로그 · 메트릭 · 트레이스"
+  "x0": "Soniox (실시간 전사, STT)",
+  "x1": "pyannote.ai (화자 분리)",
+  "x2": "OpenRouter (LLM 게이트웨이)",
+  "x3": "Langfuse (LLM 실행 추적)",
+  "x4": "Grafana Cloud (Log, Metric, Trace)"
  },
  "edges": [
   {
@@ -50,6 +50,16 @@
    "id": "p-V-GMPkqEqsRO0PWjBK-13",
    "from": "alb",
    "to": "svc"
+  },
+  {
+   "id": "e7",
+   "from": "aic",
+   "to": "svc"
+  },
+  {
+   "id": "e6",
+   "from": "svc",
+   "to": "aic"
   },
   {
    "id": "p-V-GMPkqEqsRO0PWjBK-12",
@@ -70,24 +80,13 @@
   {
    "id": "e3",
    "from": "user",
-   "to": "igw"
+   "to": "igw",
+   "label": "REST · WebSocket"
   },
   {
    "id": "e4",
    "from": "igw",
    "to": "alb"
-  },
-  {
-   "id": "e6",
-   "from": "svc",
-   "to": "aic",
-   "label": "Service Connect · 8000"
-  },
-  {
-   "id": "e7",
-   "from": "aic",
-   "to": "svc",
-   "label": "Service Connect · 8080"
   },
   {
    "id": "e8",
@@ -145,6 +144,12 @@
    "id": "r4",
    "from": "ecscl",
    "to": "ses"
+  },
+  {
+   "id": "e5",
+   "from": "web",
+   "to": "igw",
+   "label": "REST"
   }
  ],
  "parent": {
@@ -159,12 +164,12 @@
   "cka": "prva",
   "azb": "vpc",
   "pubb": "azb",
+  "svc": "pubb",
+  "svct": "svc",
   "prvb": "azb",
   "rdsb": "prvb",
   "ckb": "prvb",
   "ecscl": "vpc",
-  "svc": "vpc",
-  "svct": "svc",
   "aic": "vpc",
   "aict": "aic",
   "reg2": "region",
@@ -189,8 +194,8 @@
   "prva",
   "azb",
   "pubb",
-  "prvb",
   "svc",
+  "prvb",
   "aic",
   "reg2",
   "extg"
