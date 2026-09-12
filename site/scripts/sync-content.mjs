@@ -46,22 +46,40 @@ let VERSIONS = new Map();
  * 그대로 노출된 채 빌드는 초록으로 끝난다. CI 기본값이 `fetch-depth: 1` 이라
  * 아무도 모르게 그렇게 된다 — 그래서 조용히 넘기지 않고 여기서 세운다.
  */
-function assertFullClone() {
-  let shallow;
-  try {
-    shallow = execFileSync("git", ["rev-parse", "--is-shallow-repository"], {
+function isShallow() {
+  return (
+    execFileSync("git", ["rev-parse", "--is-shallow-repository"], {
       cwd: REPO,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
+    }).trim() === "true"
+  );
+}
+
+function assertFullClone() {
+  try {
+    if (!isShallow()) return;
   } catch {
     return; // git 이 없거나 저장소가 아니면 어차피 mtime 으로 떨어진다
   }
-  if (shallow === "true") {
-    throw new Error(
-      "얕은 클론이다. 문서 갱신일이 전부 오늘로 찍힌다 — CI 라면 fetch-depth: 0 으로 받아라.",
-    );
+
+  // Cloudflare Pages 는 커밋 하나만 받고 **깊이를 바꿀 설정이 없다** — `fetch-depth: 0` 은
+  // Actions 얘기라 여기선 줄 데가 없다. 빌더에 origin 인증이 남아 있으면 스스로 되받는다.
+  // 못 받으면 아래에서 원래대로 세운다 — 조용히 오늘 날짜를 찍느니 빌드를 깬다.
+  try {
+    execFileSync("git", ["fetch", "--unshallow", "--no-tags"], {
+      cwd: REPO,
+      stdio: "ignore",
+    });
+    if (!isShallow()) return;
+  } catch {
+    /* 아래에서 세운다 */
   }
+
+  throw new Error(
+    "얕은 클론이고 되받지도 못했다. 문서 갱신일이 전부 오늘로 찍힌다 — " +
+      "GitHub Actions 면 fetch-depth: 0, Cloudflare Pages 면 빌드를 Actions 로 옮겨라.",
+  );
 }
 
 /** site/docs 는 git 이력이 없다. 반드시 **원본 경로**로 조회해야 한다. */
