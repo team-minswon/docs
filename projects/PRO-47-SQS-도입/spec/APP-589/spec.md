@@ -23,6 +23,7 @@ APP-590 부터는 전부 「무엇을 큐로 옮기나」이고, 큐·권한·�
 - [ ] `spring-cloud-aws-starter-sqs` 의존성
 - [ ] `MessageProducer` 의 SQS 구현 — `MessageGroupId` = `group_key`, `MessageDeduplicationId` = 아웃박스 행 `id`
 - [ ] `event_type` → 목적지 매핑. **코드에 둔다** — 열을 만들면 코드와 행이 어긋날 자리가 생긴다
+- [ ] 구현이 하나면 고르는 장치를 만들지 않는다. **둘째가 생길 때** 이 이슈가 고르는 방법을 정한다 — 도메인 이벤트 팬아웃에 SNS 가 올 수 있다([큐 규격](../../docs/큐-규격.md))
 - [ ] 리스너 규약 — 받자마자 전용 executor 로 넘기고 즉시 반환. **리스너 스레드에서 무거운 일을 하면 visibility 가 만료되며 같은 일이 두 번 돈다**
 - [ ] 큐 권한이 없어도 앱이 뜨게 한다
 
