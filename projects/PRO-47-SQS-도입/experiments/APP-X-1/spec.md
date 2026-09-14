@@ -43,8 +43,6 @@ CreateWorkspaceInvitationService
 
 ## 3. 코드 — `com.heymoa.outbox`
 
-도메인이 아닌 새 최상위 슬라이스다. `common/` 은 인프라 배선만 들고 있어 엔티티를 둘 자리가 아니다.
-
 | 자리 | 하는 일 |
 |---|---|
 | `domain/OutboxEvent` | `id`(BIGINT) 가 그대로 FIFO `MessageDeduplicationId` 다 — [왜](../../docs/아웃박스.md) |
