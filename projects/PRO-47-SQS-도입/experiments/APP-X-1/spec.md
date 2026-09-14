@@ -38,6 +38,7 @@ CreateWorkspaceInvitationService
 
 - `id` 는 **`BIGINT IDENTITY`** 다. 외부로 안 나가므로 TSID 를 안 쓰고, 삽입 순서가 정렬 tiebreaker 를 공짜로 준다
 - `payload` 는 **JSONB** 이고 `CHECK (length(payload::text) <= 2048)` 로 막는다. **식별자만** 싣는다 — 입력은 받는 쪽이 행에서 읽는다
+- 상태는 `status` **셋**(`PENDING` · `PUBLISHED` · `FAILED`) + `retry_count` + `next_attempt_at`. **`FAILED` 가 이 표의 DLQ 다** — 상한(10회)을 넘긴 행을 격리하고, 백오프가 없으면 그 상한이 일시 장애를 못 견딘다
 - `aggregate_id` 는 여러 표를 가리키므로 **FK 를 못 건다**
 - V 번호는 `origin/dev` 최댓값이 아니라 **base 브랜치(`pro-34`) 기준**이다. pro-34 가 V46 이라 V47 이고, 브랜치를 따기 전에 다시 확인한다
 
