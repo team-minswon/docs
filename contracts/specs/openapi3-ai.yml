@@ -41,23 +41,21 @@ servers:
   - url: "/"
     description: "내부 네트워크의 heymoa-ai 인스턴스"
 tags:
-  - name: "Analyses"
-    description: "회의 종료 후 비동기 분석 (202 + callback 패턴)"
   - name: "AgentChats"
     description: "agent 채팅 (202 + Valkey Stream)"
   - name: "MeetingAnalyses"
     description: "회의 명제 연결·맥락·평가"
   - name: "ProjectAnalyses"
-    description: "프로젝트 비교·개념 요약"
+    description: "프로젝트 개념 요약"
 paths:
   /internal/v1/project-analyses:
     post:
       tags:
       - ProjectAnalyses
       operationId: createProjectAnalysis
-      summary: 프로젝트 비교·개념 요약 접수와 보관 결과 재전달
-      description: APP-461 / PRO-34. 비교와 개념 요약은 독립 요청이다. 완전한 프로젝트 설명·승인본을 받고 비교에만 회의 원본·검토본을 받는다. AI가 준비·의미를
-        검증하며 App Server가 권한·저장 revision CAS·승인을 맡는다. 동일 요청은 보관 결과를 재전달한다. 재생성은 같은 프로젝트·회의·목적의 종결된 previousRunId와
+      summary: 프로젝트 개념 요약 접수와 보관 결과 재전달
+      description: APP-461 / PRO-34. 개념 요약만 받는다. 회의 명제와 프로젝트 지식의 비교는 APP-569 부터 회의 분석 RELATIONS 결과로 온다. 완전한 프로젝트
+        설명·승인본을 받는다. AI가 준비·의미를 검증하며 App Server가 권한·저장 revision CAS·승인을 맡는다. 동일 요청은 보관 결과를 재전달한다. 재생성은 같은 프로젝트·목적의 종결된 previousRunId와
         새 requestId로 요청한다. 200은 생성 본문을 포함하지 않으며 승인 완료를 뜻하지 않는다. 상태/콜백 대기 만료와 전달 실패는 App Server 소유 재요청 정책으로
         같은 POST를 재전송한다. inputVersion은 AI 입력 추적이며 승인 version CAS를 대체하지 않는다.
       requestBody:
@@ -101,9 +99,9 @@ paths:
         projectAnalysisResult:
           '{$request.body#/callbackUrl}':
             post:
-              summary: 종결된 프로젝트 비교·개념 요약 결과 전달
-              description: 해당 목적의 종결 결과만 전달한다. 성공은 resultVersion/result, 실패는 error를 가지며 반대 필드는 null이다. 변경
-                효과의 미변경 필드는 생략하고 명시적 null 해제는 보존한다. 204만 ACK이며 redirect를 따르지 않는다. 204 외 응답 또는 ACK 유실은 App
+              summary: 종결된 프로젝트 개념 요약 결과 전달
+              description: 해당 목적의 종결 결과만 전달한다. 성공은 resultVersion/result, 실패는 error를 가지며 반대 필드는 null이다.
+                204만 ACK이며 redirect를 따르지 않는다. 204 외 응답 또는 ACK 유실은 App
                 Server의 같은 POST 재요청으로 재전달한다.
               parameters:
               - name: X-Internal-Token
@@ -198,72 +196,6 @@ paths:
                   description: 수신 완료
                 '401':
                   description: 내부 시크릿 없음 또는 불일치
-  /internal/v1/analyses:
-    post:
-      tags:
-        - "Analyses"
-      summary: "분석 잡 접수"
-      description: |
-        회의 종료 시 노트의 전사 전체를 받아 OVERVIEW / ACTION_ITEM / DECISION 세 섹션의
-        항목을 뽑는다. 항목마다 그 항목이 나온 전사 세그먼트 id를 근거로 단다(APP-392).
-        id(analysisId, noteId, segmentId)는 heymoa-server가 발급하는 13자 TSID 문자열이다.
-        검증 후 즉시 202를 반환하고 비동기로 처리하며, 완료·실패 시
-        heymoa-server의 callback endpoint로 결과를 POST한다.
-
-        멱등성: 같은 analysisId 재요청 시 진행 중이든 완료됐든 동일하게 202를
-        반환한다. 이미 완료된 잡이면 callback을 재발송한다. 새 작업을 만들지 않는다.
-      operationId: "createAnalysis"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateAnalysisRequest"
-      responses:
-        "202":
-          description: "접수됨. 결과는 callback으로 전달된다."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AnalysisAcceptedResponse"
-        "400":
-          description: "payload 검증 실패"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-      callbacks:
-        analysisResult:
-          "{$request.body#/callbackUrl}":
-            post:
-              summary: "분석 결과 callback"
-              description: |
-                분석 완료·실패 시 heymoa-ai가 callbackUrl로 결과를 POST한다.
-                callbackUrl은 heymoa-server의
-                POST /internal/v1/callbacks/analyses/{analysisId} 이다.
-                heymoa-server는 이미 완료 처리된 잡에 대한 중복 callback을 무시한다(멱등).
-
-                **X-Internal-Token 공유 시크릿을 실어야 한다 (APP-122 확정).**
-                heymoa-server는 /internal 하위 전 경로를 이 헤더로 차단한다 —
-                헤더가 없으면 401이고 결과가 저장되지 않는다.
-              parameters:
-                - name: "X-Internal-Token"
-                  in: "header"
-                  required: true
-                  description: "heymoa-server와 공유하는 내부 시크릿"
-                  schema:
-                    type: "string"
-              requestBody:
-                required: true
-                content:
-                  application/json:
-                    schema:
-                      $ref: "#/components/schemas/AnalysisResultCallback"
-              responses:
-                "204":
-                  description: "수신 완료"
-                "401":
-                  description: "X-Internal-Token 없음 또는 불일치"
   /internal/v1/agent-chats/{chatId}/messages:
     post:
       tags:
@@ -398,318 +330,6 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
-    CreateAnalysisRequest:
-      type: "object"
-      required:
-        - "analysisId"
-        - "noteId"
-        - "callbackUrl"
-        - "segments"
-      properties:
-        analysisId:
-          type: "string"
-          minLength: 1
-          maxLength: 32
-          description: "heymoa-server가 발급한 잡 id (13자 TSID). 멱등성 키."
-        noteId:
-          type: "string"
-          minLength: 1
-          maxLength: 32
-        callbackUrl:
-          type: "string"
-          format: "uri"
-          description: "결과를 POST할 heymoa-server callback URL (/internal/v1/callbacks/analyses/{analysisId})"
-        language:
-          type: "string"
-          description: "전사 언어 코드 (예: ko, en)"
-        participants:
-          type: "array"
-          items:
-            type: "string"
-          description: "참석자 표시 이름 목록"
-        speakerState:
-          type: "string"
-          enum: ["NONE", "LABELED", "NAMED"]
-          default: "NONE"
-          description: |
-            화자 정보의 수준 (APP-423). **선택 필드다** — 없으면 `NONE`으로 읽는다.
-
-            | 값 | segment의 `speaker` | ai가 뽑을 수 있는 것 |
-            |---|---|---|
-            | `NONE` | 없음 | 결정·변경만. **담당자를 뽑으면 지어낸다** |
-            | `LABELED` | `화자 B` | 누가 제안하고 누가 반대했나 |
-            | `NAMED` | `김민수` | 담당자 이름 |
-
-            **필수로 두면 안 된다.** 화자 분리 전의 heymoa-server는 이 필드를 안 보내는데,
-            `Wire`가 `extra="forbid"`라 필수로 바꾸는 순간 옛 server의 요청이 전부 400이 된다.
-            그리고 그 400은 보통의 400이 아니다 — server의 `AnalysisDispatchHandler`가 400을
-            확정 실패로 보고 **재시도 없이 그 회의의 요약을 마감한다.**
-        segments:
-          type: "array"
-          minItems: 1
-          description: |
-            전사 세그먼트 전체 (시간순). **비어 있으면 보내지 않는다** — 분석할 것이
-            없는 요청이고, heymoa-ai가 400으로 거절한다.
-            server가 이미 빈 전사를 사전 차단한다(APP-196). 이 제약은 그 사실을
-            계약에 적은 것이지 새 규칙이 아니다(APP-234).
-          items:
-            $ref: "#/components/schemas/TranscriptSegment"
-        candidateLedger:
-          $ref: "#/components/schemas/CandidateLedger"
-    CandidateLedger:
-      type: "object"
-      description: |
-        회의 중에 실시간 분류(APP-452)가 쌓아 둔 후보 원장. **보조 입력이라 없어도 분석이 돈다.**
-
-        **필드가 통째로 없는 것과 `candidates`가 빈 것은 다르다.** 앞은 원장을 못 읽었거나
-        아직 안 보내는 것이고, 뒤는 읽었는데 후보가 0건인 회의다.
-
-        **heymoa-ai는 이것을 관대하게 읽는다.** 후보 하나에 모르는 enum 값이 있거나 아래
-        `required`가 빠져 있으면 그 원장만 안 쓰고 분석은 전사만으로 계속한다. 요청 전체를
-        400으로 만들지 않는다 — 그 400은 재시도 없이 그 회의의 요약을 마감시킨다.
-      required:
-        - "snapshotKey"
-        - "candidates"
-      properties:
-        snapshotKey:
-          type: "string"
-          description: "이 원장이 어느 시점의 것인지 되짚는 값"
-        candidates:
-          type: "array"
-          description: "후보 전체. 빈 배열은 후보가 0건인 회의다"
-          items:
-            $ref: "#/components/schemas/LedgerCandidate"
-    LedgerCandidate:
-      type: "object"
-      required:
-        - "candidateId"
-        - "revision"
-        - "kind"
-        - "status"
-        - "closeReason"
-        - "content"
-        - "evidenceLinks"
-        - "createdSequence"
-        - "lastEvidenceSequence"
-        - "aiSemanticRevisionCount"
-      properties:
-        candidateId:
-          type: "string"
-          minLength: 1
-          maxLength: 32
-          description: "후보 id (13자 TSID)"
-        revision:
-          type: "integer"
-          minimum: 1
-          description: "이 후보의 revision. 내용이 바뀔 때마다 오른다"
-        kind:
-          type: "string"
-          enum: ["AGENDA", "DECISION", "ACTION_ITEM", "ISSUE", "QUESTION", "STATUS_REPORT", "INSIGHT"]
-        status:
-          type: "string"
-          enum: ["OPEN", "CLOSED"]
-        closeReason:
-          type: "string"
-          nullable: true
-          enum: ["RETRACTED", "RESOLVED"]
-          description: "닫힌 사유. 열려 있으면 `null`이다. **모르는 값은 `null`과 다르다** — 그 후보를 안 쓴다"
-        content:
-          type: "string"
-          minLength: 1
-          maxLength: 500
-        evidenceLinks:
-          type: "array"
-          items:
-            $ref: "#/components/schemas/LedgerEvidence"
-        createdSequence:
-          type: "integer"
-          nullable: true
-        lastEvidenceSequence:
-          type: "integer"
-          nullable: true
-        aiSemanticRevisionCount:
-          type: "integer"
-          nullable: true
-          description: "AI가 의미를 고친 횟수. 렌더에는 안 쓰지만 계약에 있어야 한다"
-    LedgerEvidence:
-      type: "object"
-      required:
-        - "segmentId"
-        - "sequence"
-        - "role"
-      properties:
-        segmentId:
-          type: "string"
-          minLength: 1
-          maxLength: 32
-        sequence:
-          type: "integer"
-        role:
-          type: "string"
-          enum: ["SUPPORTS", "REFUTES", "CONDITIONS", "RETRACTS", "REFERENCES"]
-          description: |
-            근거가 그 후보에 대해 하는 역할이다. **간선 라벨이지 명제의 유효성이 아니다.**
-            heymoa-ai는 모르는 값이 오면 그 후보를 안 쓴다.
-    TranscriptSegment:
-      type: "object"
-      required:
-        - "segmentId"
-        - "text"
-        - "startMs"
-        - "endMs"
-      properties:
-        segmentId:
-          type: "string"
-          minLength: 1
-          maxLength: 32
-          description: |
-            전사 세그먼트 id (13자 TSID). **근거(evidence)가 가리키는 대상이다** — 이것이
-            없으면 분석 항목이 어느 발화에서 나왔는지 되짚을 수 없다(APP-392).
-            heymoa-ai는 이 id를 프롬프트에 넣지 않는다. 줄마다 정수 인덱스를 매겨 모델에
-            보이고, 돌아온 인덱스를 이 id로 되돌린 뒤 callback에 싣는다.
-        text:
-          type: "string"
-        startMs:
-          type: "integer"
-          minimum: 0
-          description: "세션 시작 기준 offset (밀리초)"
-        endMs:
-          type: "integer"
-          minimum: 0
-        speaker:
-          type: "string"
-          description: |
-            화자 표시 이름 (없으면 생략). 무엇이 들어오는지는 요청의 `speakerState`가 정한다 —
-            `LABELED`면 `화자 B`, `NAMED`면 `김민수`, `NONE`이면 이 필드가 없다.
-    AnalysisAcceptedResponse:
-      type: "object"
-      required:
-        - "analysisId"
-        - "status"
-      properties:
-        analysisId:
-          type: "string"
-        status:
-          type: "string"
-          enum: ["ACCEPTED"]
-    AnalysisResultCallback:
-      oneOf:
-        - $ref: "#/components/schemas/AnalysisSucceededCallback"
-        - $ref: "#/components/schemas/AnalysisFailedCallback"
-      discriminator:
-        propertyName: "status"
-        mapping:
-          SUCCEEDED: "#/components/schemas/AnalysisSucceededCallback"
-          FAILED: "#/components/schemas/AnalysisFailedCallback"
-    AnalysisSucceededCallback:
-      type: "object"
-      required:
-        - "analysisId"
-        - "status"
-        - "sections"
-      properties:
-        analysisId:
-          type: "string"
-        status:
-          type: "string"
-          enum: ["SUCCEEDED"]
-        sections:
-          type: "array"
-          description: |
-            섹션마다 항목 목록. **섹션이 발신 단위다** — 섹션별 부분 발신(APP-198)이
-            오면 이 배열의 원소 하나씩 보내면 된다.
-            세 kind가 모두 있어야 한다. 뽑을 것이 없었던 섹션은 `items`가 빈 배열이고,
-            kind 자체가 빠진 것은 분석 실패다.
-          items:
-            $ref: "#/components/schemas/AnalysisSection"
-    AnalysisSection:
-      type: "object"
-      required:
-        - "kind"
-        - "items"
-      properties:
-        kind:
-          $ref: "#/components/schemas/MeetingItemKind"
-        items:
-          type: "array"
-          items:
-            $ref: "#/components/schemas/MeetingItem"
-    MeetingItemKind:
-      type: "string"
-      enum: ["OVERVIEW", "ACTION_ITEM", "DECISION"]
-      description: |
-        OVERVIEW = 회의 개요 핵심 포인트 · ACTION_ITEM = 앞으로 누가 할 일 ·
-        DECISION = 회의에서 정해진 것과 그 기준.
-    MeetingItem:
-      type: "object"
-      required:
-        - "content"
-        - "evidence"
-      properties:
-        content:
-          type: "string"
-          minLength: 1
-          description: "항목 본문 한 줄. 인라인 markdown만 쓴다 — 목록 기호나 제목을 붙이지 않는다."
-        evidence:
-          type: "array"
-          maxItems: 3
-          description: |
-            이 항목이 나온 전사 세그먼트 id. 요청의 `segments[].segmentId` 중에서만 고른다.
-            **비어 있어도 된다** — 근거를 특정하지 못한 항목을 버리는 대신 근거 없이 둔다.
-            server가 앞 3개만 저장하고, 이 노트 소속이 아닌 id는 버린다.
-          items:
-            type: "string"
-            minLength: 1
-            maxLength: 32
-        sourceCandidates:
-          type: "array"
-          description: |
-            이 항목이 채택한 회의 중 후보(APP-452 원장). **채택이 없으면 이 키가 통째로 빠진다.**
-
-            비었을 때 키를 안 보내는 것이 배포 순서를 지켜 준다 — 이 키는 원장을 실제로 읽은
-            실행에서만 생기고, 원장은 heymoa-server가 보내야 오므로 **server가 준비되기 전에는
-            나갈 수가 없다.** 받는 쪽이 모르는 필드에 엄격해도 안전하다.
-          items:
-            $ref: "#/components/schemas/SourceCandidate"
-    SourceCandidate:
-      type: "object"
-      required:
-        - "candidateId"
-        - "revision"
-      properties:
-        candidateId:
-          type: "string"
-          minLength: 1
-          maxLength: 32
-        revision:
-          type: "integer"
-          minimum: 1
-          description: "채택한 시점의 revision. 뒤에 후보가 바뀌어도 무엇을 근거로 썼는지 남는다"
-    AnalysisFailedCallback:
-      type: "object"
-      required:
-        - "analysisId"
-        - "status"
-        - "error"
-      properties:
-        analysisId:
-          type: "string"
-        status:
-          type: "string"
-          enum: ["FAILED"]
-        error:
-          $ref: "#/components/schemas/AnalysisError"
-    AnalysisError:
-      type: "object"
-      required:
-        - "code"
-        - "message"
-      properties:
-        code:
-          type: "string"
-          description: "기계 판독용 에러 코드 (예: LLM_PROVIDER_ERROR, INVALID_TRANSCRIPT, TIMEOUT)"
-        message:
-          type: "string"
     AgentChatMessageRequest:
       type: "object"
       additionalProperties: false
@@ -899,6 +519,21 @@ components:
           items:
             $ref: '#/components/schemas/MeetingSpeakerBody'
           type: array
+        analysisDate:
+          type: string
+          format: date
+          description: 회의 종료 날짜(Asia/Seoul). 같은 노트의 모든 요청이 같은 값이다.
+        approvalVersion:
+          $ref: '#/components/schemas/MeetingNonNegative'
+        participants:
+          items:
+            $ref: '#/components/schemas/MeetingParticipantBody'
+          type: array
+        agendas:
+          items:
+            $ref: '#/components/schemas/MeetingAgendaBody'
+          type: array
+          description: 동결된 사전 안건. 판정의 맥락으로만 읽고 관계 끝점이 되지 않는다.
         reviewSnapshot:
           anyOf:
           - $ref: '#/components/schemas/MeetingReviewSnapshotBody'
@@ -911,6 +546,10 @@ components:
       - proposals
       - utterances
       - speakers
+      - analysisDate
+      - approvalVersion
+      - participants
+      - agendas
       type: object
     MeetingReviewSnapshotBody:
       additionalProperties: false
@@ -1064,11 +703,46 @@ components:
           anyOf:
           - type: string
           - type: 'null'
+        startedAtMs:
+          $ref: '#/components/schemas/MeetingNonNegative'
       required:
       - id
       - sequence
       - text
       - speakerId
+      - startedAtMs
+      type: object
+    MeetingParticipantKind:
+      enum:
+      - USER
+      - GUEST
+      type: string
+      description: 회의를 넘어 같은 사람을 가리키는 식별자의 종류다.
+    MeetingParticipantBody:
+      description: 회의 참여자. 계정 또는 워크스페이스 임시 참여자이고 회의마다 생기는 참여 행 id 가 아니다.
+      additionalProperties: false
+      properties:
+        type:
+          $ref: '#/components/schemas/MeetingParticipantKind'
+        id:
+          $ref: '#/components/schemas/MeetingTsid'
+        name:
+          type: string
+      required:
+      - type
+      - id
+      - name
+      type: object
+    MeetingAgendaBody:
+      additionalProperties: false
+      properties:
+        agendaId:
+          $ref: '#/components/schemas/MeetingTsid'
+        content:
+          type: string
+      required:
+      - agendaId
+      - content
       type: object
     MeetingNonNegative:
       minimum: 0
@@ -1178,14 +852,22 @@ components:
           type: string
           description: 허용된 App Server 출처의 /internal/v1/callbacks/meeting-analyses/{requestId}. 사용자 정보, query,
             fragment는 금지한다.
+        workspaceId:
+          $ref: '#/components/schemas/MeetingTsid'
+        requestedBy:
+          $ref: '#/components/schemas/MeetingTsid'
         inputs:
           $ref: '#/components/schemas/MeetingInputBody'
       required:
       - requestId
       - requestedRegions
       - callbackUrl
+      - workspaceId
+      - requestedBy
       - inputs
       type: object
+      description: workspaceId·requestedBy 는 서버 지식 조회의 권한 문맥이고 requestedBy 는 회의 시작자다. 결과를 바꾸지 않으므로 inputs 밖에 두며
+        inputVersion 에 들어가지 않는다.
     MeetingRunStatus:
       enum:
       - ACCEPTED
@@ -1364,9 +1046,203 @@ components:
           items:
             $ref: '#/components/schemas/MeetingRelationBody'
           type: array
+        assignments:
+          items:
+            $ref: '#/components/schemas/MeetingAssignmentBody'
+          type: array
+        projectRelations:
+          items:
+            $ref: '#/components/schemas/MeetingProjectRelationBody'
+          type: array
+        taskChanges:
+          items:
+            $ref: '#/components/schemas/MeetingTaskChangeBody'
+          type: array
       required:
       - contexts
       - relations
+      - assignments
+      - projectRelations
+      - taskChanges
+      type: object
+    MeetingAssignmentBody:
+      description: 할 일 명제 하나의 담당·기한. proposal 은 ACTION_ITEM 이다. 값이 null 일 때만 후보를 싣고, 값이 있으면 후보는 빈 목록이다.
+      additionalProperties: false
+      properties:
+        proposal:
+          anyOf:
+          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+        assignee:
+          anyOf:
+          - $ref: '#/components/schemas/MeetingAssigneeBody'
+          - type: 'null'
+        assigneeCandidates:
+          items:
+            $ref: '#/components/schemas/MeetingAssigneeBody'
+          type: array
+        due:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+        dueCandidates:
+          items:
+            type: string
+            format: date
+          type: array
+        citations:
+          items:
+            $ref: '#/components/schemas/MeetingTsidWire'
+          type: array
+      required:
+      - proposal
+      - assignee
+      - assigneeCandidates
+      - due
+      - dueCandidates
+      - citations
+      type: object
+    MeetingAssigneeBody:
+      description: 담당 참조. 이름 원문은 없다. 회의에서 말한 사람은 SPEAKER, 말하지 않은 참여자만 PARTICIPANT 로 낸다.
+      anyOf:
+      - $ref: '#/components/schemas/MeetingSpeakerAssigneeBody'
+      - $ref: '#/components/schemas/MeetingParticipantAssigneeBody'
+    MeetingSpeakerAssigneeBody:
+      additionalProperties: false
+      properties:
+        type:
+          const: SPEAKER
+          type: string
+        speakerId:
+          minLength: 1
+          type: string
+          description: 요청 inputs.speakers 의 id 그대로다.
+      required:
+      - type
+      - speakerId
+      type: object
+    MeetingParticipantAssigneeBody:
+      additionalProperties: false
+      properties:
+        type:
+          const: PARTICIPANT
+          type: string
+        participantType:
+          $ref: '#/components/schemas/MeetingParticipantKind'
+        id:
+          $ref: '#/components/schemas/MeetingTsidWire'
+      required:
+      - type
+      - participantType
+      - id
+      type: object
+    MeetingProjectRelationBody:
+      description: 이번 회의 원장 명제에서 요청 판의 현재 지식 노드·할 일로 가는 관계다. 충돌·대체도 이 관계로 온다. 서버는 kind 를 해석하지 않고 endsTarget 만 본다.
+      additionalProperties: false
+      properties:
+        source:
+          anyOf:
+          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+        target:
+          $ref: '#/components/schemas/ProjectApprovedReferenceBody'
+        kind:
+          pattern: ^[A-Z][A-Z0-9_]*$
+          type: string
+          description: AI 소유의 열린 관계 식별자다.
+        label:
+          minLength: 1
+          type: string
+        definitionVersion:
+          exclusiveMinimum: 0
+          type: integer
+        judgment:
+          $ref: '#/components/schemas/MeetingRelationJudgment'
+        endsTarget:
+          type: boolean
+          description: 도착 노드를 끝내자는 제안(대체 제안)이다. AI 코드가 kind 정의에서 붙이며 도착이 할 일이면 늘 false 다.
+        reason:
+          minLength: 1
+          type: string
+        conditions:
+          anyOf:
+          - minLength: 1
+            type: string
+          - type: 'null'
+        citations:
+          items:
+            $ref: '#/components/schemas/MeetingTsidWire'
+          type: array
+          description: 이번 회의 발화 id.
+        approvedEvidence:
+          items:
+            $ref: '#/components/schemas/MeetingTsidWire'
+          type: array
+          description: 도착 항목의 근거 발화 id.
+      required:
+      - source
+      - target
+      - kind
+      - label
+      - definitionVersion
+      - judgment
+      - endsTarget
+      - reason
+      - conditions
+      - citations
+      - approvedEvidence
+      type: object
+    MeetingTaskChangeBody:
+      description: 기존 할 일의 변경 제안. 검토 표시용이고 사람이 할 일 API 로 반영한다. 적지 않은 필드는 미변경이라 키가 없고, status·assignee·due 는 null 을
+        받지 않는다. 해제는 assignee·due 의 value 가 null 인 것이다.
+      additionalProperties: false
+      properties:
+        proposal:
+          anyOf:
+          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
+          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+        target:
+          $ref: '#/components/schemas/ProjectApprovedReferenceBody'
+        status:
+          $ref: '#/components/schemas/ProjectTaskStatus'
+        assignee:
+          $ref: '#/components/schemas/MeetingAssigneeChangeBody'
+        due:
+          $ref: '#/components/schemas/MeetingDueChangeBody'
+        reason:
+          minLength: 1
+          type: string
+        citations:
+          items:
+            $ref: '#/components/schemas/MeetingTsidWire'
+          type: array
+      required:
+      - proposal
+      - target
+      - reason
+      - citations
+      type: object
+    MeetingAssigneeChangeBody:
+      additionalProperties: false
+      properties:
+        value:
+          anyOf:
+          - $ref: '#/components/schemas/MeetingAssigneeBody'
+          - type: 'null'
+      required:
+      - value
+      type: object
+    MeetingDueChangeBody:
+      additionalProperties: false
+      properties:
+        value:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+      required:
+      - value
       type: object
     MeetingRelationJudgment:
       enum:
@@ -1903,17 +1779,11 @@ components:
       properties:
         project:
           $ref: '#/components/schemas/ProjectSnapshotBody'
-        meeting:
-          anyOf:
-          - $ref: '#/components/schemas/MeetingInputBody'
-          - type: 'null'
       required:
       - project
-      - meeting
       type: object
     ProjectPurpose:
       enum:
-      - COMPARISON
       - CONCEPT_SUMMARY
       type: string
     ProjectTsid:
@@ -1962,14 +1832,19 @@ components:
           anyOf:
           - $ref: '#/components/schemas/ProjectTaskStatus'
           - type: 'null'
-        assigneeText:
+        assignee:
+          anyOf:
+          - $ref: '#/components/schemas/ProjectAssigneeBody'
+          - type: 'null'
+          default: null
+          description: 할 일만 값을 가질 수 있다. 서버는 null 일 때 키를 뺄 수 있고 빠진 키는 null 과 같다.
+        due:
           anyOf:
           - type: string
+            format: date
           - type: 'null'
-        dueText:
-          anyOf:
-          - type: string
-          - type: 'null'
+          default: null
+          description: 할 일만 값을 가질 수 있다. 서버는 null 일 때 키를 뺄 수 있고 빠진 키는 null 과 같다.
         evidence:
           items:
             $ref: '#/components/schemas/ProjectTsid'
@@ -1980,9 +1855,52 @@ components:
       - content
       - current
       - taskStatus
-      - assigneeText
-      - dueText
       - evidence
+      type: object
+    ProjectAssigneeBody:
+      description: 서버 지식 조회와 같은 모양. 사람은 조회 시점 표시 이름을, 풀리지 않은 회의 라벨은 노트와 라벨 원문을 싣는다.
+      oneOf:
+      - $ref: '#/components/schemas/ProjectPersonAssigneeBody'
+      - $ref: '#/components/schemas/ProjectSpeakerLabelAssigneeBody'
+      discriminator:
+        propertyName: type
+        mapping:
+          USER: '#/components/schemas/ProjectPersonAssigneeBody'
+          GUEST: '#/components/schemas/ProjectPersonAssigneeBody'
+          SPEAKER_LABEL: '#/components/schemas/ProjectSpeakerLabelAssigneeBody'
+    ProjectPersonAssigneeBody:
+      additionalProperties: false
+      properties:
+        type:
+          enum:
+          - USER
+          - GUEST
+          type: string
+        id:
+          $ref: '#/components/schemas/ProjectTsid'
+        name:
+          minLength: 1
+          type: string
+      required:
+      - type
+      - id
+      - name
+      type: object
+    ProjectSpeakerLabelAssigneeBody:
+      additionalProperties: false
+      properties:
+        type:
+          const: SPEAKER_LABEL
+          type: string
+        noteId:
+          $ref: '#/components/schemas/ProjectTsid'
+        label:
+          minLength: 1
+          type: string
+      required:
+      - type
+      - noteId
+      - label
       type: object
     ProjectInputApprovedReferenceBody:
       additionalProperties: false
@@ -2195,36 +2113,6 @@ components:
       - itemId
       - revision
       type: object
-    ProjectComparisonBody:
-      additionalProperties: false
-      properties:
-        relations:
-          items:
-            $ref: '#/components/schemas/ProjectRelationBody'
-          type: array
-        updates:
-          items:
-            $ref: '#/components/schemas/ProjectApprovedUpdateBody'
-          type: array
-        additions:
-          items:
-            $ref: '#/components/schemas/ProjectNewApprovalBody'
-          type: array
-        limitations:
-          items:
-            type: string
-          type: array
-        unresolved:
-          items:
-            $ref: '#/components/schemas/ProjectUnresolvedBody'
-          type: array
-      required:
-      - relations
-      - updates
-      - additions
-      - limitations
-      - unresolved
-      type: object
     ProjectSummaryBody:
       additionalProperties: false
       properties:
@@ -2269,41 +2157,6 @@ components:
       - item
       - evidence
       type: object
-    ProjectApprovedUpdateBody:
-      additionalProperties: false
-      properties:
-        target:
-          $ref: '#/components/schemas/ProjectApprovedReferenceBody'
-        support:
-          items:
-            $ref: '#/components/schemas/ProjectReviewSupportBody'
-          minItems: 1
-          type: array
-        content:
-          minLength: 1
-          type: string
-        current:
-          type: boolean
-        taskStatus:
-          $ref: '#/components/schemas/ProjectTaskStatus'
-        assigneeText:
-          anyOf:
-          - minLength: 1
-            type: string
-          - type: 'null'
-          default: null
-        dueText:
-          anyOf:
-          - minLength: 1
-            type: string
-          - type: 'null'
-          default: null
-      required:
-      - target
-      - support
-      type: object
-      description: support는 REVIEW 항목과 실제 전사 근거의 목록이다. 변경하지 않는 필드는 생략하며 assigneeText/dueText의 명시적 null만 해제다.
-        content/current/taskStatus는 명시적 null을 허용하지 않는다.
     ProjectDescriptionSourceBody:
       additionalProperties: false
       properties:
@@ -2317,26 +2170,6 @@ components:
       - type
       - revision
       type: object
-    ProjectNewApprovalBody:
-      additionalProperties: false
-      properties:
-        source:
-          $ref: '#/components/schemas/ProjectReviewSupportBody'
-        assigneeText:
-          anyOf:
-          - minLength: 1
-            type: string
-          - type: 'null'
-          default: null
-        dueText:
-          anyOf:
-          - minLength: 1
-            type: string
-          - type: 'null'
-          default: null
-      required:
-      - source
-      type: object
     ProjectErrorBody:
       additionalProperties: false
       properties:
@@ -2349,66 +2182,6 @@ components:
       required:
       - code
       - message
-      type: object
-    ProjectRelationBody:
-      additionalProperties: false
-      properties:
-        source:
-          $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
-        target:
-          $ref: '#/components/schemas/ProjectApprovedReferenceBody'
-        kind:
-          minLength: 1
-          type: string
-          description: AI 소유의 열린 관계 식별자다. 소비자는 미등록 kind·label·definitionVersion·conditions도 보존한다.
-        label:
-          minLength: 1
-          type: string
-        definitionVersion:
-          exclusiveMinimum: 0
-          type: integer
-        judgment:
-          $ref: '#/components/schemas/MeetingRelationJudgment'
-        reason:
-          minLength: 1
-          type: string
-        conditions:
-          anyOf:
-          - type: string
-          - type: 'null'
-        citations:
-          items:
-            $ref: '#/components/schemas/MeetingTsidWire'
-          type: array
-        approvedEvidence:
-          items:
-            $ref: '#/components/schemas/MeetingTsidWire'
-          type: array
-      required:
-      - source
-      - target
-      - kind
-      - label
-      - definitionVersion
-      - judgment
-      - reason
-      - conditions
-      - citations
-      - approvedEvidence
-      type: object
-    ProjectReviewSupportBody:
-      additionalProperties: false
-      properties:
-        item:
-          $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
-        citations:
-          items:
-            $ref: '#/components/schemas/MeetingTsidWire'
-          minItems: 1
-          type: array
-      required:
-      - item
-      - citations
       type: object
     ProjectSummaryStatementBody:
       additionalProperties: false
@@ -2433,18 +2206,6 @@ components:
       - title
       - explanation
       - sources
-      type: object
-    ProjectUnresolvedBody:
-      additionalProperties: false
-      properties:
-        item:
-          $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
-        reason:
-          minLength: 1
-          type: string
-      required:
-      - item
-      - reason
       type: object
     ProjectAnalysisCallback:
       additionalProperties: false
@@ -2482,7 +2243,6 @@ components:
           - type: 'null'
         result:
           anyOf:
-          - $ref: '#/components/schemas/ProjectComparisonBody'
           - $ref: '#/components/schemas/ProjectSummaryBody'
           - type: 'null'
         error:
