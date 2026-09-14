@@ -1,7 +1,7 @@
 # APP-590 — 초대 메일 발송을 SQS 로 옮긴다 (heymoa-server)
 
 저장소 `heymoa-server` · [prd](../../prd.md) · [아웃박스](../../docs/아웃박스.md) · [큐 규격](../../docs/큐-규격.md)
-선행 [APP-587](../APP-587/spec.md) · [APP-589](../APP-589/spec.md)
+선행 [APP-587](../APP-587/spec.md) · [APP-596](../APP-596/spec.md)
 
 ---
 

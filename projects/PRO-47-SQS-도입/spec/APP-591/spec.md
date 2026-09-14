@@ -1,7 +1,7 @@
 # APP-591 — 화자 분리 조립·제출을 큐로 옮긴다 (heymoa-server)
 
 저장소 `heymoa-server` · [prd](../../prd.md) · [아웃박스](../../docs/아웃박스.md) · [큐 규격](../../docs/큐-규격.md)
-선행 [APP-589](../APP-589/spec.md)
+선행 [APP-596](../APP-596/spec.md)
 
 ---
 

@@ -11,12 +11,15 @@ Mermaid 는 아래 표를 읽기 쉽게 그린 것이다. 표가 바뀌면 같�
 ```mermaid
 flowchart LR
     A587["APP-587 · 초대 메일을 아웃박스로<br/>server"] --> A590["APP-590 · 초대 메일을 SQS 로<br/>server"]
-    A589["APP-589 · SQS 큐·DLQ 와 배선<br/>server · 인프라"] --> A590
-    A589 --> A591["APP-591 · 화자 분리 조립·제출을 큐로<br/>server"]
+    A596["APP-596 · SQS 발행·수신 배선<br/>server"] --> A590
+    A596 --> A591["APP-591 · 화자 분리 조립·제출을 큐로<br/>server"]
     A588["APP-588 · 스케줄러 스레드 풀 분리<br/>server"]
+    A589["APP-589 · 접음 ✖"] -.->|큐·IAM 은 실물로 남는다| A596
 ```
 
-**APP-587 · APP-588 · APP-589 는 서로 안 막는다** — 코드 · 설정 · 인프라로 갈려 셋을 같이 시작할 수 있다. **APP-590 부터 일렬이다.**
+**APP-587 · APP-588 · APP-596 은 서로 안 막는다** — 코드 · 설정 · 배선으로 갈려 셋을 같이 시작할 수 있다. **APP-590 부터 일렬이다.**
+
+**APP-589 는 접었다.** 큐 넷과 IAM 은 그 이슈가 **실제로 만들었고 계정에 서 있다** — [infra.md](../spec/APP-589/infra.md) 가 그 기록이고 2026-09-14 실측으로 값이 일치한다. 접은 것은 손으로 든 폴링 루프 243줄이다. `src/main` 에 소비자도 발행 호출도 0건이라 **프로덕션에서 한 줄도 안 도는 코드**였고, 쓰는 사람(APP-590·591)이 생기기 전이라 지금 바꾸는 값이 가장 쌌다. → [APP-596](../spec/APP-596/spec.md)
 
 ## 이슈
 
@@ -24,9 +27,10 @@ flowchart LR
 |---|---|---|---|---|
 | [APP-587](https://linear.app/minswon/issue/APP-587) | 재배포·SES 실패에도 초대 메일이 결국 나간다 | heymoa-server | 없음 | [spec](../spec/APP-587/spec.md) |
 | [APP-588](https://linear.app/minswon/issue/APP-588) | 조립이 남의 회의 녹음을 안 끊는다 | heymoa-server | 없음 | [spec](../spec/APP-588/spec.md) |
-| [APP-589](https://linear.app/minswon/issue/APP-589) | 큐로 옮길 일들이 올라탈 바닥이 선다 | heymoa-server · 인프라 | 없음 | [spec](../spec/APP-589/spec.md) · [infra](../spec/APP-589/infra.md) |
-| [APP-590](https://linear.app/minswon/issue/APP-590) | 발송 경로가 큐가 된다 (동작 변화 없음) | heymoa-server | APP-587, APP-589 | [spec](../spec/APP-590/spec.md) |
-| [APP-591](https://linear.app/minswon/issue/APP-591) | 회의 종료 뒤 화자 분리가 즉시 시작된다 | heymoa-server | APP-589 | [spec](../spec/APP-591/spec.md) |
+| ~~[APP-589](https://linear.app/minswon/issue/APP-589)~~ | **접음** — 큐·DLQ·IAM 은 실물로 남는다 | — | — | [spec](../spec/APP-589/spec.md) · **[infra](../spec/APP-589/infra.md) 는 유효** |
+| [APP-596](https://linear.app/minswon/issue/APP-596) | 큐로 옮길 일들이 올라탈 바닥이 선다 | heymoa-server | 없음 | [spec](../spec/APP-596/spec.md) |
+| [APP-590](https://linear.app/minswon/issue/APP-590) | 발송 경로가 큐가 된다 (동작 변화 없음) | heymoa-server | APP-587, APP-596 | [spec](../spec/APP-590/spec.md) |
+| [APP-591](https://linear.app/minswon/issue/APP-591) | 회의 종료 뒤 화자 분리가 즉시 시작된다 | heymoa-server | APP-596 | [spec](../spec/APP-591/spec.md) |
 
 ## 보류 — `heymoa-ai` 가 걸리는 셋
 
@@ -44,7 +48,8 @@ flowchart LR
 
 | 이슈 | 먼저 닫아야 할 결정 |
 |---|---|
-| APP-589 | [통합 테스트 방식](통합-테스트.md) — ElasticMQ 로 띄울지 목으로 둘지 미정 |
+| APP-596 | BOM import 순서 — SDK 를 레포 핀(2.31.24)에 둘지 starter 핀(2.31.78)에 맞출지 |
+| APP-596 | [통합 테스트 방식](통합-테스트.md) — 루프가 프레임워크 것이 되면 컨테이너로 지킬 것이 줄어든다 |
 | APP-591 | 리스너가 lease 를 걸고 메시지를 먼저 지우는 순서 |
 
 프로젝트 마감은 Linear 의 [PRO-47](https://linear.app/minswon/project/pro-47-sqs-도입-ce2de45bc45a) 이 정본이다.

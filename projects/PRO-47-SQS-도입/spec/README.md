@@ -6,6 +6,7 @@
 |---|---|
 | APP-587 | [spec](APP-587/spec.md) |
 | APP-588 | [spec](APP-588/spec.md) |
-| APP-589 | [spec](APP-589/spec.md) · [infra](APP-589/infra.md) |
+| ~~APP-589~~ **접음** | [spec](APP-589/spec.md) · **[infra](APP-589/infra.md) 는 유효** |
+| APP-596 | [spec](APP-596/spec.md) |
 | APP-590 | [spec](APP-590/spec.md) |
 | APP-591 | [spec](APP-591/spec.md) |
