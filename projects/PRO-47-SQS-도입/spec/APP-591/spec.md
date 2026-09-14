@@ -38,7 +38,7 @@ visibility 를 조립 길이(최대 20분)에 맞추지 않는다. 그러면 죽
 ## 3. 하는 것
 
 - [ ] `stage` 전이 커밋에서 아웃박스 행을 같이 넣는다 — `DIARIZATION_ASSEMBLY_REQUESTED` · `DIARIZATION_SUBMIT_REQUESTED`, `group_key` = `noteId`, `aggregate_id` = `jobId`
-- [ ] `heymoa-media` 리스너 둘. 받자마자 lease → 삭제 → 전용 executor
+- [ ] `heymoa-media` 리스너 **하나**. SQS 는 종류로 배정해 주지 않으므로 하나가 받아 `event_type` 으로 가른다. 받자마자 lease → 삭제 → 전용 executor
 - [ ] `DiarizationScheduler` 두 주기를 1분 그대로 **백스톱으로 남긴다**
 
 ## 4. 안 하는 것

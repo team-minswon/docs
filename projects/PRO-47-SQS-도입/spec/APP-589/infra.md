@@ -9,7 +9,7 @@
 3. ECS 태스크 롤에 큐별 권한을 붙인다
 4. DLQ 알람 둘을 건다
 
-**거꾸로 하면 본 큐를 만든 뒤 `RedrivePolicy` 를 다시 붙여야 하고, 그 사이에 들어온 메시지는 DLQ 없이 사라진다.**
+**거꾸로 하면 본 큐를 만든 뒤 `RedrivePolicy` 를 다시 붙여야 한다.** 그 사이 메시지가 사라지는 것은 아니다 — 정책이 없으면 DLQ 로 **안 옮겨질 뿐**이고 보존 기간까지 계속 재배달된다. 못 고칠 메시지가 그동안 소비자를 계속 물고, 알람이 없어 아무도 모른다.
 
 ## 큐 넷
 
@@ -23,6 +23,8 @@
 **`visibility` 는 리스너가 붙잡는 시간에 맞춘다.** 둘 다 받자마자 전용 executor 로 넘기고 즉시 반환하므로 짧다 — 조립 길이(몇 분)에 맞추지 않는다. 그러면 죽은 워커의 메시지가 그만큼 묶이고 lease 백스톱과 큐가 서로 다른 판정을 든다.
 
 **이름에 환경 접두어도 `-processing` 같은 접미어도 안 붙인다.** ECS 서비스가 `heymoa-server` · `heymoa-ai` 로 이미 그 관례이고, 모든 큐가 처리할 일을 싣는다.
+
+**이 결정은 「환경이 하나다」에 기댄다.** 이 계정에 ECS 클러스터 하나와 서비스 둘뿐이고 스테이징이 없다. **스테이징이 생기면 계정을 가르거나 이름을 갈라야 한다** — 같은 계정·리전이면 같은 이름은 같은 큐라서, 스테이징 소비자가 운영 메시지를 집어가는 것을 이름 관례로는 못 막는다.
 
 **지금 안 만드는 큐**: ai 에게 일을 보내고 결과를 받는 쌍은 그 일을 큐로 옮기는 이슈가 열릴 때 만든다. [보류](../../docs/issue-map.md) 상태라 지금 만들면 아무도 안 읽는 큐가 선다.
 
@@ -39,7 +41,9 @@
 
 | 속성 | 값 |
 |---|---|
-| `MessageRetentionPeriod` | `1209600` (14일, 최댓값) — 주말을 두 번 넘긴다 |
+| `MessageRetentionPeriod` | `1209600` (14일, 최댓값) |
+
+**14일은 DLQ 에 들어간 시점부터가 아니다.** SQS 의 만료는 **최초 enqueue 시각** 기준이라, 본 큐에서 재배달을 반복한 시간만큼 DLQ 에서 남는 시간이 줄어든다. 본 큐 보존(4일)을 거의 다 쓴 메시지는 DLQ 에서 열흘밖에 안 남는다.
 
 ## IAM
 
@@ -47,7 +51,9 @@ ECS **태스크 롤**에 붙인다(실행 롤이 아니다). 큐 ARN 을 열거�
 
 | 주체 | 큐 | 액션 |
 |---|---|---|
-| `heymoa-server` 태스크 롤 | `heymoa-outbound` · `heymoa-media` | `SendMessage` · `ReceiveMessage` · `DeleteMessage` · `ChangeMessageVisibility` · `GetQueueAttributes` |
+| `heymoa-server` 태스크 롤 | `heymoa-outbound` · `heymoa-media` | `SendMessage` · `ReceiveMessage` · `DeleteMessage` · `ChangeMessageVisibility` · `GetQueueAttributes` · **`GetQueueUrl`** |
+
+**`GetQueueUrl` 을 빼면 안 된다.** 큐를 **이름**으로 지정하면 라이브러리가 기동 때 이름을 URL 로 바꾸고, 그 권한이 없으면 리스너가 안 뜬다. URL 을 직접 설정으로 주면 필요 없지만 그러면 큐 이름이 설정 두 곳에 생긴다.
 
 `heymoa-ai` 태스크 롤에는 **아직 아무 권한도 안 준다.** 그쪽이 쓰는 큐를 이번에 안 만든다.
 
