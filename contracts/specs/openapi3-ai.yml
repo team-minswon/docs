@@ -55,8 +55,8 @@ paths:
       operationId: createProjectAnalysis
       summary: 프로젝트 개념 요약 접수와 보관 결과 재전달
       description: APP-461 / PRO-34. 개념 요약만 받는다. 회의 명제와 프로젝트 지식의 비교는 APP-569 부터 회의 분석 RELATIONS 결과로 온다. 완전한 프로젝트
-        설명·승인본을 받는다. AI가 준비·의미를 검증하며 App Server가 권한·저장 revision CAS·승인을 맡는다. 동일 요청은 보관 결과를 재전달한다. 재생성은 같은 프로젝트·목적의 종결된 previousRunId와
-        새 requestId로 요청한다. 200은 생성 본문을 포함하지 않으며 승인 완료를 뜻하지 않는다. 상태/콜백 대기 만료와 전달 실패는 App Server 소유 재요청 정책으로
+        설명·승인본을 받는다. AI가 준비·의미를 검증하며 App Server가 권한·저장 revision CAS·승인을 맡는다. 동일 요청은 보관 결과를 재전달한다.
+        200은 생성 본문을 포함하지 않으며 승인 완료를 뜻하지 않는다. 상태/콜백 대기 만료와 전달 실패는 App Server 소유 재요청 정책으로
         같은 POST를 재전송한다. inputVersion은 AI 입력 추적이며 승인 version CAS를 대체하지 않는다.
       requestBody:
         required: true
@@ -84,7 +84,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
-          description: 'PROJECT_ANALYSIS_CONFLICT: 같은 요청의 다른 입력 또는 이전 실행·재생성 범위 충돌.'
+          description: 'PROJECT_ANALYSIS_CONFLICT: 같은 요청의 다른 입력.'
           content:
             application/json:
               schema:
@@ -130,8 +130,7 @@ paths:
       summary: 회의 명제 분석 접수와 보관 결과 재전달
       description: APP-463 / PRO-34. AI가 준비 판단·입력 구성·의미 검증을 맡고 App Server가 원본 사실·권한·revision CAS·승인을 맡는다.
         동일 requestId는 같은 실행으로 수렴한다. 종결 여부는 생성의 종결이며 승인이 아니다. App Server(APP-460)는 응답·callback 대기 만료 시 기존
-        정책의 timeout·backoff·한도에 따라 동일 POST를 재전송한다. 준비 실패도 영역별 실패로 보관·전달한다. 재생성은 새 requestId와 previousRunId,
-        requestedRegions로 요청하며 retainedResults는 원 성공 실행·버전을 가리킨다. 입력이 바뀌면 전 영역을 새로 요청한다. 동일 실행에서 누락 영역을
+        정책의 timeout·backoff·한도에 따라 동일 POST를 재전송한다. 준비 실패도 영역별 실패로 보관·전달한다. 동일 실행에서 누락 영역을
         몰래 재생성하지 않는다. 비어 있는 평가와 평가 불가는 구별한다. 실제 App Server 소비자 통합은 APP-460 후속이며 화자 처리 출처 미확정은 SOURCE_BINDING_UNAVAILABLE로
         남긴다.
       requestBody:
@@ -160,7 +159,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
-          description: 'MEETING_ANALYSIS_CONFLICT: 같은 요청의 다른 입력 또는 이전 실행·재생성 범위 충돌.'
+          description: 'MEETING_ANALYSIS_CONFLICT: 같은 요청의 다른 입력.'
           content:
             application/json:
               schema:
@@ -176,8 +175,8 @@ paths:
           '{$request.body#/callbackUrl}':
             post:
               summary: 종결된 회의 명제 분석 결과 전달
-              description: 요청한 모든 영역의 종결 결과만 전달한다. 미요청 영역은 누락 실패가 아니며 retainedResults는 보관된 성공의 원 runId·resultVersion을
-                유지한다. 204만 ACK이고 redirect·내부 재시도는 하지 않는다. 204 외 응답 또는 ACK 유실은 App Server의 같은 POST 재요청으로
+              description: 요청한 모든 영역의 종결 결과만 전달한다. 미요청 영역은 누락 실패가 아니다.
+                204만 ACK이고 redirect·내부 재시도는 하지 않는다. 204 외 응답 또는 ACK 유실은 App Server의 같은 POST 재요청으로
                 재전달한다.
               parameters:
               - name: X-Internal-Token
@@ -475,7 +474,7 @@ components:
       - EVALUATION
       - SUMMARY
       type: string
-      description: SUMMARY 는 RELATIONS 결과를 골격으로 쓰므로 같은 요청에 RELATIONS 가 있어야 하고 retainedResults 로 대신할 수 없다. RELATIONS 가 실패하면 SUMMARY 는 같은 사유로 실패한다.
+      description: SUMMARY 는 RELATIONS 결과를 골격으로 쓰므로 같은 요청에 RELATIONS 가 있어야 한다. RELATIONS 가 실패하면 SUMMARY 는 같은 사유로 실패한다.
     MeetingApplyStatus:
       enum:
       - IN_PROGRESS
@@ -534,11 +533,6 @@ components:
             $ref: '#/components/schemas/MeetingAgendaBody'
           type: array
           description: 동결된 사전 안건. 판정의 맥락으로만 읽고 관계 끝점이 되지 않는다.
-        reviewSnapshot:
-          anyOf:
-          - $ref: '#/components/schemas/MeetingReviewSnapshotBody'
-          - type: 'null'
-          default: null
       required:
       - noteId
       - projectId
@@ -551,65 +545,6 @@ components:
       - participants
       - agendas
       type: object
-    MeetingReviewSnapshotBody:
-      additionalProperties: false
-      type: object
-      required: [id, revision, items]
-      properties:
-        id:
-          $ref: '#/components/schemas/MeetingTsid'
-        revision:
-          $ref: '#/components/schemas/MeetingPositive'
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/MeetingReviewItemBody'
-    MeetingReviewItemBody:
-      additionalProperties: false
-      type: object
-      required: [reference, kind, content, included, citations, originalProposalRef]
-      properties:
-        reference:
-          $ref: '#/components/schemas/MeetingReviewReferenceBody'
-        kind:
-          $ref: '#/components/schemas/MeetingProposalKind'
-        content:
-          type: string
-        included:
-          type: boolean
-        citations:
-          type: array
-          items:
-            $ref: '#/components/schemas/MeetingOriginalCitationBody'
-        originalProposalRef:
-          anyOf:
-          - $ref: '#/components/schemas/MeetingProposalReferenceBody'
-          - type: 'null'
-    MeetingReviewReferenceBody:
-      additionalProperties: false
-      type: object
-      required: [type, itemId, revision]
-      properties:
-        type:
-          type: string
-          const: REVIEW
-        itemId:
-          $ref: '#/components/schemas/MeetingTsid'
-        revision:
-          $ref: '#/components/schemas/MeetingPositive'
-    MeetingReviewResultReferenceBody:
-      additionalProperties: false
-      type: object
-      required: [type, itemId, revision]
-      properties:
-        type:
-          type: string
-          const: REVIEW
-        itemId:
-          $ref: '#/components/schemas/MeetingTsidWire'
-        revision:
-          type: integer
-          exclusiveMinimum: 0
     MeetingTsid:
       pattern: ^[0-9A-HJKMNP-TV-Z]{13}$
       type: string
@@ -803,6 +738,7 @@ components:
           type: boolean
         speakersProcessed:
           type: boolean
+          description: 화자 분리가 성공해 발화에 화자가 붙었는지다. false(화자 분리 잡 없음·화자 분리 실패)면 AI는 기다리지 않고 화자 정보 없이 분석하며, 발화 주인을 알 수 없어 확정 담당을 두지 않고 후보로만 낸다. false인데 speakerSourceSegmentIds가 있으면 모순이라 NEW_SOURCE_REQUIRED로 남긴다.
         applies:
           items:
             $ref: '#/components/schemas/MeetingAppliedRangeBody'
@@ -834,11 +770,6 @@ components:
       properties:
         requestId:
           $ref: '#/components/schemas/MeetingTsid'
-        previousRunId:
-          anyOf:
-          - $ref: '#/components/schemas/MeetingTsid'
-          - type: 'null'
-          default: null
         requestedRegions:
           items:
             $ref: '#/components/schemas/MeetingAnalysisRegion'
@@ -910,20 +841,6 @@ components:
       - code
       - message
       type: object
-    MeetingRetainedResultReceipt:
-      additionalProperties: false
-      properties:
-        region:
-          $ref: '#/components/schemas/MeetingAnalysisRegion'
-        runId:
-          $ref: '#/components/schemas/MeetingTsid'
-        resultVersion:
-          $ref: '#/components/schemas/MeetingTsid'
-      required:
-      - region
-      - runId
-      - resultVersion
-      type: object
     MeetingAnalysisResponse:
       additionalProperties: false
       properties:
@@ -937,10 +854,6 @@ components:
           $ref: '#/components/schemas/MeetingTsid'
         inputVersion:
           type: string
-        previousRunId:
-          anyOf:
-          - $ref: '#/components/schemas/MeetingTsid'
-          - type: 'null'
         status:
           $ref: '#/components/schemas/MeetingRunStatus'
         requestedRegions:
@@ -951,21 +864,15 @@ components:
           items:
             $ref: '#/components/schemas/MeetingRegionReceipt'
           type: array
-        retainedResults:
-          items:
-            $ref: '#/components/schemas/MeetingRetainedResultReceipt'
-          type: array
       required:
       - requestId
       - runId
       - noteId
       - projectId
       - inputVersion
-      - previousRunId
       - status
       - requestedRegions
       - regions
-      - retainedResults
       type: object
     MeetingEvaluationAxis:
       enum:
@@ -999,13 +906,9 @@ components:
     MeetingRelationBody:
       properties:
         source:
-          anyOf:
-          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          $ref: '#/components/schemas/MeetingRelationReferenceBody'
         target:
-          anyOf:
-          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          $ref: '#/components/schemas/MeetingRelationReferenceBody'
         kind:
           pattern: ^[A-Z][A-Z0-9_]*$
           type: string
@@ -1070,9 +973,7 @@ components:
       additionalProperties: false
       properties:
         proposal:
-          anyOf:
-          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          $ref: '#/components/schemas/MeetingRelationReferenceBody'
         assignee:
           anyOf:
           - $ref: '#/components/schemas/MeetingAssigneeBody'
@@ -1142,9 +1043,7 @@ components:
       additionalProperties: false
       properties:
         source:
-          anyOf:
-          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          $ref: '#/components/schemas/MeetingRelationReferenceBody'
         target:
           $ref: '#/components/schemas/ProjectApprovedReferenceBody'
         kind:
@@ -1175,11 +1074,6 @@ components:
             $ref: '#/components/schemas/MeetingTsidWire'
           type: array
           description: 이번 회의 발화 id.
-        approvedEvidence:
-          items:
-            $ref: '#/components/schemas/MeetingTsidWire'
-          type: array
-          description: 도착 항목의 근거 발화 id.
       required:
       - source
       - target
@@ -1191,7 +1085,6 @@ components:
       - reason
       - conditions
       - citations
-      - approvedEvidence
       type: object
     MeetingTaskChangeBody:
       description: 기존 할 일의 변경 제안. 검토 표시용이고 사람이 할 일 API 로 반영한다. 적지 않은 필드는 미변경이라 키가 없고, status·assignee·due 는 null 을
@@ -1199,9 +1092,7 @@ components:
       additionalProperties: false
       properties:
         proposal:
-          anyOf:
-          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          $ref: '#/components/schemas/MeetingRelationReferenceBody'
         target:
           $ref: '#/components/schemas/ProjectApprovedReferenceBody'
         status:
@@ -1268,9 +1159,7 @@ components:
       additionalProperties: false
       properties:
         proposal:
-          anyOf:
-          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          $ref: '#/components/schemas/MeetingRelationReferenceBody'
         explanation:
           minLength: 1
           type: string
@@ -1299,9 +1188,7 @@ components:
           type: string
         proposals:
           items:
-            anyOf:
-            - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-            - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+            $ref: '#/components/schemas/MeetingRelationReferenceBody'
           type: array
         citations:
           items:
@@ -1389,13 +1276,11 @@ components:
         agenda:
           anyOf:
           - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
           - type: 'null'
           description: 뿌리 안건이다. 큰 묶음을 주제로 나누면 같은 안건이 여러 묶음의 뿌리가 된다(하위 주제).
         center:
           anyOf:
           - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
           - type: 'null'
           description: 묶음의 가운데 노드다. 안건이 있으면 안건, 없으면 관계를 가장 많이 맺은 결정·이슈, 관계 없는 묶음이면 null. 화면이 이 노드를 가운데 놓고 그린다.
         members:
@@ -1408,9 +1293,7 @@ components:
           type: array
         also:
           items:
-            anyOf:
-            - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-            - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+            $ref: '#/components/schemas/MeetingRelationReferenceBody'
           type: array
         signals:
           $ref: '#/components/schemas/MeetingClusterSignalsBody'
@@ -1427,9 +1310,7 @@ components:
       additionalProperties: false
       properties:
         proposal:
-          anyOf:
-          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          $ref: '#/components/schemas/MeetingRelationReferenceBody'
         kind:
           $ref: '#/components/schemas/MeetingProposalKind'
         uncertain:
@@ -1445,13 +1326,9 @@ components:
       additionalProperties: false
       properties:
         source:
-          anyOf:
-          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          $ref: '#/components/schemas/MeetingRelationReferenceBody'
         target:
-          anyOf:
-          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          $ref: '#/components/schemas/MeetingRelationReferenceBody'
         kind:
           pattern: ^[A-Z][A-Z0-9_]*$
           type: string
@@ -1537,9 +1414,7 @@ components:
           type: array
         open:
           items:
-            anyOf:
-            - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-            - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+            $ref: '#/components/schemas/MeetingRelationReferenceBody'
           description: 결론 없이 남은 질문·이슈다. 서술이 아니라 참조다.
           type: array
       required:
@@ -1567,9 +1442,7 @@ components:
           type: array
         observations:
           items:
-            anyOf:
-            - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-            - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+            $ref: '#/components/schemas/MeetingRelationReferenceBody'
           type: array
       required:
       - decisions
@@ -1581,14 +1454,10 @@ components:
       additionalProperties: false
       properties:
         proposal:
-          anyOf:
-          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          $ref: '#/components/schemas/MeetingRelationReferenceBody'
         insights:
           items:
-            anyOf:
-            - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-            - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+            $ref: '#/components/schemas/MeetingRelationReferenceBody'
           description: SUPPORTS_DECISION 으로 이 결정에 붙은 인사이트다.
           type: array
       required:
@@ -1599,14 +1468,10 @@ components:
       additionalProperties: false
       properties:
         proposal:
-          anyOf:
-          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          $ref: '#/components/schemas/MeetingRelationReferenceBody'
         progress:
           items:
-            anyOf:
-            - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-            - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+            $ref: '#/components/schemas/MeetingRelationReferenceBody'
           description: REPORTS_PROGRESS 로 이 할 일에 붙은 현황이다.
           type: array
       required:
@@ -1617,21 +1482,15 @@ components:
       additionalProperties: false
       properties:
         proposal:
-          anyOf:
-          - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-          - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+          $ref: '#/components/schemas/MeetingRelationReferenceBody'
         background:
           items:
-            anyOf:
-            - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-            - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+            $ref: '#/components/schemas/MeetingRelationReferenceBody'
           description: 이 이슈가 BACKGROUND 로 배경이 된 결정이다.
           type: array
         resolvedBy:
           items:
-            anyOf:
-            - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-            - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+            $ref: '#/components/schemas/MeetingRelationReferenceBody'
           description: RESOLVES 로 이 이슈를 해결하는 결정이다.
           type: array
       required:
@@ -1647,9 +1506,7 @@ components:
           type: string
         proposals:
           items:
-            anyOf:
-            - $ref: '#/components/schemas/MeetingRelationReferenceBody'
-            - $ref: '#/components/schemas/MeetingReviewResultReferenceBody'
+            $ref: '#/components/schemas/MeetingRelationReferenceBody'
           minItems: 1
           type: array
         relations:
@@ -1713,19 +1570,6 @@ components:
       - resultVersion
       - result
       type: object
-    MeetingRetainedResultBody:
-      properties:
-        region:
-          $ref: '#/components/schemas/MeetingAnalysisRegion'
-        runId:
-          $ref: '#/components/schemas/MeetingTsidWire'
-        resultVersion:
-          $ref: '#/components/schemas/MeetingTsidWire'
-      required:
-      - region
-      - runId
-      - resultVersion
-      type: object
     MeetingAnalysisCallback:
       additionalProperties: false
       properties:
@@ -1740,10 +1584,6 @@ components:
         inputVersion:
           minLength: 1
           type: string
-        previousRunId:
-          anyOf:
-          - $ref: '#/components/schemas/MeetingTsidWire'
-          - type: 'null'
         status:
           const: TERMINAL
           type: string
@@ -1757,21 +1597,15 @@ components:
           items:
             $ref: '#/components/schemas/MeetingRegionBody'
           type: array
-        retainedResults:
-          items:
-            $ref: '#/components/schemas/MeetingRetainedResultBody'
-          type: array
       required:
       - requestId
       - runId
       - noteId
       - projectId
       - inputVersion
-      - previousRunId
       - status
       - requestedRegions
       - regions
-      - retainedResults
       type: object
 
     ProjectInputBody:
@@ -2009,11 +1843,6 @@ components:
       properties:
         requestId:
           $ref: '#/components/schemas/ProjectTsid'
-        previousRunId:
-          anyOf:
-          - $ref: '#/components/schemas/ProjectTsid'
-          - type: 'null'
-          default: null
         purpose:
           $ref: '#/components/schemas/ProjectPurpose'
         callbackUrl:
@@ -2062,10 +1891,6 @@ components:
           - type: 'null'
         inputVersion:
           type: string
-        previousRunId:
-          anyOf:
-          - $ref: '#/components/schemas/ProjectTsid'
-          - type: 'null'
         purpose:
           $ref: '#/components/schemas/ProjectPurpose'
         status:
@@ -2090,7 +1915,6 @@ components:
       - projectId
       - noteId
       - inputVersion
-      - previousRunId
       - purpose
       - status
       - outcome
@@ -2223,10 +2047,6 @@ components:
         inputVersion:
           minLength: 1
           type: string
-        previousRunId:
-          anyOf:
-          - $ref: '#/components/schemas/MeetingTsidWire'
-          - type: 'null'
         purpose:
           $ref: '#/components/schemas/ProjectPurpose'
         status:
@@ -2255,7 +2075,6 @@ components:
       - projectId
       - noteId
       - inputVersion
-      - previousRunId
       - purpose
       - status
       - outcome
