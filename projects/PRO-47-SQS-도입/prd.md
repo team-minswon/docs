@@ -4,10 +4,6 @@
 
 - 닿는 곳: `heymoa-server` · `heymoa-ai`. **web 은 할 일이 없다**
 - 계약 변경: **공개 REST 는 안 바뀐다.** 바뀌는 것은 server↔ai 내부 경계뿐 — 요청 본문의 `callbackUrl` 과 `/internal/v1/callbacks/…` 가 없어진다. 계약 미러(`contracts/specs/openapi3-ai.yml`) 갱신은 [구현 후](../../contracts/README.md)
-- 관련 ADR: 셋을 건드린다. **새 카드가 필요하다** — [ADR 규약](../../adr/adr-template.md)대로 본문을 고치지 않고 뒤에 붙인다
-  - [ADR-0006 분석 잡 큐는 브로커 없이 DB row로](../../adr/0006-db-row-as-queue.md) — **이 프로젝트가 뒤집는 결정이다.** 대안 1 이 문자 그대로 「SQS·Kafka 등 메시지 브로커 도입」이었고, 기각 근거 둘이 지금 둘 다 안 선다 — 「EC2 두 대 + RDS 하나로 버티는 형상」은 [PRO-43](../PRO-43-서버-이중화/prd.md) 이 이미 깼고, 「인프라 한 개를 통째로 더 운영」은 소유할 노드가 없는 SQS 에 안 맞는다. 대상이던 `analysis_jobs` 는 APP-563 이 지웠다
-  - [ADR-0007 분석 디스패치는 커밋 뒤에](../../adr/0007-dispatch-after-commit.md) — **단계 3 이 뒤집는다.** 「커밋 뒤 HTTP + 워치독 재디스패치 1회」가 「커밋 뒤 enqueue + 재배달 3회 + DLQ」가 된다
-  - [ADR-0018 토픽 발행은 best-effort](../../adr/0018-after-commit-best-effort.md) — 대안 1(outbox)을 기각하며 「초대 계열에서도 같은 이유로 outbox 계획이 폐기됐다」고 적었다. **단계 1 이 그 초대 계열만 되살린다.** 토픽 발행 자체는 안 건드린다
 - 관계: **[PRO-34](../PRO-34-회의-결과-확정과-프로젝트-연결/prd.md) 뒤에 선다.** 이 프로젝트가 바꿀 계기 코드가 PRO-34 브랜치에만 있다(아래 「기준」)
 - 판정 근거: 「일을 넘기는 자리」 — 기능 21 전수 판정 · 유실 지도 · 큐 규격 · 비용. 로컬 `heymoa/개선방안/index.html`, 발행본 <https://claude.ai/code/artifact/aa4df11e-2822-4d73-be7f-7d952f4fb026>
 
@@ -64,7 +60,7 @@ server ──enqueue──> heymoa-outbound ──> server 워커 (메일 발송
 
 | 순 | 이슈 | 저장소 | 왜 이 순서인가 |
 |---|---|---|---|
-| **0** | 바닥 — 큐 4 + DLQ 4 · 태스크 롤 IAM · `spring-cloud-aws-starter-sqs` · 발행 규약 · 리스너 규약 · 전용 스레드 풀 · LocalStack 통합테스트 | server | 나머지 전부가 이것 위에 선다 |
+| **0** | 바닥 — 큐 4 + DLQ 4 · 태스크 롤 IAM · `spring-cloud-aws-starter-sqs` · 발행 규약 · 리스너 규약 · 전용 스레드 풀 · 통합테스트용 SQS 컨테이너 | server | 나머지 전부가 이것 위에 선다 |
 | **1** | **멤버 초대 메일 발송** | server | 가장 작다. 외부 SaaS 하나 · ai 무관 · 실패해도 제품이 안 멈춘다. **배선을 증명하는 자리** |
 | **2** | **화자 분리 — 조립 · 제출** | server | server 단독. 얻는 것이 내구성이 아니라 **즉시성과 스레드 풀 격리**다(아래) |
 | **3** | **에이전트 채팅 완료 메시지** | server · ai | ai 는 「끝났다」를 보내기만 한다. **지금 제일 위험한 것**(답이 600초 스트림에만 있다)이 없어진다 |
@@ -107,66 +103,82 @@ ai 가 턴을 끝낼 때 완성본을 `heymoa-ai-result` 로 보낸다. server �
 
 돌아오는 길도 큐다. 요청 본문의 `callbackUrl`, 인터널 콜백 엔드포인트, 그 엔드포인트를 지키던 신뢰 출처 목록과 인터널 토큰이 **함께 사라진다** — IAM 이 대신한다.
 
-## 아웃박스 — 무엇이 필요하고 무엇이 안 필요한가
+## 아웃박스와 job — 책임을 셋으로 가른다
 
 지금 배선을 지우고 **처음부터 짠다고 놓고** 판정했다.
 
-**아웃박스와 job 테이블은 다른 물건이다.** 아웃박스는 「이 메시지를 **아직 못 보냈다**」이고 — 커밋과 발행을 원자적으로 못 묶으니 발행 의도를 같은 트랜잭션에 적는 다리다 — `published_at` 이 찍히면 그 행의 생애가 끝난다. job 테이블은 「이 일이 **어디까지 갔다**」이고 발행 뒤에도 살아서 관측되고 재개된다.
-
-### 구분선은 하나 — 재발행이 무해한가
-
-| 대상 | 재발행 | 필요한 것 |
+| | 무엇을 보장하나 | 어디에 |
 |---|---|---|
-| **초대 메일** | **유해** — 사용자가 두 통 받는다 | 「보냈다」를 트랜잭션으로 굳혀야 한다 → **아웃박스** |
-| 화자 분리 조립 | 무해 — lease + 멱등 | `stage` 로 충분 → **job 테이블** |
-| 화자 분리 제출 | 유해(중복 과금) | 그 기록이 **`provider_job_id` · `submitted_at`** 이다. job 행의 자연스러운 열이지 아웃박스가 아니다 |
-| 회의 분석 | 무해 — ai 가 `analysisId` 에 멱등 | **job 테이블**. [ADR-0006](../../adr/0006-db-row-as-queue.md) 이 정확히 이 성질에 기댔고, 그 성질은 그대로다 |
-| 채팅 턴 | 무해 — 조건부 UPDATE | **job 테이블** |
+| **아웃박스** | SQS 까지 **발행**됐다 | `outbox_messages` 한 테이블 |
+| **SQS** | 컨슈머가 **받아서 끝냈다** | visibility timeout · `maxReceiveCount` · DLQ |
+| **job** | 그 일이 **어디까지 갔다** | 도메인별 테이블 |
 
-**kick 이 멱등이면 「보냈나」를 기록할 이유가 없다.** 발행이 실패해도 `stage` 가 그대로 남고 poller 가 그 `stage` 를 다시 줍는다. 아웃박스는 「정확히 한 번」이 필요한 메시지를 위한 물건이다.
+**job 이 메시지 전달 책임을 지지 않는다.** 예전 구조는 `job(PENDING)` → 스케줄러가 조회 → 직접 실행이었다. 이제 job 은 작업 상태만 들고, 발행은 아웃박스가, 전달은 SQS 가 맡는다.
 
-### 그래서 둘 다 만드는 조합은 없다
+```text
+회의 종료
+  ↓  같은 트랜잭션
+analysis_run 생성 (status=PENDING)  +  outbox_messages 생성 (MEETING_SUMMARY_REQUESTED, aggregate_id=runId)
+  ↓
+아웃박스 poller → SQS 발행 → published_at 찍음
+  ↓
+컨슈머 수신 → status=RUNNING → 처리 → SUCCEEDED / FAILED
+```
 
-| 부류 | 무엇 | job 테이블 | 아웃박스 |
-|---|---|---|---|
-| **A · 발행이 곧 끝** | 초대 메일 · (미래) 푸시·메일 알림 · 삭제 뒤 S3 정리 | **없다** | **있다** |
-| **B · 발행 뒤에도 일이 산다** | 화자 분리 · 회의 분석 · 채팅 턴 | **있다** | **없다** |
+### job 이 필요한 것과 아닌 것
 
-B 에 `queued_at` 을 붙여도 얻는 것이 없다. 「조립 kick 을 보냈나」와 「제출 kick 을 보냈나」가 따로인데 열 하나로는 못 적고, `stage` 가 이미 그것을 적는다.
+| 대상 | job | 왜 |
+|---|---|---|
+| **초대 메일** | **없다** | 한 번 보내면 끝난다. 상태를 보여 줄 화면도 재처리할 중간 산출물도 없다 |
+| 화자 분리 | **있다** | 업체가 24시간 뒤 webhook 으로 돌아오고, 20분짜리 조립 산출물을 들어야 재시도가 싸고, 사용자가 진행을 조회한다 |
+| 회의 분석 | **있다** | ai 왕복. 대기 중 / 처리 중 / 완료 / 실패를 화면이 읽는다 |
+| 채팅 턴 | **있다** | ai 왕복 + 사람 승인 대기 |
 
-### A 부류의 자리 하나 — `outbox_messages`
+### 아웃박스는 하나, job 은 도메인별
 
-`outbox_messages(id, kind, payload, group_key, created_at, published_at, attempts)` 하나를 세운다. 초대 메일이 `kind='INVITATION_EMAIL'` 로 들어가고, 알림·정리가 생기면 테이블 추가 없이 `kind` 만 는다. **「공통」이라기보다 A 부류의 유일한 자리**다 — 지금 A 는 초대 메일 하나뿐이다.
+아웃박스는 **전역 테이블 하나**다. `MEMBER_INVITED` · `MEETING_SUMMARY_REQUESTED` · `DIARIZATION_REQUESTED` 가 같은 테이블에 `event_type` 만 다르게 들어간다. 그래야 **poller 도 하나**다 — 지금 `taskScheduler` 가 `poolSize = 2` 인데 `@Scheduled` 가 일곱 물려 사고를 냈다(아래 「스레드 풀을 가른다」). poller 를 안 늘리는 것 자체가 값이다.
 
-`workspace_invitations` 에 `email_sent_at` 열을 다는 쪽이 더 작지만 그렇게 안 한다. 메일 발송은 초대 도메인의 상태가 아니라 **별개의 일**이고, 열을 달면 알림이 생길 때 또 어딘가에 달아야 한다.
+job 은 **합치지 않는다.** `kind` 마다 stage 집합·외부 식별자·산출물이 달라, 합치면 CHECK·FK·partial index 로 DB 가 지켜 주던 것이 전부 앱 코드로 내려간다. **합칠 것은 테이블이 아니라 코드다** — lease 획득·갱신, 조건부 UPDATE, 컨슈머 골격.
 
-`payload` 에도 **식별자만** 넣는다. 초대 메일의 평문 토큰은 여기 들어가면 안 된다 — 워커가 발송 직전에 발급한다(위 「1 · 멤버 초대 메일」).
+```text
+outbox_messages                          diarization_jobs
+  id                                       stage · outcome
+  event_type                               merged_s3_key · merged_samples · merged_resampled
+  aggregate_id   ← MessageGroupId 로 쓴다  provider_job_id · submitted_at
+  payload        ← 식별자만, 비밀 금지     lease_owner · lease_expires_at · failure_reason
+  created_at
+  published_at   ← NULL 이 「미발행」     analysis_runs · agent_chat_turns
+  attempts                                 status · attempt_count · error · 시각 셋
+```
 
-### 공통 아웃박스가 크게 이기는 경우는 우리 것이 아니다
+`CREATE INDEX ... ON outbox_messages (created_at) WHERE published_at IS NULL` — poller 가 타는 자리다.
 
-Debezium 식 공통 아웃박스의 값은 **CDC 가 테이블 하나만 tail 하면 된다**는 데 있다. 우리는 CDC 를 안 산다(replication slot 이 WAL 을 붙잡아 RDS 를 세운다 — 아래 「사지 않는 것」). poller 로 읽을 것이면 도메인 테이블을 직접 읽는 편이 홉이 하나 적다.
+### 이 구조에서 놓치기 쉬운 것 넷
 
-### 스키마를 다 지우고 다시 짜도 같은 모양이다
+| | |
+|---|---|
+| **아웃박스는 server 쪽 발행에만 둔다** | 채팅 완료는 **ai 가 발행자**다. Python·LangGraph 쪽에 아웃박스를 세울 값이 없고, 거기는 server 의 백스톱 워치독이 그물이다 — 이미 있다 |
+| **lease 는 그대로 남는다** | 아웃박스는 「발행」을 보장하지 「실행 중 사망」을 못 잡는다. 조립처럼 워커가 메시지를 지우고 20분을 도는 경우엔 SQS 도 못 잡는다. `lease_expires_at` 이 그 그물이고 아웃박스가 대체하지 않는다 |
+| **`attempts` 는 두 개다** | 아웃박스의 것은 **발행** 재시도, job 의 `attempt_count` 는 **실행** 재시도. 섞으면 「발행이 계속 실패하는 것」과 「일이 계속 실패하는 것」을 못 가른다 |
+| **정리 잡이 필요하다** | `published_at IS NOT NULL AND created_at < now - 30d` 삭제. job 행은 어차피 남기니 없던 문제다 |
 
-기존 테이블 제약을 빼고 판정해도 결과가 안 바뀐다. B 부류에 job 테이블이 필요한 이유가 레거시가 아니라 **문제의 성질**이기 때문이다 — 업체가 24시간 뒤 webhook 으로 돌아오는데 그때 큐 메시지는 이미 지워졌고, 20분짜리 조립 산출물을 안 들면 재시도가 매번 20분이며, 사용자가 진행 상황을 조회한다.
+`payload` 에는 **식별자만** 넣는다. 초대 메일의 평문 토큰은 여기 들어가면 안 된다 — 워커가 발송 직전에 발급한다(위 「1 · 멤버 초대 메일」). `destination` 같은 열은 두지 않는다. `event_type` → 큐 매핑은 코드에 있고, 같은 이벤트를 다른 큐로 보낼 일이 없다.
 
-아웃박스로 job 을 흉내 내려면 `payload` 를 계속 UPDATE 해야 하는데 그 순간 「발행 뒤 죽는 불변 메시지」라는 정의가 깨진다. `provider_job_id` 는 webhook 이 찾아오는 키라 인덱스가 필요해 결국 열로 빠진다. **이름만 아웃박스인 job 테이블이 된다.**
-
-**job 테이블 셋을 `jobs(kind, subject_id, stage, …)` 하나로 합치지도 않는다.** `kind` 마다 stage 집합·외부 식별자·산출물이 달라 CHECK·FK·partial index 를 못 건다 — DB 가 지켜 주던 것이 전부 앱 코드로 내려간다. **합칠 것은 테이블이 아니라 코드다**: lease 획득·갱신, 조건부 UPDATE, poller 골격.
-
-**관측은 테이블이 아니라 메트릭으로 푼다.** poller 마다 미처리 건수를 게이지로 낸다.
+**관측은 `published_at IS NULL` 하나로 정확해진다.** job 상태만 훑으면 「발행이 실패한 것」과 「컨슈머가 밀린 것」이 한 상태에 뭉치는데, 아웃박스는 그 둘을 가른다.
 
 ## poller 와 스케줄러 풀
 
-poller 는 **아웃박스용 하나 + 도메인마다 자기 것**이다. 하나로 합칠 수 없는 이유는 B 부류의 대기 조건이 도메인마다 다른 SQL 이기 때문이다. 그리고 **새로 만들 것은 둘뿐이다.**
+그물이 둘로 갈린다. **발행 백스톱은 아웃박스 poller 하나**가 전부 맡고, **실행 백스톱**은 도메인마다 자기 것이다 — 컨슈머가 메시지를 짧게 물고 지운 뒤 죽는 경우는 SQS 의 visibility 가 못 잡는다.
+
+**새로 만들 것은 둘뿐이다.**
 
 | poller | 대기 조건 | 지금 | 뒤 | 왜 |
 |---|---|---|---|---|
 | 화자 분리 진행 | `stage='READY' OR (ASSEMBLING AND lease_expires_at < now)` | 1분 (`DiarizationScheduler`) | **그대로** | 큐가 즉시성을 주고 이건 백스톱으로 남는다 |
 | 화자 분리 회수 | `stage='SUBMITTED' AND submitted_at < now-10m` | 1분 (같은 클래스) | **그대로** | 큐가 아니라 타임아웃 스캔이다 |
 | 채팅 정산 | `status='IN_PROGRESS'` | **1초** | **1분** | 정산 트리거가 큐로 오면 1초일 이유가 없다 |
-| 분석 백스톱 | 미발행 run | **없다** — APP-563 이 지웠다 | **새로 · 5분** | 큐 발행이 실패해도 결국 도는 그물 |
-| **아웃박스** | `outbox_messages.published_at IS NULL` | **없다** | **새로 · 5분** | A 부류 전부가 이 하나를 쓴다. 사람이 기다리는 것이 아니다 |
+| 분석 실행 백스톱 | `status='RUNNING' AND started_at < now-Xm` | **없다** — APP-563 이 지웠다 | **새로 · 5분** | 컨슈머가 ai 에 넘기고 메시지를 지운 뒤 결과가 안 오는 경우. SQS 는 이미 못 잡는다 |
+| **아웃박스 발행** | `outbox_messages.published_at IS NULL` | **없다** | **새로 · 5분** | **발행 백스톱은 이 하나뿐이다.** 도메인이 늘어도 poller 는 안 는다 |
 | 노트 토픽 발행 | `published_at IS NULL` | 5초 + 커밋 kick | **그대로** | 이 프로젝트가 안 건드린다 |
 
 ### 스레드 풀을 가른다
@@ -211,6 +223,40 @@ poller 는 **아웃박스용 하나 + 도메인마다 자기 것**이다. 하나
 | 리스너 규약 | 받자마자 전용 executor 로 넘기고 즉시 반환 | 리스너 스레드에서 무거운 일을 하면 visibility 가 만료되며 같은 일이 두 번 돈다 |
 | 메시지 본문 | **식별자만**(claim-check). 자격 증명 금지 | 메시지에 실린 비밀은 DLQ 14일과 로그에 남는다. 예외는 `ai-result` 의 완성본 하나이고 256KB 를 넘으면 S3 |
 
+## 통합 테스트
+
+**ElasticMQ 를 `GenericContainer` 로 띄운다.** LocalStack 이 아니다 — 그쪽의 강점은 S3·SES 까지 한 번에 되는 것인데 이 저장소는 둘 다 테스트 더블로 가리고 있어(`RecordingInvitationEmailSender` · S3 스텁) 남는 요구가 SQS 하나다. 이미지가 수십 MB 대 수백 MB 이고 기동이 1~2초 대 십수 초다.
+
+Testcontainers 모듈이 없는 것이 오히려 맞다 — **`ValkeyContainerInitializer` 가 정확히 같은 방식**이라 새 의존성이 0 이다. initializer 는 `AbstractIntegrationTest` 의 `initializers` 에 넣는다. 개별 검사에서 `@Import` 하면 컨텍스트 캐시 키가 갈라져 컨텍스트가 한 벌씩 더 뜬다 — 그 파일 주석에 실측이 적혀 있다.
+
+### 컨테이너를 타는 것과 안 타는 것
+
+| 무엇을 보나 | 컨테이너 |
+|---|---|
+| 아웃박스 행이 비즈니스 커밋과 **같은 트랜잭션**에 생기나 | Postgres 만 |
+| poller 가 미발행 행을 집고 `published_at` 을 찍나 | 발행 포트를 더블로 |
+| 컨슈머 핸들러가 조건부 UPDATE 를 통과하나 | 핸들러 직접 호출 |
+| **FIFO `MessageGroupId` 가 같은 그룹을 직렬화하나** | **필요** |
+| **visibility 만료 뒤 재배달되나** | **필요** |
+| **`maxReceiveCount` 3 뒤 DLQ 로 가나** | **필요** |
+
+아래 셋은 더블로 대신할 수 없다. **값만 흉내 내고 재배달·직렬화를 지우면 큐를 산 이유가 검사에서 사라진다.**
+
+### 손이 가는 자리 넷
+
+| | |
+|---|---|
+| 큐 생성 | 리스너는 큐가 없으면 못 뜬다. 컨테이너 `init` 에서 SDK 로 만든다 — **DLQ 를 먼저** 만들고 그 ARN 을 `RedrivePolicy` 에 넣어 본 큐를 만든다 |
+| 검사 사이 격리 | `PostgresDataCleanupExtension` 옆에 purge 확장 하나. 실제 SQS 의 `PurgeQueue` 60초 제한이 ElasticMQ 엔 없다 |
+| 비동기 | 리스너가 컨텍스트와 함께 뜨므로 검사가 비동기가 된다. Awaitility 는 `spring-boot-starter-test` 로 이미 들어와 있고 쓰고 있다 |
+| visibility 검사 | 5분 만료를 기다릴 수 없다. `visibility=2s` 짜리 전용 큐를 하나 더 만들어 재배달만 본다 |
+
+### ElasticMQ 가 못 보는 것
+
+- **IAM 을 안 본다.** 권한 오류는 검사가 못 잡는다 (LocalStack 무료판도 같다). 스테이징 배포가 그 자리다
+- **`DedupId` 5분 창**은 검사에서 못 기다린다 — **미확인**으로 남긴다
+- **Extended Client(S3 claim-check)** 는 S3 가 없어 여기서 못 돈다. 기존 S3 더블과 붙여 따로 본다
+
 ## 안 하는 것
 
 ### 큐가 아닌 것 — 판정이 끝났다
@@ -244,7 +290,9 @@ poller 는 **아웃박스용 하나 + 도메인마다 자기 것**이다. 하나
 | Kafka · MSK | 보존·재생·파티션 순서가 필요한 규모가 아니다. 교차점이 초당 30 메시지인데 예상은 그 1/80 지점이다 |
 | Amazon MQ | 브로커 인스턴스를 소유하게 된다. 이중화하면 지금 인프라 전체보다 비싸진다 |
 | 잡 페이로드를 메시지에 싣기 | 256KB 상한 · DLQ 에 남는 원문 · 재시도 때 낡은 입력. **행이 정본**이면 셋 다 없다 |
-| B 부류에도 아웃박스를 두기 | 위 「아웃박스」 절. kick 이 멱등이라 「보냈나」를 기록할 이유가 없다. 상태 테이블이 그 일을 한다 |
+| job 테이블을 `jobs(kind, subject_id, stage, …)` 하나로 합치기 | `kind` 마다 stage 집합·외부 식별자·산출물이 달라 CHECK·FK·partial index 를 못 건다. DB 가 지켜 주던 것이 전부 앱 코드로 내려간다 |
+| ai 쪽에도 아웃박스를 두기 | 채팅 완료는 ai 가 발행자인데 Python·LangGraph 에 아웃박스를 세울 값이 없다. server 의 백스톱 워치독이 그물이고 이미 있다 |
+| LocalStack | 통합 테스트에 S3·SES 가 필요 없다 — 둘 다 이미 테스트 더블로 가린다. 이미지가 열 배 무겁고 기동이 열 배 느리다 |
 
 ## 비용
 
