@@ -137,6 +137,12 @@ poller 가 보내고 표시하기 전에 죽어 같은 행을 다시 보내도 *
 
 `claimPending` 을 트랜잭션 밖에서 부르면 `SKIP LOCKED` 가 잡은 잠금이 즉시 풀려 두 인스턴스가 같은 행을 보낸다. **오류가 안 난다.** `@Transactional(propagation = MANDATORY)` 로 강제하고 검사로 고정했다.
 
+### 브로커는 포트 뒤에 둔다
+
+`OutboxDispatcher` 는 「이 행으로 무엇을 하나」이고, 그중 **브로커로 나가는 것들이 지나는 수단**은 `MessageProducer` 하나다 — `send(destination, body, groupKey, deduplicationKey)`. SQS 일 수도 SNS 일 수도 있고, 바꿀 때 구현 하나만 갈린다. 목적지와 본문을 정하는 것은 디스패처의 몫이다.
+
+브로커를 안 지나는 이벤트는 이 경계를 지나지 않는다 — 초대 메일은 이미 포트인 `SendInvitationEmailHandler` 로 SES 에 바로 간다.
+
 ### 정리 잡
 
 `published_at IS NOT NULL AND created_at < now - 30d` 삭제, 하루 한 번. 도메인 행 방식엔 없던 비용이다.
@@ -163,10 +169,9 @@ poller 가 보내고 표시하기 전에 죽어 같은 행을 다시 보내도 *
 
 | 노브 | 값 | 왜 그 값인가 |
 |---|---|---|
-| 정상 경로 | **커밋 직후 발행**(AFTER_COMMIT) | poller 를 기다리면 초대 메일이 분 단위로 늦는다 |
-| 백스톱 주기 | **1분** | 즉시 경로가 있으니 자주 돌 이유가 없다. `TranscriptAnalysisPublishScheduler` 의 「5초 + 커밋 kick」과 같은 모양이고 주기만 다르다 |
-| 유예 | **30초** | 즉시 경로와 겹치지 않게 `created_at < now - 30s` 만 집는다 |
-| 배치 | **100** | 기존 발행 스위퍼와 같은 값 |
+| 주기 | **10초** | **커밋 직후 깨우는 경로를 두지 않는다.** 그 경로는 executor 하나이거나 요청 스레드에서 외부 왕복을 기다리는 것 둘 중 하나인데, 주기를 짧게 잡으면 둘 다 없이 끝난다. 이 값이 곧 발송 지연의 상한이다 |
+| 유예 | **0** | 즉시 경로가 없으니 겹칠 것이 없다 |
+| 배치 | **한 트랜잭션에 한 건 · tick 당 최대 100회** | 집기와 내보내기가 한 트랜잭션이어야 `SKIP LOCKED` 잠금이 유지된다. 100건을 한 트랜잭션에 묶으면 외부 왕복 100번 동안 커넥션 하나를 문다 |
 | 잠금 | `FOR UPDATE SKIP LOCKED` | advisory lock 하나면 한 인스턴스만 돌아 처리량이 반이 된다. 발행 순서는 `MessageGroupId` 가 잡는다 |
 | 발행 실패 | `attempts++` · 표시 안 함 → 다음 tick | **상한을 두지 않는다.** 멈추면 SQS 가 복구돼도 사람이 깨워야 한다. `attempts >= 5` 면 경고 로그 + 메트릭 |
 | 스레드 | **전용 풀** | `taskScheduler` 에 넣지 않는다 |
