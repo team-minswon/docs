@@ -46,10 +46,33 @@ flowchart LR
 
 ## 착수 조건
 
-| 이슈 | 먼저 닫아야 할 결정 |
-|---|---|
-| APP-596 | BOM import 순서 — SDK 를 레포 핀(2.31.24)에 둘지 starter 핀(2.31.78)에 맞출지 |
-| APP-596 | [통합 테스트 방식](통합-테스트.md) — 루프가 프레임워크 것이 되면 컨테이너로 지킬 것이 줄어든다 |
-| APP-591 | 리스너가 lease 를 걸고 메시지를 먼저 지우는 순서 |
+| 이슈 | 먼저 닫아야 할 결정 | |
+|---|---|---|
+| ~~APP-596~~ | BOM import 순서 | **닫음** — starter 핀(2.31.78)에 맞췄다. 둘이 다르면 Gradle 이 높은 쪽을 골라 눈에 안 보이게 올라간다 |
+| ~~APP-596~~ | [통합 테스트 방식](통합-테스트.md) | **닫음** — MiniStack. 결정타는 `GetQueueUrl` 이 ElasticMQ 에서 내부 포트를 돌려줘 `@SqsListener` 이름 해석이 깨지는 것이었다 |
+| **APP-591** | 조립이 **몇 분**인데 Standard 큐는 처리 중 가시성 연장이 없다 | **열림.** 지금 가시성 120초라 그대로 두면 조립이 끝나기 전에 재배달된다. 「가시성을 조립 최악치로 늘린다 / 조립을 쪼갠다 / 하트비트로 연장한다」 중 하나를 **재보고** 정한다 |
+| **APP-591** | 리스너가 lease 를 걸고 메시지를 먼저 지우는 순서 | 열림 |
+
+## 하면서 나온 것
+
+이 프로젝트가 만든 이슈는 아니고, 하다가 **기존 코드에서 발견한 것**들이다. PRO-47 을 끝내는 데 필요하지 않다.
+
+| 이슈 | 무엇 | 지금 아픈가 |
+|---|---|---|
+| [APP-597](https://linear.app/minswon/issue/APP-597) | 재시도로 밀린 아웃박스 행이 신규 행에 계속 추월당한다. `nextAttemptAt` 초기값이 `EPOCH` 라 신규가 항상 앞에 선다 | **아니다** — 10초 tick 마다 100건을 집으므로 그만큼 쌓여야 굶는다 |
+| [APP-598](https://linear.app/minswon/issue/APP-598) | keepalive 격리 검사가 전용 풀 빈만 보고 `@Scheduled` 배선을 안 본다. `scheduler = ...` 를 지워도 초록이다 | 아니다 — 배선은 지금 맞다 |
+| [APP-621](https://linear.app/minswon/issue/APP-621) | `dev` 와 `pro-34` 가 같은 날 각자 `V46` 을 집었다 | pro-47 절반은 끝. **pro-34 절반이 남았다** |
+| [APP-622](https://linear.app/minswon/issue/APP-622) | 발행 kick 을 기다리는 5초 벽시계가 CI 에서 간헐로 터진다 | **터졌다** — `dev` 포함 세 브랜치 |
+
+## 마이그레이션 번호가 시각으로 바뀌었다
+
+[APP-623](https://linear.app/minswon/issue/APP-623) 이 순번(`origin/dev 최댓값 + 1`)을 **만든 시각**(`V{yyyyMMdd}_{HHmm}__{slug}.sql`)으로 바꾸고 `flyway.out-of-order: true` 를 켰다. 이 프로젝트의 마이그레이션 둘도 따라 옮겼다.
+
+```
+V47__outbox_events.sql             →  V20260914_1710__outbox_events.sql
+V48__invitation_email_sent_at.sql  →  V20260914_2206__invitation_email_sent_at.sql
+```
+
+순번을 쓰던 시절 `dev` 와 `pro-34` 가 같은 날 각자 `V46` 을 집은 것이 계기였다(APP-621). 파일 이름이 달라 git 은 조용하고, Flyway 가 **DB 에 붙기 전 리졸버 단계**에서 `DUPLICATE_VERSIONED_MIGRATION` 으로 기동을 거부한다.
 
 프로젝트 마감은 Linear 의 [PRO-47](https://linear.app/minswon/project/pro-47-sqs-도입-ce2de45bc45a) 이 정본이다.
