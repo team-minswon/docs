@@ -68,10 +68,13 @@ return (await isRefreshTokenDead(refreshResponse))
 
 ## 성공 기준
 
-- [ ] 로그인한 지 400일 된 세션도 갱신된다 (`RefreshTokensServiceTest`)
-- [ ] `absoluteTtl` 을 읽는 코드가 0건
-- [ ] `./gradlew spotlessCheck build` 초록
+- [x] 로그인한 지 400일 된 세션도 갱신된다 (`RefreshTokensServiceTest`)
+- [x] `absoluteTtl` 을 읽는 코드가 0건
+- [x] `./gradlew spotlessCheck build` 초록
 - [ ] 배포 뒤 Loki 에서 `절대 수명을 넘긴` 이 **0건** — 그 로그를 내는 코드가 사라지므로 나오면 배포가 안 된 것이다
+
+**`dev` 에는 들어갔고 아직 배포는 안 됐다** — heymoa-server#216. 배포는 `workflow_dispatch` 라
+push 로 안 돈다. 마지막 칸은 그래서 열려 있다.
 
 ## 되돌리기
 
