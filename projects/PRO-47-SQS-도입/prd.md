@@ -60,7 +60,7 @@ server ──enqueue──> heymoa-outbound ──> server 워커 (메일 발송
 
 | 순 | 이슈 | 저장소 | 왜 이 순서인가 |
 |---|---|---|---|
-| **0** | 바닥 — 큐 4 + DLQ 4 · 태스크 롤 IAM · `spring-cloud-aws-starter-sqs` · 발행 규약 · 리스너 규약 · 전용 스레드 풀 · 통합테스트용 SQS 컨테이너 | server | 나머지 전부가 이것 위에 선다 |
+| **0** | 바닥 — 큐 4 + DLQ 4 · 태스크 롤 IAM · `spring-cloud-aws-starter-sqs` · 발행 규약 · 리스너 규약 · 전용 스레드 풀 · 통합 테스트 방식(**보류**) | server | 나머지 전부가 이것 위에 선다 |
 | **1** | **멤버 초대 메일 발송** | server | 가장 작다. 외부 SaaS 하나 · ai 무관 · 실패해도 제품이 안 멈춘다. **배선을 증명하는 자리** |
 | **2** | **화자 분리 — 조립 · 제출** | server | server 단독. 얻는 것이 내구성이 아니라 **즉시성과 스레드 풀 격리**다(아래) |
 | **3** | **에이전트 채팅 완료 메시지** | server · ai | ai 는 「끝났다」를 보내기만 한다. **지금 제일 위험한 것**(답이 600초 스트림에만 있다)이 없어진다 |
@@ -223,13 +223,15 @@ outbox_messages                          diarization_jobs
 | 리스너 규약 | 받자마자 전용 executor 로 넘기고 즉시 반환 | 리스너 스레드에서 무거운 일을 하면 visibility 가 만료되며 같은 일이 두 번 돈다 |
 | 메시지 본문 | **식별자만**(claim-check). 자격 증명 금지 | 메시지에 실린 비밀은 DLQ 14일과 로그에 남는다. 예외는 `ai-result` 의 완성본 하나이고 256KB 를 넘으면 S3 |
 
-## 통합 테스트
+## 통합 테스트 — **보류**
 
-**ElasticMQ 를 `GenericContainer` 로 띄운다.** LocalStack 이 아니다 — 그쪽의 강점은 S3·SES 까지 한 번에 되는 것인데 이 저장소는 둘 다 테스트 더블로 가리고 있어(`RecordingInvitationEmailSender` · S3 스텁) 남는 요구가 SQS 하나다. 이미지가 수십 MB 대 수백 MB 이고 기동이 1~2초 대 십수 초다.
+> 🟡 **정하지 않았다.** 아래는 후보 비교까지다. 첫 이슈를 쓸 때 결정한다.
+
+후보는 ElasticMQ 를 `GenericContainer` 로 띄우는 쪽이다. LocalStack 이 아닌 이유는 — 그쪽의 강점은 S3·SES 까지 한 번에 되는 것인데 이 저장소는 둘 다 테스트 더블로 가리고 있어(`RecordingInvitationEmailSender` · S3 스텁) 남는 요구가 SQS 하나다. 이미지가 수십 MB 대 수백 MB 이고 기동이 1~2초 대 십수 초다.
 
 Testcontainers 모듈이 없는 것이 오히려 맞다 — **`ValkeyContainerInitializer` 가 정확히 같은 방식**이라 새 의존성이 0 이다. initializer 는 `AbstractIntegrationTest` 의 `initializers` 에 넣는다. 개별 검사에서 `@Import` 하면 컨텍스트 캐시 키가 갈라져 컨텍스트가 한 벌씩 더 뜬다 — 그 파일 주석에 실측이 적혀 있다.
 
-컨테이너는 **항상 뜬다.** 스위트가 시작할 때 하나 떠서 전 통합 검사가 공유한다 — Postgres·Valkey 와 같다. 켜고 끄는 선택지가 아니고 **목으로 대신하지 않는다.** 값은 스위트 기동 +1~2초다.
+이 길로 가면 컨테이너는 **항상 뜬다.** 스위트가 시작할 때 하나 떠서 전 통합 검사가 공유한다 — Postgres·Valkey 와 같다. 목으로 대신하지 않는다. 값은 스위트 기동 +1~2초다.
 
 ### 큐 위에서만 확인되는 검사 셋 — 이건 꼭 쓴다
 
@@ -293,7 +295,6 @@ Testcontainers 모듈이 없는 것이 오히려 맞다 — **`ValkeyContainerIn
 | 잡 페이로드를 메시지에 싣기 | 256KB 상한 · DLQ 에 남는 원문 · 재시도 때 낡은 입력. **행이 정본**이면 셋 다 없다 |
 | job 테이블을 `jobs(kind, subject_id, stage, …)` 하나로 합치기 | `kind` 마다 stage 집합·외부 식별자·산출물이 달라 CHECK·FK·partial index 를 못 건다. DB 가 지켜 주던 것이 전부 앱 코드로 내려간다 |
 | ai 쪽에도 아웃박스를 두기 | 채팅 완료는 ai 가 발행자인데 Python·LangGraph 에 아웃박스를 세울 값이 없다. server 의 백스톱 워치독이 그물이고 이미 있다 |
-| LocalStack | 통합 테스트에 S3·SES 가 필요 없다 — 둘 다 이미 테스트 더블로 가린다. 이미지가 열 배 무겁고 기동이 열 배 느리다 |
 
 ## 비용
 
