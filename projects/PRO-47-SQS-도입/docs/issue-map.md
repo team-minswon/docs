@@ -61,7 +61,7 @@ flowchart LR
 |---|---|---|
 | ~~[APP-597](https://linear.app/minswon/issue/APP-597)~~ | 재시도로 밀린 아웃박스 행이 신규 행에 계속 추월당한다. `nextAttemptAt` 초기값이 `EPOCH` 라 신규가 항상 앞에 선다 | **끝남** — heymoa-server#217 (`pro-47`). 만들 때 시각을 넣는다. 마이그레이션 없음 — 표가 아직 어느 DB 에도 안 올라갔다 |
 | ~~[APP-598](https://linear.app/minswon/issue/APP-598)~~ | keepalive 격리 검사가 전용 풀 빈만 보고 `@Scheduled` 배선을 안 본다. `scheduler = ...` 를 지워도 초록이다 | **끝남** — heymoa-server#220 (`pro-47`). 그 풀에서 끝난 작업 수를 본다 |
-| **[APP-621](https://linear.app/minswon/issue/APP-621)** | `dev` 와 `pro-34` 가 같은 날 각자 `V46` 을 집었다 | **열림.** pro-47 절반은 끝났지만 **`pro-47` 트리에도 pro-34 의 `V46` 이 그대로 있다** — 아래 |
+| ~~[APP-621](https://linear.app/minswon/issue/APP-621)~~ | `dev` 와 `pro-34` 가 같은 날 각자 `V46` 을 집었다 | **끝남** — heymoa-server#221 (`pro-34`) · #222 (`pro-47`). 아래 |
 | ~~[APP-622](https://linear.app/minswon/issue/APP-622)~~ | 발행 kick 을 기다리는 벽시계가 CI 에서 간헐로 터진다 | **끝남** — heymoa-server#219 (`dev`). 30초로 늘린 #215 로도 안 잡혀 **기다림 자체를 없앴다** |
 
 APP-597·598 은 실제로 아프지는 않았지만 `pro-47` 을 건드리는 김에 같이 닫았다. 셋 다 **일부러 깨서**
@@ -92,21 +92,35 @@ V48__invitation_email_sent_at.sql  →  V20260914_2206__invitation_email_sent_at
 
 순번을 쓰던 시절 `dev` 와 `pro-34` 가 같은 날 각자 `V46` 을 집은 것이 계기였다(APP-621). 파일 이름이 달라 git 은 조용하고, Flyway 가 **DB 에 붙기 전 리졸버 단계**에서 `DUPLICATE_VERSIONED_MIGRATION` 으로 기동을 거부한다.
 
-### 남은 `V46` 은 이 프로젝트도 막는다
+### 남은 `V46` 도 옮겼다 — 이 프로젝트가 막혀 있었다
 
 `pro-47` 은 `pro-34` 에서 갈라져 나오며 그 파일을 **물려받았다**(`e345775a`, heymoa-server#201).
+그래서 `dev` 를 `pro-47` 로 가져오는 순간 `V46` 이 둘이 되어 기동이 깨질 자리였다. git 은 파일
+이름이 달라 충돌을 안 내고, 잡아 주는 것은 APP-623 이 CI 에 넣은 중복 버전 검사뿐이었다.
+
+`pro-34` 에서 이름을 바꾸고(heymoa-server#221) 그 커밋을 `pro-47` 로 **cherry-pick** 했다(#222).
+merge 가 아니라 cherry-pick 이라 pro-34 의 다른 커밋 둘은 안 따라왔다. **두 브랜치가 같은 이름을
+갖는 것이 핵심이다** — 각자 다른 이름으로 바꾸면 `dev` 에 원본과 개명본이 둘 다 들어와 같은 표를
+두 번 만든다.
 
 ```
-dev     V46__session_heal_window.sql                            ← 운영 DB 에 박혔다. 못 움직인다
-pro-34  V46__pro_34_meeting_results_and_project_knowledge.sql
-pro-47  V46__pro_34_meeting_results_and_project_knowledge.sql    ← 같은 파일
+V46__pro_34_meeting_results_and_project_knowledge.sql
+  → V20260910_0207__pro_34_meeting_results_and_project_knowledge.sql   ← 7e55db76 (2026-09-10 02:07)
 ```
 
-그래서 **`dev` 를 `pro-47` 로 가져오는 순간** 둘이 나란히 남아 기동이 깨진다. git 은 파일 이름이 달라
-충돌을 안 내고, 잡아 주는 것은 APP-623 이 CI 에 넣은 중복 버전 검사뿐이다.
+이제 네 브랜치에 **중복 버전이 0** 이고 `V46` 은 `dev` 에만 있다.
 
-이름은 **한 번만** 바꿔야 한다. `pro-34` 와 `pro-47` 이 각자 바꾸면 `dev` 에 원본과 개명본이 둘 다
-들어와 같은 표를 두 번 만든다. `pro-34` 도 언젠가 `dev` 로 가므로 **개명은 어느 쪽에서 시작하든
-`pro-34` 에 닿아야 한다.**
+```
+dev      45  46(session_heal_window)                       ← 손 안 댐
+pro-34   45  20260910.0207
+pro-45   45
+pro-47   45  20260910.0207  20260914.1710  20260914.2206
+```
+
+**`dev` 쪽 `V46` 은 못 옮긴다.** 운영 `flyway_schema_history` 에 46 이 박혀 있어서, 이름을 바꾸면
+그 이전 이미지가 전부 기동에 실패한다 — Deploy 가 sha 를 직접 받는 방식이라 **롤백이 죽는다.**
+
+순번(`V47`)도 지금은 비어 있어 동작하지만 안 썼다. `pro-45` 가 살아 있어 같은 사고가 세 번째로
+날 자리다.
 
 프로젝트 마감은 Linear 의 [PRO-47](https://linear.app/minswon/project/pro-47-sqs-도입-ce2de45bc45a) 이 정본이다.
