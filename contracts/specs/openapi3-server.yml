@@ -11325,7 +11325,7 @@ components:
           minimum: 1
         deltas:
           type: "array"
-          description: "판정 목록. 배열 순서가 곧 적용 순서"
+          description: "판정 목록. 배열 순서가 곧 적용 순서다. 한 run에서 같은 targetProposalId를 두 번 겨냥하면 run 전체를 거절한다"
           items:
             required:
             - "operation"
@@ -16537,16 +16537,19 @@ components:
           format: "int64"
           minimum: 1
           nullable: true
+          description: "명제를 처음 만든 batch 안 인용의 가장 이른 sequence. 인용이 없으면 batch의 fromSequence"
         lastEvidenceSequence:
           type: "integer"
           format: "int64"
           minimum: 1
           nullable: true
+          description: "현재 판까지 모든 인용에서 가장 늦은 sequence. 인용이 없으면 createdSequence이며 인용 role을 가리지 않는다"
         aiSemanticRevisionCount:
           type: "integer"
           format: "int32"
           minimum: 0
           nullable: true
+          description: "현재 revision에서 첫 판을 뺀 값. REAFFIRM은 revision과 이 값을 올리지 않는다"
       oneOf:
       - title: "OpenCandidate"
         required:
@@ -16746,14 +16749,17 @@ components:
           type: "integer"
           format: "int64"
           minimum: 1
+          description: "명제를 처음 만든 batch 안 인용의 가장 이른 sequence. 인용이 없으면 batch의 fromSequence"
         lastEvidenceSequence:
           type: "integer"
           format: "int64"
           minimum: 1
+          description: "이 판까지 모든 인용에서 가장 늦은 sequence. 인용이 없으면 createdSequence이며 인용 role을 가리지 않는다"
         aiSemanticRevisionCount:
           type: "integer"
           format: "int32"
           minimum: 0
+          description: "이 revision에서 첫 판을 뺀 값. REAFFIRM은 revision과 이 값을 올리지 않는다"
         resolvesProposalId:
           type: "string"
           nullable: true
@@ -16951,13 +16957,16 @@ components:
           type: "integer"
           format: "int64"
           minimum: 1
+          description: "명제를 처음 만든 batch 안 인용의 가장 이른 sequence. 인용이 없으면 batch의 fromSequence"
         lastEvidenceSequence:
           type: "integer"
           format: "int64"
           minimum: 1
+          description: "현재 판까지 모든 인용에서 가장 늦은 sequence. 인용이 없으면 createdSequence이며 인용 role을 가리지 않는다"
         aiSemanticRevisionCount:
           type: "integer"
           minimum: 0
+          description: "현재 revision에서 첫 판을 뺀 값. REAFFIRM은 revision과 이 값을 올리지 않는다"
       oneOf:
       - title: "OpenProposal"
         required:
