@@ -28,9 +28,11 @@ flowchart LR
 | [APP-590](https://linear.app/minswon/issue/APP-590) | 발송 경로가 큐가 된다 (동작 변화 없음) | heymoa-server | APP-587, APP-589 | [spec](../spec/APP-590/spec.md) |
 | [APP-591](https://linear.app/minswon/issue/APP-591) | 회의 종료 뒤 화자 분리가 즉시 시작된다 | heymoa-server | APP-589 | [spec](../spec/APP-591/spec.md) |
 
-## 아직 이슈가 없는 것
+## 보류 — `heymoa-ai` 가 걸리는 셋
 
-`heymoa-ai` 가 걸리는 셋은 배포 순서가 두 저장소에 얽혀 아직 이슈를 만들지 않았다.
+**이슈를 만들지 않고 보류한다.** 배포 순서가 두 저장소에 얽히는 것에 더해, **다른 프로젝트가 같은 자리를 건드리고 있어 충돌 가능성이 있다.** 그쪽이 정리된 뒤에 다시 본다.
+
+그래서 이 프로젝트의 완료 기준에서도 이 셋에 달린 항목은 빠진다 — 아래 PRD 의 기준 중 `callbackUrl` 이 0 이 되는 것과 답이 DB 에 남는 것이 그렇다.
 
 | 무엇 | 대상 레포 | 왜 미뤘나 |
 |---|---|---|

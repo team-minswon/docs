@@ -43,7 +43,7 @@
 |---|---|---|---|
 | `id` | `BIGINT IDENTITY` | `1042` | 행 번호. 그대로 FIFO 의 `MessageDeduplicationId` 가 된다 |
 | `event_type` | `VARCHAR` | `MEMBER_INVITED` | 어느 디스패처가 집을지. 도메인 enum 의 `name` |
-| `group_key` | `VARCHAR` nullable | `0K5WQ8M2H4T7Z` | **순서 단위.** FIFO 의 `MessageGroupId`. Standard 로 가면 비어 있다 |
+| `group_key` | `VARCHAR` nullable | `0K5WQ8M2H4T7Z` | **순서 단위.** FIFO 의 `MessageGroupId`. 열은 nullable 이지만 **쓰는 쪽은 채운다** — 비워 두면 FIFO 로 옮길 때 그 값을 어디서 가져올지 다시 정해야 한다 |
 | `aggregate_id` | `VARCHAR` | `0K5WQ9B3J6R0X` | **처리 대상.** 받는 쪽이 이 값으로 행을 다시 읽는다 |
 | `payload` | `JSONB` | `{"invitationId": "0K5WQ9B3J6R0X"}` | 식별자만. 크기는 `ck_outbox_events_payload_size` 가 막는다 |
 | `status` | `VARCHAR` | `PENDING` | `OutboxEventStatus` 셋 |
@@ -58,11 +58,13 @@
 | | 초대 메일 (이 이슈) | 화자 분리 (APP-591) |
 |---|---|---|
 | `event_type` | `MEMBER_INVITED` | `DIARIZATION_READY` |
-| `group_key` | `null` — 초대끼리 순서가 없다 | `0K5WQ8M2H4T7Z` (회의) — 한 회의의 조립은 직렬이어야 한다 |
+| `group_key` | `0K5WQ7A1D3F5G` (워크스페이스) | `0K5WQ8M2H4T7Z` (회의) — 한 회의의 조립은 직렬이어야 한다 |
 | `aggregate_id` | `0K5WQ9B3J6R0X` (초대) | `0K5WQ9C4N8S1Y` (잡) |
 | `payload` | `{"invitationId": "0K5WQ9B3J6R0X"}` | `{"diarizationJobId": "0K5WQ9C4N8S1Y"}` |
 
 순서 단위가 회의인데 처리 대상은 잡이다. **한 열로는 둘 다 못 담는다** — 스키마를 쓰기 전에는 한 열로 될 줄 알았고, 이 표를 그려 보고서야 갈렸다.
+
+초대 메일이 나갈 `heymoa-outbound` 는 Standard 라 `MessageGroupId` 를 안 쓴다. 그래도 채운다 — **열을 nullable 로 두는 것과 값을 안 넣는 것은 다른 결정**이고, 비워 두면 나중에 FIFO 로 옮길 때 「이 이벤트의 직렬화 단위가 무엇인가」를 그때 처음 묻게 된다.
 
 표가 지키는 사실 넷.
 
