@@ -88,11 +88,13 @@ sequenceDiagram
 | | |
 |---|---|
 | 열 | `workspace_invitations.email_sent_at TIMESTAMPTZ NULL` |
-| 마이그레이션 | **`V48`** |
+| 마이그레이션 | **`V20260914_2206__invitation_email_sent_at.sql`** |
 | 언제 쓰나 | SES 가 성공으로 돌아온 **직후, 같은 트랜잭션** |
 | 가드 | `email_sent_at != null` 이면 건너뛴다 |
 
-**`V48` 인 이유**: 규칙은 `origin/dev` 최댓값 + 1 이지만 그러면 `V46` 이고, pro-47 에 이미 `V46`(pro-34) · `V47`(아웃박스)이 있어 충돌한다. **브랜치 베이스 기준으로 센다.**
+**번호가 시각인 이유**: 처음엔 순번으로 `V48` 을 썼다. 그 방식은 **브랜치 둘이 같은 번호를 잡는다** — 실제로 같은 날 `dev`(`V46__session_heal_window`)와 pro-34(`V46__pro_34_...`)가 겹쳤다. 파일 이름이 달라 git 은 조용하고, Flyway 가 기동에서 `DUPLICATE_VERSIONED_MIGRATION` 으로 죽는다.
+
+APP-623(heymoa-server#212)이 번호를 **만든 시각**(`V{yyyyMMdd}_{HHmm}__{slug}.sql`)으로 바꾼다. Flyway 가 `_` 를 `.` 로 읽어 `20260914.2206` 으로 정렬하므로 기존 `V1`~`V46` 뒤에 온다. 이 spec 의 마이그레이션도 그 규칙을 따른다.
 
 ### 이 가드가 막는 것과 못 막는 것
 
@@ -149,7 +151,7 @@ flowchart LR
 
 | 무엇 | 어디 |
 |---|---|
-| `V48__invitation_email_sent_at.sql` | `email_sent_at` 열 추가 |
+| `V20260914_2206__invitation_email_sent_at.sql` | `email_sent_at` 열 추가 |
 | `WorkspaceInvitation` | `emailSentAt` 프로퍼티 + `markEmailSent(now)` |
 | `InvitationEmailDispatcher` | 몸통 제거, `messageProducer.send(ProduceMessageCommand.of("outbound", event))` 한 줄. `isRetryable` 오버라이드 삭제 |
 | `InvitationEmailConsumer` (신규) | `MessageConsumer` 구현. `destination = "outbound"`, `eventType = WorkspaceOutboxEvent.MEMBER_INVITED.name`. `@Transactional` |
