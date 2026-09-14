@@ -12,7 +12,7 @@
 | | 확인한 것 | 2026-09-14 |
 |---|---|---|
 | server `origin/main` | `analysis_jobs` 테이블 · `AnalysisWatchdogScheduler` 가 **아직 살아 있다** | `5a707584` |
-| server `origin/pro-34/회의-결과-확정과-프로젝트-연결` | main 보다 **6 커밋 앞**. APP-563 이 잡 테이블·워치독·디스패처를 지우고 `RequestMeetingAnalysisOnMeetingSettled` 로 계기를 바꿨다 | `e345775a` |
+| server `origin/pro-34/회의-결과-확정과-프로젝트-연결` | main 보다 **6 커밋 앞**. APP-563 이 **분석 워치독만** 지우고 `RequestMeetingAnalysisOnMeetingSettled` 로 계기를 바꿨다. `analysis_jobs` 표와 도메인은 살아 있다 | `e345775a` |
 | ai `origin/dev` | `infrastructure/workers/` 에 워커 루프가 이미 둘(`live_dispatch` · `proposal_changes`) | `f4ab8e89` |
 | web `origin/dev` = `origin/main` | — | `95d01d0` |
 
@@ -60,13 +60,13 @@ server ──enqueue──> heymoa-outbound ──> server 워커 (메일 발송
 
 | 순 | 이슈 | 저장소 | 왜 이 순서인가 |
 |---|---|---|---|
-| **0** | 바닥 — 큐 4 + DLQ 4 · 태스크 롤 IAM · `spring-cloud-aws-starter-sqs` · 발행 규약 · 리스너 규약 · 전용 스레드 풀 · 통합 테스트 방식(**보류**) | server | 나머지 전부가 이것 위에 선다 |
+| **0** | 바닥 — 큐 4 + DLQ 4 · 태스크 롤 IAM · `spring-cloud-aws-starter-sqs` · `OutboxSource` 규약과 poller 하나 · 리스너 규약 · 전용 스레드 풀 · 통합 테스트 방식(**보류**) | server | 나머지 전부가 이것 위에 선다 |
 | **1** | **멤버 초대 메일 발송** | server | 가장 작다. 외부 SaaS 하나 · ai 무관 · 실패해도 제품이 안 멈춘다. **배선을 증명하는 자리** |
 | **2** | **화자 분리 — 조립 · 제출** | server | server 단독. 얻는 것이 내구성이 아니라 **즉시성과 스레드 풀 격리**다(아래) |
 | **3** | **에이전트 채팅 완료 메시지** | server · ai | ai 는 「끝났다」를 보내기만 한다. **지금 제일 위험한 것**(답이 600초 스트림에만 있다)이 없어진다 |
 | **4** | **회의 분석 · 요약** | server · ai | **ai 가 컨슈머가 된다.** 여기부터가 아키텍처 전환이고, `callbackUrl` · 인터널 콜백이 사라진다 |
 
-3 과 4 를 사용자 나열과 뒤집었다 — 채팅 완료는 ai 가 메시지를 **보내기만** 하고, 회의 분석은 ai 가 **받아야** 한다. 공사 규모가 한 단계 다르다.
+**3 이 4 보다 앞이다** — 채팅 완료는 ai 가 메시지를 **보내기만** 하고, 회의 분석은 ai 가 **받아야** 한다. 공사 규모가 한 단계 다르다.
 
 4 가 서면 같은 큐에 `kind` 만 더해서 따라오는 것들이 있다 — **프로젝트 개념 요약**(지금 계기가 없다) · **도구 승인 재개** · **확정 뒤 재점검·관계 연결**(APP-569 가 만드는 중). 이슈를 따로 세우되 4 의 배선을 그대로 쓴다.
 
@@ -103,124 +103,140 @@ ai 가 턴을 끝낼 때 완성본을 `heymoa-ai-result` 로 보낸다. server �
 
 돌아오는 길도 큐다. 요청 본문의 `callbackUrl`, 인터널 콜백 엔드포인트, 그 엔드포인트를 지키던 신뢰 출처 목록과 인터널 토큰이 **함께 사라진다** — IAM 이 대신한다.
 
-## 아웃박스와 job — 책임을 셋으로 가른다
+## 아웃박스 — 공통 표를 만들지 않는다
 
-지금 배선을 지우고 **처음부터 짠다고 놓고** 판정했다.
+**이 저장소가 오늘 아침 배포에서 정확히 반대 방향으로 옮겼다.** `V45__publish_from_ledger.sql` 의 첫 줄이 「노트 토픽 발행 표시를 outbox 표에서 원장 run 행으로 옮긴다」이고 마지막 줄이 `DROP TABLE context_outbox_events` 다. 이유도 적혀 있다 — 「run 완료와 그 run 의 변경 행이 한 트랜잭션이라 발행 단위가 run 이고, 그래서 `proposal_changes` 에는 표시를 두지 않는다」.
+
+**행 하나가 메시지 하나면 별도 표는 순수 중복이다.** SQS 쪽도 셋이 1:1 이다 — 초대 1건 = 메일 1통, 분석 요청 1건 = 메시지 1개, 채팅 턴 1개 = 결과 1개. 화자 분리만 1:N(조립 kick · 제출 kick)인데 그건 `stage` 가 이미 가른다.
+
+### 책임은 셋으로 가른다 — 표가 셋이라는 뜻은 아니다
 
 | | 무엇을 보장하나 | 어디에 |
 |---|---|---|
-| **아웃박스** | SQS 까지 **발행**됐다 | `outbox_messages` 한 테이블 |
-| **SQS** | 컨슈머가 **받아서 끝냈다** | visibility timeout · `maxReceiveCount` · DLQ |
-| **job** | 그 일이 **어디까지 갔다** | 도메인별 테이블 |
+| **발행** | SQS 까지 갔다 | 도메인 행의 **발행 표시 열** + **poller 하나** |
+| **수신·실행** | 컨슈머가 받아서 끝냈다 | SQS visibility · `maxReceiveCount` · DLQ |
+| **작업 상태** | 그 일이 어디까지 갔다 | 도메인 job 표 |
 
-**job 이 메시지 전달 책임을 지지 않는다.** 예전 구조는 `job(PENDING)` → 스케줄러가 조회 → 직접 실행이었다. 이제 job 은 작업 상태만 들고, 발행은 아웃박스가, 전달은 SQS 가 맡는다.
+**job 이 메시지 전달 책임을 지지 않는다.** 예전 구조는 `job(PENDING)` → 스케줄러가 조회 → **직접 실행**이었다. 이제 job 은 상태만 들고 발행은 poller 가, 전달은 SQS 가, 실행은 컨슈머가 맡는다. 바뀌는 것은 **책임**이지 표 수가 아니다.
 
-```text
-회의 종료
-  ↓  같은 트랜잭션
-analysis_run 생성 (status=PENDING)  +  outbox_messages 생성 (MEETING_SUMMARY_REQUESTED, aggregate_id=runId)
-  ↓
-아웃박스 poller → SQS 발행 → published_at 찍음
-  ↓
-컨슈머 수신 → status=RUNNING → 처리 → SUCCEEDED / FAILED
+### 공통 표가 사는 유일한 이유, 그리고 그걸 더 싸게 사는 법
+
+공통 아웃박스가 주는 것은 **poller 쿼리가 하나가 되는 것** 하나다. 대가는 행이 두 배 · 정리 잡 · `aggregate_id` 가 여러 표를 가리켜 FK 를 못 거는 것이다.
+
+**쿼리 하나는 표가 아니라 코드로 산다.**
+
+```kotlin
+interface OutboxSource {
+    val queue: QueueName
+    fun pending(limit: Int): List<OutboxRecord>   // id · groupId · dedupId · body
+    fun markPublished(ids: List<String>)
+}
 ```
 
-### job 이 필요한 것과 아닌 것
+poller 는 `List<OutboxSource>` 를 주입받아 순회한다. 도메인이 늘면 **빈 하나**가 늘고 표도 정리 잡도 안 는다. **합칠 것은 표가 아니라 코드다.**
 
-| 대상 | job | 왜 |
+**되돌리는 조건**: 발행할 것에 대응하는 행이 없는 경우. 삭제 뒤 S3 정리가 그렇다 — 행을 지운 뒤라 표시를 둘 자리가 없다. 그때 A 부류용 표 하나를 만든다.
+
+## job 표 — 유지하고 열 둘을 더한다
+
+| 표 | 유지 | 더할 것 | 왜 |
+|---|---|---|---|
+| `workspace_invitations` | 상태 넷 그대로 | `email_queued_at` | **발송 여부를 적을 자리가 아예 없다.** `status` 는 초대의 생애(`PENDING`·`ACCEPTED`·`DECLINED`·`CANCELED`)지 메일의 생애가 아니다. 한 번 보내면 끝이라 **job 표는 안 만든다** |
+| `diarization_jobs` | `stage` · `outcome` · lease · 산출물 전부 | `queued_at` · `publish_attempts` | 지금 `stage='READY'` 하나에 「발행 안 함」과 「발행했는데 워커가 아직 안 집음」이 뭉친다 |
+| `analysis_jobs` | `status` 그대로 | `queued_at` · `publish_attempts` | 회의 분석의 job 표다. **APP-563 이 지운 것은 워치독뿐**이고 표와 도메인은 살아 있다 |
+| `meeting_analysis_requests` · `project_analysis_requests` | 그대로 | 없음 | 요청·콜백 **원문 보관소**지 상태 표가 아니다. `run_id` · `callback_body` 가 파생 상태를 만든다 |
+| `agent_chat_turns` | `status` · `updated_at`(마지막 진전 시각) 그대로 | 없음 | 큐가 나르는 것은 **결과**지 요청이 아니다. 워치독 주기만 1초 → 1분 |
+
+**실행 재시도 횟수는 열로 두지 않는다.** SQS 가 `ApproximateReceiveCount` 로 세고 `maxReceiveCount` 3 에서 DLQ 로 보낸다. `publish_attempts` 는 **발행** 재시도이고, 둘을 한 열에 섞으면 「발행이 계속 실패하는 것」과 「일이 계속 실패하는 것」이 구별 안 된다.
+
+## poller — 하나
+
+발행 백스톱은 **`@Scheduled` 하나**다. 도메인이 넷이어도 스레드는 하나이고, 도메인이 늘어도 `OutboxSource` 빈만 는다.
+
+| 노브 | 값 | 왜 그 값인가 |
 |---|---|---|
-| **초대 메일** | **없다** | 한 번 보내면 끝난다. 상태를 보여 줄 화면도 재처리할 중간 산출물도 없다 |
-| 화자 분리 | **있다** | 업체가 24시간 뒤 webhook 으로 돌아오고, 20분짜리 조립 산출물을 들어야 재시도가 싸고, 사용자가 진행을 조회한다 |
-| 회의 분석 | **있다** | ai 왕복. 대기 중 / 처리 중 / 완료 / 실패를 화면이 읽는다 |
-| 채팅 턴 | **있다** | ai 왕복 + 사람 승인 대기 |
+| 정상 경로 | **커밋 직후 발행**(AFTER_COMMIT) | poller 를 기다리면 초대 메일이 분 단위로 늦는다 |
+| 백스톱 주기 | **1분** | 즉시 경로가 있으니 자주 돌 이유가 없다. `TranscriptAnalysisPublishScheduler` 의 「5초 + 커밋 kick」과 같은 모양이고 주기만 다르다 |
+| 유예 | **30초** | 즉시 경로와 겹치지 않게 `created_at < now - 30s` 만 집는다 |
+| 배치 | **100** | 기존 발행 스위퍼와 같은 값 |
+| 잠금 | `FOR UPDATE SKIP LOCKED` | advisory lock 하나면 한 인스턴스만 돌아 처리량이 반이 된다. 발행 순서는 `MessageGroupId` 가 잡는다 |
+| 발행 실패 | `publish_attempts++` · 표시 안 함 → 다음 tick | **상한을 두지 않는다.** 멈추면 SQS 가 복구돼도 사람이 깨워야 한다. `publish_attempts >= 5` 면 경고 로그 + 메트릭 |
+| 스레드 | **전용 풀** | `taskScheduler` 에 넣지 않는다 |
 
-### 아웃박스는 하나, job 은 도메인별
+같은 `aggregate_id` 에 미발행 행이 둘 이상 쌓이면 `SKIP LOCKED` 가 순서를 뒤집을 수 있다. 그런 경우가 실제로 생기는지는 **미측정**이고, 생기면 `aggregate_id` 단위 advisory lock 이 답이다.
 
-아웃박스는 **전역 테이블 하나**다. `MEMBER_INVITED` · `MEETING_SUMMARY_REQUESTED` · `DIARIZATION_REQUESTED` 가 같은 테이블에 `event_type` 만 다르게 들어간다. 그래야 **poller 도 하나**다 — 지금 `taskScheduler` 가 `poolSize = 2` 인데 `@Scheduled` 가 일곱 물려 사고를 냈다(아래 「스레드 풀을 가른다」). poller 를 안 늘리는 것 자체가 값이다.
+### 실행 백스톱은 도메인별로 남는다
 
-job 은 **합치지 않는다.** `kind` 마다 stage 집합·외부 식별자·산출물이 달라, 합치면 CHECK·FK·partial index 로 DB 가 지켜 주던 것이 전부 앱 코드로 내려간다. **합칠 것은 테이블이 아니라 코드다** — lease 획득·갱신, 조건부 UPDATE, 컨슈머 골격.
+컨슈머가 메시지를 짧게 물고 지운 뒤 죽으면 SQS 가 못 잡는다. 그 그물은 도메인이 각자 든다.
 
-```text
-outbox_messages                          diarization_jobs
-  id                                       stage · outcome
-  event_type                               merged_s3_key · merged_samples · merged_resampled
-  aggregate_id   ← MessageGroupId 로 쓴다  provider_job_id · submitted_at
-  payload        ← 식별자만, 비밀 금지     lease_owner · lease_expires_at · failure_reason
-  created_at
-  published_at   ← NULL 이 「미발행」     analysis_runs · agent_chat_turns
-  attempts                                 status · attempt_count · error · 시각 셋
-```
-
-`CREATE INDEX ... ON outbox_messages (created_at) WHERE published_at IS NULL` — poller 가 타는 자리다.
-
-### 이 구조에서 놓치기 쉬운 것 넷
-
-| | |
-|---|---|
-| **아웃박스는 server 쪽 발행에만 둔다** | 채팅 완료는 **ai 가 발행자**다. Python·LangGraph 쪽에 아웃박스를 세울 값이 없고, 거기는 server 의 백스톱 워치독이 그물이다 — 이미 있다 |
-| **lease 는 그대로 남는다** | 아웃박스는 「발행」을 보장하지 「실행 중 사망」을 못 잡는다. 조립처럼 워커가 메시지를 지우고 20분을 도는 경우엔 SQS 도 못 잡는다. `lease_expires_at` 이 그 그물이고 아웃박스가 대체하지 않는다 |
-| **`attempts` 는 두 개다** | 아웃박스의 것은 **발행** 재시도, job 의 `attempt_count` 는 **실행** 재시도. 섞으면 「발행이 계속 실패하는 것」과 「일이 계속 실패하는 것」을 못 가른다 |
-| **정리 잡이 필요하다** | `published_at IS NOT NULL AND created_at < now - 30d` 삭제. job 행은 어차피 남기니 없던 문제다 |
-
-`payload` 에는 **식별자만** 넣는다. 초대 메일의 평문 토큰은 여기 들어가면 안 된다 — 워커가 발송 직전에 발급한다(위 「1 · 멤버 초대 메일」). `destination` 같은 열은 두지 않는다. `event_type` → 큐 매핑은 코드에 있고, 같은 이벤트를 다른 큐로 보낼 일이 없다.
-
-**관측은 `published_at IS NULL` 하나로 정확해진다.** job 상태만 훑으면 「발행이 실패한 것」과 「컨슈머가 밀린 것」이 한 상태에 뭉치는데, 아웃박스는 그 둘을 가른다.
-
-## poller 와 스케줄러 풀
-
-그물이 둘로 갈린다. **발행 백스톱은 아웃박스 poller 하나**가 전부 맡고, **실행 백스톱**은 도메인마다 자기 것이다 — 컨슈머가 메시지를 짧게 물고 지운 뒤 죽는 경우는 SQS 의 visibility 가 못 잡는다.
-
-**새로 만들 것은 둘뿐이다.**
-
-| poller | 대기 조건 | 지금 | 뒤 | 왜 |
-|---|---|---|---|---|
-| 화자 분리 진행 | `stage='READY' OR (ASSEMBLING AND lease_expires_at < now)` | 1분 (`DiarizationScheduler`) | **그대로** | 큐가 즉시성을 주고 이건 백스톱으로 남는다 |
-| 화자 분리 회수 | `stage='SUBMITTED' AND submitted_at < now-10m` | 1분 (같은 클래스) | **그대로** | 큐가 아니라 타임아웃 스캔이다 |
-| 채팅 정산 | `status='IN_PROGRESS'` | **1초** | **1분** | 정산 트리거가 큐로 오면 1초일 이유가 없다 |
-| 분석 실행 백스톱 | `status='RUNNING' AND started_at < now-Xm` | **없다** — APP-563 이 지웠다 | **새로 · 5분** | 컨슈머가 ai 에 넘기고 메시지를 지운 뒤 결과가 안 오는 경우. SQS 는 이미 못 잡는다 |
-| **아웃박스 발행** | `outbox_messages.published_at IS NULL` | **없다** | **새로 · 5분** | **발행 백스톱은 이 하나뿐이다.** 도메인이 늘어도 poller 는 안 는다 |
-| 노트 토픽 발행 | `published_at IS NULL` | 5초 + 커밋 kick | **그대로** | 이 프로젝트가 안 건드린다 |
+| 백스톱 | 대기 조건 | 지금 | 뒤 |
+|---|---|---|---|
+| 화자 분리 진행 | `stage='READY' OR (ASSEMBLING AND lease_expires_at < now)` | 1분 (`DiarizationScheduler`) | **그대로** |
+| 화자 분리 회수 | `stage='SUBMITTED' AND submitted_at < now-10m` | 1분 (같은 클래스) | **그대로** |
+| 채팅 정산 | `status='IN_PROGRESS'` | **1초** | **1분** — 정산 트리거가 큐로 오면 1초일 이유가 없다 |
+| 분석 실행 | `status` 가 진행 중인데 진전이 없다 | **없다** — APP-563 이 워치독을 지웠다 | **새로 · 5분** |
+| 노트 토픽 발행 | `published_at IS NULL` | 5초 + 커밋 kick | **그대로** — 이 프로젝트가 안 건드린다 |
 
 ### 스레드 풀을 가른다
 
 `taskScheduler` 가 `poolSize = 2` 인데 `@Scheduled` 가 **일곱** 물려 있다. keepalive 는 8초마다 돌아야 하고 조립은 몇 분을 무는데 같은 두 스레드를 쓴다 — 그것이 Soniox 상한(20초)에 걸려 남의 회의 녹음을 끊었다. 위 표대로면 아홉이 된다.
 
 - 지연에 민감한 것(keepalive)은 **전용 풀**로 뺀다
-- 백스톱들은 공용 풀에 두고 `poolSize` 를 늘린다
+- 아웃박스 poller 도 **전용 풀**
+- 나머지 백스톱은 공용 풀에 두고 `poolSize` 를 늘린다
 - SQS 리스너는 스케줄러 풀을 **아예 안 쓴다** — 자기 컨테이너·자기 executor 다
 
 **큐를 넣지 않아도 고쳐야 하는 자리이고, 큐를 넣으면 반드시 같이 해야 하는 자리다.**
 
-## 큐 규격
+## 큐 규격 — 종류 · DLQ · 옵션
 
-| 큐 | 종류 | 싣는 것 | GroupId | visibility | DLQ |
+### 큐 넷
+
+| 큐 | 종류 | 싣는 것 | GroupId | DedupId | visibility |
 |---|---|---|---|---|---|
-| `heymoa-ai-task.fifo` | **FIFO** | 분석 · 요약 · 채팅 턴 · 승인 재개 · 개념 요약 — `{ kind, requestId }` | `noteId` · `projectId` · `chatId` | 5분 | ✅ |
-| `heymoa-ai-result.fifo` | **FIFO** | 위의 결과 — `{ kind, requestId, 결과 \| s3ref }` | 같은 값 | 30초 | ✅ |
-| `heymoa-media.fifo` | **FIFO** | 조립 kick · 제출 kick — `{ kind, jobId }` | `noteId` | 2분 | ✅ |
-| `heymoa-outbound` | Standard | 초대 메일 — `{ kind, id }` | — | 2분 | ✅ |
+| `heymoa-ai-task.fifo` | **FIFO** | 분석 · 요약 · 채팅 턴 · 승인 재개 · 개념 요약 — `{ kind, requestId }` | `noteId` · `projectId` · `chatId` | `requestId` | 5분 |
+| `heymoa-ai-result.fifo` | **FIFO** | 위의 결과 — `{ kind, requestId, 결과 \| s3ref }` | 같은 값 | `requestId` | 30초 |
+| `heymoa-media.fifo` | **FIFO** | 조립 kick · 제출 kick — `{ kind, jobId }` | `noteId` | `jobId:stage` | 2분 |
+| `heymoa-outbound` | Standard | 초대 메일 — `{ kind, id }` | — | — | 2분 |
 
-### 종류를 가르는 기준
+이름에 환경 접두어를 붙이지 않는다 — ECS 서비스가 `heymoa-server` · `heymoa-ai` 로 이미 그 관례다.
 
-| | FIFO 를 고른 이유 |
+### 왜 그 종류인가
+
+| | 이유 |
 |---|---|
-| `ai-task` · `ai-result` | 같은 노트·대화에 대한 일이 **동시에 두 개 돌면 안 된다.** 지금은 `pg_advisory_lock` 이 스레드를 잠가서 하는 일을 `MessageGroupId` 가 잠그지 않고 한다 |
-| `media` | 같은 노트를 두 번 조립하면 **과금이 두 배**고 먼저 보낸 잡의 결과를 영영 못 받는다. `DedupId` 가 5분 창을 막고 GroupId 가 동시 실행을 막는다 |
-| `outbound` | 초대 메일은 순서도 그룹도 필요 없다. **Standard 가 싸고 처리량 제한이 없다** |
+| `ai-task` · `ai-result` 가 FIFO | 같은 노트·대화에 대한 일이 **동시에 두 개 돌면 안 된다.** 지금 `pg_advisory_lock` 이 스레드를 잠가서 하는 일을 `MessageGroupId` 가 잠그지 않고 한다 |
+| `media` 가 FIFO | 같은 노트를 두 번 조립하면 **과금이 두 배**고 먼저 보낸 잡의 결과를 영영 못 받는다. GroupId 가 동시 실행을, DedupId 가 5분 창을 막는다 |
+| `outbound` 가 Standard | 초대 메일은 순서도 그룹도 필요 없다. **싸고 처리량 제한이 없다** |
+| 넷으로 가른 이유 | 성격이 섞이면 **몇 분짜리 조립·LLM 뒤에 메일이 줄을 선다.** 이미 코드가 같은 이유로 executor 를 갈라 놨다 |
+
+### DLQ 넷
+
+| 본 큐 | DLQ | 제약 |
+|---|---|---|
+| `heymoa-ai-task.fifo` | `heymoa-ai-task-dlq.fifo` | **FIFO 큐의 DLQ 는 FIFO 여야 한다** — 이름이 `.fifo` 로 끝나지 않으면 `RedrivePolicy` 를 못 건다 |
+| `heymoa-ai-result.fifo` | `heymoa-ai-result-dlq.fifo` | 〃 |
+| `heymoa-media.fifo` | `heymoa-media-dlq.fifo` | 〃 |
+| `heymoa-outbound` | `heymoa-outbound-dlq` | Standard 는 Standard DLQ |
+
+- **만드는 순서**: DLQ 를 먼저 만들고 그 ARN 을 본 큐의 `RedrivePolicy` 에 넣는다
+- **알람**: DLQ 의 `ApproximateNumberOfMessagesVisible >= 1`. 「나중에 보자」가 아니라 「지금 봐라」다
+- **재처리**: DLQ redrive(`StartMessageMoveTask`). 원문이 아니라 식별자만 실려 있으므로 재처리해도 **행이 정본**이다
+- **보존**: 14일 (SQS 최댓값). 주말을 두 번 넘긴다
 
 ### 옵션
 
 | 노브 | 값 | 왜 그 값인가 |
 |---|---|---|
-| 롱 폴링 | **20초** | SQS 최댓값. 빈 수신 과금을 최소로 누른다 |
+| 롱 폴링 (`ReceiveMessageWaitTimeSeconds`) | **20초** | SQS 최댓값. 빈 수신 과금을 최소로 누른다 |
 | 배치 수신 | **1** | 메시지 하나가 일 하나다. 10개를 받아 놓고 하나에서 죽으면 나머지 아홉이 visibility 만료를 기다린다 |
 | `maxReceiveCount` | **3** | 일시 장애는 2회 안에 회복된다. 3회면 사람이 볼 문제다 |
-| DLQ 보존 | **14일** | SQS 최댓값. 주말을 두 번 넘긴다 |
-| DLQ 알람 | **1건이라도 들어오면** | DLQ 는 「나중에 보자」가 아니라 「지금 봐라」다 |
-| 아웃박스 배치 | **100** | 기존 발행 스위퍼와 같은 값. 밀리면 로그에서 눈에 띈다 |
-| 발행 위치 | 잃어도 되면 **AFTER_COMMIT**, 잃으면 안 되면 **아웃박스 행 → poller** | 트랜잭션 안에서 보내는 선택지는 없다. 행이 정본이면 큐 발행이 실패해도 백스톱이 줍는다 |
-| 멱등 | **큐가 아니라 행이 보장한다** | FIFO `DedupId` 는 5분 창이고 Standard 는 중복이 정상이다. 받는 쪽은 항상 조건부 UPDATE 를 통과한다 — 이 코드베이스는 이미 그렇게 돼 있다 |
+| 메시지 보존 (본 큐) | **4일** (기본) | 백스톱이 5분 안에 다시 넣는다. 길게 잡을 이유가 없다 |
+| `ContentBasedDeduplication` | **끈다** | 본문이 `{kind, requestId}` 라 같은 일의 재요청과 진짜 중복을 본문으로 못 가른다. **DedupId 를 명시**한다 |
+| `FifoThroughputLimit` | **`perQueue`** (기본) | `perMessageGroupId` 는 고처리량용이고 이 규모에 필요 없다 |
+| 서버측 암호화 | **SSE-SQS** (기본) | KMS 키를 소유할 이유가 없다. 어차피 본문에 비밀을 안 싣는다 |
 | 리스너 규약 | 받자마자 전용 executor 로 넘기고 즉시 반환 | 리스너 스레드에서 무거운 일을 하면 visibility 가 만료되며 같은 일이 두 번 돈다 |
+| 멱등 | **큐가 아니라 행이 보장한다** | FIFO `DedupId` 는 5분 창이고 Standard 는 중복이 정상이다. 받는 쪽은 항상 조건부 UPDATE 를 통과한다 — 이 코드베이스는 이미 그렇게 돼 있다 |
 | 메시지 본문 | **식별자만**(claim-check). 자격 증명 금지 | 메시지에 실린 비밀은 DLQ 14일과 로그에 남는다. 예외는 `ai-result` 의 완성본 하나이고 256KB 를 넘으면 S3 |
 
 ## 통합 테스트 — **보류**
@@ -294,7 +310,8 @@ Testcontainers 모듈이 없는 것이 오히려 맞다 — **`ValkeyContainerIn
 | Amazon MQ | 브로커 인스턴스를 소유하게 된다. 이중화하면 지금 인프라 전체보다 비싸진다 |
 | 잡 페이로드를 메시지에 싣기 | 256KB 상한 · DLQ 에 남는 원문 · 재시도 때 낡은 입력. **행이 정본**이면 셋 다 없다 |
 | job 테이블을 `jobs(kind, subject_id, stage, …)` 하나로 합치기 | `kind` 마다 stage 집합·외부 식별자·산출물이 달라 CHECK·FK·partial index 를 못 건다. DB 가 지켜 주던 것이 전부 앱 코드로 내려간다 |
-| ai 쪽에도 아웃박스를 두기 | 채팅 완료는 ai 가 발행자인데 Python·LangGraph 에 아웃박스를 세울 값이 없다. server 의 백스톱 워치독이 그물이고 이미 있다 |
+| **공통 아웃박스 표** | 이 저장소가 `V45__publish_from_ledger.sql` 에서 정확히 그것을 걷어냈다 — 「발행 표시를 outbox 표에서 원장 run 행으로」 + `DROP TABLE context_outbox_events`. 행이 두 배가 되고 정리 잡이 생기고 FK 를 못 건다. 얻는 것(쿼리 하나)은 `OutboxSource` 인터페이스로 더 싸게 산다 |
+| ai 쪽에 발행 표시를 두기 | 채팅 완료는 ai 가 발행자인데 Python·LangGraph 에 그 장치를 세울 값이 없다. server 의 백스톱 워치독이 그물이고 이미 있다 |
 
 ## 비용
 
