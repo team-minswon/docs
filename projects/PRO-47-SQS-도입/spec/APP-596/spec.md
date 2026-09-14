@@ -116,23 +116,23 @@ APP-589 가 못 닫고 남긴 것들인데 **전부 executor 를 직접 둔 결�
 
 BOM 둘이 SDK 버전을 다르게 잡는다 — **import 순서를 정하는 것이 결정 하나다.**
 
-### ⚠ S3 autoconfig 가 따라온다
+### starter 가 무엇을 끌고 오나
 
-`starter-sqs` → `starter` → **`spring-cloud-aws-autoconfigure`** 로 딸려 오고, 그 jar 의 `AutoConfiguration.imports` 에 **서비스 전부가 들어 있다.** 조건을 열어 봤다.
+`spring-cloud-aws-starter-sqs` → `starter` → **`core` · `sqs` · `autoconfigure`** 넷이 전부다.
 
-| AutoConfiguration | 조건 | 이 레포에서 |
-|---|---|---|
-| `SqsAutoConfiguration` | `@ConditionalOnClass(SqsAsyncClient)` | **뜬다** — 의도한 것 |
-| `S3AutoConfiguration` | `@ConditionalOnClass(S3Client)` | **뜬다** — 레포에 `awssdk:s3` 가 있다 ⚠ |
-| `SesAutoConfiguration` | `@ConditionalOnClass(SesClient)` — **v1** | 안 뜬다. 레포는 `sesv2` |
-| `S3CrtAsyncClient` · `S3TransferManager` | 각 CRT·TM 클래스 | 안 뜬다 |
+```
+io.awspring.cloud:spring-cloud-aws-starter-sqs
+io.awspring.cloud:spring-cloud-aws-starter
+io.awspring.cloud:spring-cloud-aws-autoconfigure
+io.awspring.cloud:spring-cloud-aws-core
+io.awspring.cloud:spring-cloud-aws-sqs
+```
 
-**`S3Client` · `S3Presigner` 빈이 의도 없이 생긴다.** 레포의 S3 어댑터 셋(`S3AudioObjectStore` · `S3MergedAudioStore` · `S3MergedAudioSource`)은 클라이언트를 **빈이 아니라 클래스 안 `by lazy` 로** 만들므로 충돌은 안 나지만 둘이 생긴다.
+`autoconfigure` jar 의 `AutoConfiguration.imports` 에는 S3·SES·SNS·DynamoDB 가 전부 들어 있지만, **각자 자기 모듈(`-s3` · `-ses` …)의 클래스를 `@ConditionalOnClass` 로 걸어서** 그 모듈이 없으면 안 뜬다.
 
-- 아무도 안 쓰는 빈이 컨텍스트마다 하나씩 — **검사가 컨텍스트를 여러 벌 캐시하므로 힙이다**
-- autoconfig 가 리전·자격증명을 스스로 찾으려 하다 **기동을 깰 수 있다**
+**실측했다** — 컨텍스트에 `S3Client` · `S3Presigner` 빈이 **0개**다. `spring.autoconfigure.exclude` 는 필요 없고, 넣어도 아무 일도 안 한다.
 
-**`spring.autoconfigure.exclude` 로 막는다.** 방식을 정하는 것이 결정 하나다.
+> 처음에 「S3 autoconfig 가 `@ConditionalOnClass(S3Client)` 라 이 레포의 SDK s3 때문에 뜬다」고 적고 exclude 를 넣었는데 **틀렸다.** 조건에 awspring 자기 S3 클래스가 같이 걸려 있다.
 
 ## SES · S3 는 안 옮긴다
 
@@ -229,7 +229,6 @@ Spring Cloud AWS 를 쓰자는 제안은 셋을 다 옮기자는 것이었다. *
 ## 열린 질문
 
 - [ ] BOM import 순서 — SDK 2.31.24 를 유지할지 starter 의 2.31.78 에 맞출지
-- [ ] `S3AutoConfiguration` 을 프로퍼티로 뺄지 애너테이션으로 뺄지
 - [ ] `MessageConsumer` 포트를 남길지. 남기면 `@SqsListener` 가 그 구현을 부르는 얇은 층이 하나 는다
 - [ ] 리스너 컨테이너의 배압 모드와 동시성 값 — **미측정**
 - [ ] `maxHeapSize` 값. **지금 2g 는 실측이 아니라 여유다** — starter·autoconfigure 가 클래스를 더 얹으므로 다시 잰다
@@ -242,6 +241,6 @@ Spring Cloud AWS 를 쓰자는 제안은 셋을 다 옮기자는 것이었다. *
 - [ ] 모르는 `eventType` 을 삼키지 않는다
 - [ ] **큐 권한 없이 기동해도 앱이 뜬다**
 - [ ] long polling 대기보다 짧은 호출 상한이 **없다**
-- [ ] **`S3Client` 빈이 컨텍스트에 안 생긴다**
+- [ ] **`S3Client` 빈이 컨텍스트에 안 생긴다** — `-s3` 모듈이 없어 저절로 그렇다
 - [ ] `MessageProducer` 를 부르는 쪽 코드가 **한 줄도 안 바뀐다**
 - [ ] `./gradlew spotlessCheck build` 초록, CI 초록

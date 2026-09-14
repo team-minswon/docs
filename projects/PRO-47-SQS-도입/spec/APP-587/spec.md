@@ -114,6 +114,8 @@ flowchart LR
 
 **재시도하면 새 토큰이 나가고 앞 링크는 죽는다.** 마지막 메일만 유효하다. 사용자가 확인했고, 뒤의 「실패와 되돌리기」에 그 근거를 적었다.
 
+> **뒤에 바뀐 것 둘.** [APP-590](../APP-590/spec.md) 이 발송을 큐로 옮기면서 SES 예외가 아웃박스를 안 지나게 됐다. 그래서 여기 적힌 **AWS 4xx 한 번에 격리**와 그것을 실어 나르던 **`retryable` 필드**는 지금 코드에 없다. 영구 실패는 재배달 상한을 넘겨 DLQ 가 든다.
+
 ## 검토한 다른 안
 
 | 대안 | 왜 안 골랐나 |
@@ -176,7 +178,8 @@ flowchart LR
 - [ ] **발송에 실패한 시도는 digest 를 안 건드린다** — 앞서 도착한 메일의 링크가 살아 있다
 - [ ] 발송 전에 취소된 초대는 링크를 보내지 않고 행은 `PUBLISHED` 로 닫힌다
 - [ ] `retry_count` 가 상한을 넘긴 행은 `FAILED` 가 되고 이후 tick 에 집히지 않는다
-- [ ] AWS 가 4xx 로 거절하면 **재시도 없이 한 번에** `FAILED` 가 된다. 429(스로틀)는 재시도한다
-- [ ] `FAILED` 전이가 `ERROR` 로 남는다 — `retryable` 을 필드로 실어 왜 격리됐는지 가린다
+- [ ] ~~AWS 가 4xx 로 거절하면 **재시도 없이 한 번에** `FAILED`~~ — [APP-590](../APP-590/spec.md) 이 없앴다. SES 는 이제 아웃박스를 안 지나고 재배달 3회 뒤 DLQ 로 간다
+- [ ] ~~`retryable` 을 필드로 실어 왜 격리됐는지 가린다~~ — 덮는 구현이 하나도 없어 확장점째 지웠다
+- [ ] `FAILED` 전이가 `ERROR` 로 남는다
 - [ ] `invitationEmailExecutor` 와 `WorkspaceInvitationCreatedEvent` 를 참조하는 코드가 `grep` 으로 0
 - [ ] `./gradlew spotlessCheck build` 통과
