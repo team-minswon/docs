@@ -92,11 +92,12 @@ flowchart LR
 
 ### 계기와 전송
 
-- `ReceiveDiarizationResultService` 가 `SUCCEEDED` 를 저장하는 트랜잭션에서 화자 분리 완료 이벤트를 낸다. `CreateDiarizationJobOnMeetingEnd` 가 잡을 만들지 않는 노트(pyannote 꺼짐·소리 없음)는 회의 종료 이벤트가 그 역할을 한다.
+- 회의 종료, 화자 분리 완료(`ReceiveDiarizationResultService` 가 `SUCCEEDED` 저장), 전사 반영 완료(`TranscriptAnalysisRunCompletedEvent`)의 커밋 뒤에 요청을 시도한다. **요청은 노트마다 한 번이고 원본이 준비됐을 때만 보관한다.** 회의가 끝났고, 화자 분리 잡이 없거나(`CreateDiarizationJobOnMeetingEnd` 가 잡을 만들지 않는 pyannote 꺼짐·소리 없음) 성공했고, 반영 중인 실행 없이 종료 경계까지 발화가 원장에 성공 반영됐어야 한다. 반영 전에 보관한 요청에는 마지막 구간의 반영 사실이 없어 heymoa-ai 가 분석하지 못하기 때문이다. 시간 값으로 기다리지 않는다.
+- 반영이 끝내 오지 않으면(실시간 분석 차단·꺼짐) 요청 행이 생기지 않고 흐름 상태는 요청 전으로 남는다.
 - 이벤트의 AFTER_COMMIT 에서 `CaptureMeetingAnalysisRequestService` 로 요청 행을 보관하고 `DispatchMeetingAnalysisRequestHandler` 로 보낸다. 요청 영역은 RELATIONS·EVALUATION·SUMMARY 다. 요청자는 회의 시작자다.
 - **스위퍼를 두지 않는다.** 킥이 유실되거나 전송·콜백이 실패하면 흐름 상태가 요청 전·분석 실패가 되고, 회의 시작자가 재요청한다.
 - **구형 `analysis_jobs` 행이 있는 노트는 새 흐름 대상이 아니다.** 흐름 상태는 대상 아님이고 재요청을 받지 않는다.
-- 일단 순차다. 노트의 최신 요청이 종결 전이면 새 요청을 만들지 않는다.
+- 자동 요청은 노트마다 한 번이다. 요청 행이 이미 있으면 새로 만들지 않고, 그 뒤는 회의 시작자의 재요청이다.
 - **분석 기준 날짜는 회의 종료 날짜**(`Asia/Seoul`)다. 같은 노트의 모든 요청(재요청 포함)이 같은 날짜를 쓴다.
 - 회의 분석 요청 본문에 프로젝트 `approvalVersion` 을 싣는다. 별도 반영 신호는 두지 않는다. heymoa-ai 는 자기 색인 판과 다르면 기존 지식 목록 조회를 다시 읽는다.
 - 날짜·`approvalVersion`·화자 id·참여자 목록·사전 안건·제안 필드의 이름·위치·모양은 `openapi3-ai.yml` 이 정하고 APP-569 가 반영한다. 양쪽 모두 모르는 필드를 거절하므로 같은 `pro-34` 병합에 들어간다.
