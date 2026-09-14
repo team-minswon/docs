@@ -57,12 +57,29 @@ flowchart LR
 
 이 프로젝트가 만든 이슈는 아니고, 하다가 **기존 코드에서 발견한 것**들이다. PRO-47 을 끝내는 데 필요하지 않다.
 
-| 이슈 | 무엇 | 지금 아픈가 |
+| 이슈 | 무엇 | 상태 |
 |---|---|---|
-| [APP-597](https://linear.app/minswon/issue/APP-597) | 재시도로 밀린 아웃박스 행이 신규 행에 계속 추월당한다. `nextAttemptAt` 초기값이 `EPOCH` 라 신규가 항상 앞에 선다 | **아니다** — 10초 tick 마다 100건을 집으므로 그만큼 쌓여야 굶는다 |
-| [APP-598](https://linear.app/minswon/issue/APP-598) | keepalive 격리 검사가 전용 풀 빈만 보고 `@Scheduled` 배선을 안 본다. `scheduler = ...` 를 지워도 초록이다 | 아니다 — 배선은 지금 맞다 |
-| [APP-621](https://linear.app/minswon/issue/APP-621) | `dev` 와 `pro-34` 가 같은 날 각자 `V46` 을 집었다 | pro-47 절반은 끝. **pro-34 절반이 남았다** |
-| [APP-622](https://linear.app/minswon/issue/APP-622) | 발행 kick 을 기다리는 5초 벽시계가 CI 에서 간헐로 터진다 | **터졌다** — `dev` 포함 세 브랜치 |
+| ~~[APP-597](https://linear.app/minswon/issue/APP-597)~~ | 재시도로 밀린 아웃박스 행이 신규 행에 계속 추월당한다. `nextAttemptAt` 초기값이 `EPOCH` 라 신규가 항상 앞에 선다 | **끝남** — heymoa-server#217 (`pro-47`). 만들 때 시각을 넣는다. 마이그레이션 없음 — 표가 아직 어느 DB 에도 안 올라갔다 |
+| ~~[APP-598](https://linear.app/minswon/issue/APP-598)~~ | keepalive 격리 검사가 전용 풀 빈만 보고 `@Scheduled` 배선을 안 본다. `scheduler = ...` 를 지워도 초록이다 | **끝남** — heymoa-server#220 (`pro-47`). 그 풀에서 끝난 작업 수를 본다 |
+| **[APP-621](https://linear.app/minswon/issue/APP-621)** | `dev` 와 `pro-34` 가 같은 날 각자 `V46` 을 집었다 | **열림.** pro-47 절반은 끝났지만 **`pro-47` 트리에도 pro-34 의 `V46` 이 그대로 있다** — 아래 |
+| ~~[APP-622](https://linear.app/minswon/issue/APP-622)~~ | 발행 kick 을 기다리는 벽시계가 CI 에서 간헐로 터진다 | **끝남** — heymoa-server#219 (`dev`). 30초로 늘린 #215 로도 안 잡혀 **기다림 자체를 없앴다** |
+
+APP-597·598 은 실제로 아프지는 않았지만 `pro-47` 을 건드리는 김에 같이 닫았다. 셋 다 **일부러 깨서**
+검사가 무는지 확인했다 — 고치기 전 코드로 되돌리면 빨개지고, APP-598 은 옛 검사가 배선을 지워도
+초록이라는 것까지 돌려서 봤다.
+
+### APP-622 는 진단이 한 번 틀렸다
+
+처음에 「kick 이 공용 `taskScheduler` 에 얹혀 스레드를 못 잡는다」로 보고 바운드를 5→30초로 늘렸다
+(#215). **또 터졌다.** 늦은 게 아니라 **기다릴 이유가 없는 것을 기다리고 있었다** — 그 검사는 스위퍼를
+직접 불러 결과를 보는데, kick 이 먼저 발행해 버려서 그것이 끝나기를 기다렸다가 되돌리고 시작해야 했다.
+
+운영은 안 걸린다. `transcript-analysis.publish.interval` 이 **5초**라 kick 이 밀려도 tick 이 줍는다.
+테스트 프로파일만 그 주기를 한 시간으로 눌러 그물을 걷어냈고, 그래서 **테스트에서만** kick 이 유일한
+경로였다. 전용 풀은 안 팠다 — 공용 풀이 원인이라는 측정이 없고, `tick()` 도 같은 풀이라 반쪽이다.
+
+**남는 카나리아**: `TranscriptAnalysisPublishSchedulerIT` 는 여전히 kick 을 30초 기다린다. 거기서
+터지면 그때는 「검사가 엉뚱한 걸 기다린다」가 아니라 **「kick 이 진짜로 안 돈다」**는 신호다.
 
 ## 마이그레이션 번호가 시각으로 바뀌었다
 
@@ -74,5 +91,22 @@ V48__invitation_email_sent_at.sql  →  V20260914_2206__invitation_email_sent_at
 ```
 
 순번을 쓰던 시절 `dev` 와 `pro-34` 가 같은 날 각자 `V46` 을 집은 것이 계기였다(APP-621). 파일 이름이 달라 git 은 조용하고, Flyway 가 **DB 에 붙기 전 리졸버 단계**에서 `DUPLICATE_VERSIONED_MIGRATION` 으로 기동을 거부한다.
+
+### 남은 `V46` 은 이 프로젝트도 막는다
+
+`pro-47` 은 `pro-34` 에서 갈라져 나오며 그 파일을 **물려받았다**(`e345775a`, heymoa-server#201).
+
+```
+dev     V46__session_heal_window.sql                            ← 운영 DB 에 박혔다. 못 움직인다
+pro-34  V46__pro_34_meeting_results_and_project_knowledge.sql
+pro-47  V46__pro_34_meeting_results_and_project_knowledge.sql    ← 같은 파일
+```
+
+그래서 **`dev` 를 `pro-47` 로 가져오는 순간** 둘이 나란히 남아 기동이 깨진다. git 은 파일 이름이 달라
+충돌을 안 내고, 잡아 주는 것은 APP-623 이 CI 에 넣은 중복 버전 검사뿐이다.
+
+이름은 **한 번만** 바꿔야 한다. `pro-34` 와 `pro-47` 이 각자 바꾸면 `dev` 에 원본과 개명본이 둘 다
+들어와 같은 표를 두 번 만든다. `pro-34` 도 언젠가 `dev` 로 가므로 **개명은 어느 쪽에서 시작하든
+`pro-34` 에 닿아야 한다.**
 
 프로젝트 마감은 Linear 의 [PRO-47](https://linear.app/minswon/project/pro-47-sqs-도입-ce2de45bc45a) 이 정본이다.
