@@ -51,7 +51,8 @@ AI 가 보낸 결과(회의·프로젝트 분석의 접수 응답과 callback)�
 
 - **공통 예외는 분석 요청 ID, 깨진 불변식, 깨진 필드 경로를 갖는다.** 메시지가 이 셋이라 `GlobalExceptionHandler` 가 남기는 WARN 한 줄로 어느 요청이 왜 거절됐는지 찾는다. 응답은 지금처럼 400 이다
 - **사유 enum 에는 서버가 기대는 불변식만 남긴다** — 영수증의 종결·결과 존재, 요청 범위, 대상 존재, SUMMARY 와 RELATIONS 의 관계. DTO 의 형식·조합 규칙은 코드를 붙이지 않고 깨진 필드 경로로 남긴다. 경로는 Bean Validation 의 속성 경로와 Jackson 의 필드 경로이고, 필드 값과 Jackson 원래 메시지(본문 일부를 담는다)는 남기지 않는다
-- **서버가 쓴 것을 다시 읽다 실패하면 AI 문제가 아니다.** 보관한 요청 본문(`MeetingAnalysisRequestReader`)과, 수신이 검사해 저장한 callback 원문을 조회에서 다시 읽는 경우다. 둘 다 불변식 위반으로 500 을 낸다
+- **AI 결과 리더(`heymoaAiReader`)는 모르는 필드, 형 변환, 목록의 null 원소를 Jackson 오류로 거절한다.** 코틀린 모듈은 `[null]` 원소를 통과시켜 두면 validator 나 결과 변환에서 NPE(500)가 나므로, 모양 위반은 전부 필드 경로(`SUMMARY.lead[1]` 같은)를 든 400 이 된다
+- **서버가 쓴 것을 다시 읽다 실패하면 AI 문제가 아니다.** 보관한 요청 본문(회의 분석 `MeetingAnalysisRequestReader`, 개념 요약 `ProjectSummaryRequestReader` — 개념 요약 쪽은 지금 503 을 내고 이번에 같이 바꾼다)과, 수신이 검사해 저장한 callback 원문을 조회에서 다시 읽는 경우다. 모두 불변식 위반으로 500 을 낸다
 - 회의 분석 접수 응답이 거절되면 전송 실패 WARN(`RequestMeetingAnalysisHandler`)이 예외 이름만이 아니라 예외 메시지를 남긴다. 프로젝트 쪽(`DispatchProjectAnalysisRequestHandler`)은 이미 요청 ID 와 사유를 남긴다
 - 지표는 더하지 않는다. 거절 로그가 예외 이름과 요청 ID 를 가진 한 줄이라 LogQL 로 세어 알람을 걸 수 있다
 
@@ -176,7 +177,7 @@ AI 가 보낸 결과(회의·프로젝트 분석의 접수 응답과 callback)�
 
 | 실패 | 감지 | 영향 | 복구 |
 |---|---|---|---|
-| AI 의 SUMMARY 출력이 `openapi3-ai.yml` 과 다르거나 참조·`ordinal` 짝이 어긋나거나 RELATIONS 없이 성공 | callback 400 과 WARN 한 줄(공통 예외 이름, 분석 요청 ID, 깨진 불변식, 깨진 필드 경로) | callback 전체가 거절되어 분석 상한 뒤 흐름 상태가 분석 실패. RELATIONS 도 저장되지 않는다 | 어긋난 쪽을 고친 뒤 회의 시작자가 재요청한다. 서버 AI 응답 읽기는 모르는 필드를 거절하므로 server·ai pro-34 는 같은 시점에 병합한다 |
+| AI 의 SUMMARY 출력이 `openapi3-ai.yml` 과 다르거나(목록의 null 원소 포함) 참조·`ordinal` 짝이 어긋나거나 RELATIONS 없이 성공 | callback 400 과 WARN 한 줄(공통 예외 이름, 분석 요청 ID, 깨진 불변식, 깨진 필드 경로) | callback 전체가 거절되어 분석 상한 뒤 흐름 상태가 분석 실패. RELATIONS 도 저장되지 않는다 | 어긋난 쪽을 고친 뒤 회의 시작자가 재요청한다. 서버 AI 응답 읽기는 모르는 필드와 목록의 null 원소를 거절하므로 server·ai pro-34 는 같은 시점에 병합한다 |
 | 이 변경 전에 저장된 callback (로컬·개발 DB) | 요약 조회 500 | 그 노트의 요약 | V46 제자리 수정이라 어차피 빈 DB 에서 다시 기동한다. 운영에는 pro-34 가 나간 적이 없다 |
 | 요약 조립 불변식 위반 | 500 과 ERROR 로그 | 그 노트의 요약만. 검토 조회는 영향 없음 | 코드 수정 |
 | 대체 대상 조회 불변식 위반 | 검토 조회 500 | 그 노트의 검토 조회 | 코드 수정 |
