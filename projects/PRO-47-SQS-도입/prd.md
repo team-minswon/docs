@@ -26,11 +26,11 @@
 
 | # | 이슈 | 저장소 | 끝나면 |
 |---|---|---|---|
-| **1** | [초대 메일 발송을 아웃박스로 옮긴다](experiments/APP-X-1/spec.md) | server | 초대 메일 유실 **0** |
-| **2** | [스케줄러 스레드 풀 분리](experiments/APP-X-2/spec.md) | server | 조립이 남의 회의 녹음을 안 끊는다 |
-| **3** | [SQS 큐·DLQ 생성과 발행·수신 배선](experiments/APP-X-3/spec.md) | server · 인프라 | 큐가 선다 |
-| **4** | [초대 메일 발송을 SQS 로 옮긴다](experiments/APP-X-4/spec.md) | server | 배선이 증명된다 |
-| **5** | [화자 분리 조립·제출을 큐로 옮긴다](experiments/APP-X-5/spec.md) | server | 회의 종료 뒤 화자 분리가 즉시 시작된다 |
+| **1** | [초대 메일 발송을 아웃박스로 옮긴다](spec/APP-587/spec.md) | server | 초대 메일 유실 **0** |
+| **2** | [스케줄러 스레드 풀 분리](spec/APP-588/spec.md) | server | 조립이 남의 회의 녹음을 안 끊는다 |
+| **3** | [SQS 큐·DLQ 생성과 발행·수신 배선](spec/APP-589/spec.md) | server · 인프라 | 큐가 선다 |
+| **4** | [초대 메일 발송을 SQS 로 옮긴다](spec/APP-590/spec.md) | server | 배선이 증명된다 |
+| **5** | [화자 분리 조립·제출을 큐로 옮긴다](spec/APP-591/spec.md) | server | 회의 종료 뒤 화자 분리가 즉시 시작된다 |
 | 6 | 에이전트 채팅 턴 결과를 큐로 받는다 | server · **ai** | **답이 DB 에 남는다** |
 | 7 | 회의 분석 요청을 큐로 옮긴다 | server · **ai** | 배선 5→1 의 본체 |
 | 8 | 개념 요약·승인 재개·재점검을 같은 큐에 얹는다 | server · ai | 패턴 2 다섯 완성 |
@@ -67,7 +67,9 @@
 
 ## 이슈
 
-아직 Linear 에 없다. [experiments/](experiments/) 의 `APP-X-*` 는 번호를 받기 전의 임시 식별자이고, 번호가 붙으면 폴더를 `spec/APP-N/` 으로 옮긴다.
+- APP-587 · APP-588 · APP-589 · APP-590 · APP-591
+
+구현 지시는 [spec/](spec/) 에 이슈별로 있다. ai 가 걸리는 6~8 은 아직 이슈를 안 만들었다.
 
 ## 문서
 

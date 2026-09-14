@@ -1,4 +1,4 @@
-# APP-X-2 — 스케줄러 스레드 풀 분리 (heymoa-server)
+# APP-588 — 스케줄러 스레드 풀 분리 (heymoa-server)
 
 저장소 `heymoa-server` · [prd](../../prd.md) · [아웃박스](../../docs/아웃박스.md)
 
@@ -25,12 +25,12 @@ taskScheduler (poolSize = 2)
 
 조립 둘이 스레드 둘을 물면 **keepalive 가 8초 안에 못 돈다.** Soniox 상한이 20초라 그 회의의 전사 세션이 끊긴다 — **조립을 시킨 사람이 아니라 남의 회의가 끊긴다.**
 
-APP-X-1 의 아웃박스 poller 를 얹으면 여덟이 된다.
+APP-587 의 아웃박스 poller 를 얹으면 여덟이 된다.
 
 ## 2. 하는 것
 
 - [ ] `TranscriptionKeepaliveScheduler` 를 전용 `ThreadPoolTaskScheduler` 로 옮긴다
-- [ ] 아웃박스 poller 도 전용 풀 (APP-X-1 이 이미 그렇게 낸다)
+- [ ] 아웃박스 poller 도 전용 풀 (APP-587 이 이미 그렇게 낸다)
 - [ ] 남는 백스톱들의 공용 `taskScheduler` `poolSize` 를 올린다
 - [ ] 풀마다 `threadNamePrefix` 를 달리 줘 로그에서 갈린다
 

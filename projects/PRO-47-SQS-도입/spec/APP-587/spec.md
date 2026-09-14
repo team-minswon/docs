@@ -1,6 +1,6 @@
-# APP-X-1 — 초대 메일 발송을 아웃박스로 옮긴다 (heymoa-server)
+# APP-587 — 초대 메일 발송을 아웃박스로 옮긴다 (heymoa-server)
 
-저장소 `heymoa-server` · 브랜치 `spike/pro-47-outbox`(임시, base `e345775a`) · [prd](../../prd.md) · [아웃박스](../../docs/아웃박스.md)
+저장소 `heymoa-server` · 브랜치 `spike/pro-47-outbox`(스파이크, base `e345775a`) · [prd](../../prd.md) · [아웃박스](../../docs/아웃박스.md)
 
 **이것만 보고 구현한다.** 파일·클래스 이름은 코드가 정본이라 여기 적은 것은 자리를 가리키는 뜻이다. **테스트를 먼저 쓴다** — 빨간 것을 보고 나서 구현한다.
 
@@ -50,7 +50,7 @@ CreateWorkspaceInvitationService
 | `application/OutboxEventRepository` | `claimPending(createdBefore, limit)` · `deletePublishedBefore` |
 | `workspace/domain/WorkspaceOutboxEvent` | 도메인이 자기 이벤트 목록을 든다 |
 | `application/OutboxDispatcher` | 이벤트 종류마다 하나. `eventType` 은 **문자열**이고 도메인이 자기 enum 의 `name` 을 준다. 던지면 poller 가 `attempts` 를 올린다 |
-| `application/MessageProducer` | 브로커 포트. **이 이슈에서는 구현이 없다** — APP-X-3 이 낸다 |
+| `application/MessageProducer` | 브로커 포트. **이 이슈에서는 구현이 없다** — APP-589 이 낸다 |
 | `application/PublishOutboxHandler` | `publishNext()` — **한 트랜잭션에 한 건.** 디스패처의 `eventType` 이 겹치면 기동에서 터뜨린다 |
 | `infra/OutboxPublishScheduler` + 전용 풀 | 10초 발행 · 하루 한 번 정리 |
 
@@ -85,7 +85,7 @@ CreateWorkspaceInvitationService
 
 ## 5. 안 하는 것
 
-- **SQS.** poller 가 핸들러를 직접 부른다. 큐로 옮기는 것은 APP-X-4
+- **SQS.** poller 가 핸들러를 직접 부른다. 큐로 옮기는 것은 APP-590
 - job 표. 한 번 보내면 끝이라 상태를 들 것이 없다
 - `workspace_invitations` **스키마** 변경 (JPA 매핑만 연다)
 - 발행 실패에 상한. 멈추면 복구 뒤 사람이 깨워야 한다

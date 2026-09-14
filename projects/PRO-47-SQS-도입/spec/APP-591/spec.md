@@ -1,7 +1,7 @@
-# APP-X-5 — 화자 분리 조립·제출을 큐로 옮긴다 (heymoa-server)
+# APP-591 — 화자 분리 조립·제출을 큐로 옮긴다 (heymoa-server)
 
 저장소 `heymoa-server` · [prd](../../prd.md) · [아웃박스](../../docs/아웃박스.md) · [큐 규격](../../docs/큐-규격.md)
-선행 [APP-X-3](../APP-X-3/spec.md)
+선행 [APP-589](../APP-589/spec.md)
 
 ---
 
@@ -18,7 +18,7 @@
 | **즉시성** | 1분 폴링이 즉시가 된다 |
 | **스레드 격리** | 조립(ffmpeg, 최대 20분)이 `taskScheduler` 대신 **리스너의 전용 executor** 에서 돈다 |
 
-둘째가 [APP-X-2](../APP-X-2/spec.md) 와 같은 곳을 고친다. X-2 는 keepalive 를 빼내고, 여기는 조립을 빼낸다.
+둘째가 [APP-588](../APP-588/spec.md) 와 같은 곳을 고친다. X-2 는 keepalive 를 빼내고, 여기는 조립을 빼낸다.
 
 ## 2. 메시지는 kick 만이다
 
