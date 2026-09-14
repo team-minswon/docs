@@ -43,9 +43,8 @@ paths:
       tags:
       - "AnalysisCallback"
       summary: "회의 분석 종결 callback"
-      description: "보관한 원본 또는 검토본 요청의 관계·평가 종결 결과를 저장합니다. 저장 커밋 후 204, 같은 결과 재전달은\
-        \ 204, 식별자·기존 결과 충돌은 409입니다. 부분 재생성은 같은 입력의 이전 종결 실행과 미요청 성공 영역의 원래 참조를 대조\
-        합니다."
+      description: "보관한 요청의 관계·평가·요약 종결 결과를 저장합니다. 저장 커밋 후 204, 같은 결과 재전달은 204, 식별\
+        자·기존 결과 충돌은 409입니다."
       operationId: "meetingAnalysisCallback"
       parameters:
       - name: "requestId"
@@ -73,12 +72,10 @@ paths:
                   projectId: "0HZX2K7M9Q4AE"
                   runId: "FNJAZGV0FDT4F"
                   inputVersion: "input-version"
-                  previousRunId: null
                   status: "TERMINAL"
                   requestedRegions:
                   - "RELATIONS"
                   - "EVALUATION"
-                  retainedResults: []
                   regions:
                   - region: "RELATIONS"
                     status: "SUCCEEDED"
@@ -98,12 +95,10 @@ paths:
                   projectId: "0HZX2K7M9Q4AE"
                   runId: "FNJAZGV0FDT4F"
                   inputVersion: "input-version"
-                  previousRunId: null
                   status: "TERMINAL"
                   requestedRegions:
                   - "RELATIONS"
                   - "EVALUATION"
-                  retainedResults: []
                   regions:
                   - region: "RELATIONS"
                     status: "SUCCEEDED"
@@ -116,28 +111,6 @@ paths:
                     error:
                       code: "SOURCE_BINDING_UNAVAILABLE"
                       message: "출처 부재"
-              meetingAnalysisCallback_Partial_Success:
-                value:
-                  requestId: "0K9GVJT2C4Q1Z"
-                  noteId: "0HZX2K7M9Q4AF"
-                  projectId: "0HZX2K7M9Q4AE"
-                  runId: "FNJAZGV0FDT4F"
-                  inputVersion: "input-version"
-                  previousRunId: "0HZX2K7M9Q4AF"
-                  status: "TERMINAL"
-                  requestedRegions:
-                  - "RELATIONS"
-                  retainedResults:
-                  - region: "EVALUATION"
-                    runId: "0HZX2K7M9Q4AF"
-                    resultVersion: "0HZX2K7M9Q4AE"
-                  regions:
-                  - region: "RELATIONS"
-                    status: "SUCCEEDED"
-                    resultVersion: "0K9GVJT2C4Q1Z"
-                    result:
-                      contexts: []
-                      relations: []
       responses:
         "204":
           description: "처리 성공"
@@ -146,7 +119,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/internal-v1-callbacks-meeting-analyses-requestId486549215"
+                $ref: "#/components/schemas/v1-agent-chats-chatId-turns-turnId-events486549215"
               examples:
                 MEETING_ANALYSIS_CONFLICT:
                   value:
@@ -195,7 +168,6 @@ paths:
                   projectId: "0HZX2K7M9Q4AE"
                   noteId: null
                   inputVersion: "6f8faaf02454f4d2985ef08d162e3d306db85dd0489792ef6c411e79da3c9b5c"
-                  previousRunId: null
                   purpose: "CONCEPT_SUMMARY"
                   status: "RUNNING"
                   outcome: "SUCCEEDED"
@@ -218,7 +190,6 @@ paths:
                   projectId: "0HZX2K7M9Q4AE"
                   noteId: null
                   inputVersion: "6f8faaf02454f4d2985ef08d162e3d306db85dd0489792ef6c411e79da3c9b5c"
-                  previousRunId: null
                   purpose: "CONCEPT_SUMMARY"
                   status: "TERMINAL"
                   outcome: "SUCCEEDED"
@@ -241,7 +212,6 @@ paths:
                   projectId: "0HZX2K7M9Q4AE"
                   noteId: null
                   inputVersion: "6f8faaf02454f4d2985ef08d162e3d306db85dd0489792ef6c411e79da3c9b5c"
-                  previousRunId: null
                   purpose: "CONCEPT_SUMMARY"
                   status: "TERMINAL"
                   outcome: "SUCCEEDED"
@@ -264,7 +234,6 @@ paths:
                   projectId: "0HZX2K7M9Q4AE"
                   noteId: null
                   inputVersion: "6f8faaf02454f4d2985ef08d162e3d306db85dd0489792ef6c411e79da3c9b5c"
-                  previousRunId: null
                   purpose: "CONCEPT_SUMMARY"
                   status: "TERMINAL"
                   outcome: "SUCCEEDED"
@@ -287,7 +256,6 @@ paths:
                   projectId: "0HZX2K7M9Q4AE"
                   noteId: null
                   inputVersion: "6f8faaf02454f4d2985ef08d162e3d306db85dd0489792ef6c411e79da3c9b5c"
-                  previousRunId: null
                   purpose: "CONCEPT_SUMMARY"
                   status: "TERMINAL"
                   outcome: "SUCCEEDED"
@@ -317,7 +285,6 @@ paths:
                   projectId: "0HZX2K7M9Q4AE"
                   noteId: null
                   inputVersion: "6f8faaf02454f4d2985ef08d162e3d306db85dd0489792ef6c411e79da3c9b5c"
-                  previousRunId: null
                   purpose: "CONCEPT_SUMMARY"
                   status: "TERMINAL"
                   outcome: "SUCCEEDED"
@@ -13400,6 +13367,120 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    MeetingAnalysisCallbackRequest:
+      title: "MeetingAnalysisCallbackRequest"
+      required:
+      - "inputVersion"
+      - "noteId"
+      - "projectId"
+      - "regions"
+      - "requestId"
+      - "requestedRegions"
+      - "runId"
+      - "status"
+      type: "object"
+      properties:
+        inputVersion:
+          type: "string"
+          description: "AI가 발급한 입력 버전"
+          nullable: false
+          minLength: 1
+        regions:
+          type: "array"
+          description: "각 요청 영역의 성공 결과 또는 오류"
+          items:
+            required:
+            - "region"
+            - "status"
+            type: "object"
+            properties:
+              result:
+                type: "object"
+                description: "APP-463의 영역별 본문. 원본 참조·근거를 대조하고 열린 kind·label·definitionVersion을\
+                  \ 보존합니다."
+                nullable: true
+              resultVersion:
+                type: "string"
+                description: "성공 영역의 결과 버전"
+                nullable: false
+                example: "0K9GVJT2C4Q1Z"
+                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                minLength: 13
+                maxLength: 13
+              error:
+                type: "object"
+                properties:
+                  code:
+                    type: "string"
+                    description: "AI 오류 종류"
+                    nullable: true
+                  message:
+                    type: "string"
+                    description: "오류 설명"
+                    nullable: true
+                description: "실패 영역의 오류"
+              region:
+                type: "string"
+                description: "영역"
+                nullable: false
+                enum:
+                - "RELATIONS"
+                - "EVALUATION"
+                - "SUMMARY"
+              status:
+                type: "string"
+                description: "영역별 종결 상태"
+                nullable: false
+                enum:
+                - "SUCCEEDED"
+                - "FAILED"
+        requestedRegions:
+          type: "array"
+          description: "RELATIONS, EVALUATION, SUMMARY 순서의 요청 영역"
+          items:
+            oneOf:
+            - type: "object"
+            - type: "boolean"
+            - type: "string"
+            - type: "number"
+        requestId:
+          type: "string"
+          description: "경로와 같은 요청 식별자"
+          nullable: false
+          example: "0K9GVJT2C4Q1Z"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        noteId:
+          type: "string"
+          description: "요청 원본의 회의"
+          nullable: false
+          example: "0HZX2K7M9Q4AF"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        runId:
+          type: "string"
+          description: "AI가 발급한 실행 식별자"
+          nullable: false
+          example: "0K9GVJT2C4Q1Z"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        projectId:
+          type: "string"
+          description: "요청 원본의 프로젝트"
+          nullable: false
+          example: "0HZX2K7M9Q4AE"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          minLength: 13
+          maxLength: 13
+        status:
+          type: "string"
+          description: "종결 실행만 수신합니다"
+          nullable: false
+          enum:
+          - "TERMINAL"
     AppErrorResponse:
       title: "AppErrorResponse"
       type: "object"
@@ -14200,6 +14281,11 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    ProjectAnalysisCallbackRequest:
+      title: "ProjectAnalysisCallbackRequest"
+      oneOf:
+      - $ref: "#/components/schemas/ProjectSummarySucceededCallback"
+      - $ref: "#/components/schemas/ProjectSummaryFailedCallback"
     ToolConnectionsResponse:
       title: "ToolConnectionsResponse"
       required:
@@ -14801,160 +14887,6 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
-    MeetingAnalysisCallbackRequest:
-      title: "MeetingAnalysisCallbackRequest"
-      required:
-      - "inputVersion"
-      - "noteId"
-      - "projectId"
-      - "regions"
-      - "requestId"
-      - "requestedRegions"
-      - "retainedResults"
-      - "runId"
-      - "status"
-      - "previousRunId"
-      type: "object"
-      properties:
-        inputVersion:
-          type: "string"
-          description: "AI가 발급한 입력 버전"
-          nullable: false
-          minLength: 1
-        regions:
-          type: "array"
-          description: "각 요청 영역의 성공 결과 또는 오류"
-          items:
-            required:
-            - "region"
-            - "status"
-            type: "object"
-            properties:
-              result:
-                type: "object"
-                description: "APP-463의 영역별 본문. 원본 참조·근거를 대조하고 열린 kind·label·definitionVersion을\
-                  \ 보존합니다."
-                nullable: true
-              resultVersion:
-                type: "string"
-                description: "성공 영역의 결과 버전"
-                nullable: false
-                example: "0K9GVJT2C4Q1Z"
-                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                minLength: 13
-                maxLength: 13
-              error:
-                type: "object"
-                properties:
-                  code:
-                    type: "string"
-                    description: "AI 오류 종류"
-                    nullable: true
-                  message:
-                    type: "string"
-                    description: "오류 설명"
-                    nullable: true
-                description: "실패 영역의 오류"
-              region:
-                type: "string"
-                description: "영역"
-                nullable: false
-                enum:
-                - "RELATIONS"
-                - "EVALUATION"
-                - "SUMMARY"
-              status:
-                type: "string"
-                description: "영역별 종결 상태"
-                nullable: false
-                enum:
-                - "SUCCEEDED"
-                - "FAILED"
-        requestedRegions:
-          type: "array"
-          description: "RELATIONS, EVALUATION, SUMMARY 순서의 요청 영역"
-          items:
-            oneOf:
-            - type: "object"
-            - type: "boolean"
-            - type: "string"
-            - type: "number"
-        requestId:
-          type: "string"
-          description: "경로와 같은 요청 식별자"
-          nullable: false
-          example: "0K9GVJT2C4Q1Z"
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-          minLength: 13
-          maxLength: 13
-        previousRunId:
-          type: "string"
-          description: "같은 입력의 이전 실행. 새 입력 요청에서는 null"
-          nullable: true
-          example: "0K9GVJT2C4Q1Z"
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-          minLength: 13
-          maxLength: 13
-        noteId:
-          type: "string"
-          description: "요청 원본의 회의"
-          nullable: false
-          example: "0HZX2K7M9Q4AF"
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-          minLength: 13
-          maxLength: 13
-        retainedResults:
-          type: "array"
-          description: "미요청 영역의 원래 성공 결과 참조. 새 입력 요청은 빈 배열입니다"
-          items:
-            type: "object"
-            properties:
-              resultVersion:
-                type: "string"
-                description: "최초 성공 결과 버전"
-                nullable: false
-                example: "0HZX2K7M9Q4AE"
-                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                minLength: 13
-                maxLength: 13
-              runId:
-                type: "string"
-                description: "최초 성공 실행"
-                nullable: false
-                example: "0HZX2K7M9Q4AF"
-                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                minLength: 13
-                maxLength: 13
-              region:
-                type: "string"
-                description: "미요청 성공 영역"
-                nullable: false
-                enum:
-                - "RELATIONS"
-                - "EVALUATION"
-                - "SUMMARY"
-        runId:
-          type: "string"
-          description: "AI가 발급한 실행 식별자"
-          nullable: false
-          example: "0K9GVJT2C4Q1Z"
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-          minLength: 13
-          maxLength: 13
-        projectId:
-          type: "string"
-          description: "요청 원본의 프로젝트"
-          nullable: false
-          example: "0HZX2K7M9Q4AE"
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-          minLength: 13
-          maxLength: 13
-        status:
-          type: "string"
-          description: "종결 실행만 수신합니다"
-          nullable: false
-          enum:
-          - "TERMINAL"
     TranscriptAnalysisSnapshotResponse:
       title: "TranscriptAnalysisSnapshotResponse"
       required:
@@ -15024,11 +14956,6 @@ components:
           enum:
           - "ADMIN"
           - "MEMBER"
-    ProjectAnalysisCallbackRequest:
-      title: "ProjectAnalysisCallbackRequest"
-      oneOf:
-      - $ref: "#/components/schemas/ProjectSummarySucceededCallback"
-      - $ref: "#/components/schemas/ProjectSummaryFailedCallback"
     CreatedNoteGuestParticipantResponse:
       title: "CreatedNoteGuestParticipantResponse"
       required:
@@ -15587,7 +15514,6 @@ components:
       - "runId"
       - "status"
       - "noteId"
-      - "previousRunId"
       - "resultVersion"
       - "result"
       - "error"
@@ -15720,11 +15646,6 @@ components:
           pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
           minLength: 13
           maxLength: 13
-        previousRunId:
-          type: "string"
-          nullable: true
-          enum:
-          - null
         resultVersion:
           type: "string"
           description: "성공 결과 버전. 실패 시 null"
@@ -15781,7 +15702,6 @@ components:
       - "runId"
       - "status"
       - "noteId"
-      - "previousRunId"
       - "resultVersion"
       - "result"
       - "error"
@@ -15811,11 +15731,6 @@ components:
           pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
           minLength: 13
           maxLength: 13
-        previousRunId:
-          type: "string"
-          nullable: true
-          enum:
-          - null
         resultVersion:
           type: "string"
           nullable: true
