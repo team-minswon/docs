@@ -15,6 +15,19 @@
 
 ## 큐 넷
 
+```mermaid
+flowchart LR
+    S["heymoa-server<br/>태스크 롤"] -->|"SendMessage"| OB["heymoa-outbound<br/>Standard · vis 120s"]
+    S -->|"SendMessage"| MD["heymoa-media<br/>Standard · vis 120s"]
+    S -->|"Receive · Delete"| OB
+    S -->|"Receive · Delete"| MD
+    OB -->|"maxReceiveCount 3"| OBD["heymoa-outbound-dlq<br/>보존 14일"]
+    MD -->|"maxReceiveCount 3"| MDD["heymoa-media-dlq<br/>보존 14일"]
+```
+
+**DLQ 에는 애플리케이션 권한을 안 준다.** SQS 가 스스로 옮기고, 재처리는 사람이 한다.
+
+
 | 본 큐 | DLQ | 종류 | visibility | 싣는 것 |
 |---|---|---|---|---|
 | `heymoa-outbound` | `heymoa-outbound-dlq` | Standard | 2분 | 바깥으로 나가는 것 — 지금은 초대 메일 |
@@ -22,7 +35,7 @@
 
 **둘 다 Standard 다.** 실제 배제는 `diarization_jobs` 의 lease 와 `FOR UPDATE SKIP LOCKED` 가 하고, 같은 행이 두 번 나가는 것은 아웃박스의 `PUBLISHED` 가 막는다. FIFO 는 그 위의 약한 사본이면서 그룹 단위 head-of-line blocking 을 새로 만든다 — 근거는 [spec](spec.md) 의 「FIFO 를 사지 않는다」.
 
-**`visibility` 는 리스너가 붙잡는 시간에 맞춘다.** 둘 다 받자마자 전용 executor 로 넘기고 즉시 반환하므로 짧다 — 조립 길이(몇 분)에 맞추지 않는다. 그러면 죽은 워커의 메시지가 그만큼 묶이고 lease 백스톱과 큐가 서로 다른 판정을 든다.
+**`visibility` 는 리스너가 붙잡는 시간에 맞춘다.** 길게 잡으면 죽은 워커의 메시지가 그만큼 묶이고 lease 백스톱과 큐가 서로 다른 판정을 든다. **2분 안에 못 끝나는 일을 리스너에서 직접 돌리면 처리 중에 재배달된다** — Standard 경로에는 처리 중 visibility 를 미는 장치가 없다. 그 판단은 [APP-591](../APP-591/spec.md) 이 한다.
 
 **이름에 환경 접두어도 `-processing` 같은 접미어도 안 붙인다.** ECS 서비스가 `heymoa-server` · `heymoa-ai` 로 이미 그 관례이고, 모든 큐가 처리할 일을 싣는다.
 

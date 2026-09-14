@@ -30,6 +30,23 @@ Spring 의 `@Scheduled` 는 기본적으로 **`taskScheduler` 빈 하나를 같�
 
 전용 풀을 이미 가진 것은 둘이다 — 노트 토픽 구독 재검증(`noteTopicRevalidationScheduler`)과 아웃박스 발행(`outboxScheduler`, APP-587).
 
+```mermaid
+flowchart TD
+    subgraph before["지금 — 공용 풀 하나"]
+        P1["taskScheduler<br/>poolSize 2"]
+        P1 --- K1["keepalive"]
+        P1 --- W1["채팅 워치독"]
+        P1 --- A1["분석 발행 tick"]
+        P1 --- T1["전사 워치독"]
+        P1 --- R1["조립 run — 몇 분"]
+        P1 --- C1["조립 recover — 동기 HTTP"]
+    end
+    subgraph after["뒤 — 지연에 민감한 것만 뺀다"]
+        P2["전용 풀<br/>transcription-keepalive-"] --- K2["keepalive"]
+        P3["공용 taskScheduler"] --- W2["나머지 넷 + kick"]
+    end
+```
+
 ### 두 스레드가 같이 막히는 경로
 
 `run` 과 `recover` 는 **같은 설정값의 같은 주기**라 같이 깨어난다.

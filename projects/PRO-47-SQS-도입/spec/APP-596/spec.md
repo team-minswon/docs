@@ -42,11 +42,21 @@
 
 ### 바꾸는 것은 어댑터 하나다
 
-```
-application          outbox/application/MessageProducer          ← 안 바뀐다
-                     outbox/application/OutboxMessage            ← 안 바뀐다
-                                  │
-infra                outbox/infra/sqs/…                          ← 여기만
+```mermaid
+flowchart TD
+    subgraph app["application — 안 바뀐다"]
+        MP["MessageProducer"]
+        MC["MessageConsumer"]
+        OM["OutboxMessage"]
+    end
+    subgraph infra["infra/sqs — 여기만 바뀐다"]
+        SP["SqsMessageProducer<br/>SqsTemplate"]
+        SL["SqsMessageListener<br/>@SqsListener"]
+    end
+    MP --> SP
+    SL --> MC
+    SP -->|"SendMessage"| Q(("SQS"))
+    Q -->|"ReceiveMessage"| SL
 ```
 
 포트가 안 바뀌므로 **부르는 쪽 코드가 한 줄도 안 바뀐다.**
@@ -60,6 +70,25 @@ infra                outbox/infra/sqs/…                          ← 여기만
 | `MessageConsumer` 인터페이스 | **남길지 없앨지 정한다** |
 | `aws.sqs.*` | `spring.cloud.aws.sqs.*` |
 
+### 받은 메시지가 지나는 길
+
+```mermaid
+flowchart TD
+    R["ReceiveMessage"] --> P{"역직렬화"}
+    P -->|"실패"| X1["로그만 · 안 지운다"]
+    P --> T{"eventType 에<br/>소비자가 있나"}
+    T -->|"없다"| X2["던진다 · 안 지운다"]
+    T --> C["consume()"]
+    C -->|"성공"| D["DeleteMessage"]
+    C -->|"던짐"| X3["ack 안 함 · 안 지운다"]
+    X1 --> RD["visibility 만료 → 재배달"]
+    X2 --> RD
+    X3 --> RD
+    RD -->|"maxReceiveCount 3 초과"| DLQ["DLQ"]
+```
+
+**지우는 길이 하나뿐이다** — `consume()` 이 성공한 경우. 나머지는 전부 재배달로 간다.
+
 ### 이게 같이 닫는 미정 넷
 
 APP-589 가 못 닫고 남긴 것들인데 **전부 executor 를 직접 둔 결과**였다.
@@ -69,7 +98,9 @@ APP-589 가 못 닫고 남긴 것들인데 **전부 executor 를 직접 둔 결�
 - 종료 때 대기 작업 처리
 - **배압이 큐에서 메모리 executor 로 숨는 것** — SQS 는 비어 있는데 실제 일은 밀린다
 
-「리스너 스레드에서 무거운 일을 하면 visibility 가 만료된다」를 피하려던 자리다. **리스너 컨테이너는 배압을 자기가 들고 처리 중 visibility 연장을 가진다.** 넷이 설정 항목이 된다.
+「리스너 스레드에서 무거운 일을 하면 visibility 가 만료된다」를 피하려던 자리다. **리스너 컨테이너가 배압을 자기가 들므로** 앞의 셋이 설정 항목이 된다.
+
+**넷째(visibility)는 안 없어진다.** 아래 「Standard 에는 visibility 자동 연장이 없다」를 보라 — 소비자가 오래 걸리는 문제는 그대로 남고 APP-591 이 푼다.
 
 덤으로 **long polling 대기(20s) vs `apiCallAttemptTimeout`** 충돌도 컨테이너가 자기 클라이언트 설정으로 든다.
 
@@ -165,7 +196,7 @@ Spring Cloud AWS 를 쓰자는 제안은 셋을 다 옮기자는 것이었다. *
 
 `queue-not-found-strategy` 기본이 **`CREATE`** 다. 이름을 오타 내면 **아무도 안 읽는 빈 큐가 생기고 메시지가 거기로 사라진다.** `FAIL` 로 바꿨다.
 
-**이것 때문에 검사가 한 번 거짓말을 했다.** 「큐가 없어도 리스너는 뜬다」를 통과시켰는데, 컨테이너가 그 큐를 만들어 놓고 뜬 것이었다(`before=0 after=1`). 검사도 `FAIL` 로 맞췄다.
+**검사도 `FAIL` 로 맞춘다.** 기본값 그대로면 없는 큐를 만들어 놓고 통과하므로, 「큐가 없을 때」를 보는 검사가 아무것도 안 보게 된다.
 
 ### ❌ Standard 에는 visibility 자동 연장이 없다
 
@@ -191,9 +222,9 @@ Spring Cloud AWS 를 쓰자는 제안은 셋을 다 옮기자는 것이었다. *
 
 ### 역직렬화는 Spring 의 매퍼에 기댄다
 
-`SqsAutoConfiguration` 이 `ObjectProvider<ObjectMapper>` 를 받아 컨버터에 꽂는다. **Boot 의 매퍼에 Kotlin 모듈이 있어야** `OutboxMessage` 같은 data class 가 만들어진다. 없으면 컨버터가 「Error converting message … ignoring」을 찍고 **안 지운 채 넘어가** 재배달을 반복하다 DLQ 로 간다 — 조용히 깨지는 모양이다.
+`SqsAutoConfiguration` 이 `ObjectProvider<ObjectMapper>` 를 받아 컨버터에 꽂는다. **Boot 의 매퍼에 Kotlin 모듈이 있어야** `OutboxMessage` 같은 data class 가 만들어진다.
 
-구현하면서 실제로 밟았다. 검사가 맨몸 매퍼로 컨테이너를 만들었더니 그 로그만 나오고 검사가 빨개졌다.
+없으면 컨버터가 `Error converting message … ignoring` 을 찍고 **안 지운 채 넘어가** 재배달을 반복하다 DLQ 로 간다. 예외가 안 나고 로그만 남는 모양이라 **컨테이너를 직접 만드는 검사는 매퍼를 같이 맞춰야 한다.**
 
 ## 열린 질문
 

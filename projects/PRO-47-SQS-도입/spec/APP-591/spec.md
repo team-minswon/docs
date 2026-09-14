@@ -1,61 +1,107 @@
-# APP-591 — 화자 분리 조립·제출을 큐로 옮긴다 (heymoa-server)
+# 화자 분리 조립·제출을 큐로 옮긴다
 
-저장소 `heymoa-server` · [prd](../../prd.md) · [아웃박스](../../docs/아웃박스.md) · [큐 규격](../../docs/큐-규격.md)
-선행 [APP-596](../APP-596/spec.md)
+> 회의가 끝나면 스케줄러 tick 을 기다리지 않고 즉시 조립이 시작된다. `DiarizationScheduler` 는 **백스톱으로 남는다.**
 
-> ⚠ **리스너에서 조립을 직접 돌리면 안 된다.** Spring Cloud AWS 의 Standard 경로에는 처리 중 visibility 를 미는 장치가 **없다**(그건 FIFO 경로에 있다). 큐의 visibility 는 2분이고 조립은 몇 분이라, 직접 돌리면 **처리 중에 재배달된다.** executor 로 넘기면 APP-589 가 남긴 미정(큐 용량 · 가득 찼을 때 ACK · 종료 시 대기 작업 · lease 만료)이 그대로 되살아난다. **둘 중 무엇으로 갈지가 이 이슈의 첫 결정이다.**
-
----
-
-## 0. 한 줄
-
-`stage` 전이가 아웃박스 행을 같이 남기고 `heymoa-media` 리스너가 즉시 집는다. `DiarizationScheduler` 는 **백스톱으로 남는다.**
+- 이슈: [APP-591](https://linear.app/minswon/issue/APP-591)
+- 프로젝트: [PRO-47 SQS 도입](../../prd.md)
+- 영향받는 서비스: heymoa-server
+- 계약 변경: 없음
+- 근거 계약·ADR: 없음
+- 선행: [APP-596](../APP-596/spec.md) 배선
 
 ## 1. 큐가 주는 것은 내구성이 아니다
 
-`diarization_jobs` 가 이미 lease(15분)로 죽은 서버의 잡을 줍는다. 얻는 것은 둘이다.
+`diarization_jobs` 표가 이미 **작업 목록이자 상태 머신**이고, lease 와 `FOR UPDATE SKIP LOCKED` 가 배제를 한다. 잃어버릴 일이 없다.
+
+**큐가 사는 것은 「즉시」다.** 지금은 회의가 끝나도 다음 tick(최대 1분)까지 아무 일도 안 일어난다.
+
+```mermaid
+flowchart LR
+    subgraph now["지금"]
+        E1["회의 종료"] --> R1["stage=READY"]
+        R1 -.->|"최대 1분 대기"| T1["스케줄러 tick"]
+        T1 --> A1["조립 시작"]
+    end
+    subgraph after["뒤"]
+        E2["회의 종료"] --> R2["stage=READY<br/>+ 아웃박스 행"]
+        R2 -->|"큐"| A2["조립 시작"]
+        T2["스케줄러 tick"] -.->|"백스톱"| A2
+    end
+```
+
+## 2. ⚠ 첫 결정 — 리스너에서 조립을 직접 돌릴 수 없다
+
+**Spring Cloud AWS 의 Standard 경로에는 처리 중 visibility 를 미는 장치가 없다.** 그것은 FIFO 경로(`FifoSqsComponentFactory`)에만 있다.
+
+큐의 `VisibilityTimeout` 은 **2분**이고 조립은 **몇 분**이다(`AssembleDiarizationJobService` 가 자기 주석에 그렇게 적는다. **실측은 없다**).
+
+```mermaid
+sequenceDiagram
+    participant Q as heymoa-media
+    participant L as 리스너
+    participant J as diarization_jobs
+    Q->>L: kick
+    L->>J: lease 걸고 조립 시작
+    Note over L: 2분 경과 — visibility 만료
+    Q->>L: 같은 메시지 재배달
+    L->>J: lease 가 살아 있어 아무것도 못 집는다
+    Note over Q: 3회 넘기면 DLQ 로 간다
+```
+
+**데이터는 안 깨진다**(lease 가 막는다). 깨지는 것은 **큐의 판정**이다 — 정상 처리가 DLQ 로 가고 알람이 운다.
+
+| 선택지 | 무엇을 얻고 무엇을 잃나 |
+|---|---|
+| **A. visibility 를 조립 길이에 맞춘다** | 간단하다. 대신 **죽은 워커의 메시지가 그만큼 묶인다** — lease 백스톱과 큐가 서로 다른 시간을 든다 |
+| **B. 받자마자 전용 executor 로 넘기고 반환** | visibility 를 안 넘긴다. 대신 **배압이 큐에서 메모리로 숨는다** — 아래 넷을 같이 정해야 한다 |
+| **C. 리스너는 lease 만 걸고 조립은 스케줄러가** | 큐는 순수 kick 이 된다. 대신 「즉시」의 이득이 반만 남는다 |
+
+**B 를 고르면 같이 정할 넷**
+
+- executor 큐 용량
+- 가득 찼을 때 ACK 할지 말지
+- 종료 때 대기 작업 처리
+- **lease 를 먼저 잡고 executor 에서 오래 기다리면 실행도 못 해 보고 lease 가 만료된다**
+
+**이 결정을 내리기 전에 착수하지 않는다.**
+
+## 3. 무엇을 싣나
 
 | | |
 |---|---|
-| **즉시성** | 1분 폴링이 즉시가 된다 |
-| **스레드 격리** | 조립(ffmpeg, 최대 20분)이 `taskScheduler` 대신 **리스너의 전용 executor** 에서 돈다 |
+| 큐 | `heymoa-media` |
+| `eventType` | 조립 kick 하나. 제출은 조립이 끝나서 트리거되므로 별도 이벤트가 아니다 |
+| `aggregateId` | `diarization_jobs` 의 id |
+| payload | 식별자만. 입력은 소비자가 다시 읽는다 |
 
-둘째가 [APP-588](../APP-588/spec.md) 와 같은 곳을 고친다. APP-588 은 keepalive 를 빼내고, 여기는 조립을 빼낸다.
+**리스너는 큐마다 하나다.** 종류별로 두면 SQS 가 배정을 보장하지 않는다 — [APP-596](../APP-596/spec.md).
 
-## 2. 메시지는 kick 만이다
+## 4. 언제 아웃박스 행이 생기나
 
+`stage` 가 `READY` 로 전이하는 **그 트랜잭션 안에서** 같이 쓴다. 비즈니스 커밋과 발행 의도가 원자적으로 묶인다.
+
+```mermaid
+stateDiagram-v2
+    [*] --> READY: 봉인 완료 + 아웃박스 행
+    READY --> ASSEMBLING: 리스너 또는 스케줄러가 집는다
+    ASSEMBLING --> SUBMITTED: 업체 제출
+    SUBMITTED --> [*]: webhook 또는 recover
 ```
-리스너 수신
-  → lease 를 건다 (조건부 UPDATE)
-  → 메시지를 지운다
-  → 전용 executor 에서 실행 (수 분)
-```
 
-**메시지를 먼저 지운다.** 실행 중 죽으면 lease 만료를 1분 백스톱이 줍는다 — 지금과 같은 복구 경로다.
+## 5. 안 하는 것
 
-visibility 를 조립 길이(최대 20분)에 맞추지 않는다. 그러면 죽은 워커의 메시지가 20분 묶이고, 그동안 lease 백스톱과 큐가 서로 다른 판정을 든다.
+| 뺀 것 | 왜 |
+|---|---|
+| `DiarizationScheduler` 제거 | **백스톱으로 남는다.** 큐가 사는 것은 「즉시」이지 「확실히」가 아니다 |
+| `diarization_jobs` 를 큐로 대체 | **상태 머신이지 작업 목록이 아니다** |
+| `recover()` 를 큐로 | webhook 유실을 줍는 조회다. 이벤트가 없다 |
+| FIFO | 배제는 lease 와 `SKIP LOCKED` 가 한다 |
+| 조립 소요 시간 실측 | 필요하지만 별개다 — 다만 **선택지 A 를 고르면 먼저 재야 한다** |
 
-**이 순서가 맞는지는 착수 전에 한 번 더 본다** — lease 를 못 걸었을 때(남이 먼저 집었을 때) 메시지를 지울지 남길지가 갈린다.
+## 6. 성공 기준
 
-## 3. 하는 것
-
-- [ ] `stage` 전이 커밋에서 아웃박스 행을 같이 넣는다 — `DIARIZATION_ASSEMBLY_REQUESTED` · `DIARIZATION_SUBMIT_REQUESTED`, `group_key` = `noteId`, `aggregate_id` = `jobId`
-- [ ] `heymoa-media` 리스너 **하나**. SQS 는 종류로 배정해 주지 않으므로 하나가 받아 `event_type` 으로 가른다. 받자마자 lease → 삭제 → 전용 executor
-- [ ] `DiarizationScheduler` 두 주기를 1분 그대로 **백스톱으로 남긴다**
-
-## 4. 안 하는 것
-
-- `diarization_jobs` 스키마 변경
-- 조립을 별도 ECS 서비스로 빼기
-- **`SUBMITTED` 를 조립 큐에 넣기.** 다시 조립되고 다시 제출되면 **과금이 두 배**이고 `provider_job_id` 가 덮여 먼저 보낸 잡의 결과를 영영 못 받는다. 코드 주석이 이미 그 이유를 적어 뒀다
-- 백스톱 제거
-
-## 5. 완료 기준
-
-- [ ] 회의 종료 뒤 조립이 **1분을 안 기다리고** 시작한다
-- [ ] 조립 도중 프로세스를 내리면 lease 만료를 백스톱이 줍는다 (지금과 같은 경로)
-- [ ] 조립이 도는 동안 **keepalive 로그 간격이 8초를 안 넘는다**
-- [ ] 같은 노트의 조립이 **동시에 두 번 안 돈다** — `MessageGroupId` 와 lease 둘 다
-- [ ] **큐를 비운 채로도** 백스톱만으로 잡이 끝까지 간다
-- [ ] 제출이 두 번 안 나간다 — `provider_job_id` 조건부 UPDATE
+- [ ] 회의가 끝나면 **tick 을 안 기다리고** 조립이 시작된다
+- [ ] 같은 kick 이 두 번 와도 **조립이 한 번만** 돈다 (둘째 리스너는 lease 에 막힌다)
+- [ ] 리스너를 내려도 스케줄러가 **결국 집는다**
+- [ ] 조립이 visibility 보다 오래 걸려도 **DLQ 로 안 간다** — 2절의 선택이 실제로 그것을 막는다
 - [ ] `./gradlew spotlessCheck build` 초록
