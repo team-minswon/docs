@@ -54,104 +54,112 @@ server ──enqueue──> heymoa-outbound ──> server 워커 (메일 발송
 
 본문에는 **식별자만** 싣는다(claim-check). 입력·자격 증명·전사 원문은 전부 행에 있고 받는 쪽이 스스로 읽는다 — 메시지에 실린 비밀은 DLQ 와 로그에 남는다. 예외는 `ai-result` 의 완성본 하나이고, 256KB 를 넘으면 S3 에 올리고 `s3ref` 만 싣는다.
 
-## 하는 것
+## 하는 것 — 여덟, 쉬운 것부터
 
-대상은 넷이다. **하나씩 나가고, 앞이 뒤를 막지 않는다.**
+| # | 이슈 | 저장소 | 끝나면 | 왜 이 난이도인가 |
+|---|---|---|---|---|
+| **1** | **아웃박스로 초대 메일 유실을 막는다** — `outbox_messages` · poller · 정리 잡 · 초대 커밋 시 행 INSERT · poller 가 SES 발송 · 토큰 발급을 발송 직전으로 · `invitationEmailExecutor` 삭제. **SQS 안 쓴다** | server | 초대 메일 유실 **0** | server 단독 · 상태 기계 없음 · 외부는 SES 하나 |
+| **2** | **스케줄러 스레드 풀 가르기** — keepalive 전용 풀 · 아웃박스 poller 전용 풀 · 공용 풀 `poolSize` 상향 | server | 조립이 남의 회의 녹음 끊는 것이 멎는다 | 설정 변경뿐. **큐와 무관한 지금 버그** |
+| **3** | **SQS 바닥** — 큐 4 + DLQ 4 · 태스크 롤 IAM · `spring-cloud-aws-starter-sqs` · 리스너 규약 · DLQ 알람 · 통합 테스트 방식 결정(**보류 해제**) | server · 인프라 | 큐가 선다 | 새 인프라지만 코드가 얇다 |
+| **4** | **초대 메일을 SQS 로** — poller 목적지를 `heymoa-outbound` 로, `@SqsListener` 가 소비 | server | 배선이 증명된다 | 1·3 이 끝나면 **거의 배선만** |
+| **5** | **화자 분리 — 조립 · 제출** — `heymoa-media.fifo` · 리스너가 lease 걸고 전용 executor 에서 실행 · `DiarizationScheduler` 는 백스톱으로 남김 | server | 1분 폴링 → 즉시 | **FIFO 첫 자리** · 상태 기계와 얽힌다 |
+| **6** | **에이전트 채팅 완료 메시지** — `heymoa-ai-result.fifo` · ai 가 완성본 발행 · server 가 정산 · 워치독 1초→1분 · 256KB 초과분 S3 | server · **ai** | **답이 DB 에 남는다** — 지금 제일 위험한 것이 사라진다 | ai 는 보내기만. 배포 순서가 얽히기 시작 |
+| **7** | **회의 분석 · 요약** — `heymoa-ai-task.fifo` · **ai 가 컨슈머가 된다** · `callbackUrl` · 인터널 콜백 · `analysisDispatchExecutor` 제거 · 분석 실행 백스톱 신설 | server · **ai** | **배선 5→1 의 본체** | **아키텍처 전환.** 제일 크다 |
+| **8** | **나머지 `kind` 얹기** — 개념 요약 · 도구 승인 재개 · 확정 뒤 재점검·관계 연결 | server · ai | 패턴 2 다섯 완성 | 7 의 배선에 `kind` 만 더한다 |
 
-| 순 | 이슈 | 저장소 | 왜 이 순서인가 |
-|---|---|---|---|
-| **0** | 바닥 — 큐 4 + DLQ 4 · 태스크 롤 IAM · `spring-cloud-aws-starter-sqs` · `OutboxSource` 규약과 poller 하나 · 리스너 규약 · 전용 스레드 풀 · 통합 테스트 방식(**보류**) | server | 나머지 전부가 이것 위에 선다 |
-| **1** | **멤버 초대 메일 발송** | server | 가장 작다. 외부 SaaS 하나 · ai 무관 · 실패해도 제품이 안 멈춘다. **배선을 증명하는 자리** |
-| **2** | **화자 분리 — 조립 · 제출** | server | server 단독. 얻는 것이 내구성이 아니라 **즉시성과 스레드 풀 격리**다(아래) |
-| **3** | **에이전트 채팅 완료 메시지** | server · ai | ai 는 「끝났다」를 보내기만 한다. **지금 제일 위험한 것**(답이 600초 스트림에만 있다)이 없어진다 |
-| **4** | **회의 분석 · 요약** | server · ai | **ai 가 컨슈머가 된다.** 여기부터가 아키텍처 전환이고, `callbackUrl` · 인터널 콜백이 사라진다 |
+**1 · 2 · 3 은 서로 안 막는다** — 1 은 코드, 2 는 설정, 3 은 인프라다. 셋을 같이 시작할 수 있고 **4 부터 일렬**이다.
 
-**3 이 4 보다 앞이다** — 채팅 완료는 ai 가 메시지를 **보내기만** 하고, 회의 분석은 ai 가 **받아야** 한다. 공사 규모가 한 단계 다르다.
+### 1 을 SQS 없이 하는 이유
 
-4 가 서면 같은 큐에 `kind` 만 더해서 따라오는 것들이 있다 — **프로젝트 개념 요약**(지금 계기가 없다) · **도구 승인 재개** · **확정 뒤 재점검·관계 연결**(APP-569 가 만드는 중). 이슈를 따로 세우되 4 의 배선을 그대로 쓴다.
+초대 메일은 6조건 중 둘이 거짓이다 — **처리가 길지 않고**(SES 왕복 수백 ms), **재발행이 안전하지 않다**(두 통 가면 안 된다). 그리고 지금 새는 셋(재배포가 발송 대기분을 버린다 · 재시도 0 · executor 큐 포화)이 **전부 아웃박스 행 하나로 막힌다.** SQS 가 여기에 순수하게 더하는 값이 거의 없다.
 
-### 1 · 멤버 초대 메일 — 토큰이 걸린다
+1 을 먼저 두는 이유는 초대 메일을 고치려는 것이 아니라 **아웃박스 스키마를 큐 없이 검증**하려는 것이다. 실제로 스파이크가 그렇게 `group_key` 구멍을 찾았다. 4 에서 목적지만 큐로 바꾸면 핸들러는 그대로다.
 
-`InvitationEmailListener` 가 `AFTER_COMMIT` 에서 `invitationEmailExecutor`(core 1 · max 2 · queue 100 · 기본 거부)로 넘긴다. 종료 시 10초 안에 못 비우면 버린다. 주석에 `// ponytail: 재시도 없음 — 가입자는 인앱 알림이 남고, 재초대가 복구 경로` 가 적혀 있다.
+**거래 하나는 명시한다** — 지금은 재시도가 없어 **중복도 없다.** 재시도를 넣으면 「SES 성공 → 표시 전 사망 → 재발송」 창이 생긴다. **유실을 중복으로 바꾸는 거래**이고, 메일에서는 대개 옳지만 공짜는 아니다.
 
-**claim-check 를 그대로 못 쓴다.** 메일 본문의 `acceptUrl` 에 **평문 토큰**이 실리는데 DB 에는 SHA-256 digest 만 남긴다. 아웃박스 행에 토큰을 넣으면 평문이 DB 에 남고, 큐에 실으면 DLQ 와 로그에 남는다.
+### 1 에만 있는 어려움 — 평문 토큰
 
-→ **워커가 발송 직전에 토큰을 발급하고 digest 를 쓴다.** 큐에는 `{invitationId}` 만. 재시도하면 새 토큰이 나가고 앞 링크는 무효가 된다 — 마지막 메일만 유효한 것이 오히려 옳다.
+`InvitationEmailListener` 가 `acceptUrl = "$webBaseUrl/invite?token=${event.token}"` 를 만든다. DB 에는 SHA-256 digest 만 남기므로 **claim-check 를 그대로 못 쓴다** — 아웃박스 행에 넣으면 평문이 DB 에 남고 큐에 실으면 DLQ 와 로그에 남는다. **워커가 발송 직전에 발급하고 digest 를 쓴다.** 재시도하면 새 토큰이 나가고 앞 링크는 죽는데, 마지막 메일만 유효한 것이 옳다.
 
-### 2 · 화자 분리 — 큐가 주는 것은 내구성이 아니다
+## 아웃박스 — 공용 표 하나
 
-`diarization_jobs` 가 이미 lease(15분)로 죽은 서버의 잡을 줍는다. 큐를 얹어서 얻는 것은 둘이다.
+`outbox_messages` 한 표에 모든 도메인의 발행이 들어간다. **논쟁으로 정하지 않고 짜 보고 정했다** — worktree `spike/pro-47-outbox`(베이스 `e345775a`), 프로덕션 175줄 · 검사 104줄, 5/5 통과.
 
-- **즉시성** — 1분 폴링이 즉시가 된다
-- **스레드 풀 격리** — 지금 조립(ffmpeg, 최대 20분)이 `taskScheduler` 2 스레드를 물어 keepalive(8초)를 굶기고, Soniox 상한(20초)에 걸려 **남의 회의 녹음을 끊는다.** SQS 리스너는 자기 컨테이너·자기 executor 에서 도니까 이 굶김이 사라진다
+### 왜 공용인가
 
-**ECS 서비스를 새로 만들지 않는다.** 조립을 프로세스 밖으로 빼는 것과 스레드 풀을 가르는 것은 다른 일이고, 여기서 필요한 것은 후자다.
-
-메시지는 **kick 만**이다 — 워커가 집으면 lease 를 걸고 메시지를 지운 뒤 전용 executor 에서 실행한다. 실행 중 죽으면 lease 만료를 1분 poller 가 줍는다. 지금과 같은 복구 경로다. visibility 를 조립 길이(20분)에 맞추면 죽은 워커의 메시지가 그만큼 묶인다.
-
-제출은 중복이 곧 **중복 과금**이라 `DedupId` 와 조건부 UPDATE 를 둘 다 건다. 「응답을 받았는데 `provider_job_id` 를 쓰기 전에 죽는다」는 자리는 **큐가 안 고친다** — 행이 고친다.
-
-### 3 · 에이전트 채팅 완료 메시지
-
-지금 답의 정본이 Valkey 스트림이다. TTL 600초 · `MAXLEN 20,000` · 정산하는 손은 1초 워치독 하나이고 그 워치독이 `taskScheduler` 2 스레드를 조립과 나눠 쓴다. 조립이 스레드를 몇 분 물면 정산이 밀리고, 밀린 채 600초가 지나면 **답이 없어진다.**
-
-ai 가 턴을 끝낼 때 완성본을 `heymoa-ai-result` 로 보낸다. server 가 소비해 정산하면 **DB 가 정본이 되고**, 스트림은 순수 뷰로 내려간다 — TTL 과 MAXLEN 이 더는 데이터 위험이 아니다. 1초 워치독은 백스톱 1분으로 내린다.
-
-### 4 · 회의 분석 · 요약
-
-`analysisDispatchExecutor`(core=max 2 · queue 100 · 기본 거부)가 없어지고, 요청이 `heymoa-ai-task` 로 간다. ai 가 컨슈머가 된다 — `infrastructure/workers/` 에 워커 루프가 이미 둘 있어 낯선 모양은 아니다.
-
-돌아오는 길도 큐다. 요청 본문의 `callbackUrl`, 인터널 콜백 엔드포인트, 그 엔드포인트를 지키던 신뢰 출처 목록과 인터널 토큰이 **함께 사라진다** — IAM 이 대신한다.
-
-## 아웃박스 — 공통 표를 만들지 않는다
-
-**이 저장소가 오늘 아침 배포에서 정확히 반대 방향으로 옮겼다.** `V45__publish_from_ledger.sql` 의 첫 줄이 「노트 토픽 발행 표시를 outbox 표에서 원장 run 행으로 옮긴다」이고 마지막 줄이 `DROP TABLE context_outbox_events` 다. 이유도 적혀 있다 — 「run 완료와 그 run 의 변경 행이 한 트랜잭션이라 발행 단위가 run 이고, 그래서 `proposal_changes` 에는 표시를 두지 않는다」.
-
-**행 하나가 메시지 하나면 별도 표는 순수 중복이다.** SQS 쪽도 셋이 1:1 이다 — 초대 1건 = 메일 1통, 분석 요청 1건 = 메시지 1개, 채팅 턴 1개 = 결과 1개. 화자 분리만 1:N(조립 kick · 제출 kick)인데 그건 `stage` 가 이미 가른다.
-
-### 책임은 셋으로 가른다 — 표가 셋이라는 뜻은 아니다
-
-| | 무엇을 보장하나 | 어디에 |
+| | **공용 표** | 도메인 행에 표시 열 |
 |---|---|---|
-| **발행** | SQS 까지 갔다 | 도메인 행의 **발행 표시 열** + **poller 하나** |
-| **수신·실행** | 컨슈머가 받아서 끝냈다 | SQS visibility · `maxReceiveCount` · DLQ |
-| **작업 상태** | 그 일이 어디까지 갔다 | 도메인 job 표 |
+| 일회 비용 | 표 1 · 슬라이스 1 · 정리 잡 1 | 0 |
+| **도메인 하나 늘 때** | **행 INSERT 한 줄** | 열 마이그레이션 + 조회·표시 구현 + 추상 하나 |
+| poller | 쿼리 하나 | 쿼리 N개 |
+| 정리 | 필요 | 불필요 |
+| **도메인 표 스키마 변경** | **0개** | 넷 다 |
 
-**job 이 메시지 전달 책임을 지지 않는다.** 예전 구조는 `job(PENDING)` → 스케줄러가 조회 → **직접 실행**이었다. 이제 job 은 상태만 들고 발행은 poller 가, 전달은 SQS 가, 실행은 컨슈머가 맡는다. 바뀌는 것은 **책임**이지 표 수가 아니다.
+일회 비용이 비싸고 **반복 비용이 싸다.** 지금 도메인이 넷이고 알림·삭제 정리가 뒤에 온다.
 
-### 공통 표가 사는 유일한 이유, 그리고 그걸 더 싸게 사는 법
+이 저장소에 **반대 방향 선례가 있다** — `V45__publish_from_ledger.sql` 이 노트 토픽 발행을 「별도 outbox 표 → 원장 run 행」으로 옮기고 `DROP TABLE context_outbox_events` 했다. 그 근거는 「발행 단위가 run 이다」, 즉 **발행 대상이 하나일 때의 판단**이다. 노트 토픽은 종착지가 Pub/Sub 이라 이 표를 지나지 않으므로 둘이 공존한다.
 
-공통 아웃박스가 주는 것은 **poller 쿼리가 하나가 되는 것** 하나다. 대가는 행이 두 배 · 정리 잡 · `aggregate_id` 가 여러 표를 가리켜 FK 를 못 거는 것이다.
+### 스키마 — 짜 보고 고친 것 셋
 
-**쿼리 하나는 표가 아니라 코드로 산다.**
+```sql
+CREATE TABLE outbox_messages
+(
+  id           VARCHAR(13)  NOT NULL,
+  event_type   VARCHAR(48)  NOT NULL,
+  group_key    VARCHAR(13),              -- FIFO MessageGroupId. Standard 면 NULL
+  aggregate_id VARCHAR(13)  NOT NULL,    -- 처리 대상
+  attempts     INTEGER      NOT NULL DEFAULT 0,
+  last_error   TEXT,
+  created_at   TIMESTAMPTZ  NOT NULL,
+  updated_at   TIMESTAMPTZ  NOT NULL,
+  published_at TIMESTAMPTZ,
+  CONSTRAINT pk_outbox_messages PRIMARY KEY (id),
+  CONSTRAINT ck_outbox_messages_attempts CHECK (attempts >= 0)
+);
 
-```kotlin
-interface OutboxSource {
-    val queue: QueueName
-    fun pending(limit: Int): List<OutboxRecord>   // id · groupId · dedupId · body
-    fun markPublished(ids: List<String>)
-}
+CREATE INDEX idx_outbox_messages_unpublished
+  ON outbox_messages (created_at, id) WHERE published_at IS NULL;
 ```
 
-poller 는 `List<OutboxSource>` 를 주입받아 순회한다. 도메인이 늘면 **빈 하나**가 늘고 표도 정리 잡도 안 는다. **합칠 것은 표가 아니라 코드다.**
+① **그룹과 대상은 다른 값이다.** 처음엔 `aggregate_id` 하나로 `MessageGroupId` 와 처리 대상을 같이 담으려 했는데 FIFO 셋이 안 맞았다 — 회의 분석은 GroupId 가 `noteId` 이고 대상은 `analysisJobId` 다. 갈랐다. **표 없이 논쟁만 했으면 못 봤다.**
 
-**되돌리는 조건**: 발행할 것에 대응하는 행이 없는 경우. 삭제 뒤 S3 정리가 그렇다 — 행을 지운 뒤라 표시를 둘 자리가 없다. 그때 A 부류용 표 하나를 만든다.
+② **본문 열을 안 둔다.** 열이 없는 것이 claim-check 다. 두면 거기 입력이 실리기 시작하고, 그러면 재시도 때 낡은 입력이 나가고 DLQ 와 로그에 원문이 남는다. 받는 쪽은 `event_type` · `aggregate_id` 로 행을 찾아 스스로 읽는다.
 
-## job 표 — 유지하고 열 둘을 더한다
+③ **`event_type` CHECK 을 안 건다.** 이 저장소 관례지만 공용 표에서는 **이벤트가 늘 때마다 마이그레이션 하나**를 요구한다. enum 이 이미 막는다.
 
-| 표 | 유지 | 더할 것 | 왜 |
-|---|---|---|---|
-| `workspace_invitations` | 상태 넷 그대로 | `email_queued_at` | **발송 여부를 적을 자리가 아예 없다.** `status` 는 초대의 생애(`PENDING`·`ACCEPTED`·`DECLINED`·`CANCELED`)지 메일의 생애가 아니다. 한 번 보내면 끝이라 **job 표는 안 만든다** |
-| `diarization_jobs` | `stage` · `outcome` · lease · 산출물 전부 | `queued_at` · `publish_attempts` | 지금 `stage='READY'` 하나에 「발행 안 함」과 「발행했는데 워커가 아직 안 집음」이 뭉친다 |
-| `analysis_jobs` | `status` 그대로 | `queued_at` · `publish_attempts` | 회의 분석의 job 표다. **APP-563 이 지운 것은 워치독뿐**이고 표와 도메인은 살아 있다 |
-| `meeting_analysis_requests` · `project_analysis_requests` | 그대로 | 없음 | 요청·콜백 **원문 보관소**지 상태 표가 아니다. `run_id` · `callback_body` 가 파생 상태를 만든다 |
-| `agent_chat_turns` | `status` · `updated_at`(마지막 진전 시각) 그대로 | 없음 | 큐가 나르는 것은 **결과**지 요청이 아니다. 워치독 주기만 1초 → 1분 |
+`aggregate_id` 가 여러 표를 가리켜 **FK 를 못 건다.** 30일 뒤 지우는 전이 행이라 감수한다.
 
-**실행 재시도 횟수는 열로 두지 않는다.** SQS 가 `ApproximateReceiveCount` 로 세고 `maxReceiveCount` 3 에서 DLQ 로 보낸다. `publish_attempts` 는 **발행** 재시도이고, 둘을 한 열에 섞으면 「발행이 계속 실패하는 것」과 「일이 계속 실패하는 것」이 구별 안 된다.
+### DedupId 는 아웃박스 행의 `id` 다
+
+poller 가 보내고 표시하기 전에 죽어 같은 행을 다시 보내도 **5분 창 안이면 SQS 가 거른다.** 행 하나 = 메시지 하나가 중복 차단까지 공짜로 준다.
+
+### 조용히 깨지는 자리 하나
+
+`claimPending` 을 트랜잭션 밖에서 부르면 `SKIP LOCKED` 가 잡은 잠금이 즉시 풀려 두 인스턴스가 같은 행을 보낸다. **오류가 안 난다.** `@Transactional(propagation = MANDATORY)` 로 강제하고 검사로 고정했다.
+
+### 정리 잡
+
+`published_at IS NOT NULL AND created_at < now - 30d` 삭제, 하루 한 번. 도메인 행 방식엔 없던 비용이다.
+
+## job 표 — 손대지 않는다
+
+아웃박스가 발행을 맡으므로 도메인 표는 **상태만** 든다.
+
+| 표 | 이번에 바뀌나 |
+|---|---|
+| `workspace_invitations` | **안 바뀐다.** 아웃박스 행이 발송 여부를 든다. job 표도 안 만든다 |
+| `diarization_jobs` | 안 바뀐다 — `stage` · `outcome` · lease · 산출물 그대로 |
+| `analysis_jobs` | 안 바뀐다. **APP-563 이 지운 것은 워치독뿐**이고 표와 도메인은 살아 있다 |
+| `meeting_analysis_requests` · `project_analysis_requests` | 안 바뀐다 — 요청·콜백 **원문 보관소**다 |
+| `agent_chat_turns` | 안 바뀐다. 워치독 주기만 1초 → 1분 |
+
+**공용 표의 값이 실제로 나타나는 자리가 여기다 — 도메인 넷 중 스키마가 바뀌는 표가 0개다.**
+
+실행 재시도 횟수는 어디에도 안 둔다. SQS 가 `ApproximateReceiveCount` 로 세고 `maxReceiveCount` 3 에서 DLQ 로 보낸다. 아웃박스의 `attempts` 는 **발행** 재시도이고 다른 수다.
 
 ## poller — 하나
 
-발행 백스톱은 **`@Scheduled` 하나**다. 도메인이 넷이어도 스레드는 하나이고, 도메인이 늘어도 `OutboxSource` 빈만 는다.
+발행 백스톱은 **`@Scheduled` 하나 · 쿼리 하나**다. 도메인은 행을 INSERT 할 뿐이고 poller 는 표 하나를 훑는다.
 
 | 노브 | 값 | 왜 그 값인가 |
 |---|---|---|
@@ -160,10 +168,10 @@ poller 는 `List<OutboxSource>` 를 주입받아 순회한다. 도메인이 늘�
 | 유예 | **30초** | 즉시 경로와 겹치지 않게 `created_at < now - 30s` 만 집는다 |
 | 배치 | **100** | 기존 발행 스위퍼와 같은 값 |
 | 잠금 | `FOR UPDATE SKIP LOCKED` | advisory lock 하나면 한 인스턴스만 돌아 처리량이 반이 된다. 발행 순서는 `MessageGroupId` 가 잡는다 |
-| 발행 실패 | `publish_attempts++` · 표시 안 함 → 다음 tick | **상한을 두지 않는다.** 멈추면 SQS 가 복구돼도 사람이 깨워야 한다. `publish_attempts >= 5` 면 경고 로그 + 메트릭 |
+| 발행 실패 | `attempts++` · 표시 안 함 → 다음 tick | **상한을 두지 않는다.** 멈추면 SQS 가 복구돼도 사람이 깨워야 한다. `attempts >= 5` 면 경고 로그 + 메트릭 |
 | 스레드 | **전용 풀** | `taskScheduler` 에 넣지 않는다 |
 
-같은 `aggregate_id` 에 미발행 행이 둘 이상 쌓이면 `SKIP LOCKED` 가 순서를 뒤집을 수 있다. 그런 경우가 실제로 생기는지는 **미측정**이고, 생기면 `aggregate_id` 단위 advisory lock 이 답이다.
+같은 `group_key` 에 미발행 행이 둘 이상 쌓이면 `SKIP LOCKED` 가 순서를 뒤집을 수 있다. 그런 경우가 실제로 생기는지는 **미측정**이고, 생기면 `group_key` 단위 advisory lock 이 답이다.
 
 ### 실행 백스톱은 도메인별로 남는다
 
@@ -310,8 +318,8 @@ Testcontainers 모듈이 없는 것이 오히려 맞다 — **`ValkeyContainerIn
 | Amazon MQ | 브로커 인스턴스를 소유하게 된다. 이중화하면 지금 인프라 전체보다 비싸진다 |
 | 잡 페이로드를 메시지에 싣기 | 256KB 상한 · DLQ 에 남는 원문 · 재시도 때 낡은 입력. **행이 정본**이면 셋 다 없다 |
 | job 테이블을 `jobs(kind, subject_id, stage, …)` 하나로 합치기 | `kind` 마다 stage 집합·외부 식별자·산출물이 달라 CHECK·FK·partial index 를 못 건다. DB 가 지켜 주던 것이 전부 앱 코드로 내려간다 |
-| **공통 아웃박스 표** | 이 저장소가 `V45__publish_from_ledger.sql` 에서 정확히 그것을 걷어냈다 — 「발행 표시를 outbox 표에서 원장 run 행으로」 + `DROP TABLE context_outbox_events`. 행이 두 배가 되고 정리 잡이 생기고 FK 를 못 건다. 얻는 것(쿼리 하나)은 `OutboxSource` 인터페이스로 더 싸게 산다 |
-| ai 쪽에 발행 표시를 두기 | 채팅 완료는 ai 가 발행자인데 Python·LangGraph 에 그 장치를 세울 값이 없다. server 의 백스톱 워치독이 그물이고 이미 있다 |
+| 도메인 행에 발행 표시 열을 두기 | 도메인이 늘 때마다 열 마이그레이션과 조회·표시 구현이 따라온다. 공용 표면 행 INSERT 한 줄이고, **도메인 표 스키마가 하나도 안 바뀐다** |
+| ai 쪽에 아웃박스 | 채팅 완료는 ai 가 발행자인데 Python·LangGraph 에 그 장치를 세울 값이 없다. server 의 백스톱 워치독이 그물이고 이미 있다 |
 
 ## 비용
 
@@ -352,6 +360,6 @@ Testcontainers 모듈이 없는 것이 오히려 맞다 — **`ValkeyContainerIn
 
 ## 이슈
 
-아직 없다. 위 「하는 것」의 0~4 를 각각 이슈로 만들고, 4 가 서면 개념 요약 · 승인 재개 · 확정 뒤 재점검을 뒤에 붙인다.
+아직 없다. 위 「하는 것」의 1~8 을 각각 이슈로 만든다. **첫 이슈는 1** 이고, 2·3 은 그것과 병렬로 시작할 수 있다.
 
-**첫 이슈는 1(멤버 초대 메일)이다.** 0 의 바닥 중 초대 메일에 필요한 만큼(큐 하나 · DLQ 하나 · IAM · 발행 규약 · 리스너 규약 · `outbox_messages` · LocalStack)을 같이 세운다 — 쓰지 않을 큐를 미리 만들지 않는다.
+스파이크 `spike/pro-47-outbox` 가 1 의 절반(표 · 엔티티 · 리포지토리 · 검사 다섯)을 이미 들고 있다.
