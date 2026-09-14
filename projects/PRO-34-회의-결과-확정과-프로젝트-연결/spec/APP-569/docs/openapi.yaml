@@ -1,0 +1,331 @@
+# APP-569 계약 변경 검토용 제안이다. 정본은 contracts/specs/openapi3-ai.yml 이고 구현을 따라 고친다.
+# 바뀌거나 새로 생기는 스키마만 둔다. 여기 없는 필드와 스키마는 정본 그대로다.
+openapi: 3.1.0
+info:
+  title: heymoa-ai 내부 계약 변경 제안 (APP-569)
+  version: proposal
+paths: {}
+
+x-removed:
+  paths:
+    - POST /internal/v1/analyses
+    - callback POST /internal/v1/callbacks/analyses/{analysisId}
+  enumValues:
+    ProjectPurpose: [COMPARISON]
+  schemas:
+    - ProjectComparisonBody
+    - ProjectRelationBody
+    - ProjectApprovedUpdateBody
+    - ProjectNewApprovalBody
+    - ProjectReviewSupportBody
+    - ProjectUnresolvedBody
+  properties:
+    ProjectInputBody: [meeting]
+    ProjectApprovedItemBody: [assigneeText, dueText]
+
+components:
+  schemas:
+    # 정본의 기존 스키마를 가리키는 별칭이다.
+    Tsid:
+      $ref: '../../../../../contracts/specs/openapi3-ai.yml#/components/schemas/MeetingTsid'
+    TsidWire:
+      $ref: '../../../../../contracts/specs/openapi3-ai.yml#/components/schemas/MeetingTsidWire'
+    NonNegative:
+      $ref: '../../../../../contracts/specs/openapi3-ai.yml#/components/schemas/MeetingNonNegative'
+    ProposalReference:
+      $ref: '../../../../../contracts/specs/openapi3-ai.yml#/components/schemas/MeetingRelationReferenceBody'
+    ApprovedReference:
+      description: 프로젝트 항목 참조. 노드·할 일 모두 이 모양이고 노드 revision 은 동결 판이다.
+      $ref: '../../../../../contracts/specs/openapi3-ai.yml#/components/schemas/ProjectApprovedReferenceBody'
+    RelationJudgment:
+      $ref: '../../../../../contracts/specs/openapi3-ai.yml#/components/schemas/MeetingRelationJudgment'
+    TaskStatus:
+      $ref: '../../../../../contracts/specs/openapi3-ai.yml#/components/schemas/ProjectTaskStatus'
+    CalendarDate:
+      type: string
+      format: date
+
+    # ── POST /internal/v1/meeting-analyses 요청 ──
+
+    CreateMeetingAnalysisRequest:
+      description: 정본 필드에 두 필드를 더한다. 서버 내부 지식 조회의 권한 문맥이고 결과를 바꾸지 않으므로 inputs 밖에 둔다. requestedBy 는 회의 시작자다.
+      type: object
+      properties:
+        workspaceId:
+          $ref: '#/components/schemas/Tsid'
+        requestedBy:
+          $ref: '#/components/schemas/Tsid'
+      required: [workspaceId, requestedBy]
+
+    MeetingInputBody:
+      description: 정본 필드에 네 필드를 더한다. 모두 결과를 바꾸므로 inputs 안에 두고 inputVersion 에 들어간다.
+      type: object
+      properties:
+        analysisDate:
+          description: 회의 종료 날짜(Asia/Seoul). 같은 노트의 모든 요청이 같은 값이다.
+          $ref: '#/components/schemas/CalendarDate'
+        approvalVersion:
+          $ref: '#/components/schemas/NonNegative'
+        participants:
+          type: array
+          items:
+            $ref: '#/components/schemas/MeetingParticipantBody'
+        agendas:
+          description: 동결된 사전 안건. 판정의 맥락으로만 읽고 관계 끝점이 되지 않는다.
+          type: array
+          items:
+            $ref: '#/components/schemas/MeetingAgendaBody'
+      required: [analysisDate, approvalVersion, participants, agendas]
+
+    MeetingUtteranceBody:
+      description: 정본 필드에 발화 시작 시각을 더한다. 보조 전사 색인이 조각 순서와 채팅 검색 결과의 시각에 쓴다.
+      type: object
+      properties:
+        startedAtMs:
+          $ref: '#/components/schemas/NonNegative'
+      required: [startedAtMs]
+
+    MeetingParticipantBody:
+      description: 회의 참여자. 계정 또는 워크스페이스 임시 참여자이고 회의마다 생기는 참여 행 id 가 아니다.
+      additionalProperties: false
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [USER, GUEST]
+        id:
+          $ref: '#/components/schemas/Tsid'
+        name:
+          type: string
+          minLength: 1
+      required: [type, id, name]
+
+    MeetingAgendaBody:
+      additionalProperties: false
+      type: object
+      properties:
+        agendaId:
+          $ref: '#/components/schemas/Tsid'
+        content:
+          type: string
+          minLength: 1
+      required: [agendaId, content]
+
+    # ── RELATIONS 영역 결과 ──
+
+    MeetingRelationsBody:
+      description: 정본의 contexts·relations 에 세 목록을 더한다. 호출 셋 중 하나라도 실패하면 영역 전체가 FAILED 로 온다.
+      additionalProperties: false
+      type: object
+      properties:
+        assignments:
+          type: array
+          items:
+            $ref: '#/components/schemas/MeetingAssignmentBody'
+        projectRelations:
+          type: array
+          items:
+            $ref: '#/components/schemas/MeetingProjectRelationBody'
+        taskChanges:
+          type: array
+          items:
+            $ref: '#/components/schemas/MeetingTaskChangeBody'
+      required: [assignments, projectRelations, taskChanges]
+
+    AssigneeReference:
+      description: 담당 참조. 이름 원문은 없다. 회의에서 말한 사람은 SPEAKER, 말하지 않은 참여자만 PARTICIPANT 로 낸다.
+      oneOf:
+        - $ref: '#/components/schemas/SpeakerAssigneeBody'
+        - $ref: '#/components/schemas/ParticipantAssigneeBody'
+      discriminator:
+        propertyName: type
+
+    SpeakerAssigneeBody:
+      additionalProperties: false
+      type: object
+      properties:
+        type:
+          const: SPEAKER
+          type: string
+        speakerId:
+          description: 요청 inputs.speakers 의 id 그대로.
+          type: string
+          minLength: 1
+      required: [type, speakerId]
+
+    ParticipantAssigneeBody:
+      additionalProperties: false
+      type: object
+      properties:
+        type:
+          const: PARTICIPANT
+          type: string
+        participantType:
+          type: string
+          enum: [USER, GUEST]
+        id:
+          $ref: '#/components/schemas/TsidWire'
+      required: [type, participantType, id]
+
+    MeetingAssignmentBody:
+      description: 할 일 명제 하나의 담당·기한. proposal 은 ACTION_ITEM 이어야 한다. 값이 null 일 때만 후보를 싣고, 값이 있으면 후보는 빈 목록이다.
+      additionalProperties: false
+      type: object
+      properties:
+        proposal:
+          $ref: '#/components/schemas/ProposalReference'
+        assignee:
+          anyOf:
+            - $ref: '#/components/schemas/AssigneeReference'
+            - type: 'null'
+        assigneeCandidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssigneeReference'
+        due:
+          anyOf:
+            - $ref: '#/components/schemas/CalendarDate'
+            - type: 'null'
+        dueCandidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarDate'
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/TsidWire'
+      required: [proposal, assignee, assigneeCandidates, due, dueCandidates, citations]
+
+    MeetingProjectRelationBody:
+      description: >-
+        이번 회의 원장 명제 → 요청 판의 현재 지식 노드·할 일. kind 는 AI 소유 열린 식별자(ProjectRelationKind)이고
+        충돌·대체도 이 관계로 온다. 서버는 kind 를 해석하지 않고 endsTarget 만 본다.
+      additionalProperties: false
+      type: object
+      properties:
+        source:
+          $ref: '#/components/schemas/ProposalReference'
+        target:
+          $ref: '#/components/schemas/ApprovedReference'
+        kind:
+          type: string
+          minLength: 1
+        label:
+          type: string
+          minLength: 1
+        definitionVersion:
+          type: integer
+          exclusiveMinimum: 0
+        judgment:
+          $ref: '#/components/schemas/RelationJudgment'
+        endsTarget:
+          description: 도착 노드를 끝내자는 제안(대체 제안). AI 코드가 kind 정의에서 붙인다. 도착이 할 일이면 늘 false 다.
+          type: boolean
+        reason:
+          type: string
+          minLength: 1
+        conditions:
+          anyOf:
+            - type: string
+            - type: 'null'
+        citations:
+          description: 이번 회의 발화 id.
+          type: array
+          items:
+            $ref: '#/components/schemas/TsidWire'
+        approvedEvidence:
+          description: 도착 항목의 근거 발화 id.
+          type: array
+          items:
+            $ref: '#/components/schemas/TsidWire'
+      required: [source, target, kind, label, definitionVersion, judgment, endsTarget, reason, conditions, citations, approvedEvidence]
+
+    MeetingTaskChangeBody:
+      description: >-
+        기존 할 일의 변경 제안. 검토 표시용이고 사람이 할 일 API 로 반영한다. 적지 않은 필드는 미변경이다.
+        status 는 완료·취소 관계에서 AI 코드가 붙이고, assignee·due 는 모델이 낸다. value 가 null 이면 해제다.
+      additionalProperties: false
+      type: object
+      properties:
+        proposal:
+          $ref: '#/components/schemas/ProposalReference'
+        target:
+          $ref: '#/components/schemas/ApprovedReference'
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        assignee:
+          additionalProperties: false
+          type: object
+          properties:
+            value:
+              anyOf:
+                - $ref: '#/components/schemas/AssigneeReference'
+                - type: 'null'
+          required: [value]
+        due:
+          additionalProperties: false
+          type: object
+          properties:
+            value:
+              anyOf:
+                - $ref: '#/components/schemas/CalendarDate'
+                - type: 'null'
+          required: [value]
+        reason:
+          type: string
+          minLength: 1
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/TsidWire'
+      required: [proposal, target, reason, citations]
+
+    # ── POST /internal/v1/project-analyses (CONCEPT_SUMMARY 만 남음) ──
+
+    ProjectApprovedItemBody:
+      description: 정본의 assigneeText·dueText 를 대신한다. 할 일(ACTION_ITEM)만 값을 가질 수 있다.
+      type: object
+      properties:
+        assignee:
+          anyOf:
+            - $ref: '#/components/schemas/ProjectAssigneeBody'
+            - type: 'null'
+        due:
+          anyOf:
+            - $ref: '#/components/schemas/CalendarDate'
+            - type: 'null'
+      required: [assignee, due]
+
+    ProjectAssigneeBody:
+      description: 서버 지식 조회와 같은 모양. 사람은 조회 시점 표시 이름을, 풀리지 않은 회의 라벨은 노트와 라벨 원문을 싣는다.
+      oneOf:
+        - $ref: '#/components/schemas/PersonAssigneeBody'
+        - $ref: '#/components/schemas/SpeakerLabelAssigneeBody'
+
+    PersonAssigneeBody:
+      additionalProperties: false
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [USER, GUEST]
+        id:
+          $ref: '#/components/schemas/TsidWire'
+        name:
+          type: string
+          minLength: 1
+      required: [type, id, name]
+
+    SpeakerLabelAssigneeBody:
+      additionalProperties: false
+      type: object
+      properties:
+        type:
+          const: SPEAKER_LABEL
+          type: string
+        noteId:
+          $ref: '#/components/schemas/TsidWire'
+        label:
+          type: string
+          minLength: 1
+      required: [type, noteId, label]
