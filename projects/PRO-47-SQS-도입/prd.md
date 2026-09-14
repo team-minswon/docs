@@ -58,14 +58,14 @@ server ──enqueue──> heymoa-outbound ──> server 워커 (메일 발송
 
 | # | 이슈 | 저장소 | 끝나면 | 왜 이 난이도인가 |
 |---|---|---|---|---|
-| **1** | **아웃박스로 초대 메일 유실을 막는다** — `outbox_messages` · poller · 정리 잡 · 초대 커밋 시 행 INSERT · poller 가 SES 발송 · 토큰 발급을 발송 직전으로 · `invitationEmailExecutor` 삭제. **SQS 안 쓴다** | server | 초대 메일 유실 **0** | server 단독 · 상태 기계 없음 · 외부는 SES 하나 |
-| **2** | **스케줄러 스레드 풀 가르기** — keepalive 전용 풀 · 아웃박스 poller 전용 풀 · 공용 풀 `poolSize` 상향 | server | 조립이 남의 회의 녹음 끊는 것이 멎는다 | 설정 변경뿐. **큐와 무관한 지금 버그** |
-| **3** | **SQS 바닥** — 큐 4 + DLQ 4 · 태스크 롤 IAM · `spring-cloud-aws-starter-sqs` · 리스너 규약 · DLQ 알람 · 통합 테스트 방식 결정(**보류 해제**) | server · 인프라 | 큐가 선다 | 새 인프라지만 코드가 얇다 |
-| **4** | **초대 메일을 SQS 로** — poller 목적지를 `heymoa-outbound` 로, `@SqsListener` 가 소비 | server | 배선이 증명된다 | 1·3 이 끝나면 **거의 배선만** |
-| **5** | **화자 분리 — 조립 · 제출** — `heymoa-media.fifo` · 리스너가 lease 걸고 전용 executor 에서 실행 · `DiarizationScheduler` 는 백스톱으로 남김 | server | 1분 폴링 → 즉시 | **FIFO 첫 자리** · 상태 기계와 얽힌다 |
-| **6** | **에이전트 채팅 완료 메시지** — `heymoa-ai-result.fifo` · ai 가 완성본 발행 · server 가 정산 · 워치독 1초→1분 · 256KB 초과분 S3 | server · **ai** | **답이 DB 에 남는다** — 지금 제일 위험한 것이 사라진다 | ai 는 보내기만. 배포 순서가 얽히기 시작 |
-| **7** | **회의 분석 · 요약** — `heymoa-ai-task.fifo` · **ai 가 컨슈머가 된다** · `callbackUrl` · 인터널 콜백 · `analysisDispatchExecutor` 제거 · 분석 실행 백스톱 신설 | server · **ai** | **배선 5→1 의 본체** | **아키텍처 전환.** 제일 크다 |
-| **8** | **나머지 `kind` 얹기** — 개념 요약 · 도구 승인 재개 · 확정 뒤 재점검·관계 연결 | server · ai | 패턴 2 다섯 완성 | 7 의 배선에 `kind` 만 더한다 |
+| **1** | **초대 메일 발송을 아웃박스로 옮긴다** — `outbox_messages` · poller · 정리 잡 · 초대 커밋 시 행 INSERT · poller 가 SES 발송 · 토큰 발급을 발송 직전으로 · `invitationEmailExecutor` 삭제. **SQS 안 쓴다** | server | 초대 메일 유실 **0** | server 단독 · 상태 기계 없음 · 외부는 SES 하나 |
+| **2** | **스케줄러 스레드 풀 분리** — keepalive 전용 풀 · 아웃박스 poller 전용 풀 · 공용 풀 `poolSize` 상향 | server | 조립이 남의 회의 녹음 끊는 것이 멎는다 | 설정 변경뿐. **큐와 무관한 지금 버그** |
+| **3** | **SQS 큐·DLQ 생성과 발행·수신 배선** — 큐 4 + DLQ 4 · 태스크 롤 IAM · `spring-cloud-aws-starter-sqs` · 리스너 규약 · DLQ 알람 · 통합 테스트 방식 결정(**보류 해제**) | server · 인프라 | 큐가 선다 | 새 인프라지만 코드가 얇다 |
+| **4** | **초대 메일 발송을 SQS 로 옮긴다** — poller 목적지를 `heymoa-outbound` 로, `@SqsListener` 가 소비 | server | 배선이 증명된다 | 1·3 이 끝나면 **거의 배선만** |
+| **5** | **화자 분리 조립·제출을 큐로 옮긴다** — `heymoa-media.fifo` · 리스너가 lease 걸고 전용 executor 에서 실행 · `DiarizationScheduler` 는 백스톱으로 남김 | server | 1분 폴링 → 즉시 | **FIFO 첫 자리** · 상태 기계와 얽힌다 |
+| **6** | **에이전트 채팅 턴 결과를 큐로 받는다** — `heymoa-ai-result.fifo` · ai 가 완성본 발행 · server 가 정산 · 워치독 1초→1분 · 256KB 초과분 S3 | server · **ai** | **답이 DB 에 남는다** — 지금 제일 위험한 것이 사라진다 | ai 는 보내기만. 배포 순서가 얽히기 시작 |
+| **7** | **회의 분석 요청을 큐로 옮긴다** — `heymoa-ai-task.fifo` · **ai 가 컨슈머가 된다** · `callbackUrl` · 인터널 콜백 · `analysisDispatchExecutor` 제거 · 분석 실행 백스톱 신설 | server · **ai** | **배선 5→1 의 본체** | **아키텍처 전환.** 제일 크다 |
+| **8** | **개념 요약·승인 재개·재점검을 같은 큐에 얹는다** — 개념 요약 · 도구 승인 재개 · 확정 뒤 재점검·관계 연결 | server · ai | 패턴 2 다섯 완성 | 7 의 배선에 `kind` 만 더한다 |
 
 **1 · 2 · 3 은 서로 안 막는다** — 1 은 코드, 2 는 설정, 3 은 인프라다. 셋을 같이 시작할 수 있고 **4 부터 일렬**이다.
 
