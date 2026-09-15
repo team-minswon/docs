@@ -13,3 +13,4 @@
 | APP-628 | [spec](APP-628/spec.md) |
 | APP-629 | [spec](APP-629/spec.md) |
 | APP-627 | [spec](APP-627/spec.md) — 하면서 나온 것 |
+| APP-630 | [spec](APP-630/spec.md) — 하면서 나온 것 |

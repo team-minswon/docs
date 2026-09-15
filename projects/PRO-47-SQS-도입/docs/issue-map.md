@@ -67,7 +67,8 @@ flowchart LR
 | ~~[APP-598](https://linear.app/minswon/issue/APP-598)~~ | keepalive 격리 검사가 전용 풀 빈만 보고 `@Scheduled` 배선을 안 본다. `scheduler = ...` 를 지워도 초록이다 | **끝남** — heymoa-server#220 (`pro-47`). 그 풀에서 끝난 작업 수를 본다 |
 | ~~[APP-621](https://linear.app/minswon/issue/APP-621)~~ | `dev` 와 `pro-34` 가 같은 날 각자 `V46` 을 집었다 | **끝남** — heymoa-server#221 (`pro-34`) · #222 (`pro-47`). 아래 |
 | ~~[APP-622](https://linear.app/minswon/issue/APP-622)~~ | 발행 kick 을 기다리는 벽시계가 CI 에서 간헐로 터진다 | **끝남** — heymoa-server#219 (`dev`). 30초로 늘린 #215 로도 안 잡혀 **기다림 자체를 없앴다** |
-| **[APP-627](https://linear.app/minswon/issue/APP-627)** | 승인 대기 중 새로고침하면 생각·도구 줄이 화면에서 사라진다 | **열림 · High.** 데이터는 DB 에 있다 — server 와 web 이 서로 상대가 그릴 거라고 믿는다. [spec](../spec/APP-627/spec.md) |
+| **[APP-627](https://linear.app/minswon/issue/APP-627)** | 승인 대기 중 새로고침하면 생각·도구 줄이 화면에서 사라진다 | **진행 중 · High.** 데이터는 DB 에 있다 — server 와 web 이 서로 상대가 그릴 거라고 믿는다. heymoa-web 에서 **`dev` 에서 뻗어** 고친다 — SQS 와 무관해 `pro-47` 을 안 거친다. [spec](../spec/APP-627/spec.md) |
+| **[APP-630](https://linear.app/minswon/issue/APP-630)** | 시계와 큐가 부르는 것들이 `infra` 에 있다 | **진행 중.** 스케줄러 여섯과 `SqsMessageListener` 를 `presentation/{scheduler,consumer}` 로 올린다. 앱 전체 `taskScheduler` 풀이 WebSocket 설정에 있던 것도 같이 옮긴다. [spec](../spec/APP-630/spec.md) |
 
 APP-597·598 은 실제로 아프지는 않았지만 `pro-47` 을 건드리는 김에 같이 닫았다. 셋 다 **일부러 깨서**
 검사가 무는지 확인했다 — 고치기 전 코드로 되돌리면 빨개지고, APP-598 은 옛 검사가 배선을 지워도
