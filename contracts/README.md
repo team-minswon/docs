@@ -67,7 +67,7 @@ contracts/
 flowchart TB
     SRC1["heymoa-server 코드<br/>ControllerDocsTest"] -->|"./gradlew clean openapi3<br/>+ OpenApi3Normalizer"| GEN1["build/api-spec/openapi3.yml"]
     GEN1 -->|"복사 (수동)"| C1["contracts/specs/openapi3-server.yml"]
-    C1 -->|"복사 + /internal 11개소 수기 삭제"| W1["heymoa-web/openapi3.yml<br/>37경로 · 49 operation · 45 schema"]
+    C1 -->|"복사 + /internal 39개소 수기 삭제"| W1["heymoa-web/openapi3.yml<br/>56경로 · 72 operation · 78 schema"]
     W1 -->|"pnpm orval"| W2["web 생성 클라이언트 · MSW"]
 
     SRC2["heymoa-server/asyncapi.yml<br/>WebSocketDocsTest가 검증"] -->|"STOMP 구간만 복사 (수동)"| C2["contracts/specs/asyncapi-web-server.yml"]
@@ -90,7 +90,7 @@ web 사본 복사 + `/internal` 삭제 → `pnpm orval`)은 사람이 한다.
 
 ⚠️ **생성은 `./gradlew clean openapi3`이다.** `clean`을 빼면 `build/generated-snippets/`의 옛
 스니펫이 섞여 **삭제된 경로가 계약에 되살아난다** — APP-214 작업 중 실제로 `meeting-pause`·
-`meeting-resume`가 부활한 산출물이 나왔다. 복사 전에 경로 수를 센다(현재 53).
+`meeting-resume`가 부활한 산출물이 나왔다. 복사 전에 경로 수를 센다(현재 69).
 
 ---
 
@@ -138,9 +138,9 @@ web 사본 복사 + `/internal` 삭제 → `pnpm orval`)은 사람이 한다.
 | ai 내부 REST 요청·응답 | **`specs/openapi3-ai.yml`** (수기 원본) | ai 구현이 따라간다 | 계약과 구현이 갈라진다 |
 | **server가 ai에 주는 응답 필드** | server 코드 → `specs/openapi3-server.yml` | **ai의 `infrastructure/server/schemas/`도 같은 PR에서** | 필드가 조용히 유실된다 — pydantic이 extra를 허용한다 |
 | 채팅 흐름의 경계 규칙 | **`agent-chat-flow.md`** | 필요하면 경계 문서도 | 규칙이 구두 전승으로 남는다 |
-| `/internal` 경로 추가 | server 코드 | `specs/openapi3-server.yml` 자동 반영 → **web 사본에서 아래 42개소를 전부 제거** | web 생성물에 내부 경로가 섞인다 |
+| `/internal` 경로 추가 | server 코드 | `specs/openapi3-server.yml` 자동 반영 → **web 사본에서 아래 39개소를 전부 제거** | web 생성물에 내부 경로가 섞인다 |
 
-**`/internal` 수기 제거 대상 42개소** — 경로만 지우면 나머지가 남는다.
+**`/internal` 수기 제거 대상 39개소** — 경로만 지우면 나머지가 남는다.
 
 ⚠️ **이 목록은 개수를 손으로 세지 말고 다시 계산한다.** 한때 11개소로 적혀 있었는데 APP-451과
 APP-453이 internal 경로 넷을 더하는 동안 따라오지 않았다. 경로가 늘면 그 경로만 참조하는 스키마도
@@ -148,9 +148,9 @@ APP-453이 internal 경로 넷을 더하는 동안 따라오지 않았다. 경�
 
 | 종류 | 개수 | 무엇 |
 |---|---|---|
-| path | 8 | `callbacks/analyses/{analysisId}` · `notes/transcript-cursors` · `notes/{noteId}/context` · `notes/{noteId}/proposal-changes` · `notes/{noteId}/transcript-analysis-runs/{runId}` · `notes/{noteId}/transcript-analysis-snapshot` · `notes/{noteId}/transcript` · `workspaces/{workspaceId}/notes` |
+| path | 13 | `callbacks/meeting-analyses/{requestId}` · `callbacks/project-analyses/{requestId}` · `notes/transcript-cursors` · `notes/{noteId}/context` · `notes/{noteId}/proposal-changes` · `notes/{noteId}/transcript` · `notes/{noteId}/transcript-analysis-runs/{runId}` · `notes/{noteId}/transcript-analysis-snapshot` · `projects/{projectId}/knowledge/concept-summary` · `projects/{projectId}/knowledge/items` · `projects/{projectId}/knowledge/items/{itemId}` · `projects/{projectId}/knowledge/relations` · `workspaces/{workspaceId}/notes` |
 | securityScheme | 1 | `internalToken` (`X-Internal-Token`) |
-| schema | 35 | internal 경로에서만 참조되는 것 전부 — 아래 계산식으로 뽑는다 |
+| schema | 25 | internal 경로에서만 참조되는 것 전부 — 아래 계산식으로 뽑는다 |
 
 **세는 법.** public 경로에서 도달하는 스키마 집합과 internal 경로에서 도달하는 집합을 각각
 `$ref`로 닫고, 후자에서 전자를 뺀다. 계약이 바뀔 때마다 다시 돌린다.
@@ -249,7 +249,7 @@ npx --yes @asyncapi/cli validate specs/asyncapi-web-server.yml
    정정이 필요하다.
 3. **채팅 SSE 구간에 계약↔구현 자동 검증이 없다.** passthrough 구조상 server에 DTO가 없어
    생성·검증 모두 불가능하다. 세 서비스 중 어느 쪽이 이 구간의 회귀를 막을지 정해져 있지 않다.
-4. **`/internal` 제거가 수작업 42개소다** (§3). `OpenApi3Normalizer`가 이미 모든 operation을
+4. **`/internal` 제거가 수작업 39개소다** (§3). `OpenApi3Normalizer`가 이미 모든 operation을
    순회하며 `/internal`을 식별하므로 거기서 public 판본을 하나 더 뱉으면 사라진다. 3개 레포가
    움직이는 변경이라 미뤄져 있다 (APP-305에서 `/internal 태그 정리 — 판단을 미루기로 하고 취소`).
 5. ~~`chatKind`~~ **닫혔다 (PRO-40).** 공유 챗봇을 걷어내면서 `chatKind`가 계약 셋과 server
