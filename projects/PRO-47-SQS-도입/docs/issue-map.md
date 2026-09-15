@@ -15,6 +15,8 @@ flowchart LR
     A596 --> A591["APP-591 · 화자 분리 조립·제출을 큐로<br/>server"]
     A588["APP-588 · 스케줄러 스레드 풀 분리<br/>server"]
     A589["APP-589 · 접음 ✖"] -.->|큐·IAM 은 실물로 남는다| A596
+    A596 --> A628["APP-628 · 에이전트 채팅 턴 결과를 큐로<br/>server · ai"]
+    A628 --> A629["APP-629 · XRANGE → XREAD<br/>server"]
 ```
 
 **APP-587 · APP-588 · APP-596 은 서로 안 막는다** — 코드 · 설정 · 배선으로 갈려 셋을 같이 시작할 수 있다. **APP-590 부터 일렬이다.**
@@ -31,6 +33,8 @@ flowchart LR
 | [APP-596](https://linear.app/minswon/issue/APP-596) | 큐로 옮길 일들이 올라탈 바닥이 선다 | heymoa-server | 없음 | [spec](../spec/APP-596/spec.md) |
 | [APP-590](https://linear.app/minswon/issue/APP-590) | 발송 경로가 큐가 된다 (동작 변화 없음) | heymoa-server | APP-587, APP-596 | [spec](../spec/APP-590/spec.md) |
 | [APP-591](https://linear.app/minswon/issue/APP-591) | 회의 종료 뒤 화자 분리가 즉시 시작된다 | heymoa-server | APP-596 | [spec](../spec/APP-591/spec.md) |
+| [APP-628](https://linear.app/minswon/issue/APP-628) | 탭을 닫아도, 아무도 안 봐도 대화가 남는다 | heymoa-server · heymoa-ai | APP-596 | [spec](../spec/APP-628/spec.md) |
+| [APP-629](https://linear.app/minswon/issue/APP-629) | 프레임이 폴링 간격만큼 안 밀린다 | heymoa-server | APP-628 | [spec](../spec/APP-629/spec.md) |
 
 ## 보류 — `heymoa-ai` 가 걸리는 셋
 
@@ -40,7 +44,7 @@ flowchart LR
 
 | 무엇 | 대상 레포 | 왜 미뤘나 |
 |---|---|---|
-| 에이전트 채팅 턴 결과를 큐로 받는다 | heymoa-server · heymoa-ai | 답의 정본이 Valkey 스트림에서 DB 로 옮겨가는 변경이라 두 레포의 배포 순서를 먼저 정해야 한다 |
+| ~~에이전트 채팅 턴 결과를 큐로 받는다~~ | — | **[APP-628](https://linear.app/minswon/issue/APP-628) 로 꺼냈다.** 흐름을 전수로 읽어 「무엇이 큐로 가고 무엇이 Valkey 에 남나」가 갈렸다 — 아래 |
 | 회의 분석 요청을 큐로 옮긴다 | heymoa-server · heymoa-ai | `callbackUrl` 경계가 사라지는 본체. 계약 변경이 따라온다 |
 | 개념 요약·승인 재개·재점검을 같은 큐에 얹는다 | heymoa-server · heymoa-ai | 위 둘이 배선을 증명한 뒤에 나머지 `kind` 를 얹는다 |
 
@@ -63,6 +67,7 @@ flowchart LR
 | ~~[APP-598](https://linear.app/minswon/issue/APP-598)~~ | keepalive 격리 검사가 전용 풀 빈만 보고 `@Scheduled` 배선을 안 본다. `scheduler = ...` 를 지워도 초록이다 | **끝남** — heymoa-server#220 (`pro-47`). 그 풀에서 끝난 작업 수를 본다 |
 | ~~[APP-621](https://linear.app/minswon/issue/APP-621)~~ | `dev` 와 `pro-34` 가 같은 날 각자 `V46` 을 집었다 | **끝남** — heymoa-server#221 (`pro-34`) · #222 (`pro-47`). 아래 |
 | ~~[APP-622](https://linear.app/minswon/issue/APP-622)~~ | 발행 kick 을 기다리는 벽시계가 CI 에서 간헐로 터진다 | **끝남** — heymoa-server#219 (`dev`). 30초로 늘린 #215 로도 안 잡혀 **기다림 자체를 없앴다** |
+| **[APP-627](https://linear.app/minswon/issue/APP-627)** | 승인 대기 중 새로고침하면 생각·도구 줄이 화면에서 사라진다 | **열림 · High.** 데이터는 DB 에 있다 — server 와 web 이 서로 상대가 그릴 거라고 믿는다. [spec](../spec/APP-627/spec.md) |
 
 APP-597·598 은 실제로 아프지는 않았지만 `pro-47` 을 건드리는 김에 같이 닫았다. 셋 다 **일부러 깨서**
 검사가 무는지 확인했다 — 고치기 전 코드로 되돌리면 빨개지고, APP-598 은 옛 검사가 배선을 지워도
@@ -80,6 +85,35 @@ APP-597·598 은 실제로 아프지는 않았지만 `pro-47` 을 건드리는 �
 
 **남는 카나리아**: `TranscriptAnalysisPublishSchedulerIT` 는 여전히 kick 을 30초 기다린다. 거기서
 터지면 그때는 「검사가 엉뚱한 걸 기다린다」가 아니라 **「kick 이 진짜로 안 돈다」**는 신호다.
+
+## 에이전트 채팅 — 무엇이 큐로 가고 무엇이 Valkey 에 남나
+
+「보류 셋」의 첫째를 꺼내면서 흐름을 전수로 읽었다. 두 레포가 주고받는 자리는 **다섯**이고, 큐로 바꿀 수 있는 것은 **둘**이다.
+
+| | 자리 | 지금 | 판정 |
+|---|---|---|---|
+| ⓐ | 턴 시작 · 승인 재개 | HTTP `202` · 5초 타임아웃 | **큐로** — [APP-628](https://linear.app/minswon/issue/APP-628) 2단계 |
+| ⓑ | 라이브 프레임 | ai → Valkey `XADD` | **남는다** — 큐는 소비자 하나가 집으면 끝이라 여러 탭으로 못 흘린다 |
+| ⓒ | 정산 원본 | Valkey 스트림 되읽기 | **큐로** — [APP-628](https://linear.app/minswon/issue/APP-628) 1단계. **여기가 제일 크다** |
+| ⓓ | 취소 키 | server → Valkey `SET` | **남는다** — ai 가 매 스텝 읽는 즉시성이 필요하고 방향도 반대다 |
+| ⓔ | 승인 경계의 중간 정산 | 스트림 되읽기 + 구간 계산 | **큐로** — ⓒ 와 **한 메시지**로 묶는다 |
+
+ⓔ 가 갈림길이었다. 「턴이 완료되면 전체 메시지를 보낸다」로는 못 덮는다 — 승인 카드가 서는 순간 턴은 안 끝났는데 도구·승인 행이 **이미 저장돼야** 한다. 그래서 메시지를 턴 단위가 아니라 **구간 단위**(`turn.segment`)로 둔다. 안 그러면 저장 경로가 둘로 갈려 영구히 공존한다.
+
+### 검토하고 버린 것
+
+외부 설계안을 받아 코드와 맞춰 봤다. **진단은 맞았고 처방의 절반은 이미 heymoa 에 있었다.**
+
+| 제안 | 실물 |
+|---|---|
+| 승인 대기에 워커를 붙들지 마라 | **이미 그렇다** — LangGraph `AsyncPostgresSaver` + `interrupt()` + `Command(resume=)` |
+| delta 를 모아 최종 메시지를 만들지 마라 | **이미 그렇다** — `message_end.content` 가 전문을 싣는다 |
+| 중지가 인스턴스 경계를 넘어야 한다 | **이미 그렇다** — Valkey 취소 키를 매 이벤트마다 본다. 제안의 「DB 500ms 폴링」은 **후퇴다** |
+| FIFO 큐 둘 | 안 산다 — [큐 규격](큐-규격.md)의 근거 그대로. `threadId` 그룹이면 같은 대화의 다음 명령이 앞 실행 뒤에 선다 |
+| `generation` · `seq` | 안 쓴다 — 체크포인트 재실행으로 같은 메시지를 다시 만들 때만 필요한데 그 경로가 없다 |
+| ai 쪽 outbox · inbox · 소유권 lease | 안 만든다 — Fargate 2태스크에 과하다 |
+
+**남은 열린 결정 둘**은 [APP-628 spec](../spec/APP-628/spec.md) 7절에 있다 — 5초 즉시성을 어떻게 메우나, 한 건 256KB 를 넘나(미측정).
 
 ## 마이그레이션 번호가 시각으로 바뀌었다
 
