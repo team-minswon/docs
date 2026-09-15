@@ -10,7 +10,7 @@
 | APP-596 | [spec](APP-596/spec.md) |
 | APP-590 | [spec](APP-590/spec.md) |
 | ~~APP-591~~ **프로젝트를 떠남** | [spec](APP-591/spec.md) — 기록으로 남긴다 |
-| APP-628 | [spec](APP-628/spec.md) |
+| ~~APP-628~~ **취소** | [spec](APP-628/spec.md) — 큐를 안 넣기로 했다. 기록으로 남긴다 |
 | APP-629 | [spec](APP-629/spec.md) |
 | APP-627 | [spec](APP-627/spec.md) — 하면서 나온 것 |
 | APP-630 | [spec](APP-630/spec.md) — 하면서 나온 것 |
