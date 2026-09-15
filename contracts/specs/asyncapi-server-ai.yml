@@ -10,8 +10,12 @@ info:
     턴을 시작하면 ai 는 `202` 로 끊고, 백그라운드 태스크가 프레임을 Valkey Stream
     `heymoa:turn:{turnId}` 에 `XADD` 한다. 요청 스키마는 openapi3-ai.yml에서 정의한다.
 
-    producer는 heymoa-ai다. server는 이 스트림을 `XRANGE` 로 읽어 **변환 없이** web 구간
+    producer는 heymoa-ai다. server는 이 스트림을 읽어 **변환 없이** web 구간
     (asyncapi-web-server.yml)의 SSE 로 흘리므로 `data` 포맷이 두 구간에서 동일하다.
+
+    읽는 명령은 **자리마다 다르다.** 브라우저로 흘리는 커서 읽기는 `XREAD`(「이 id 뒤부터」가
+    명령 자체의 의미다), 정산이 전체를 읽는 것은 `XRANGE - +`, 워치독이 꼬리만 보는 것은
+    `XREVRANGE + - COUNT 1` 이다 (APP-629).
 
     **종수는 다르다 — ai 가 아홉, web 구간이 열하나다.** server 가 둘을 더한다:
     `turn_failed` · `turn_cancelled`. 둘 다 **턴의 수명**에 대한 것이고 ai 는 그것을 모른다.
@@ -63,7 +67,7 @@ channels:
     servers:
       - $ref: '#/servers/valkey'
     address: heymoa:turn:{turnId}
-    title: agent 채팅 턴 스트림 (ai가 XADD, server가 XRANGE)
+    title: agent 채팅 턴 스트림 (ai가 XADD, server가 읽는다)
     description: |
       턴 하나가 스트림 하나다. 승인으로 멈췄다 재개돼도 같은 키다.
 
@@ -112,9 +116,11 @@ operations:
       $ref: '#/channels/agentChatTurnStream'
     summary: heymoa-server가 스트림을 읽어 브라우저 SSE 로 흘리고, 끝날 때 저장한다.
     description: |
-      브라우저가 붙어 있으면 `XRANGE` 폴링(200ms)으로 흘린다. 종료 프레임을 본 쪽(리더 · 취소 ·
-      1초 워치독)이 스트림을 처음부터 읽어 히스토리 행을 만들고 턴을 굳힌다. 두 인스턴스가 동시에
-      봐도 조건부 UPDATE 라 한 번이다.
+      브라우저가 붙어 있으면 `XREAD` 폴링(기본 200ms, `agent-chat.turn-stream.poll-interval`)으로
+      흘린다. **`BLOCK` 은 안 쓴다** — 블로킹 명령은 Lettuce 공유 커넥션에 멀티플렉싱되지 않아
+      SSE 연결마다 전용 커넥션을 문다. 종료 프레임을 본 쪽(리더 · 취소 · 1초 워치독)이 스트림을
+      처음부터 읽어 히스토리 행을 만들고 턴을 굳힌다. 두 인스턴스가 동시에 봐도 조건부 UPDATE 라
+      한 번이다.
 
       server 가 스트림에 **쓰는** 것은 둘뿐이다 — `turn_failed` · `turn_cancelled`. 붙어 있는 브라우저가
       종료를 받게 하려는 것이고 ai 는 이 둘을 모른다.
