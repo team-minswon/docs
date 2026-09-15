@@ -16,7 +16,7 @@ flowchart LR
     A588["APP-588 · 스케줄러 스레드 풀 분리<br/>server"]
     A589["APP-589 · 접음 ✖"] -.->|큐·IAM 은 실물로 남는다| A596
     A596 --> A628["APP-628 · 에이전트 채팅 턴 결과를 큐로<br/>server · ai"]
-    A628 --> A629["APP-629 · XRANGE → XREAD<br/>server"]
+    A629["APP-629 · 커서 읽기를 XREAD 로<br/>server · 혼자 선다"]
 ```
 
 **APP-587 · APP-588 · APP-596 은 서로 안 막는다** — 코드 · 설정 · 배선으로 갈려 셋을 같이 시작할 수 있다. **APP-590 부터 일렬이다.**
@@ -34,7 +34,7 @@ flowchart LR
 | [APP-590](https://linear.app/minswon/issue/APP-590) | 발송 경로가 큐가 된다 (동작 변화 없음) | heymoa-server | APP-587, APP-596 | [spec](../spec/APP-590/spec.md) |
 | [APP-591](https://linear.app/minswon/issue/APP-591) | 회의 종료 뒤 화자 분리가 즉시 시작된다 | heymoa-server | APP-596 | [spec](../spec/APP-591/spec.md) |
 | [APP-628](https://linear.app/minswon/issue/APP-628) | 탭을 닫아도, 아무도 안 봐도 대화가 남는다 | heymoa-server · heymoa-ai | APP-596 | [spec](../spec/APP-628/spec.md) |
-| [APP-629](https://linear.app/minswon/issue/APP-629) | 프레임이 폴링 간격만큼 안 밀린다 | heymoa-server | APP-628 | [spec](../spec/APP-629/spec.md) |
+| [APP-629](https://linear.app/minswon/issue/APP-629) | **제품 결과 없음** — 커서 읽기의 배타가 명령의 의미가 된다 | heymoa-server | 없음 | [spec](../spec/APP-629/spec.md) |
 
 ## 보류 — `heymoa-ai` 가 걸리는 셋
 
