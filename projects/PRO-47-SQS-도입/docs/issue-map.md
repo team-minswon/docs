@@ -4,6 +4,19 @@
 
 초안 문서(`PRO-47-Ixx`) 단계를 거치지 않고 Linear 에 바로 발행했다. 그래서 초안 ID 대신 APP 번호가 행의 키다.
 
+## 범위 — 두 갈래만 남았다
+
+2026-09-15 에 줄였다. **초대 메일과 에이전트 채팅 둘**이다.
+
+| 나간 것 | 어디로 | 왜 |
+|---|---|---|
+| 화자 분리 조립 (APP-591) | **미정** — 프로젝트에서 뺐다 | 그 자리가 제대로 구현돼 있는지 확신이 없다. 큐로 옮기기 전에 먼저 볼 것이 있다 |
+| 회의 분석 · 개념 요약 · 재점검 요청과 결과 | [PRO-49](https://linear.app/minswon/project/pro-49-회의-분석-요청과-결과를-큐로-9ba81dc6fac7) | ai 를 부르는 배선 다섯 갈래에 계약 변경까지 딸려 이 프로젝트와 크기가 안 맞는다 |
+
+`heymoa-media` 큐는 **없애지 않는다.** APP-589 가 만들어 계정에 이미 서 있고(2026-09-14 실측),
+`Destination.MEDIA` 상수도 코드에 있다. 다만 **PRO-47 안에 소비자가 없다** — 화자 분리를 다시
+집는 프로젝트가 열 때까지 비어 있다. SQS 는 요청당 과금이라 서 있는 것만으로 드는 비용은 없다.
+
 ## 구현 순서
 
 Mermaid 는 아래 표를 읽기 쉽게 그린 것이다. 표가 바뀌면 같이 고친다.
@@ -12,7 +25,6 @@ Mermaid 는 아래 표를 읽기 쉽게 그린 것이다. 표가 바뀌면 같�
 flowchart LR
     A587["APP-587 · 초대 메일을 아웃박스로<br/>server"] --> A590["APP-590 · 초대 메일을 SQS 로<br/>server"]
     A596["APP-596 · SQS 발행·수신 배선<br/>server"] --> A590
-    A596 --> A591["APP-591 · 화자 분리 조립·제출을 큐로<br/>server"]
     A588["APP-588 · 스케줄러 스레드 풀 분리<br/>server"]
     A589["APP-589 · 접음 ✖"] -.->|큐·IAM 은 실물로 남는다| A596
     A596 --> A628["APP-628 · 에이전트 채팅 턴 결과를 큐로<br/>server · ai"]
@@ -32,7 +44,6 @@ flowchart LR
 | ~~[APP-589](https://linear.app/minswon/issue/APP-589)~~ | **접음** — 큐·DLQ·IAM 은 실물로 남는다 | — | — | [spec](../spec/APP-589/spec.md) · **[infra](../spec/APP-589/infra.md) 는 유효** |
 | [APP-596](https://linear.app/minswon/issue/APP-596) | 큐로 옮길 일들이 올라탈 바닥이 선다 | heymoa-server | 없음 | [spec](../spec/APP-596/spec.md) |
 | [APP-590](https://linear.app/minswon/issue/APP-590) | 발송 경로가 큐가 된다 (동작 변화 없음) | heymoa-server | APP-587, APP-596 | [spec](../spec/APP-590/spec.md) |
-| [APP-591](https://linear.app/minswon/issue/APP-591) | 회의 종료 뒤 화자 분리가 즉시 시작된다 | heymoa-server | APP-596 | [spec](../spec/APP-591/spec.md) |
 | [APP-628](https://linear.app/minswon/issue/APP-628) | 탭을 닫아도, 아무도 안 봐도 대화가 남는다 | heymoa-server · heymoa-ai | APP-596 | [spec](../spec/APP-628/spec.md) |
 | [APP-629](https://linear.app/minswon/issue/APP-629) | **제품 결과 없음** — 커서 읽기의 배타가 명령의 의미가 된다 | heymoa-server | 없음 | [spec](../spec/APP-629/spec.md) |
 
@@ -45,8 +56,8 @@ flowchart LR
 | 무엇 | 대상 레포 | 왜 미뤘나 |
 |---|---|---|
 | ~~에이전트 채팅 턴 결과를 큐로 받는다~~ | — | **[APP-628](https://linear.app/minswon/issue/APP-628) 로 꺼냈다.** 흐름을 전수로 읽어 「무엇이 큐로 가고 무엇이 Valkey 에 남나」가 갈렸다 — 아래 |
-| 회의 분석 요청을 큐로 옮긴다 | heymoa-server · heymoa-ai | `callbackUrl` 경계가 사라지는 본체. 계약 변경이 따라온다 |
-| 개념 요약·승인 재개·재점검을 같은 큐에 얹는다 | heymoa-server · heymoa-ai | 위 둘이 배선을 증명한 뒤에 나머지 `kind` 를 얹는다 |
+| ~~회의 분석 요청을 큐로 옮긴다~~ | — | **[PRO-49](https://linear.app/minswon/project/pro-49-회의-분석-요청과-결과를-큐로-9ba81dc6fac7) 로 나갔다.** `callbackUrl` 경계가 사라지는 본체이고 계약 변경이 따라온다 |
+| ~~개념 요약·승인 재개·재점검을 같은 큐에 얹는다~~ | — | **PRO-49 로 나갔다.** 위가 배선을 증명한 뒤에 나머지 `kind` 를 얹는다 |
 
 ## 착수 조건
 
@@ -54,8 +65,10 @@ flowchart LR
 |---|---|---|
 | ~~APP-596~~ | BOM import 순서 | **닫음** — starter 핀(2.31.78)에 맞췄다. 둘이 다르면 Gradle 이 높은 쪽을 골라 눈에 안 보이게 올라간다 |
 | ~~APP-596~~ | [통합 테스트 방식](통합-테스트.md) | **닫음** — MiniStack. 결정타는 `GetQueueUrl` 이 ElasticMQ 에서 내부 포트를 돌려줘 `@SqsListener` 이름 해석이 깨지는 것이었다 |
-| **APP-591** | 조립이 **몇 분**인데 Standard 큐는 처리 중 가시성 연장이 없다 | **열림.** 지금 가시성 120초라 그대로 두면 조립이 끝나기 전에 재배달된다. 「가시성을 조립 최악치로 늘린다 / 조립을 쪼갠다 / 하트비트로 연장한다」 중 하나를 **재보고** 정한다 |
-| **APP-591** | 리스너가 lease 를 걸고 메시지를 먼저 지우는 순서 | 열림 |
+| **APP-628** | 5초 즉시성을 어떻게 메우나 | 열림 — ai 가 안 받을 때 지금은 그 자리에서 실패로 굳혀 스피너를 푼다 |
+| **APP-628** | 한 건이 256KB 를 넘나 | 열림 · **미측정.** 넘으면 S3 오프로드가 붙는다 |
+
+APP-591 의 열린 결정 둘(가시성 연장 · lease 와 삭제 순서)은 그 이슈와 함께 이 프로젝트를 떠났다.
 
 ## 하면서 나온 것
 
@@ -67,8 +80,8 @@ flowchart LR
 | ~~[APP-598](https://linear.app/minswon/issue/APP-598)~~ | keepalive 격리 검사가 전용 풀 빈만 보고 `@Scheduled` 배선을 안 본다. `scheduler = ...` 를 지워도 초록이다 | **끝남** — heymoa-server#220 (`pro-47`). 그 풀에서 끝난 작업 수를 본다 |
 | ~~[APP-621](https://linear.app/minswon/issue/APP-621)~~ | `dev` 와 `pro-34` 가 같은 날 각자 `V46` 을 집었다 | **끝남** — heymoa-server#221 (`pro-34`) · #222 (`pro-47`). 아래 |
 | ~~[APP-622](https://linear.app/minswon/issue/APP-622)~~ | 발행 kick 을 기다리는 벽시계가 CI 에서 간헐로 터진다 | **끝남** — heymoa-server#219 (`dev`). 30초로 늘린 #215 로도 안 잡혀 **기다림 자체를 없앴다** |
-| **[APP-627](https://linear.app/minswon/issue/APP-627)** | 승인 대기 중 새로고침하면 생각·도구 줄이 화면에서 사라진다 | **진행 중 · High.** 데이터는 DB 에 있다 — server 와 web 이 서로 상대가 그릴 거라고 믿는다. heymoa-web 에서 **`dev` 에서 뻗어** 고친다 — SQS 와 무관해 `pro-47` 을 안 거친다. [spec](../spec/APP-627/spec.md) |
-| **[APP-630](https://linear.app/minswon/issue/APP-630)** | 시계와 큐가 부르는 것들이 `infra` 에 있다 | **진행 중.** 스케줄러 여섯과 `SqsMessageListener` 를 `presentation/{scheduler,consumer}` 로 올린다. 앱 전체 `taskScheduler` 풀이 WebSocket 설정에 있던 것도 같이 옮긴다. [spec](../spec/APP-630/spec.md) |
+| ~~[APP-627](https://linear.app/minswon/issue/APP-627)~~ | 승인 대기 중 새로고침하면 생각·도구 줄이 화면에서 사라진다 | **끝남** — heymoa-web `dev`·`main` (`ca31c4e` · `60ad034`). SQS 와 무관해 `pro-47` 을 안 거쳤다. 전수조사로 **같은 병 셋을 더 찾아 같이 고쳤다** — TTL 만료 승인 대기 · 토큰 없는 중지 · 재연결 포기. spec 이 지목한 커서가 틀렸던 것도 [고쳤다](../spec/APP-627/spec.md) |
+| ~~[APP-630](https://linear.app/minswon/issue/APP-630)~~ | 시계와 큐가 부르는 것들이 `infra` 에 있다 | **끝남** — heymoa-server#224 (`pro-47`). 스케줄러 여섯과 `SqsMessageListener` 가 `presentation/{scheduler,consumer}` 로 갔다. 앱 전체 `taskScheduler` 풀도 WebSocket 설정에서 `SchedulingConfig` 로 옮겼다. 구조 검사가 하나도 없어 흘러간 것이라 `PackageLayoutTest` 를 남겼다. [spec](../spec/APP-630/spec.md) |
 
 APP-597·598 은 실제로 아프지는 않았지만 `pro-47` 을 건드리는 김에 같이 닫았다. 셋 다 **일부러 깨서**
 검사가 무는지 확인했다 — 고치기 전 코드로 되돌리면 빨개지고, APP-598 은 옛 검사가 배선을 지워도
