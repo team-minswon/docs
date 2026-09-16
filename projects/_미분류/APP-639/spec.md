@@ -463,7 +463,10 @@ PRO-32 의 prd·spec 이 확정됨을 정본으로 그려 두었으므로, 이 �
 - DSL(`fixtures.note { withMembers(2) }`)은 기각입니다. `memberWithNote(` 호출 186개 중
   178개가 무인자라, 인자를 주는 7개를 위해 무인자 178개를 길게 만듭니다.
 - **갈라야 할 진짜 조건**은 줄 수나 의존 개수가 아니라 「`Fixtures` 가 프로덕션 유스케이스
-  핸들러를 셋 이상 주입받게 될 때」입니다. 지금은 하나(`CreateMeetingReviewHandler`)입니다.
+  핸들러를 셋 이상 주입받게 될 때」입니다. 지금은 **둘**입니다 —
+  `CreateMeetingReviewHandler` 와 `StartAgentChatTurnHandler`(2차에서 `liveTurn` 이
+  더했습니다). 둘 다 자기 이름의 IT 가 따로 있어 그 전제를 지킵니다. `InvitationTokenCodec` 은
+  `SecureRandom` + SHA-256 뿐인 순수 함수라 이 기준에 안 셉니다.
 
 ### 한 것 다섯
 
@@ -580,10 +583,13 @@ PRO-32 의 prd·spec 이 확정됨을 정본으로 그려 두었으므로, 이 �
    - **`StartAgentChatTurnHandlerIT` 와 `AgentChatTurnConcurrencyIT` 는 이것을 쓰지
      않습니다** — 그 핸들러가 그 두 파일의 검증 대상이라 전제로 쓰면 거울입니다. 거꾸로 그
      IT 가 있어서 나머지가 이 조합에 기대도 됩니다.
-   - **이로써 `Fixtures` 가 주입받는 프로덕션 협력자가 셋이 됐습니다**(`InvitationTokenCodec`·
-     `CreateMeetingReviewHandler`·`StartAgentChatTurnHandler`). 이 수가 도메인별 분할을
-     판단할 기준입니다 — 줄 수나 의존 개수가 아니라 「저장 fixture」가 「흐름 fixture」로
-     바뀌는 지점이기 때문입니다. **넷째를 넣고 싶어지면 그때 그 도메인을 가릅니다.**
+   - 이로써 `Fixtures` 가 주입받는 프로덕션 **유스케이스 핸들러**가
+     둘이 됐습니다(`CreateMeetingReviewHandler`·`StartAgentChatTurnHandler`). 같이 들어온
+     `InvitationTokenCodec` 은 `SecureRandom` + SHA-256 뿐인 순수 함수라 이 기준에 안
+     셉니다 — DB 도 협력자도 없어 검사의 전제가 그것에 매달리지 않습니다. 이 수가 도메인별
+     분할을 판단할 기준입니다 — 줄 수나 의존 개수가 아니라 「저장 fixture」가 「흐름
+     fixture」로 바뀌는 지점이기 때문입니다. **셋째를 넣고 싶어지면 그때 그 도메인을
+     가릅니다.**
 5. **`user(image)` 인자와 Steps 본문 위임** — `Fixtures.user` 가 셋째 인자를 리터럴 `null` 로
    박아 둬서 프로필 이미지를 단언하는 세 파일이 fixture 를 못 쓰고 있었습니다(세 파일 다
    주석으로 그 이유를 적어 뒀습니다). 인자를 열고 셋을 같이 옮겼습니다 — **인자만 더하고
@@ -619,3 +625,7 @@ PRO-32 의 prd·spec 이 확정됨을 정본으로 그려 두었으므로, 이 �
   살아 있는 턴을 거부합니다).
 - 범용 `backdate(table, column, id, to)` SQL 헬퍼 — 테이블·컬럼을 문자열로 받으면 오타가
   컴파일이 아니라 「0행 갱신」으로 조용히 통과하고, 검사는 늙지 않은 행을 보며 초록이 됩니다.
+
+이 판단 기준은 이제 `Fixtures.kt` 의 KDoc 에도 있습니다(server `27a3c73a`). 규칙이 그것이
+다스리는 코드 옆에 없으면 낡습니다 — 실제로 이 문서의 「구조 판정」이 2차에서 바로
+낡았습니다.
