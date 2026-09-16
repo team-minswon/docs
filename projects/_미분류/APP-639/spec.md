@@ -231,6 +231,70 @@ rule `architecture` 가 「감지기는 리뷰뿐」이라고 적어 둔 자리�
 - **`AgentChatStreamPump` 의 루프 뒤집기.** `while + Thread.sleep` 에서 판정을 떼면 단위로 내려오지만, 12.4초 중 8초가 설정값 두 줄로 빠졌다. 남는 4초를 사려면 「스레드 하나가 emitter 하나 = 락 없음」을 깨야 한다
 - **가상 시간.** JVM 전체를 가상 시간으로 돌리는 방법은 없다(Mockito 가 `Thread`·`System` 의 static mocking 을 일부러 막는다). 되는 것은 전부 **스케줄러를 갈아끼우는** 형태이고(Reactor `VirtualTimeScheduler`·코루틴 `runTest`·jMock `DeterministicScheduler`), 이 코드는 블로킹 MVC 라 붙을 자리가 없다. 여기서 실제로 듣는 것은 **타임아웃을 프로퍼티로 빼서 검사에서 작게 두는 것**뿐이고 이미 그렇게 하고 있다
 
-### 남긴 것
+### 남긴 것 — `DiarizationStage.CONFIRMED`
 
-`DiarizationStage.CONFIRMED` 에 **어떤 잡도 도달하지 않는다.** `confirm()` 호출자가 0이고, 화자 이름을 달아도 stage 를 안 옮기며, `isTerminal()` KDoc 이 말하는 워치독이 그것을 안 부른다. 두 메서드만 지우면 도달 불가능한 종료 상태가 enum·KDoc·DB CHECK 에 남은 채 눈에 안 보이게 굳으므로 남겼다 — 별도 판단이 필요하다.
+**지우려다 멈췄다.** 처음 판단은 「어떤 잡도 도달하지 않으니 지운다」였는데, 삭제 직전 확인에서
+**전제가 깨졌다.** DB 스키마를 건드리는 삭제라 grep 하나로 정하지 않은 것이 맞았다.
+
+#### 도달 경로가 있다 — heymoa-server 밖에
+
+`heymoa-ai/infra/seed-pair.sh:92` 의 `diarize` 부명령이 server DB 에 **생 SQL 로 직접 박는다.**
+
+```sql
+INSERT INTO diarization_jobs (id, note_id, stage, outcome, ...)
+  VALUES ('${PREFIX}D01','$NOTE','CONFIRMED','SUCCEEDED', ...) ON CONFLICT DO NOTHING;
+```
+
+`compose.pair.yml` 이 쏘는 `server-db` 가 Flyway 가 마이그레이션하는 바로 그 DB 이고, 이것이
+짝 e2e 의 **기본 경로**다(`tests/e2e/pair/conftest.py:369` 의 `diarization="SUCCEEDED"` 기본값).
+
+두 갈래 다 깨진다.
+
+| | 무엇이 | 결과 |
+|---|---|---|
+| CHECK 를 교체 | INSERT 가 check violation | 짝 lane 검사가 못 돈다. `ON CONFLICT DO NOTHING` 은 CHECK 위반을 못 삼킨다 |
+| enum 만 제거 | INSERT 는 통과 | **더 나쁘다.** 시드가 성공한 척하고 조회에서 `@Enumerated(EnumType.STRING)` 이 던진다 |
+
+**「Kotlin 호출자 0」과 「DB 에 그 값이 안 들어간다」는 다른 명제**이고, 그 사이를 생 SQL 이
+지나고 있었다.
+
+#### 그리고 죽은 설계가 아니라 빠진 배선이다
+
+`PRO-32-화자-분리/prd.md:730` 이 `W->>DB: speaker_assignments · 확정됨` 으로, **이름을 달 때
+확정됨도 같이 쓰기로** 정본을 적어 뒀다. `AssignNoteSpeakerService` 가 `confirm()` 을 안 부르는
+것은 **버그**다. 지우면 버그가 사양으로 굳는다.
+
+「화면이 두 상태를 구분 안 하니 필요 없다」도 반만 맞았다 — **건너뛰기는 `speaker_assignments`
+행을 하나도 안 만든다.** 그러면 「사람이 보고 안 달기로 했다」와 「아무도 아직 안 왔다」가 DB 에서
+구별되지 않는다. `DiarizationViewHandler` 의 `confirmed` 는 **라벨 단위**라 잡 단위 「검토 끝」을
+대신 못 한다. CONFIRMED 가 그 둘을 가르는 유일한 열이다.
+
+#### 비용이 삭제 쪽에 불리하다
+
+남겨 두는 비용이 사실상 0이다 — `diarization` 패키지에 지표 0건, `deploy/` 에 알람 0건,
+`.stage` 를 읽는 곳은 두 곳(`DiarizationViewHandler` · `findStaleSubmitted` 의 SUBMITTED JPQL)
+뿐이라 값이 하나 더 있어도 아무 데도 안 닿는다. 반면 지웠다 되살리면 마이그레이션이 또 필요하고,
+그때는 **「어느 행이 확정이었나」를 복구할 열이 없다.**
+
+#### 실측하지 않은 것
+
+**운영 DB 의 `SELECT count(*) FROM diarization_jobs WHERE stage='CONFIRMED'` 를 아무도 안 봤다.**
+`ALTER TABLE … ADD CONSTRAINT CHECK` 는 기존 행을 전수 검증하므로, 그런 행이 하나라도 있으면
+**Flyway 가 실패해 앱이 기동조차 못 한다** — 화면 하나가 아니라 전면 정지다.
+
+#### 이번에 한 것과 남은 것
+
+이번에는 **거짓말하는 KDoc 만 고쳤다.** `isTerminal()` 이 「워치독이 건너뛸지 판단한다」고
+적혀 있었는데 부르는 곳이 0이고, 워치독은 `stage = SUBMITTED` 로 직접 거른다. `CONFIRMED` 에도
+왜 남겼는지와 어디가 이 값을 실제로 쓰는지를 적었다.
+
+**남은 일은 삭제가 아니라 배선이다.** 순서가 있다.
+
+1. 「건너뛰기」 동작을 제품이 가질 것인지 정한다 — 지금 API 는 `PUT …/speakers/{label}` 과
+   `PUT …/segments/{id}/speaker` 둘뿐이라 **확인 완료를 표현할 엔드포인트가 없다**
+2. `AssignNoteSpeakerService` 가 `confirm()` 을 부르게 배선한다 (prd 정본대로)
+3. 그때 `isTerminal()` 이 쓸 자리가 생기고, `AWAITING_REVIEW` 에 오래 머문 잡을 세는 지표가
+   비로소 가능해진다 — 지금은 벗어나는 길이 없어 **모든 잡이 영구히 「사람 대기」**다
+
+PRO-32 의 prd·spec 이 확정됨을 정본으로 그려 두었으므로, 이 흐름을 바꾸려면 **그쪽 spec PR 이
+먼저**다 (rule `docs-layout`: project spec 은 구현 전 PR).
