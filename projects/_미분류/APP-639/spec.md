@@ -117,3 +117,19 @@
 | 계약 변경은 `minLength`·`maxLength` 제거뿐 | **18개 오퍼레이션의 `400` 응답도 빠졌다** | 그 400 의 유일한 출처가 경로 id 형식 검증이었다. 안 빼면 계약이 일어날 수 없는 응답을 약속한다 |
 | — | `asyncapi-web-server.yml` 의 `approvalId` 설명 정정 | 「13자 TSID 가 아니면 server 가 등록을 건너뛴다」가 거짓이 됐다 |
 | — | `contracts/README.md` 개수 갱신 | `/internal` 제거 대상이 39 로 적혀 있었으나 재계산하니 38(schema 25→24)이다. **이 변경 이전부터 어긋나 있었다** |
+
+## 이 이슈에 같이 묶은 것
+
+**원칙상 별도 이슈다.** 아래 셋은 각각 독립적으로 값이 있고 하나만 해도 되므로 rule `issue-tracking` 기준으로는 별도 이슈가 맞는데, 이번엔 편의상 하나로 묶었다.
+
+| 무엇 | 왜 급한가 |
+|---|---|
+| 동시성 테스트 배관 | `WorkspaceMemberConcurrencyIT` 가 실패하면 **스위트 전체가 매달린다** — 워커가 시한 없는 `await()` 에 정지하고 비-데몬이라 JVM 이 안 끝난다 |
+| 죽은 코드 | 순 −1,051줄. `SpeakerContextHandler` 263줄이 가장 크다 |
+| 초대 메일 2줄 | `acceptUrl` 의 안전 근거가 파일 밖 사실이었고, 194자 줄을 ktlint 가 안 보고 있었다 |
+
+배관은 `support/concurrent/runConcurrently` 로 모았다. **코루틴은 안 쓴다** — 증명 대상이 「진짜 OS 스레드가 DB 락을 잡는가」이고 Spring 의 트랜잭션 컨텍스트가 ThreadLocal 이라 같은 스레드에서 돌리면 격리를 아예 못 본다. 30건 전부 아니오다.
+
+### 남긴 것
+
+`DiarizationStage.CONFIRMED` 에 **어떤 잡도 도달하지 않는다.** `confirm()` 호출자가 0이고, 화자 이름을 달아도 stage 를 안 옮기며, `isTerminal()` KDoc 이 말하는 워치독이 그것을 안 부른다. 두 메서드만 지우면 도달 불가능한 종료 상태가 enum·KDoc·DB CHECK 에 남은 채 눈에 안 보이게 굳으므로 남겼다 — 별도 판단이 필요하다.
