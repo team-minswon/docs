@@ -41,19 +41,19 @@ contracts/
 
 | 파일 | 경계 | owner | source (원본이 어디) | status | 규모 |
 |---|---|---|---|---|---|
-| [specs/openapi3-server.yml](specs/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 구현 반영됨 (2026-09-12, APP-563 · server `feat/app-563/post-meeting-flow` @ `fa88e559`) | 68경로 (public 55 / internal 13) · 85 operation · 101 schema · OpenAPI 3.0.1 · `info.version 1.0.0` |
+| [specs/openapi3-server.yml](specs/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 구현 반영됨 (2026-09-16, APP-639 · server `feature/app-639-서버-코드-개선`) | 69경로 (public 56 / internal 13) · 86 operation · 103 schema · OpenAPI 3.0.1 · `info.version 1.0.0` |
 | [specs/asyncapi-web-server.yml](specs/asyncapi-web-server.yml) | web ↔ server 비동기 (전사·노트 토픽 STOMP + 채팅 SSE) | **합본 — 구간마다 다름** | 전사·노트 토픽 STOMP = `heymoa-server/asyncapi.yml` 미러 / **채팅 SSE = 이 파일이 원본** | 🟢 구현 반영됨 (2026-09-03, APP-541 server · APP-551 web). 채팅 구간이 턴 스트림 `GET …/turns/{turnId}/events` · 11 메시지 | 6채널 · 6 operation (STOMP 5 / SSE 1) · noteTopic 메시지 8 · 2서버 · AsyncAPI 3.0.0 · `info.version 4.0.0` |
 | [specs/asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) | ai → server 채팅 프레임 (**Valkey Stream** `heymoa:turn:{turnId}`) | heymoa-ai | **계획 문서** — 이벤트 스키마는 web-server 파일을 `$ref` | 🟢 구현 반영됨 (2026-09-03, APP-550 ai · APP-541 server). SSE 에서 Valkey Stream 으로 | 1채널 · 2 operation (send/receive) · 이벤트 **9종** 전부 `$ref` · AsyncAPI 3.0.0 · `info.version 3.0.0` |
 | [specs/openapi3-ai.yml](specs/openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | heymoa-ai | **수기 기록** — 구현이 먼저, 계약이 따라온다 (2.1절) | 🟢 구현 반영됨 (2026-09-03, APP-550). 채팅 두 경로가 `202` | 3경로 · 3 operation + callback 1 · OpenAPI 3.1.0 · `info.version 3.0.0` |
 | [agent-chat-flow.md](agent-chat-flow.md) | web → server → ai 채팅 루프 | 공동 | **수기 서술** — 계약이 아니라 흐름·경계 규칙 요약 | 🟢 구현 반영됨 | 시퀀스 3종 + 경계 규칙 표 |
-| `heymoa-web/openapi3.yml` (구현 레포) | web이 코드 생성에 쓰는 사본 | heymoa-web | **미러** — `openapi3-server.yml`에서 `/internal/**` 제거 | 🟢 동기화됨 (2026-09-03, APP-551 · web `pro-44`) | 45경로 · 62 schema (internal 경로 8 · schema 35 제거) |
+| `heymoa-web/openapi3.yml` (구현 레포) | web이 코드 생성에 쓰는 사본 | heymoa-web | **미러** — `openapi3-server.yml`에서 `/internal/**` 제거 | 🟢 동기화됨 (2026-09-16, APP-639) | 56경로 · 78 schema (internal 경로 13 · schema 25 제거) |
 
 **`asyncapi-web-server.yml`이 합본인 것이 여기서 가장 헷갈리는 지점이다.** 같은 파일 안에서
 전사·노트 토픽 STOMP 구간은 **미러**(고치면 덮인다), 채팅 SSE 구간은 **원본**(여기서 고쳐야
 한다)이다. 어느 구간을 만지는지 먼저 확인한다.
 
 **`openapi3-server.yml`이 두 경계를 함께 담는 것은 생성 구조상 불가피하다.** server가 *받는*
-모든 경로의 생성물이라 ai가 부르는 `/internal/v1/**` 3경로도 포함된다. web은 이 경로를 제거한
+모든 경로의 생성물이라 ai가 부르는 `/internal/v1/**` 13경로도 포함된다. web은 이 경로를 제거한
 사본으로 클라이언트를 생성한다 — 제거 대상은 경로만이 아니다(§3).
 
 **web은 어떤 계약도 원본으로 소유하지 않는다** — 전부 소비자다. web에서 계약을 고치고 싶으면
@@ -152,8 +152,13 @@ APP-453이 internal 경로 넷을 더하는 동안 따라오지 않았다. 경�
 | securityScheme | 1 | `internalToken` (`X-Internal-Token`) |
 | schema | 25 | internal 경로에서만 참조되는 것 전부 — 아래 계산식으로 뽑는다 |
 
-**세는 법.** public 경로에서 도달하는 스키마 집합과 internal 경로에서 도달하는 집합을 각각
-`$ref`로 닫고, 후자에서 전자를 뺀다. 계약이 바뀔 때마다 다시 돌린다.
+**세는 법.** public 경로와 `components`의 비-스키마 절(`responses` 등)에서 도달하는 스키마
+집합을 `$ref`로 닫고, **전체에서 그것을 뺀다.** 계약이 바뀔 때마다 다시 돌린다.
+
+⚠️ 「internal 도달 − public 도달」로 세지 않는다. 그러면 **어느 경로에서도 안 닿는 스키마**를
+못 잡는다 — 지금 `DropReason`이 그렇다(`proposal-schemas.yml` 픽스처가 심는데 OpenAPI 경로
+어디도 참조하지 않는다). 그 공식을 따르면 web 사본에 고아가 하나 실린다. 2026-09-16에 실제로
+그렇게 틀렸고, web의 `openapi-contract.test.ts`가 잡았다.
 
 ```python
 import yaml
@@ -181,12 +186,13 @@ def closure(seed):
         a = set(); refs(sch[n], a); stack += list(a)
     return seen
 
-pub, intr = set(), set()
+seed = set()
 for p, v in d["paths"].items():
-    a = set(); refs(v, a)
-    (intr if p.startswith("/internal") else pub).update(a)
+    if not p.startswith("/internal"):
+        refs(v, seed)
+refs({k: v for k, v in d["components"].items() if k != "schemas"}, seed)
 
-print(sorted(closure(intr) - closure(pub)))
+print(sorted(set(sch) - closure(seed)))
 ```
 
 **web 테스트는 이 중 일부만 잡는다.** 예전 표는 `AnalysisSection`·`MeetingItem`·
