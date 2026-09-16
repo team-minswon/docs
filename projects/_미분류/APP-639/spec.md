@@ -530,10 +530,6 @@ PRO-32 의 prd·spec 이 확정됨을 정본으로 그려 두었으므로, 이 �
   「단언하는 값」과 「자리채움」이 호출부에서 구별이 안 됩니다. 접으려면 발화 목록
   조합(`segments(noteId, count)`)이 맞고, 그건 열린 READY 세션을 남겨 agentcontext 의 「아직
   녹음 중」이 참이 됩니다 — 별도 판단이 필요합니다.
-- `agentChat` 조각(13파일) · `liveTurn` 조합(9파일) ·
-  `invitation`/`pendingInvitation`(초대 IT 3파일, 만료 SQL 3곳이 같이 사라집니다) ·
-  `user(image)` 인자(막혀 있는 3파일) · Steps 본문 위임(2파일). 전부 같은 모양이고 순서대로
-  하면 됩니다.
 - **`WorkspaceSteps.사용자를_만든다` 를 `Fixtures.user` 로 통째 위임하지 않습니다** — 개인 홈
   워크스페이스와 그 ADMIN 참여가 사라집니다. (앞서 근거로 들었던 「고정 이메일」은
   **틀렸습니다** — `Fixtures.user` 가 이메일을 인자로 받습니다. 남는 근거는 홈 워크스페이스
@@ -552,3 +548,74 @@ PRO-32 의 prd·spec 이 확정됨을 정본으로 그려 두었으므로, 이 �
 
 `CloseStaleTranscriptionSessionsService` 의 잠금 뒤 재판정을
 `TranscriptionSession.isStale` 에 맡긴 것(앞 절에 기록).
+
+### 2차 — 권장 단계 마저 적용
+
+#### 한 것 다섯
+
+1. **화자 분리 잡의 죽은 준비 의식 (8파일)** — `startAssembling("t", …)` +
+   `recordMerged("k", 16_000, false)` 두 줄이 아무것도 남기지 않습니다. `recordMerged` 가 쓰는
+   세 열(`mergedS3Key`·`mergedSamples`·`mergedResampled`)을 `src/main` 이 한 번도 안 읽고
+   (`MergePlan.toMeetingMs` 는 인자를 받지 엔티티를 안 봅니다), `startAssembling` 이 잡는
+   lease 는 바로 뒤 `recordSubmitted`·`awaitReview` 가 **둘 다 `releaseLease()` 로 지웁니다**.
+   재개 조회 `findStaleSubmitted` 는 `stage`·`providerJobId`·`submittedAt` 만 봅니다.
+   AWAITING_REVIEW 로 끝나는 다섯은 네 줄이 한 줄이 됩니다.
+2. **`Fixtures.invitation` 조각 + `pendingInvitation` 조합** — 수락·거절·취소 IT 셋의
+   `fixture()` 가 줄 단위로 같았습니다. **만료 SQL 세 벌이 사라집니다** — 셋 다 자기가
+   `expiresAt = now + 1일` 로 만들어 놓고 SQL 로 과거로 밀고 있었는데, `expiresAt` 이 생성
+   인자라 처음부터 과거를 주면 됩니다. 세 파일에서 `JdbcTemplate` 주입이 통째로 빠집니다.
+   남는 만료 SQL 셋은 초대를 `CreateWorkspaceInvitationService` 가 만들고 그 서비스가 검증
+   대상이라 만료를 바깥에서 줄 구멍이 없습니다.
+3. **`Fixtures.agentChat` 조각** — `AgentChat.create` 25호출 중 20이 같은 DB 저장 체인이었고
+   `newChat`·`newChatId`·`saveChat`·`chat`·인라인 다섯 이름으로 흩어져 있었습니다. 13파일에서
+   접히고 **8파일에서 `agentChatJpaRepository` 주입이 사라집니다.** 값을 명시하는 자리 셋만
+   남겼습니다 — `"내가 정한 제목"`·`"   "`(DEFAULT_TITLE 정규화)·`"남의 것"`(title 이 아니라
+   **user** 가 다른 자리).
+4. **`Fixtures.liveTurn` 조합** — `memberWithNote → agentChat → start` 세 줄이 9파일에 있었고
+   두 곳은 `private data class` 선언까지 여덟 줄이 diff 0 이었습니다. 호출부는
+   `val (f, chatId, turnId) = fixtures.liveTurn()` 한 줄이라 이름이 그대로 남습니다. 선언
+   19곳 + 지역 헬퍼 셋이 사라집니다.
+   - **프로덕션 핸들러에 위임한 이유**: 턴 행과 질문(USER) 행을 `StartAgentChatTurnHandler` 가
+     한 트랜잭션으로 넣습니다. 손으로 만들면 「시작된 턴」의 정의가 두 벌이 됩니다.
+   - **`StartAgentChatTurnHandlerIT` 와 `AgentChatTurnConcurrencyIT` 는 이것을 쓰지
+     않습니다** — 그 핸들러가 그 두 파일의 검증 대상이라 전제로 쓰면 거울입니다. 거꾸로 그
+     IT 가 있어서 나머지가 이 조합에 기대도 됩니다.
+   - **이로써 `Fixtures` 가 주입받는 프로덕션 협력자가 셋이 됐습니다**(`InvitationTokenCodec`·
+     `CreateMeetingReviewHandler`·`StartAgentChatTurnHandler`). 이 수가 도메인별 분할을
+     판단할 기준입니다 — 줄 수나 의존 개수가 아니라 「저장 fixture」가 「흐름 fixture」로
+     바뀌는 지점이기 때문입니다. **넷째를 넣고 싶어지면 그때 그 도메인을 가릅니다.**
+5. **`user(image)` 인자와 Steps 본문 위임** — `Fixtures.user` 가 셋째 인자를 리터럴 `null` 로
+   박아 둬서 프로필 이미지를 단언하는 세 파일이 fixture 를 못 쓰고 있었습니다(세 파일 다
+   주석으로 그 이유를 적어 뒀습니다). 인자를 열고 셋을 같이 옮겼습니다 — **인자만 더하고
+   호출부를 안 옮기면 아무도 안 쓰는 노브가 하나 생깁니다.** `noteOnly(title)` 은 18호출이
+   전부 무인자라 인자를 뺐습니다. `WorkspaceSteps`·`NoteSteps` 는 이름과 시그니처를 그대로
+   두고 본문만 조각에 위임했습니다(호출부 0줄 변경).
+
+#### 측정 (1차 뒤 → 2차 뒤)
+
+| 항목 | 1차 뒤 | 2차 뒤 |
+|---|---|---|
+| 검사 | 1,581건 | 1,581건 |
+| 클래스 시간 | 85.36s | 84.41s |
+| LINE | 95.9% | 95.9% |
+| BRANCH | 75.4% | 75.4% |
+| 스프링 컨텍스트 | 3 | 3 |
+| `AgentChat.create` 를 손으로 부르는 DB 파일 | 13 | **0** |
+| `startAssembling` 이 있는 파일 | 8 | **0** |
+| 만료 SQL | 6 | 3 (남는 셋은 구조적으로 못 옮깁니다) |
+| `Fixtures` 주입 파일 | 97 | 100 |
+
+이 배치 30파일 / +229 −361.
+
+#### 여전히 안 하는 것
+
+- `TranscriptSegment` 조각 — 본문과 시각이 단언 대상인 자리가 섞여 있어 기본값을 만들면
+  「단언하는 값」과 「자리채움」이 호출부에서 구별이 안 됩니다. 접으려면 발화 목록
+  조합(`segments(noteId, count)`)이 맞은데, 그건 **열린 READY 세션을 남겨** agentcontext 의
+  「아직 녹음 중」이 참이 되고, `uk_transcription_sessions_note_open` 때문에 같은 노트에 두 번
+  못 부릅니다. 별도 판단이 필요합니다.
+- `newChat`·`newChatId` 지역 헬퍼 셋 — 턴 없는 대화를 만들거나 한 대화에 턴을 둘 세우는 자리가
+  실제로 있습니다. `liveTurn` 은 한 대화에 턴 하나까지입니다(`AgentChatTurnCreationHandler` 가
+  살아 있는 턴을 거부합니다).
+- 범용 `backdate(table, column, id, to)` SQL 헬퍼 — 테이블·컬럼을 문자열로 받으면 오타가
+  컴파일이 아니라 「0행 갱신」으로 조용히 통과하고, 검사는 늙지 않은 행을 보며 초록이 됩니다.
