@@ -1119,10 +1119,9 @@ components:
               승인 API 호출에 쓰는 id. **heymoa-ai가 13자 TSID로 발급한다** —
               server의 승인 API path에 그대로 노출되는 공개 식별자이고,
               server는 외부 식별자를 13자 TSID로 통일한다.
-              13자 TSID가 아니면 server가 승인 row 등록을 건너뛰므로 **카드는 뜨지만 눌러도 404**다.
+              **server는 이 모양을 검사하지 않는다**(APP-639). 어긴 값은 그대로 저장되어
+              승인 API path와 히스토리 응답에 실리므로, 계약을 지키는 것은 발급 주체인 ai다.
             pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-            minLength: 13
-            maxLength: 13
             examples: ["0K9GVJT2C4Q7F"]
           toolCallId:
             type: string
@@ -1326,8 +1325,6 @@ components:
     Tsid:
       type: string
       pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-      minLength: 13
-      maxLength: 13
       example: 0HZX2K7M9Q4AB
     ToolTarget:
       type: object
@@ -1360,8 +1357,6 @@ components:
     RunId:
       type: string
       pattern: '^[0-9A-HJKMNP-TV-Z]{13}$'
-      minLength: 13
-      maxLength: 13
       description: heymoa-ai 가 만드는 멱등 키다. URL path 에 나가는 외부 식별자라 TSID 13자다.
     UtcMillisTimestamp:
       type: string
@@ -1445,8 +1440,6 @@ components:
           type: string
           nullable: true
           pattern: '^[0-9A-HJKMNP-TV-Z]{13}$'
-          minLength: 13
-          maxLength: 13
           description: RESOLVE result면 닫힌 Question proposal ID, 아니면 null
         citations:
           type: array
