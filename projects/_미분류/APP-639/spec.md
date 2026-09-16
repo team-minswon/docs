@@ -127,8 +127,109 @@
 | 동시성 테스트 배관 | `WorkspaceMemberConcurrencyIT` 가 실패하면 **스위트 전체가 매달린다** — 워커가 시한 없는 `await()` 에 정지하고 비-데몬이라 JVM 이 안 끝난다 |
 | 죽은 코드 | 순 −1,051줄. `SpeakerContextHandler` 263줄이 가장 크다 |
 | 초대 메일 2줄 | `acceptUrl` 의 안전 근거가 파일 밖 사실이었고, 194자 줄을 ktlint 가 안 보고 있었다 |
+| 초대 메일 템플릿 | 위 2줄을 고치다 본문 전체를 Thymeleaf 템플릿으로 옮겼다 |
+| 스케줄러 설정 | `@ConditionalOnProperty` 전수 조사에서 나온 것. 아래 절 |
+| 계층 위반 둘 | 코드 스캔에서 나온 것 — `Service → Service` 하나와 `Instant.now()` 직접 호출 열둘 |
+| 컨트롤러 작성법 | 핸들러 87개가 네 축에서 갈려 있었다 |
+| `common` 안의 자리 | 13개 도메인 중 `common` 만 계층 배치가 달랐다 |
+| 검사 전수조사 | 컨텍스트가 일곱 벌 뜨고 있었고, 가장 느린 두 건이 「기다리다 시간을 태우는 것」이었다 |
 
 배관은 `support/concurrent/runConcurrently` 로 모았다. **코루틴은 안 쓴다** — 증명 대상이 「진짜 OS 스레드가 DB 락을 잡는가」이고 Spring 의 트랜잭션 컨텍스트가 ThreadLocal 이라 같은 스레드에서 돌리면 격리를 아예 못 본다. 30건 전부 아니오다.
+
+### 초대 메일 본문을 Thymeleaf 로 옮겼다
+
+`InvitationEmailContent.html()` 이 코틀린 문자열 템플릿으로 HTML 을 만들고 `HtmlUtils.htmlEscape` 를 손으로 불렀다. 본문을 `resources/templates/email/invitation.html` 로 내리고 이스케이프를 `th:text`·`th:href` 에 맡겼다 — 손호출은 한 자리만 빠뜨려도 그 자리가 XSS 가 된다.
+
+- 의존성이 하나 늘었다: `spring-boot-starter-thymeleaf`. `InvitationEmailContent` 는 `object` → `@Component`(`SpringTemplateEngine` 주입)
+- **기존 검사 15건을 한 줄도 안 고치고 통과했다.** 리팩터링이 동작을 안 바꿨다는 증거다. 템플릿 주석이 본문에 안 실리는지 보는 검사를 하나 더했다 — `<!-- -->` 로 쓰면 받는 사람에게 간다
+- 마크업은 그대로 둔다. table 레이아웃·인라인 스타일·`cellpadding`·`align` 을 IDE 의 웹 페이지 규칙(Sonar `Web:S1827`)이 「deprecated」로 집지만, Outlook 계열은 Word 엔진이라 CSS 레이아웃과 `border-spacing` 을 안 읽는다. `role="presentation"` 도 남긴다 — 스크린리더가 레이아웃 table 을 표로 안 읽게 하는 쪽이 맞다
+
+### 스케줄러를 끄는 방식을 플래그에서 프로파일로 바꿨다
+
+`@ConditionalOnProperty` 가 붙은 `@Component` 가 8개(키로는 7개)였고, 그중 7개에 `matchIfMissing = true` 가 있었는데 **7개 키가 전부 `application.yml` 에 있어 그 분기에 도달하지 않았다.** 기본값이 애너테이션과 yml 두 곳에 적혀 있었다.
+
+더 큰 문제는 그 조건이 **빈의 존재**를 가른다는 것이다. `TranscriptAnalysisPublishScheduler` 는 주기 tick 과 커밋 직후 kick 을 한 빈에 두는데, 검사는 tick 만 끄고 싶어도 플래그를 쓰면 kick 까지 사라져 `interval: PT1H` 로 주기를 눌러 두는 우회를 택했다. 그 우회는 `initialDelay` 가 없는 첫 tick 을 못 막는다.
+
+| 무엇 | 어떻게 |
+|---|---|
+| 스케줄러 플래그 5개 | 제거. `@EnableScheduling` 만 중첩 설정 `SchedulingConfig.Enable` 로 떼어 `@Profile("!test")` |
+| `taskScheduler` 풀 빈 | 그 중첩 설정 **밖에** 둔다. 안에 뒀으면 Boot 의 대체 빈도 같이 사라진다 — `TaskSchedulingAutoConfiguration` 이 `@Scheduled` 처리기의 존재를 조건으로 건다. 풀이 남아야 kick 이 검사에서도 돈다 |
+| 프로퍼티의 `enabled` 필드 3개 | 제거. `TranscriptionProperties.WatchdogProperties`·`KeepaliveProperties`·`DiarizationProperties.WatchdogProperties` 가 이 키를 바인딩하고 있어, **yml 키만 지웠으면 기동이 깨졌다.** 읽는 코드는 0이었다 |
+| kick | 빈 조건이 아니라 동작 분기로 (`transcript-analysis.publish.kick`). 검사 이음매이지 운영 노브가 아니다 |
+| `OutboxPublishScheduler` 의 `initialDelayString` | 제거. 검사 경합을 막던 것인데 검사에 시계가 없어졌다. 기동 직후 한 번 돌아 재시작으로 밀린 것을 바로 비운다 |
+| 검사 yml | `application-test.yml` 22줄 제거. 죽은 `agent-chat.approval-watchdog.enabled`(APP-487 이 빈을 지웠는데 설정만 남아 있었다) 포함 |
+
+#### `aws.sqs.listener.enabled` 는 안 옮겼다
+
+`SqsRoundTripIT` 가 「SQS 가 안 닿으면 리스너가 기동에서 터진다」를 박아 두고, 그 KDoc 이 이 플래그를 **운영 탈출구**로 적어 두었다. 리스너 컨테이너가 기동에서 `GetQueueUrl` 을 기다리므로 SQS 가 안 닿으면 앱이 통째로 안 뜨는데, 프로파일로 바꾸면 소비자만 떼고 띄우는 길이 없어진다. 도달 불가인 `matchIfMissing` 만 뗐고, `AWS_SQS_LISTENER_ENABLED` 를 `deploy/app/README.md` 의 env 표에 올렸다. placeholder(`${...}`)는 안 건다 — **빈 문자열이 들어오면 `havingValue="true"` 와 안 맞아 조용히 꺼진다.**
+
+`invitation.email.enabled` 도 플래그로 남는다. 구현 둘 중 하나를 고르고 운영에서 실제로 뒤집는 자리라 성격이 다르다.
+
+#### 검사를 하나 지우고 둘을 더했다
+
+`TranscriptionKeepaliveSchedulerIT` 는 공용 풀을 굶겨 놓고 keepalive 가 그래도 도는지를 봤다 — 동작이 아니라 **전용 풀 배선**을 지키는 검사였고, 시계가 실제로 도는 것에 기댔다. 지우고 `PackageLayoutTest` 에 소스 정적 검사 셋으로 옮겼다(이름↔빈 일치 · 한 풀을 둘이 안 씀 · keepalive·outbox 가 공용 풀로 안 떨어짐). 컨텍스트가 필요 없고, 시계를 꺼서 잃은 「`scheduler =` 오타가 기동에서만 터진다」도 같이 막는다.
+
+`SchedulingConfigTest` 에는 프로파일 게이트를 **양방향**으로 보는 검사를 더했다. 한쪽만 보면 안 된다 — 검사 전체가 시계를 끈 채 돌기 때문에, 프로파일 표현이 틀려 운영에서도 안 뜨면 **어떤 검사도 안 깨지고** 주기 작업이 조용히 멈춘다.
+
+### 계층 위반 둘을 걷어냈다
+
+rule `architecture` 가 「감지기는 리뷰뿐」이라고 적어 둔 자리라 스캔으로 찾았다.
+
+- **`Service → Service` 하나.** 화자 분리 결과 수신이 다른 서비스를 직접 불렀다. 그 일을 `Handler` 로 내리고 둘이 같이 부르게 했다
+- **`Instant.now()` 직접 호출 열둘.** 전부 주입된 `Clock` 으로 모았다. main 에서 `Instant.now()` 가 **0건**이 됐다
+
+둘 다 `PackageLayoutTest` 에 소스 정적 검사를 같이 넣었다. 리뷰만으로는 다시 는다.
+
+`System.nanoTime()` 은 그대로 둔다 — 「지금 몇 시인가」가 아니라 **경과 측정**이고, 벽시계가 뒤로 가도 안 흔들려야 하는 값이다.
+
+### 컨트롤러 핸들러를 한 모양으로 맞췄다
+
+핸들러 87개가 네 축에서 갈려 있었다 — 본문(블록 80 vs 표현식 7), 반환 타입(`ResponseEntity<AppResponse<T>>` 83 vs 타입 없이 `AppResponse` 4), 반환문(인라인 50 vs `val body =` 뒤 return 20). 31개를 고쳤다.
+
+한 문장으로는 **서비스 결과를 `result` 하나에 받고 반환은 한 줄**이다. 형태와 「통일하지 않을 것」을 rule `api-contract` 에 적었다 — `X.from(result)` 와 생성자는 통일하지 않는다. 통일하면 인자를 그대로 받는 빈 팩토리만 여덟 늘어난다.
+
+### `common` 안의 자리를 계층에 맞게 바로잡았다
+
+`AiResultInvalidException` 과 `Invariants` 를 `common/domain` 에서 `common/application` 으로, `AuthProperties` 를 `common/presentation` 에서 `common/infra` 로 옮겼다. 마지막 것이 **안쪽이 바깥을 받는** 모양이었다 — 이것으로 `application → presentation` import 가 3건에서 0건이 됐다.
+
+`TextNormalization` 과 `BaseException` 은 `domain` 에 남긴다. 다섯 엔티티가 저장 시점 정규화에 쓰는 진짜 가로지르는 규칙이고, 후자는 의도한 실패 전부의 뿌리다.
+
+### 검사를 전수조사했다
+
+운영 코드는 한 줄도 안 바뀌었다.
+
+#### 컨텍스트 일곱 → 셋
+
+`@MockkBean`·`@SpykBean`·`@TestPropertySource` 는 선언한 클래스마다 컨텍스트 캐시 키를 갈라 한 벌씩 더 띄운다. 다섯 클래스가 그랬고 넷을 없앴다(`HikariPool-N` 실측).
+
+**목을 뗀 자리에 진짜를 넣었더니 검사가 세졌다.** 저장 실패는 없는 사용자 id 로 FK 가 실제로 잡게 하고, 세션 롤백은 진짜 행을 읽어 단언하고, 동시 생성 경합은 `runConcurrently` 로 진짜 두 스레드를 태운다. 마지막 것이 특히 그렇다 — 전에는 `findPendingForUpdate` 를 null 로 스텁해 경합을 **흉내** 내느라 정작 「부분 유니크 인덱스가 막는가」를 안 봤다.
+
+발송 실패는 공유 컨텍스트에 이미 있던 가짜(`RecordingInvitationEmailSender`)에 `failNextSend()` 를 달았다. **컨텍스트를 안 가르는 테스트 더블이 이미 있으면 목을 새로 꽂을 이유가 없다.**
+
+`PublishTranscriptAnalysisRunServiceIT` 의 `kick=false` 하나는 남는다. 공유 컨텍스트는 kick 이 켜져 있어야 하고(인수 검사가 그 발행을 기다린다), 기본을 끄면 이번엔 스케줄러 IT 가 갈라져 총 개수가 같다.
+
+#### 가장 느린 두 건이 둘 다 「기다리다 태우는 것」이었다
+
+**30초 — 발행 대기.** `TranscriptAnalysisPublishDrainExtension` 이 시한 30초를 통째로 태우고 **조용히 포기**하고 있었다. kick 은 best-effort 라 놓친 run 은 주기 tick 이 줍는데, 검사에는 시계가 없다. extension 이 스위퍼를 직접 부르게 했다 — **검사에서는 여기가 tick 이다.** 30.7초 → 1.4초.
+
+**8초 — SSE 하트비트.** 응답 헤더가 첫 전송에 나가는데 프레임이 없으면 그 첫 전송이 곧 하트비트라, 스트림을 여는 검사가 전부 그 간격만큼 서 있다 시작했다. 끊김 감지도 같은 시계다. 검사 yml 의 `heartbeat-interval` 1s → 0.2s, `poll-interval` 0.05s. 17.6초 → 4.3초.
+
+**5.3초 — 구독 상한.** 두 층이 각각 0.0초에 보는 것을 소켓 64개로 세 번째 보고 있었다(rule `testing`: 같은 API 를 세 곳에서 보면 층을 잘못 고른 것). 지우고, 그 검사만 지키던 「열린 연결이 실제로 슬롯을 문다」는 옆 검사에 한 줄로 옮겼다.
+
+스위트 129초 → **84초**, `spotlessCheck build` 2분 17초 → **1분 37초**.
+
+#### `TranscriptionStreamHandler` — 분리 대신 검사
+
+1,172줄로 가장 길고 안 덮인 자리도 가장 많았다(2위의 세 배). **분리는 안 한다** — `RuntimeContext` 하나는 뺄 수 있지만 나머지는 전부 `context.lock` 을 쥔 채 도는 코드라, 클래스를 가르면 `...Locked` 접미어가 지키던 규율이 파일 경계를 넘어 주석만 남는다.
+
+대신 「그 클래스가 존재하는 이유인 분기」 일곱을 덮었다(줄 85% → 92%). 퍼센트를 올리려고 채우지 않았다 — 남은 구멍은 대부분 **실패 처리의 실패**라 단언할 것이 로그 한 줄이다.
+
+#### 안 한 것
+
+- **CI 에 ffmpeg.** 지금 CI 가 `FlacEncoderIT` 3건을 조용히 건너뛴다(마지막 런 `3 skipped`). 넣으면 돌지만 Dockerfile 이 ffmpeg 버전을 **일부러 안 고정**하므로 배포판 업그레이드가 빌드의 게이트가 된다
+- **구독 상한을 프로퍼티로.** 검사에서 8로 낮춰 측정했더니 5.26초가 그대로였다 — 비용이 연결 개수가 아니라 끊김 감지였다. 값을 못 내는 노브는 안 남긴다
+- **`AgentChatStreamPump` 의 루프 뒤집기.** `while + Thread.sleep` 에서 판정을 떼면 단위로 내려오지만, 12.4초 중 8초가 설정값 두 줄로 빠졌다. 남는 4초를 사려면 「스레드 하나가 emitter 하나 = 락 없음」을 깨야 한다
+- **가상 시간.** JVM 전체를 가상 시간으로 돌리는 방법은 없다(Mockito 가 `Thread`·`System` 의 static mocking 을 일부러 막는다). 되는 것은 전부 **스케줄러를 갈아끼우는** 형태이고(Reactor `VirtualTimeScheduler`·코루틴 `runTest`·jMock `DeterministicScheduler`), 이 코드는 블로킹 MVC 라 붙을 자리가 없다. 여기서 실제로 듣는 것은 **타임아웃을 프로퍼티로 빼서 검사에서 작게 두는 것**뿐이고 이미 그렇게 하고 있다
 
 ### 남긴 것
 
