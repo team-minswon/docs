@@ -446,3 +446,109 @@ PRO-32 의 prd·spec 이 확정됨을 정본으로 그려 두었으므로, 이 �
 ### 이번 흐름에서 코드는 건드리지 않았습니다
 
 조사와 기록뿐입니다. 위 「지금 고칠 것 두 건」과 「지울 것」은 다음 흐름의 입력입니다.
+
+## 검사 fixture 정리 (2026-09-16)
+
+### 조사 방법
+
+검사 준비 코드를 아홉 축으로 병렬 조사했습니다(전사 세션·발화·saveFixture 8벌·화자 분리·
+에이전트 챗·워크스페이스 초대·Fixtures 설계와 확장성·Steps 경계·준비용 SQL 전수).
+26에이전트 / 32분. 발견 62건(접는다 21 · 넓힌다 12 · 둔다 29 · 반증 6).
+
+### 구조 판정 — 한 덩어리를 유지합니다
+
+- 도메인별 분할(`WorkspaceFixtures`·`NoteFixtures` …)은 확장 비용을 **늘립니다**. 새 조각은
+  지금 구조에서 `Fixtures.kt` 한 파일이지만, 분할하면 그 조각을 쓰는 검사마다 생성자 인자가
+  하나씩 붙습니다 — 97개 파일이 이미 `fixtures: Fixtures` 를 갖고 있어 지금은 0줄입니다.
+- DSL(`fixtures.note { withMembers(2) }`)은 기각입니다. `memberWithNote(` 호출 186개 중
+  178개가 무인자라, 인자를 주는 7개를 위해 무인자 178개를 길게 만듭니다.
+- **갈라야 할 진짜 조건**은 줄 수나 의존 개수가 아니라 「`Fixtures` 가 프로덕션 유스케이스
+  핸들러를 셋 이상 주입받게 될 때」입니다. 지금은 하나(`CreateMeetingReviewHandler`)입니다.
+
+### 한 것 다섯
+
+1. **0인자 별칭 열둘 삭제** — `private fun saveFixture() = fixtures.memberWithNote()` 가
+   7파일, `private fun fixture() = ...` 가 5파일. 본문이 한 줄도 없는 위임이라 아무것도 감싸지
+   않으면서 같은 호출이 이름 두 벌로 갈려 있었습니다. 선언 12 + 호출부 101 을 폈습니다.
+2. **`Fixtures.session(noteId)` 조각 추가** — `TranscriptionSession.create` 가 43파일
+   68호출인데 조각이 없었습니다. 그중 **14파일 20호출이 바이트 단위로 같은 한 줄**이라
+   접었습니다. 그 14파일은 세션 저장소를 그 한 줄 말고 안 쓰므로 주입 14개와 import 14개가
+   같이 사라졌습니다. **만료와 시작은 인자로 열지 않았습니다** — 그 둘이 판정을 가르는 12곳은
+   값 자체가 단언이라 기본값으로 묻으면 전제가 호출부에서 사라집니다. KDoc 에 「노트당 한
+   번만」을 적었습니다(`uk_transcription_sessions_note_open`).
+3. **Valkey 청소 확장 추가** — 공유 상태 넷(Postgres·MockWebServer·MockSoniox·분석 전송
+   드레인) 중 Valkey 만 안 비워지고 있었습니다. `src/test` 전체에 `flushDb` 가 0건이고
+   컨테이너는 JVM 에 한 벌입니다. 지금 안 부딪히는 것은 키가 전부 랜덤 TSID 라서인
+   **우연**이지 격리가 아닙니다. `@ExtendWith` 는 스프링 컨텍스트 캐시 키에 안 들어가서
+   컨텍스트는 그대로 셋입니다(실측).
+   - **`TurnStreams.xadd` 에 TTL 은 걸지 않았습니다.** 조사가 「운영은 TTL 을 거는데 fixture
+     는 안 건다」를 지적했지만 그 fixture 는 **ai 를 흉내 내는 것**이고 ai 는 실제로 TTL 을 안
+     겁니다. `AgentChatStreamWriterIT:32` 의 `ttlSeconds == -1` 이 그 전제이고, 그 검사가
+     지키는 것이 「ai 가 쓴 스트림 뒤에 우리 writer 가 TTL 을 다시 건다」입니다.
+4. **fixture 기본값이 남의 검사 계약이 된 네 곳** — `fixtures.memberWithNote()` 를 무인자로
+   부르고 단언에 `"테스트"`·`"제품팀"` 이 나오는 자리입니다. 가장 나쁜 것은
+   `CreateNoteGuestParticipantServiceIT:93` 의 **이름 오름차순 단언**으로, `user()` 기본값을
+   바꾸면 게스트 참여자 기능과 무관한 이유로 빨개집니다. 정렬이 주제인 자리는 세 이름을 검사
+   쪽에서 정하고, 나머지는 `isEqualTo(fixture.user.name)` 으로 관계를 단언하게 했습니다.
+   **`Fixtures` 기본값은 하나도 안 바꿨습니다.**
+5. **동시성 준비의 반쪽 게이트 아홉** — `runConcurrently` 가 두 겹 래치(`ready`+`start`)로 푼
+   문제를 아홉 파일이 손으로 다시 짜면서 **전부 `ready` 를 빠뜨렸습니다**.
+   `gate.countDown()` 이 둘째 스레드가 `await` 에 닿기 전에 떨어질 수 있고, 그 검사들의 단언은
+   **순차 실행도 그대로 만족합니다** — 경합을 증명하려던 검사가 경합 없이 초록이 됩니다.
+   아홉을 `runConcurrently` 로 바꿨습니다(파일당 13~18줄 → 1~3줄). 안 바꾼 셋:
+   `DiarizationJobStateHandlerIT`(래치 셋으로 3단 조율), `AgentChatExecutorConfigIT`(풀 상한
+   자체가 주제), `OutboxEventRepositoryIT`(순서를 일부러 강제).
+
+### 규약을 글로 남겼습니다 (`Fixtures` KDoc + `harness/rules/testing.md`)
+
+- **조각과 조합은 이름으로 갈립니다** — 조각은 행 하나에 단수 이름, 조합은 행 여럿에 상태
+  이름. 이름만 보고 insert 가 몇 줄인지 알 수 있어야 합니다.
+- **목록을 문서에 두지 않습니다** — 시그니처가 원본입니다. 기존 표의 `user(workspace)` 는
+  2026-08-07 에 사라진 시그니처였습니다. 목록은 두 번 낡았습니다.
+- **0인자 별칭 금지.** 인자를 받고 본문이 있는 조립 헬퍼는 괜찮습니다.
+- **기본값에 묻는 기준 세 단계** — 단언하면 값을 쓰고, 대상 코드가 그 열을 읽으면 인자로 열고,
+  둘 다 아닐 때만 묻되 **왜 안 읽히는지 한 줄**을 남깁니다. 그 한 줄을 못 쓰겠으면 확인을 못 한
+  것입니다.
+- **반대 방향도 막습니다** — 기본값을 단언에 쓰면 그 값이 계약이 됩니다.
+
+### 측정 (전 → 후)
+
+| 항목 | 전 | 후 |
+|---|---|---|
+| 검사 | 1,587건 | 1,581건 |
+| 클래스 시간 | 87.07s | 85.36s |
+| LINE | 95.7% | 95.9% |
+| BRANCH | 75.2% | 75.4% |
+| 스프링 컨텍스트 | 3 | 3 (안 늘었습니다) |
+| 0인자 별칭 | 12 | 0 |
+| 반쪽 게이트 | 12 | 3 (전부 의도된 것) |
+| `TranscriptionSession.create` 를 손으로 부르는 파일 | 43 | 29 |
+
+### 안 한 것과 이유 (다음 흐름 후보)
+
+- `TranscriptSegment` 조각 — 본문과 시각이 단언 대상인 자리가 섞여 있어 기본값을 만들면
+  「단언하는 값」과 「자리채움」이 호출부에서 구별이 안 됩니다. 접으려면 발화 목록
+  조합(`segments(noteId, count)`)이 맞고, 그건 열린 READY 세션을 남겨 agentcontext 의 「아직
+  녹음 중」이 참이 됩니다 — 별도 판단이 필요합니다.
+- `agentChat` 조각(13파일) · `liveTurn` 조합(9파일) ·
+  `invitation`/`pendingInvitation`(초대 IT 3파일, 만료 SQL 3곳이 같이 사라집니다) ·
+  `user(image)` 인자(막혀 있는 3파일) · Steps 본문 위임(2파일). 전부 같은 모양이고 순서대로
+  하면 됩니다.
+- **`WorkspaceSteps.사용자를_만든다` 를 `Fixtures.user` 로 통째 위임하지 않습니다** — 개인 홈
+  워크스페이스와 그 ADMIN 참여가 사라집니다. (앞서 근거로 들었던 「고정 이메일」은
+  **틀렸습니다** — `Fixtures.user` 가 이메일을 인자로 받습니다. 남는 근거는 홈 워크스페이스
+  하나이고 그것만으로 충분합니다.)
+- **`@EnableJpaAuditing` 에 `DateTimeProvider` 가 없어** `@CreatedDate`/`@LastModifiedDate`
+  가 주입 `Clock` 을 안 탑니다. 다만 **고쳐도 사라지는 SQL 은 0곳**이라(감사 컬럼을 미는 SQL
+  이 1곳뿐) 검사 정리 목적으로는 하지 않습니다.
+- **준비용 SQL 은 대부분 정당합니다** — 초대 만료 3곳(`expires_at` 이 `updatable=false`),
+  리스 만료(`releaseLease()` 는 null 로 만들어 재개 조건에 안 걸립니다), `@LastModifiedDate`
+  밀기, `ON DELETE SET NULL` 자체가 검증 대상인 자리. 범용
+  `backdate(table, column, id, to)` 헬퍼는 만들지 않습니다 — 테이블·컬럼을 문자열로 받으면
+  오타가 컴파일이 아니라 「0행 갱신」으로 조용히 통과하고, 검사는 늙지 않은 행을 보며 초록이
+  됩니다.
+
+### 이번 흐름에서 운영 코드는 한 곳만 건드렸습니다
+
+`CloseStaleTranscriptionSessionsService` 의 잠금 뒤 재판정을
+`TranscriptionSession.isStale` 에 맡긴 것(앞 절에 기록).
