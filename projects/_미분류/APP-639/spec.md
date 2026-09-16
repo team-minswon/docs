@@ -384,22 +384,18 @@ PRO-32 의 prd·spec 이 확정됨을 정본으로 그려 두었으므로, 이 �
 | `InvitationEmailConsumer:97` | SES 거부 메시지의 수신자 주소 |
 | `ReplaceNoteGuestParticipantsService:55` | 신뢰 경계 |
 
-### 지울 것 (15건)
+### 지울 것 (14건)
 
 대표만 적습니다.
 
 | 무엇 | 왜 |
 |---|---|
 | `CloseStaleTranscriptionSessionsService` 인라인 재판정 3줄 | 미커버 분기 5개가 검사가 아니라 **삭제로** 사라집니다 |
-| `DiarizationJob.confirm()` + `isTerminal()` | 호출처 0건입니다. enum 상수는 남깁니다 |
 | ApiTest 401 사본 6건 | 같은 단정을 여섯 번 씁니다 |
 | `SpeakerControllerApiTest` 상태 코드 사본 2건 | 옆 층이 이미 보는 것입니다 |
 | `SqsRoundTripIT` 「이름으로 큐를 찾는다」 | 검사가 검사 설정을 검사합니다 |
 | `contracts/payload-hash-v1.yml` | 읽는 검사가 0건이고, 그 계약이 말하는 필드가 운영 코드에 없습니다 |
 | 그 외 거울 검사 여섯 | 구현을 보고 쓴 검사라 구현이 틀려도 같이 틀립니다 |
-
-`DiarizationJob.confirm()` · `isTerminal()` 은 위 「남긴 것 — `DiarizationStage.CONFIRMED`」
-절과 **판단이 갈립니다.** 지우기 전에 그쪽 결론(배선이 먼저다)과 맞춰야 합니다.
 
 ### 안 할 것과 그 이유
 
@@ -414,6 +410,10 @@ PRO-32 의 prd·spec 이 확정됨을 정본으로 그려 두었으므로, 이 �
 - **`TranscriptionStreamHandler` 분해.** 락 하나가 모든 상태를 지켜서, 경계를 잘못 그으면
   경합이 생깁니다. 이번 흐름 밖입니다.
 - **`withReuse(true)`.** CI 에는 0초 이득입니다(러너가 매번 새 박스).
+- **`DiarizationJob.confirm()` · `isTerminal()` 삭제 — 철회.** 커버리지 축이 호출처 0건을
+  근거로 삭제를 냈으나, 같은 브랜치에서 이미 한 번 뒤집힌 판단입니다. `seed-pair.sh:92` 와
+  `PRO-32 prd.md:730` 이 근거이고, 판정의 정본은 이 문서의
+  「남긴 것 — `DiarizationStage.CONFIRMED`」 절입니다.
 
 ### 결정 대기 한 건
 
@@ -440,7 +440,7 @@ PRO-32 의 prd·spec 이 확정됨을 정본으로 그려 두었으므로, 이 �
 | `SqsRoundTripIT:34` | 「목으로는 못 보는 것만 여기 둔다 — … 이름으로 큐를 찾나」 | `이름으로 큐를 찾는다`(`:93`)가 보는 것은 검사가 만든 큐와 라이브러리의 조회 전략뿐이라 운영 코드를 지나지 않습니다 |
 | `SqsRoundTripIT:149` | 「앱은 Spring 의 ObjectMapper 를 꽂는다 — 여기서 안 맞추면 검사가 직렬화를 안 보게 된다」 | `converter()` 가 맨몸 `jacksonObjectMapper()` 를 씁니다(`:159`). 주석이 경고한 그대로 안 맞춘 상태입니다 |
 | `DiarizationStage:10` 상태도 | `READY → … → AWAITING_REVIEW → CONFIRMED` | `CONFIRMED` 로 들어가는 전이를 내는 Kotlin 호출이 0건입니다. 실제로 들어오는 길은 `heymoa-ai/infra/seed-pair.sh` 의 생 SQL 뿐입니다 |
-| `TranscriptionStreamHandlerTest` 폴링 주기 | 주기를 적어 둔 주석 | **이번 기록에서 줄까지 못 짚었습니다.** 보고서의 해당 항목을 다시 보고 채워야 합니다 |
+| `AgentChatTurnEventsControllerApiTest:122` | 「폴링 주기가 200ms 다. 여유를 두고 1초 안에 온다고 본다」 | `AgentChatStreamPump.kt:35` 의 기본값이 `PT0.2S` 라 **주석은 쓰일 때 맞았습니다**(`c466af41` 시점에는 test 프로파일에 오버라이드가 없었습니다). 이 브랜치의 `b4b36d2b` 가 `application-test.yml:40` 에 `poll-interval: PT0.05S` 를 넣으면서 어긋났습니다 — **고친 사람이 주석을 안 따라 고친 경우**입니다 |
 | `Fixtures:48` | 「조각 다섯([workspace]·[user]·[member]·[project]·[note])과 조합 둘」 | 공개 함수에 `description` · `meetingReview` · `meetingAnalysis` · `meetingApproval` · `approvedNodes` · `task` · `knowledgeRelation` · `addMember` 가 더 있어 그 이분법 밖입니다 |
 
 ### 이번 흐름에서 코드는 건드리지 않았습니다
