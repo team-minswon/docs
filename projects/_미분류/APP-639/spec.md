@@ -298,3 +298,151 @@ INSERT INTO diarization_jobs (id, note_id, stage, outcome, ...)
 
 PRO-32 의 prd·spec 이 확정됨을 정본으로 그려 두었으므로, 이 흐름을 바꾸려면 **그쪽 spec PR 이
 먼저**다 (rule `docs-layout`: project spec 은 구현 전 PR).
+
+## 검사 스위트 전수조사 (2026-09-16)
+
+### 조사 방법과 규모
+
+검사 301파일 / 251클래스 / 1,587건을 열 개 축으로 병렬 조사했습니다 — 시간 · 동시성 ·
+불필요한 검사 · 테스트 용이성 · 커버리지 위험도 · 지원 코드 설계 · 계층 겹침 · 자원 ·
+단위 검사 품질 · 역할과 책임입니다.
+
+각 축의 상위 발견은 반증자 에이전트가 한 번 더 반박을 시도했습니다. 32에이전트 / 31분이
+들었고, 발견은 110건(확정 66 · 미확정 43)입니다. 축이 갈린 일곱 곳은 요약을 믿지 않고
+실물 파일을 열어 판정했습니다.
+
+전체 보고서: https://claude.ai/artifact/UfgaqriXub2cPKjunN9Tq3
+
+### 측정된 사실
+
+출처는 `build/test-results/test/*.xml` 과 `build/reports/kover/report.xml` 입니다.
+
+| 무엇 | 값 |
+|---|---|
+| 클래스 시간 합 | 87.07s |
+| └ 검사 본문 | 56.22s |
+| └ 본문 밖 | 30.85s (35%) |
+| LINE 커버리지 | 95.7% (12,454 / 13,019) |
+| BRANCH 커버리지 | 75.2% (3,438 / 4,573) |
+
+본문 밖 30.85s 의 내역은 첫 컨텍스트 기동 10.50s(도커 · 컨테이너 3.52s + 앱 기동 6.67s)
+와 `@WebMvcTest` 슬라이스 31~32벌 약 13.5s, 그리고 나머지 약 7s 입니다.
+
+미커버 분기 1,135개 중 **506개(44.6%)가 LINE 100% 인 클래스 안에** 있습니다. 줄은 다
+지났고 판단만 한쪽으로 내려졌다는 뜻이라, 퍼센트가 높은 자리일수록 안 본 분기가 숨습니다.
+
+죽은 검사(`@Disabled` · `assumeTrue` · 조건부 skip)는 0건이고, 단정이 아예 없는 블록이
+1건 있습니다.
+
+### 숫자 정정 — 기존 기록이 틀린 것
+
+**「컨텍스트 3개로 줄였다」는 `@SpringBootTest` 만 센 값입니다.** 실제로는
+`@SpringBootTest` 3개(8.65s) + `@WebMvcTest` 슬라이스 31~32벌(약 13.5s) = **34벌**입니다.
+당시 쓴 `HikariPool-N` 계수법은 DataSource 를 띄우지 않는 웹 슬라이스를 **원리적으로**
+못 셉니다. 방법이 보지 못하는 것을 「없다」로 읽은 것입니다.
+
+**「느린 클래스 1위 `AgentChatAcceptanceTest` 12.99s」도 정정합니다.** 그 12.99s 는
+검사 2.495s + 고정비 10.495s 입니다. 느린 클래스는 `class time − Σ case time` 으로
+고정비를 떼고 봐야 하며, `Σ case time` 기준 1위는 **`SqsRoundTripIT` 6.248s** 입니다.
+
+### 지금 고칠 것 두 건 (high)
+
+**1. `ReplaceNoteGuestParticipantsService` — kover LINE 6/34, BRANCH 0/8**
+
+「식별자만 있으면 부를 수 있는 자리라 신뢰 경계다」라고 코드가 스스로 적어 둔 교차 워크스페이스
+주입 차단이, 공개 PUT 엔드포인트 뒤에서 **실행 0회**입니다. 유일한 참조가
+`NoteGuestParticipantControllerDocsTest:63` 의 `@MockkBean` 이라 목이 그 분기를 가리고
+있습니다.
+
+검사 둘이면 8분기 중 6개가 닫힙니다.
+
+- 다른 워크스페이스의 guestId → `WorkspaceGuestNotFoundException`
+- `guestIds=[]` 로 빼기만 할 때 남는 참여자의 `NoteParticipant.id` 불변
+
+**락 경합 검사는 넣지 않습니다.** `WorkspaceGuestLinkHandlerTest:26` 이 이미 그 시도를
+글로 포기했습니다.
+
+**2. `RequestMeetingAnalysisOnMeetingSettled` — kover METHOD 5/6**
+
+`application-test.yml:30` 의 `auto-request: false` 를 되돌리는 검사가 저장소에 **0건**이라,
+회의가 끝나면 분석을 스스로 요청하는 경로가 스위트에서 한 줄도 안 돕니다. 쌍둥이인
+`RequestProjectSummaryOnKnowledgeChanged` 는 배선 IT 를 갖고 있고, 그 KDoc 이 「이 배선이
+끊기면 어느 단위 검사도 못 잡습니다」라고 적어 두었습니다.
+
+**`@TestPropertySource` 로 플래그를 켜지 않습니다.** 컨텍스트 캐시 키가 갈려 7→3 으로 줄인
+것을 그대로 되돌립니다. 스프링 없는 단위 검사 하나로 충분합니다.
+
+### 커버리지 구멍의 성격
+
+미커버 분기가 「코드가 스스로 주석에 경보라고 적어 둔 자리」에 몰려 있습니다.
+
+| 자리 | 그 분기가 지키는 것 |
+|---|---|
+| `PublishOutboxHandler:67` | PII 차단 |
+| `CloseStaleTranscriptionSessionsService:61` | 정상 녹음을 끊지 않게 하는 재판정 |
+| `TranscriptionStreamHandler:611` | 말이 사라지는 경로 |
+| `InvitationEmailConsumer:97` | SES 거부 메시지의 수신자 주소 |
+| `ReplaceNoteGuestParticipantsService:55` | 신뢰 경계 |
+
+### 지울 것 (15건)
+
+대표만 적습니다.
+
+| 무엇 | 왜 |
+|---|---|
+| `CloseStaleTranscriptionSessionsService` 인라인 재판정 3줄 | 미커버 분기 5개가 검사가 아니라 **삭제로** 사라집니다 |
+| `DiarizationJob.confirm()` + `isTerminal()` | 호출처 0건입니다. enum 상수는 남깁니다 |
+| ApiTest 401 사본 6건 | 같은 단정을 여섯 번 씁니다 |
+| `SpeakerControllerApiTest` 상태 코드 사본 2건 | 옆 층이 이미 보는 것입니다 |
+| `SqsRoundTripIT` 「이름으로 큐를 찾는다」 | 검사가 검사 설정을 검사합니다 |
+| `contracts/payload-hash-v1.yml` | 읽는 검사가 0건이고, 그 계약이 말하는 필드가 운영 코드에 없습니다 |
+| 그 외 거울 검사 여섯 | 구현을 보고 쓴 검사라 구현이 틀려도 같이 틀립니다 |
+
+`DiarizationJob.confirm()` · `isTerminal()` 은 위 「남긴 것 — `DiarizationStage.CONFIRMED`」
+절과 **판단이 갈립니다.** 지우기 전에 그쪽 결론(배선이 먼저다)과 맞춰야 합니다.
+
+### 안 할 것과 그 이유
+
+- **`@WebMvcTest` 슬라이스 합치기(약 13.5s).** `support/docs/AGENTS.md:132` 가 계약 순수성을
+  위해 **일부러** 택한 규약입니다. 건당 16ms 로 Api 층(94ms)보다 6배 쌉니다. 규약을 바꿀지
+  묻는 것이 먼저입니다.
+- **검사 병렬 실행.** 공유 DB 전면 TRUNCATE 와 static `RestAssured.requestSpecification` 이
+  각각 **단독으로** 스레드 병렬을 막습니다. 포크 병렬은 포크마다 컨테이너 3.52s + 컨텍스트
+  6.67s + 2g 힙을 다시 뭅니다. 답은 「병렬을 켜라」가 아니라 **「고정비 30.85s 를 깎아라」**입니다.
+- **`nanoTime` → `Clock` 이관.** 21곳이 전부 단조 경과 측정입니다. 벽시계로 바꾸면 NTP 점프
+  한 번에 회의가 20초 만에 끊깁니다 — 주석에 실제 사고로 기록돼 있습니다.
+- **`TranscriptionStreamHandler` 분해.** 락 하나가 모든 상태를 지켜서, 경계를 잘못 그으면
+  경합이 생깁니다. 이번 흐름 밖입니다.
+- **`withReuse(true)`.** CI 에는 0초 이득입니다(러너가 매번 새 박스).
+
+### 결정 대기 한 건
+
+`ProposalRecoveryAcceptanceTest` 의 `@RepeatedTest(3)` 셋입니다. 저장소 전체에서 유일한
+`@RepeatedTest` 인데 **왜 세 번인지가 어디에도 없고 실패 기록도 0건**입니다.
+
+| 안 | 내용 | 회수 |
+|---|---|---|
+| ㉠ | 셋 다 `@Test` 로 | 3.58s |
+| ㉡ | 재연결 replay 하나만 유지 (**권고**) | 약 2.36s |
+| ㉢ | 셋 다 유지 + 근거 주석 한 줄 | 0 |
+
+어느 쪽을 고르든 **「무엇을 잡으려 반복하는지」를 글로 남기는 것이 본체**입니다.
+
+### 거짓말하는 주석 8건
+
+줄 번호는 heymoa-server 작업 트리에서 다시 확인한 값입니다.
+
+| 자리 | 주석이 하는 말 | 실제 |
+|---|---|---|
+| `NoteTopicMessageSerdeTest:50` | 「여덟 종의 `type` 값이 계약 그대로다」 | 단언하는 목록에 여섯 종만 있습니다. 컨텍스트 분류 둘은 `everyMessage()` 에서 빠져 있습니다(`:63`) |
+| `WorkspaceGuestLinkHandlerTest:59` | 「회의 둘을 일부러 역순으로 돌려준다 — 정렬이 쿼리에 있는지 보려는 것이다」 | 아래 단언이 전부 `findAllByIdInForUpdate(any())` 라 인자를 보지 않습니다. 역순으로 돌려줘도 결과가 안 달라집니다 |
+| `AbstractIntegrationTest:19` | 「실측으로 이 `@Import` 하나가 세 파일에 흩어져 컨텍스트 셋을 만들고 있었다」 | 그 「실측」이 `HikariPool-N` 계수라 DataSource 없는 `@WebMvcTest` 슬라이스 31~32벌을 애초에 못 셉니다 |
+| `SqsRoundTripIT:34` | 「목으로는 못 보는 것만 여기 둔다 — … 이름으로 큐를 찾나」 | `이름으로 큐를 찾는다`(`:93`)가 보는 것은 검사가 만든 큐와 라이브러리의 조회 전략뿐이라 운영 코드를 지나지 않습니다 |
+| `SqsRoundTripIT:149` | 「앱은 Spring 의 ObjectMapper 를 꽂는다 — 여기서 안 맞추면 검사가 직렬화를 안 보게 된다」 | `converter()` 가 맨몸 `jacksonObjectMapper()` 를 씁니다(`:159`). 주석이 경고한 그대로 안 맞춘 상태입니다 |
+| `DiarizationStage:10` 상태도 | `READY → … → AWAITING_REVIEW → CONFIRMED` | `CONFIRMED` 로 들어가는 전이를 내는 Kotlin 호출이 0건입니다. 실제로 들어오는 길은 `heymoa-ai/infra/seed-pair.sh` 의 생 SQL 뿐입니다 |
+| `TranscriptionStreamHandlerTest` 폴링 주기 | 주기를 적어 둔 주석 | **이번 기록에서 줄까지 못 짚었습니다.** 보고서의 해당 항목을 다시 보고 채워야 합니다 |
+| `Fixtures:48` | 「조각 다섯([workspace]·[user]·[member]·[project]·[note])과 조합 둘」 | 공개 함수에 `description` · `meetingReview` · `meetingAnalysis` · `meetingApproval` · `approvedNodes` · `task` · `knowledgeRelation` · `addMember` 가 더 있어 그 이분법 밖입니다 |
+
+### 이번 흐름에서 코드는 건드리지 않았습니다
+
+조사와 기록뿐입니다. 위 「지금 고칠 것 두 건」과 「지울 것」은 다음 흐름의 입력입니다.
