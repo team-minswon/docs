@@ -62,7 +62,11 @@ _READ_PAIRS = frozenset({
 
 상한 200,000 을 **1,881 자** 넘겼다.
 
-**자/발화가 74\~144 로 두 배 흔들린다.** 부피를 정하는 것은 발화 수가 아니라 명제 수다. 그래서 「발화 N개까지」로는 상한을 잡을 수 없고 최악 밀도로 잡아야 한다.
+**자/발화가 74\~144 로 두 배 흔들린다.**
+
+> 🔴 **2026-09-19 정정 — 여기에 자기모순이 있다.** 「부피를 정하는 것은 명제 수」라고 한 뒤 상한을 **자/발화**로 환산했다. 그리고 실측 네 점이 두 축 모두를 반증한다 — 09-17 은 **명제가 가장 적은데(140) rendered 가 가장 크다(225,907)**. 명제당 자수도 567\~1,614 로 3배 흔들린다. 실제로는 발화·명제·화자·안건·프롬프트 템플릿의 합이다.
+>
+> **500,000 은 실측 4점에서 2.5배 외삽한 값이다.** 「안전한 값」이 아니라 **「되돌리는 조건이 붙은 임시값」**으로 읽어야 한다.
 
 모델은 병목이 아니다. `openai/gpt-5.6-luna` 컨텍스트가 1,050,000 토큰이라 50만 자는 그 40% 안쪽이고, 입력 단가 기준 회의당 $0.2 수준이다. 남는 병목은 영역별 타임아웃뿐이다.
 
@@ -84,7 +88,7 @@ ai 원장의 `run_key` 를 그대로 id 로 써서 서버에 `REJECTED_OUTPUT` r
 
 | 값 | 전 | 후 | 근거 |
 |---|---|---|---|
-| `max_input_characters` | 200,000 | 500,000 | 최악 밀도(144자/발화)에서 약 3,470 발화까지. 컨텍스트의 40% 안쪽 |
+| `max_input_characters` | 200,000 | 500,000 | 🔴 근거 부족 — 위 정정 참조. 컨텍스트의 40% 안쪽인 것은 맞다 |
 | 영역별 `timeout_seconds` | 55 | 90 | 입력이 성공 실측의 최대 2.8배까지 들어올 수 있다. 안 올리면 막히는 이유만 `INPUT_TOO_LARGE` → `GENERATION_TIMEOUT` 으로 바뀐다. 게이트웨이 `request_timeout_seconds: 120` 안쪽이고 서버는 콜백을 `PT30M` 까지 기다린다 |
 
 자르지 않고 거절하는 정책은 그대로라 더 긴 회의는 여전히 막힌다. `timeout_seconds: 90` 은 실측 없이 정한 값이고, 첫 성공 run 의 지연을 보고 다시 조여야 한다.
@@ -138,7 +142,7 @@ ai 원장의 `run_key` 를 그대로 id 로 써서 서버에 `REJECTED_OUTPUT` r
 | 도구 | 무엇을 얻었나 |
 |---|---|
 | Loki | `succeededRegions=0, failedRegions=3` 반복, `CYCLE_TIMEOUT` 20건, ECS unhealthy 직전의 `DataSourceHealthIndicator 10~18초` |
-| Tempo | `Cancelled via cancel scope; reason: deadline exceeded` — 색인 타임아웃이 anyio task group 을 뚫고 나오는 자리 |
+| Tempo | `Cancelled via cancel scope; reason: deadline exceeded` — 🔴 **원인 미상.** 18.8초는 코드의 어떤 타임아웃 값과도 불일치 |
 | RDS `meeting_analysis_requests.callback_body` | **실패 사유의 정본.** 로그에는 영역별 코드가 안 남는다 |
 | RDS `heymoa_ai.live_context_attempts` | `ABANDONED` 7건의 내역과 `failure` 구분 (`REJECTED_OUTPUT` 5 vs `CYCLE_TIMEOUT` 2) |
 | OpenRouter `/models/.../endpoints` | 컨텍스트 1,050,000 토큰 · 단가. **모델이 병목이 아님을 확정** |
@@ -201,3 +205,88 @@ ai 원장의 `run_key` 를 그대로 id 로 써서 서버에 `REJECTED_OUTPUT` r
 | Langfuse 트레이스에 note·run 이 없다 | 노트에서 그 회의의 트레이스로 갈 수 없다 |
 | 로그에 서빙 provider 가 없다 | `model_version` 은 슬러그일 뿐이라 게이트웨이에 직접 물어야 했다 |
 | 경보 0개 | 회의 두 건이 조용히 막혔고 사용자가 발견했다 |
+
+
+## 2026-09-19 재검토 — 정정
+
+서브에이전트로 이 문서를 반박하게 한 결과다.
+
+### 원인의 이름이 틀렸다
+
+`_READ_PAIRS` 를 원인으로 지목한 것은 **범주 오류**다. 짝의 첫 원소는 `ApplyStatus` — **서버 run 의 파생 상태**다. 서버에 run 이 없으면 `ApplyStatus` 자체가 없으므로 **그런 짝은 타입상 존재할 수 없고**, 판정은 `_READ_PAIRS` 까지 가지도 못한다.
+
+막는 곳은 `meeting_readiness.py` 의 **`_matching_failure` 한 군데**다. `raw/rds-callback-body.txt` 의 메시지가 그 함수의 문자열과 글자 단위로 같다.
+
+### 판정 로직은 `CYCLE_TIMEOUT` 을 볼 수조차 없다
+
+```python
+select(progress, attempt.run_key, attempt.from_sequence,
+       attempt.to_sequence, attempt.status)      # failure 컬럼이 없다
+```
+
+`load_progress` 가 `failure` 를 읽지 않고 `AnalysisAttempt` 에도 그 필드가 없다. **`REJECTED_OUTPUT` 포기와 `CYCLE_TIMEOUT` 포기는 판정에서 구별이 불가능하다.** 실제 판별자는 **서버에 run 행이 있느냐** 하나다.
+
+> **정확한 원인:** 서버에 run 행을 못 만든 `ABANDONED` 시도가 하나라도 있으면 영구 차단된다. `CYCLE_TIMEOUT` 은 그런 시도를 만드는 **여러 사유 중 하나**일 뿐이다.
+
+`record_retry` 는 **임의의 예외 이름**으로도 같은 상태를 만든다. **「남은 것」 1번을 `CYCLE_TIMEOUT` 으로 좁혀 쓰면 형제 경로가 그대로 남고**, 그 수정을 하려면 **`load_progress` 에 `failure` 를 먼저 실어야 한다.**
+
+### APP-637 이 왜 안 막았나
+
+막을 수 없었다. APP-637 이 살리는 것은 서버에 `REJECTED_OUTPUT` run 이 **있는** 경우인데, `0RN0G92Y51MY0` 은 `run 298 = PROCESSED 298` 이라 `REJECTED_OUTPUT` 이 **0건**이다. 살릴 대상이 없었다.
+
+그리고 이 누락은 **의도된 것도 실수도 아니고 「고려 범위 밖」**이다. `_matching_failure` 와 `STALE` 예외는 최초 도입(`e864772b`)부터 있었고 「서버 run 이 없는 시도는 없다」가 처음부터의 암묵 전제였다.
+
+### 🔴 손으로 넣은 정산 행이 묘비가 됐다
+
+**이 문서에서 가장 중요한 누락이다.**
+
+```kotlin
+// ApplyTranscriptAnalysisRunHandler
+if (run.completed) {
+    run.rejectionReason?.let { throw … }
+    return runQueryDao.findResult(run)      // ← 페이로드를 읽지도 않는다
+}
+```
+
+`0RNA1ESB9QM4S`·`0RNA1NF0GKHRG` 는 `completed_at` 이 채워져 있다. **그 run id 로 진짜 페이로드가 나중에 오면 서버는 읽지도 않고 「0건 거절」을 돌려준다.** `saveIfAbsent` 가 `ON CONFLICT (id) DO NOTHING` 이라 새 행도 안 생긴다.
+
+**「남은 것」 2번(포기 구간을 회의 종료 뒤 다시 돌려 짝을 만든다)이 같은 `run_key` 를 쓰면 조용히 삼켜진다. 임시방편이 근본 수정의 앞길을 막았다.**
+
+부수로 둘:
+- **`drop_reasons` 가 「enum 이 아니다」는 반쪽 진실이다.** 쓰기(`command.drops.map { it.name }`)도 읽기(`SEMANTIC_UNIT_LIMIT.name in run.dropReasons`)도 enum 이름으로 다룬다. `MANUAL_SETTLE_CYCLE_TIMEOUT` 은 **앱이 만들 수 없는 값**이고, 누가 `valueOf` 한 줄을 넣으면 그 노트만 깨진다.
+- **롤백의 `drop_reasons` 조건은 안전장치가 아니다.** `ON CONFLICT DO NOTHING` 이라 같은 id 의 진짜 run 은 애초에 생길 수 없다.
+- 반대로 **`published_at` 걱정은 무해했다.** 안 채웠어도 `project()` 가 빈 발행 한 번 하고 끝난다.
+
+### 🔴 `timeout_seconds: 90` — 곱셈을 안 했다
+
+「90 < 게이트웨이 120, 서버는 `PT30M` 까지 기다리므로 흐름 상태에 영향 없음」이라고 적었다. **호출 하나만 셌다.**
+
+```
+asyncio.timeout(90) × retry.max_attempts: 3 (TIMEOUT 은 재시도 대상)
+                    × 영역 순차 실행
+                    × RELATIONS 가 혼자 호출 3개
+→ 최악 5호출 × (3 × 90 + 1.5) ≈ 22.6분
+```
+
+`PT30M` 대비 여유가 **16분 → 7분**으로 줄었다. 여기에 `readiness_wait` 30초와 색인이 더 붙는다. 단정하려면 `retry.max_attempts` 를 같이 내렸어야 한다.
+
+### 부수 결함 절은 철회한다
+
+「색인 타임아웃이 task group 을 뚫고 `TimeoutError` 로 나왔다」는 **코드상 불가능**하다 — `TimeoutError` 는 `Exception` 하위라 `except Exception` 을 못 뚫는다. 「전달이 색인을 기다린다」도 틀렸다 — `_notify_result` 는 `async with` **안**에 있고, Tempo 상 콜백 POST 가 `14:25:21.588`, 색인은 그 뒤로 이어진다. 취소 시각 18.8초는 `indexing.timeout_seconds: 60.0` 과도 안 맞는다.
+
+→ **원인 미상.** 대신 실재하는 위험은 **`CancelledError` 가 `unwrap_error` 를 타고 `except Exception` 도 지나쳐 무로그로 사라지는 것**이다.
+
+### 이 차단은 테스트가 「정답」으로 못박고 있다
+
+`tests/unit/application/meeting_analysis/test_readiness.py` 의
+`test_복구를_증명하지_못하는_포기_이력은_빈_성공이_아닙니다` 가 **이번 사고와 글자 그대로 같은 상황**(run 없는 `ABANDONED`)에서 「막혀야 한다」를 단언한다.
+
+**즉 이것은 버그가 아니라 제품 판단이고, 고치는 일은 그 테스트를 바꾸는 결정이다.** 테스트를 더 써서 막을 수 있는 종류가 아니었다.
+
+### 감지
+
+사고 당시 ai 는 이 실패에 대해 **로그를 한 줄도 안 남겼다** — `_log_regions`·「회의 분석 사전 판정 거절」·영역 실패 로그는 전부 `0020d522 [APP-646]` 에서 처음 들어왔다. 유일한 경보 가능 신호는 heymoa-server 의 `succeededRegions=0, failedRegions=3` 인데, **성공과 같은 INFO·같은 문장이고 실패 코드가 없다.** `analysis` 패키지에 Micrometer 계측은 0건이다.
+
+### 증거 위생
+
+`raw/` 파일에 **캡처 시각이 없다.** `rds-meeting-analysis.txt` 의 최신 행이 14:25 이므로 이 스냅샷은 16:31 사고 **이전**이고, 따라서 **`0RN8YWVR05MYD` 의 `callback_body`(이 사고 핵심 주장의 1차 증거)가 증거 세트에 없다.** 추론은 타당하나 근거는 비어 있다.
