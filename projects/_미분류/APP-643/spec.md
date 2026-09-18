@@ -117,3 +117,87 @@ ai 원장의 `run_key` 를 그대로 id 로 써서 서버에 `REJECTED_OUTPUT` r
 2. **09-18 16:31\~16:47** — RDS MultiAZ 프라이머리가 응답 불능이었고 AWS 페일오버가 15분 늦었다. 그 사이 DB 헬스체크가 10\~18초 걸려 ECS 가 태스크를 교체했고 교체 태스크는 Flyway 에서 기동에 실패했다
 
 근거와 원본(Loki·Tempo·CloudWatch·RDS·ECS)은 `heymoa/09181630/` 에 있다.
+
+## 대응 기록 (2026-09-18)
+
+### 시각표
+
+| 시각 (KST) | 무엇 |
+|---|---|
+| 14:25 | `0RN0G92Y51MY0` 사후 분석 요청 → 3영역 `NEW_SOURCE_REQUIRED`. 모델 호출 0 |
+| 16:31\~16:47 | RDS 프라이머리 응답 불능. 실시간 lane 이 `CYCLE_TIMEOUT` 20건 격리. `0RN8YWVR05MYD` 의 1511\~1521 이 여기서 포기됨 |
+| 17:06 | 사용자가 `0RN8YWVR05MYD` 회의 종료 |
+| 17:09\~17:13 | 사후 분석 **8회 재시도**, 전부 `succeededRegions=0, failedRegions=3` (매번 1\~2초) |
+| 17:2x | 운영 데이터 수정 1회 → `NEW_SOURCE_REQUIRED` 해소, `INPUT_TOO_LARGE` 로 전환 |
+| 17:35\~17:44 | 실측 4건으로 상한 재산정. `render_meeting` 을 직접 돌려 rendered 길이 확인 |
+| 17:48 | 검사 넷 통과 → PR → dev squash 머지 |
+| 17:53 | 배포 완료. `heymoa-ai:10`, 2/2 HEALTHY |
+
+### 진단에 쓴 것
+
+| 도구 | 무엇을 얻었나 |
+|---|---|
+| Loki | `succeededRegions=0, failedRegions=3` 반복, `CYCLE_TIMEOUT` 20건, ECS unhealthy 직전의 `DataSourceHealthIndicator 10~18초` |
+| Tempo | `Cancelled via cancel scope; reason: deadline exceeded` — 색인 타임아웃이 anyio task group 을 뚫고 나오는 자리 |
+| RDS `meeting_analysis_requests.callback_body` | **실패 사유의 정본.** 로그에는 영역별 코드가 안 남는다 |
+| RDS `heymoa_ai.live_context_attempts` | `ABANDONED` 7건의 내역과 `failure` 구분 (`REJECTED_OUTPUT` 5 vs `CYCLE_TIMEOUT` 2) |
+| OpenRouter `/models/.../endpoints` | 컨텍스트 1,050,000 토큰 · 단가. **모델이 병목이 아님을 확정** |
+| `render_meeting` 로컬 실행 | rendered 길이 실측. 추측한 비율로는 상한을 못 정한다 |
+
+**로그만으로는 못 풀었다.** 영역별 실패 코드는 `callback_body` 에만 있고, 배경 작업이
+예외 **타입만** 남기고 삼킨다(`meeting_analyses.py:85`). 어느 영역이 왜 죽었는지는 DB 를 열어야 보인다.
+
+### 배포 안전성 — Fargate 롤링과 폴링 lane
+
+재배포가 진행 중인 회의를 깨뜨리지 않는지 배포 전에 확인했다.
+
+| 근거 | 값 |
+|---|---|
+| `minimumHealthyPercent` | **100** — 기존 2대를 살린 채 새 2대를 띄운다. 다운타임 0 |
+| `maximumPercent` | 200 |
+| `stopTimeout` | **120초** — 실시간 사이클 상한 8초를 훨씬 넘는다 |
+| 서킷 브레이커 | `enable + rollback + resetOnHealthyTask` |
+| 워터마크 | `live_context_progress`(DB). 메모리에 없다 |
+| 폴링 | `poll_interval_seconds: 1.0` |
+
+최악의 경우에도 진행 중 사이클 하나가 **재시도 1회**(3회 중)를 먹을 뿐 포기까지 가지 않는다.
+
+**실측으로도 확인됐다.** 배포 시점에 회의 `0RNAA4XFM5MZR` 가 진행 중이었고, 시퀀스가 끊기지 않았다.
+
+```
+1135~1143  PROCESSED   구 인스턴스
+1153~1158  PROCESSED   신 인스턴스
+1159~1162  PROCESSED
+1163~1167  PROCESSED
+```
+
+`CYCLE_TIMEOUT` 0건, 구멍 0건. **재시도조차 안 먹었다.**
+
+### 무엇을 고쳤나
+
+| 어디 | 무엇 | 참조 |
+|---|---|---|
+| heymoa-ai `policies/meeting-analysis.yml` | `max_input_characters` 200,000 → 500,000 | [#164](https://github.com/team-minswon/heymoa-ai/pull/164) · `bdbb316e` |
+| 같은 파일 | 영역 5개 `timeout_seconds` 55 → 90 | 같음 |
+| 운영 DB `transcript_analysis_runs` | `0RN8YWVR05MYD` 의 1511\~1521 에 `REJECTED_OUTPUT` run 2행 삽입 (1회) | `heymoa/09181630/CYCLE-TIMEOUT-차단.md` |
+
+배포: `heymoa-ai:10` / 이미지 `bdbb316eec783f0287ffb5ab8e7f2838a1425216`, 2/2 HEALTHY, rollout COMPLETED, 실패 0.
+
+**코드는 한 줄도 안 고쳤다.** 정책 값 둘과 데이터 2행이 전부다. 관문 1·2 를 만드는
+`meeting_readiness.py` 는 그대로이고, 다음 회의에서 포기 구간이 생기면 **같은 자리에서 다시 막힌다.**
+
+### 검증
+
+- 실측 페이로드 4건을 실제 `render_meeting` 으로 돌려 새 상한 통과 확인 (여유 274,093\~483,180)
+- 검사 넷 — ruff · format · 단위 2,677건 · import 계약 11건
+- mypy 는 `tests/integration/test_database_environment.py` 의 macOS 전용 오류 2건만 남는다 (`socket.TCP_KEEPIDLE`·`TCP_USER_TIMEOUT` 은 리눅스 전용). 이 변경과 무관하다
+
+### 이 사고가 드러낸 관측의 구멍
+
+| 구멍 | 결과 |
+|---|---|
+| 배경 작업이 예외 타입만 남긴다 | 어느 영역이 왜 죽었는지 로그에 없다 |
+| 타임아웃된 모델 호출은 지연을 안 남긴다 | 살아남은 호출만 통계에 들어와 p90 이 p50 보다 작게 나온다 |
+| Langfuse 트레이스에 note·run 이 없다 | 노트에서 그 회의의 트레이스로 갈 수 없다 |
+| 로그에 서빙 provider 가 없다 | `model_version` 은 슬러그일 뿐이라 게이트웨이에 직접 물어야 했다 |
+| 경보 0개 | 회의 두 건이 조용히 막혔고 사용자가 발견했다 |
