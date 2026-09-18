@@ -173,6 +173,59 @@ COMMIT;
 CHUNK 80건을 지우면 BATCH 를 쓸 수 있지만, 이미 1,400 발화를 지나서 **앞은 없고 뒤만 있는 반쪽**이 된다. 균일하게 없는 편이 낫고, 사후 분석이 어차피 다시 CHUNK 로 자른다.
 
 
+## 옛 시도를 남긴 것이 관문을 다시 막았다
+
+재실행이 끝나 커버리지가 3,065/3,065 가 됐는데도 회의 분석이 `NEW_SOURCE_REQUIRED` 로 세 영역 모두 실패했다. **복구 작업 자체가 만든 실패다.**
+
+서버 run 298건은 지우면서 ai 의 `live_context_attempts` 387건은 「사고 증거」로 남겼는데, 그래서 **짝 없는 시도 387건**이 생겼다. 관문 1 은 그것을 그대로 잡는다.
+
+```python
+for attempt in history.attempts:
+    if attempt.run_id not in recorded and attempt.status is not AttemptStatus.STALE:
+        return RegionFailure("NEW_SOURCE_REQUIRED", …)
+```
+
+판단 착오는 하나다. dispatcher 의 `load_state` 는 `UNRESOLVED_STATUSES` 로 조인해서 해결된 시도를 안 본다. 그것을 확인하고 관문도 같을 것이라 넘겨짚었는데, **`load_progress` 는 상태로 거르지 않고 전체 이력을 돌려준다.** 둘은 같은 표를 다른 규칙으로 읽는다.
+
+### 고친 방법
+
+먼저 542행을 `raw/rerun-0RN0G92Y51MY0/live_context_attempts-all.csv` 로 덤프하고, 서버 run 과 짝이 없는 것만 지웠다.
+
+```sql
+DELETE FROM live_context_attempts
+ WHERE note_id='0RN0G92Y51MY0'
+   AND run_key NOT IN (<서버 run 155개의 id>);
+-- DELETE 387
+```
+
+남은 것은 **시도 155 = 서버 run 155**, 정확히 1:1 이다.
+
+### 통과를 계산으로 확인했다
+
+| 서버 run 상태 | 건수 | 짝 |
+|---|---|---|
+| APPLIED | 146 | ↔ PROCESSED |
+| PARTIAL_RECORDED | 7 | ↔ PROCESSED |
+| REJECTED_OUTPUT | 2 | ↔ ABANDONED |
+| IN_PROGRESS · REJECTED_INVALID | 0 | |
+
+셋 다 `_READ_PAIRS` 안에 있고, 읽힌 run 만으로 1~3,065 미커버 0 이다.
+
+### 결과
+
+```
+RELATIONS   SUCCEEDED
+EVALUATION  SUCCEEDED
+SUMMARY     SUCCEEDED
+```
+
+### 교훈
+
+**같은 표를 읽는 규칙이 하나가 아니다.** 운영 데이터를 지울 때 「이 행을 누가 읽는가」는 한 경로를 확인하는 것으로 끝나지 않는다. 이번에는 dispatcher 와 관문이 `live_context_attempts` 를 다르게 읽었다.
+
+그리고 **원장의 짝은 양쪽을 같이 지워야 한다.** 한쪽만 지우면 남은 쪽이 고아가 되고, 그 고아를 검사하는 코드가 어딘가에 있다.
+
+
 ## 관련
 
 - [APP-643](https://linear.app/minswon/issue/APP-643) — 이 구멍이 **사후 분석까지 막은** 건. 원인은 같고 증상이 다르다
