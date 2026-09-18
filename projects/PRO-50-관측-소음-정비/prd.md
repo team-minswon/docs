@@ -98,3 +98,61 @@ AgentChatTurnWatchdogScheduler.run              1,198
 ```
 
 남은 것이 **사용자 요청과 실제 작업 위주**면 끝이다. 그때 비율 샘플러가 필요한지 **숫자로** 판단한다.
+
+## 결과 — 기준 미달 (2026-09-18 15:20\~15:30 UTC 재측정)
+
+| | 전 | 후 | |
+|---|---|---|---|
+| heymoa-ai | 21,191 | **11,788** | −44% ✅ |
+| heymoa-server | 24,106 | **22,111** | **−8%** ❌ |
+| 합 | 45,297 | **33,899** | −25% |
+
+수신 바이트도 같은 폭이다 — 배포 전 34,800 B/s → **27,159 B/s (−22%)**.
+월 환산 **~70 GB** 로 **무료 한도 50 GB 를 여전히 넘는다.**
+
+> ⚠ **뒤집힌 수치.** 배포 직후 「45,297 → 12,705 (−72%)」로 보고했는데 **틀렸다.**
+> 롤링 배포 중 태스크가 절반만 떠 있는 창을 쟀다. 재측정 값이 위의 33,899 다.
+
+### ai 는 됐다
+
+| 스팬 | 전 | 후 |
+|---|---|---|
+| `SELECT heymoa_ai` + `SELECT` | 10,632 | **5,304** (중복 계측 제거) |
+| `connect` + `;` | 7,875 | **3,927** (`;` 만 사라짐, `connect` 는 남음) |
+| `GET /health` 계열 | 120 | **0** |
+
+### 🔴 server 는 안 됐다 — 전제가 틀렸다
+
+[APP-648](spec/APP-648/spec.md) 의 **「tick 이 루트가 아니게 되면 그 아래 JPA·SELECT·commit 도 같이 안 생긴다」가 거짓이었다.**
+OTel Java 에이전트는 **부모가 없어도 자식 계측이 각자 루트를 만든다.**
+
+| 스팬 | 전 | 후 |
+|---|---|---|
+| `AgentChatTurnWatchdogScheduler.run` | 1,198 | **0** ✅ |
+| `AgentChatTurnJpaRepository.findAllByStatus` | 1,198 | **1,197** |
+| `SELECT com.heymoa.agentchat.domain.AgentChatTurn` | 1,198 | **1,197** |
+| `SELECT postgres.agent_chat_turns` | 1,198 | **1,197** |
+
+**스팬 하나(전체의 5%)만 지우고 나머지 셋을 그대로 뒀다.**
+
+### 지금 server 에 남은 것 (22,111 / 10분)
+
+| | 10분 | 비중 |
+|---|---|---|
+| `SELECT postgres` 2,790 + `SELECT` 2,776 + `postgres` 2,296 + `Transaction.commit` 2,940 | **10,802** | **49%** |
+| AgentChat 워치독 3종 | 3,591 | 16% |
+| ai 폴링 (`transcript-cursors` 1,156 · `transcript` 1,139 + 자식) | ~3,600 | 16% |
+| `GET /actuator/health` + `INFO` | 716 | 3% |
+
+**절반이 Hibernate 와 JDBC 의 이중 계측이다.** ai 에서 잡은 것과 같은 병이 server 에도 있었는데 못 봤다.
+
+## 다음 수 — 아직 정하지 않았다
+
+| | 무엇 | 얻는 것 | 잃는 것 |
+|---|---|---|---|
+| **C** | `OTEL_INSTRUMENTATION_HIBERNATE_ENABLED=false` | `SELECT com.heymoa.*` · `Session.find` · `Transaction.commit` 제거. JDBC 의 `SELECT postgres.table` 이 남아 **쿼리는 계속 보인다** | 없음 — 중복 계층만 걷는다 |
+| B | `OTEL_INSTRUMENTATION_JDBC_ENABLED=false` | 더 크게 줄어듦 | **실제 요청의 쿼리도 사라진다** |
+| A | 비율 샘플러 | 확실히 한도 아래 | 아래 「안 하는 것」에서 배제했는데 **그 근거가 틀린 것으로 드러났다** |
+
+「비율 샘플러를 걸지 않는다 — 소음을 지운 뒤 남은 것을 다시 재고 그때 숫자로 판단한다」고 썼다.
+**다시 쟀고, 숫자는 한도를 넘는다.** 그러니 A 도 다시 후보다.

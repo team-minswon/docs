@@ -35,8 +35,21 @@ AgentChatTurnWatchdogScheduler.run              1,198
 
 **Spring 스케줄링 계측을 끈다** — `OTEL_INSTRUMENTATION_SPRING_SCHEDULING_ENABLED=false`.
 
-스케줄러 tick 이 루트 스팬이 되지 않으면 **그 아래 JPA·SELECT·commit 스팬도 같이 안 생긴다.**
+> 🔴 **이 문장은 틀렸다 (2026-09-18 재측정).** 아래 취소선 그은 전제로 이 이슈를 진행했고, 결과는 −8% 였다.
+>
+> ~~스케줄러 tick 이 루트 스팬이 되지 않으면 그 아래 JPA·SELECT·commit 스팬도 같이 안 생긴다.~~
+>
+> **OTel Java 에이전트는 부모가 없어도 자식 계측이 각자 루트를 만든다.** 실측:
+> `AgentChatTurnWatchdogScheduler.run` 1,198 → **0**, 그런데
+> `AgentChatTurnJpaRepository.findAllByStatus` 1,198 → **1,197**,
+> `SELECT com.heymoa.agentchat.domain.AgentChatTurn` 1,198 → **1,197**,
+> `SELECT postgres.agent_chat_turns` 1,198 → **1,197**.
+> Tempo 의 Trace Name 에 `AgentChatTurnJpaRepository.findAllByStatus` 가 **루트로** 찍힌다.
+>
+> 남긴 이유: **무엇을 왜 틀렸는지가 다음 판단에 쓸모가 있다.** 후속은 [PRO-50 prd 의 「다음 수」](../../prd.md)에.
+
 JDBC 계측을 끄는 것이 아니라 뿌리를 끊는 것이라, **실제 요청의 쿼리는 그대로 보인다.**
+(뿌리를 끊어도 자식이 남는다는 것이 위 정정이다.)
 
 ### 🔴 헬스체크는 못 뺐다 — 처음 계획이 틀렸다
 
