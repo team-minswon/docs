@@ -24,7 +24,7 @@ APP-646 에서 「1초 루프라 **레벨이 곧 소음 예산**」이라 적고
 | `heymoa.infrastructure.observability.live_classifier` | 1,754 | ai |
 | `Apply`·`Publish`·`Start` `TranscriptAnalysisRun…` 3종 | 2,626 | server |
 
-**ai 23.4k · server 2.1k — ai 가 11배 쓴다.**
+**ai 23.4k · server 2.6k — ai 가 9배 쓴다.**
 
 `live_dispatch` 하나가 전체의 **45%** 다. 뜯어 보면:
 
@@ -50,9 +50,13 @@ ECS 2대라 한쪽은 늘 진다.
 **줄을 지우지 않고 레벨을 내린다** — APP-646 과 같은 방식이다.
 
 ```python
-if note.lock_missed or note.attempt_status is None:
+if _lock_only(note):
     return logging.DEBUG
 ```
+
+> 처음 안은 `if note.lock_missed or note.attempt_status is None:` 이었다. **버렸다.**
+> 실측에서 `attempt_status=none` 인데 `lock_missed` 가 **아닌** 줄이 24시간에 **40줄** 있었다 —
+> lane 전이·기록 오류·shortlist 같은 **진짜 신호**다. `or` 였으면 그 40줄이 같이 묻힌다.
 
 `DispatchNoteReport` 에 `lock_missed: bool` 과 `attempt_status: AttemptStatus | None` 이 이미 있다.
 
