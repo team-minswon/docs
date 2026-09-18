@@ -134,7 +134,11 @@ MCP 서비스 계정 토큰에 **alert rule 쓰기 권한이 없다.**
 ## 다음
 
 `lane_status` 는 **로그가 아니라 상태로** 걸어야 한다. [APP-646](../APP-646/spec.md) 의 ERROR 접기 때문에
-**계속 막혀 있는 lane 과 풀린 lane 이 똑같이 조용하다.** 접기 상태가 프로세스마다 따로라 ECS 2대에서 전이 1회에 ERROR 가 2줄 나오는 것도 같이 본다.
+**계속 막혀 있는 lane 과 풀린 lane 이 똑같이 조용하다.**
+
+접기 상태가 프로세스마다 따로라 **ECS 2대에서 전이 1회에 ERROR 가 2줄** 나온다. 2026-09-18 14:04:34.56 / 14:04:35.70 UTC 의
+`0RHDCXAHNGVBD` `BLOCKED_CONTRACT` 2줄이 그것이고, `service_instance_id` 가 `545eeeca…` / `c065cfb5…` 로 서로 다르다.
+**1.14초 차이의 같은 사건 하나다.** 알람을 로그 건수로 걸면 대수가 곧 배수가 된다.
 
 조건에서 **`STOPPED_NOT_FOUND` 는 뺀다** — 노트 삭제의 정상 종착점이다.
 `0RNA9AX2M5MZ3` 이 그 사례였다: `노트 삭제 완료` 0.5초 뒤 `LiveSnapshotStoppedError` 로 전이했다.
