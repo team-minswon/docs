@@ -58,6 +58,37 @@ APP-648 에서 틀렸던 「루트를 끊으면 자식도 없다」가 **샘플�
 
 > **비율 샘플러가 아니다.** 「내부 폴링 경로만 제외」다. 사용자 요청 트레이스는 100% 그대로 남는다.
 
+## 사양 확인 (2026-09-18 밤, 공식 문서)
+
+### ✅ 환경변수 치환은 된다
+
+데이터 모델 사양이 `${VAR}` · `${env:VAR}` · `${VAR:-default}` 를 지원한다.
+
+> Environment variable substitution MUST only apply to **scalar values**.
+> Mapping keys are not candidates for substitution.
+
+OTLP 헤더는 스칼라라 `${OTEL_EXPORTER_OTLP_HEADERS}` **로 옮길 수 있다.**
+
+### 🔴 그런데 더 큰 구멍이 있다
+
+> When a config file is specified, **environment variables and system properties are ignored,
+> programmatic customization and SPIs are skipped.** The contents of the file alone dictate
+> SDK configuration.
+
+여기서 **답을 모르는 질문 둘**이 생긴다.
+
+| 미확인 | 틀리면 무슨 일이 나나 |
+|---|---|
+| 에이전트의 `otel.instrumentation.<name>.enabled` 가 선언적 모드에서도 먹나 | 🔴 **안 먹으면 Hibernate·Spring 스케줄링 계측이 되살아난다.** [APP-648](../APP-648/spec.md)·[APP-652](../APP-652/spec.md) 가 통째로 되돌려진다 — **줄이려다 늘린다** |
+| 「SPIs are skipped」 가 Micrometer 브리지에 닿나 | 🔴 닿으면 커스텀 지표 15개가 죽는다 — APP-405 재현 |
+
+**문서를 더 읽어서 가리는 것보다 한 번 띄워 보는 게 빠르다.** 다만 띄울 곳이 운영뿐이라 낮에 한다.
+
+### 풀린 질문 하나 ([APP-654](../APP-654/spec.md) 덕분)
+
+「`management.metrics.enable.*` 이 globalRegistry 쪽에 안 닿을지 모른다」는 걱정은 **해소됐다.**
+APP-654 배포로 셋이 실제로 사라졌고 OTel 쪽은 남았다. **필터는 실제 도달 경로에 먹는다.**
+
 ## 🔴 왜 오늘 밤에 안 했나
 
 **그 파일을 켜면 환경변수 기반 OTel 설정을 전부 대체한다.** 지금 환경변수로 들어가는 것을 빠짐없이 옮겨야 한다.

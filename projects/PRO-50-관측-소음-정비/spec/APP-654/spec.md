@@ -46,7 +46,48 @@ ECS 태스크가 교체될 때마다 **계열 한 세대가 통째로 새로 생
 
 **중복·잉여 후보 ≈ 358 / 세대.**
 
-## 하는 것 — 확정 전. 코드 확인이 먼저다
+## 실제 — 배포하고 확인했다 (`heymoa-server:19`, 2026-09-18 17:26 UTC)
+
+**먹는다.** 새 세대에서 셋이 전부 사라졌고 남기려던 것은 살아있다.
+
+| | 결과 |
+|---|---|
+| `http_server_requests_seconds` + `_max_seconds` | **사라짐** ✅ |
+| `spring_data_repository_invocations_*` | **사라짐** ✅ |
+| `executor_*` 7종 | **사라짐** ✅ |
+| **`http_server_request_duration_seconds`** (OTel semconv) | **남음** ✅ |
+| `jvm_*` · `spring_security_filterchains_*` · `lettuce_*` · `tasks_scheduled_execution_*` | 남음 |
+
+heymoa-server 전체 계열 = **542** (인스턴스 2개).
+
+> **부수적으로 [APP-655](../APP-655/spec.md) 의 미해결 질문도 풀렸다.**
+> `management.metrics.enable.*` 은 **Grafana 에 실제로 도달하는 레지스트리에 먹는다.**
+
+### ⚠ 한 번 보류했다가 다시 진행했다 — 위험을 잘못 짚었다
+
+아래 「배포 보류」로 멈췄던 판단이 **틀렸다.** 이 속성은 **접두사 범위로만** 막는데
+`transcription.*` 는 `http`·`spring.data.repository`·`executor` 어느 것으로도 시작하지 않는다.
+**걸릴 경로가 없다.** 남는 위험은 「아무 일도 안 일어남」 하나였고, 그러면 그 자체가
+「globalRegistry 쪽은 이 필터가 안 먹는다」는 답이 됐을 것이다.
+
+**손해 위험과 무효 위험을 혼동했다.** 손해가 없는 실험은 멈출 이유가 없다.
+
+### 🔴 아직 안 본 것
+
+`transcription.*` 15개가 살아있는지는 **확인 못 했다.** 이 계측은 전사가 실제로 돌 때만 생기는데
+배포가 새벽이라 회의가 없었다. **회의가 한 번 돈 뒤에 이름으로 하나씩 봐야 한다.**
+접두사 범위상 걸릴 경로가 없지만 **안 본 것은 안 봤다고 적는다.**
+
+### 새로 드러난 후보 (지금 안 건든다)
+
+| | 계열(2인스턴스) |
+|---|---|
+| `tasks_scheduled_execution_*` 4종 | 64 |
+| `spring_security_filterchains_*` 2종 | 24 |
+
+2일 측정 후에도 목표(≤ 6,000)에 못 닿으면 그때 본다.
+
+## (보류 당시) 하는 것 — 확정 전. 코드 확인이 먼저다
 
 > ❌ **막힌 길**: `OTEL_INSTRUMENTATION_MICROMETER_ENABLED=false` 로 브리지를 통째로 끄면
 > **커스텀 지표 27개가 같이 죽는다.** APP-405 에서 이미 겪은 버그다.
