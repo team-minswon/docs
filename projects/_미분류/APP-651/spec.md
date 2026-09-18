@@ -92,21 +92,46 @@ sum by (service_name, scope_name) (
 |---|---|---|---|
 | `no_data_state` | `NoData` | **`OK`** | 오류 0건이 정상이다 |
 | `for` | `1m` | `0s` | 1건이면 바로 보낸다 |
-| `keep_firing_for` | `0s` | `5m` | 창이 비었다고 즉시 resolved 로 튀지 않게 |
+| `keep_firing_for` | `0s` | `0s` (그대로) | **5m 로 두면 두 번째 오류를 삼킨다** — 아래 |
 | group by | (기본) | `alertname, service_name, scope_name` | 갈래별 메시지 |
 | `group_interval` | 기본 5m | `5m` | 같은 갈래 갱신 주기 |
 | `repeat_interval` | 기본 4h | `4h` | 안 고친 오류는 4시간마다 |
 | summary | `… error logs detected` | `{{ $labels.service_name }} ERROR · {{ $labels.scope_name }}` | |
 | description | 고정 문장 | 건수 + Explore 딥링크 | |
 
-딥링크는 `grafana-lokiexplore-app`(설치·활성 확인) 을 쓴다.
+### 적용 직전에 뒤집은 것 셋
+
+**① `keep_firing_for: 5m` 을 넣으려다 뺐다.** 목표와 정면으로 충돌한다.
 
 ```
-https://heymoa.grafana.net/a/grafana-lokiexplore-app/explore/service/{{ $labels.service_name }}/logs
-  ?var-ds=grafanacloud-logs&var-levels=detected_level%7C%3D%7Cerror&from=now-1h&to=now
+T+0    오류 1건 → 시리즈 생김 → 발사 → Slack
+T+5m   5분 창이 비어 시리즈 사라짐
+T+7m   (missing_series_evals_to_resolve=2) resolved  ← keep_firing_for=0s 일 때
+T+10m  오류 2건째 → 새 firing → 새 Slack   ✅
 ```
 
-이름도 맞춘다 — IRM integration 과 contact point 가 `heymoa-ai-error-logs` 인데 **server 도 본다.** `heymoa-error-logs` 로.
+`keep_firing_for=5m` 이면 T+12m 까지 firing 이 유지되고, T+10m 의 두 번째 오류는 **이미 firing 인 그룹에 흡수돼 알림이 안 간다.**
+그 다음 알림은 `repeat_interval` 4시간 뒤다. **고치려던 문제 ③을 그대로 재현한다.**
+
+**② `{{ $values.C }}` → `{{ $values.A }}`.** `C` 는 threshold 식이라 값이 **0/1** 이다. 건수는 `A`(Loki 쿼리) 에 있다.
+
+**③ 딥링크를 `grafana-lokiexplore-app` 경로에서 표준 `/explore?panes=…` 로 바꿨다.**
+앱 경로의 `var-levels=…` 같은 필터 파라미터 이름은 확인할 방법이 없었다(브라우저에 Grafana 세션이 없다).
+표준 Explore 링크는 전부 퍼센트 인코딩이라 **`{{` 와 충돌하지 않고**, LogQL 을 그대로 실어 `scope_name` 까지 좁혀 준다.
+
+```
+https://heymoa.grafana.net/explore?panes=%7B%22a%22%3A%7B%22datasource%22%3A%22grafanacloud-logs%22%2C
+  %22queries%22%3A%5B%7B…%22expr%22%3A%22%7Bservice_name%3D%5C%22{{ $labels.service_name }}%5C%22%7D
+  +%7C+detected_level%3D%5C%22error%5C%22+%7C+scope_name%3D%5C%22{{ $labels.scope_name }}%5C%22%22…
+```
+
+### 하지 않기로 되돌린 것 둘
+
+| 안 함 | 왜 |
+|---|---|
+| IRM integration·contact point 를 `heymoa-error-logs` 로 개명 | 규칙이 `notification_settings.receiver` 를 **이름으로** 가리킨다. 개명하면 참조가 끊겨 **알림이 통째로 사라진다.** 이름 하나 때문에 감수할 위험이 아니다 |
+| 손으로 넣은 `alertname` route 삭제 | 죽은 설정이 아니라 **simplified routing 이 꺼졌을 때의 대비**다. 남긴다 |
+| root policy receiver `empty` → IRM 으로 변경 | 지금 UI 기본이 simplified routing 이라 **새 규칙은 각자 receiver 를 들고 온다.** 건드릴 이유가 없다 |
 
 ## 안 하는 것
 
@@ -117,19 +142,11 @@ https://heymoa.grafana.net/a/grafana-lokiexplore-app/explore/service/{{ $labels.
 | 온콜 스케줄·에스컬레이션 | 1인이다. IRM 은 **푸시 전달 수단**으로만 쓴다 |
 | 새 Linear 프로젝트 | 규칙 하나다. 두세 건으로 늘면 그때 판다 |
 
-## 막힌 것 🔴
+## 막혔다가 풀린 것
 
-MCP 서비스 계정 토큰에 **alert rule 쓰기 권한이 없다.**
-
-```
-403 Permissions needed: all of alert.rules:read, folders:read,
-    any of alert.rules:write, alert.rules:create, alert.rules:delete
-```
-
-`/api/v1/provisioning/alert-rules/{uid}` 와 `/api/ruler/grafana/api/v1/rules/{folder}` 둘 다 같은 403 이다.
-읽기(`GET`)와 `/api/v1/provisioning/contact-points` 는 된다.
-
-**Administration → Service accounts → Alerting Rule Writer 역할 추가**면 풀린다. 그 전까지는 UI 에서 손으로 고친다.
+MCP 서비스 계정 토큰에 alert rule 쓰기 권한이 없어 403 이었다.
+`Alerting Rule Writer` 역할을 붙여 해소했고 (`alert.rules:write → folders:*`),
+`POST /api/ruler/grafana/api/v1/rules/cftdq5wol40e8e` 로 적용했다.
 
 ## 다음
 
