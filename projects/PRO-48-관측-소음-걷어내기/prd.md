@@ -30,6 +30,7 @@ Grafana Cloud 사용량에서 **Traces Write 가 월 30.01 GB** 다. 무료 한�
 
 | 스팬 | 10분 | 정체 |
 |---|---|---|
+| `SELECT heymoa_ai` + `SELECT` (ai) | **10,632** | **중복 계측** — sqlalchemy 와 psycopg 가 같은 쿼리를 두 번 낸다(5,316 : 5,316) |
 | `connect` + `;` (ai) | **7,875** | `pool_pre_ping=True`. 둘이 **1:1** 이라 누수가 아니라 정상 동작 |
 | `AgentChatTurnWatchdogScheduler` 계열 4종 | **4,792** | 1 Hz × 2대. **도는 턴이 없어도** 매초 스팬 4개 |
 | `Transaction.commit` | 2,880 | 위 스케줄러들의 자식 |
@@ -66,7 +67,7 @@ AgentChatTurnWatchdogScheduler.run              1,198
 | 이슈 | 어디 | 무엇 |
 |---|---|---|
 | [APP-647](spec/APP-647/spec.md) | ai | `/health` 트레이스·접근 로그 제외 · psycopg pre-ping 계측 제외 |
-| [APP-648](spec/APP-648/spec.md) | server | `/actuator/health` 트레이스 제외 · Spring 스케줄링 계측 끄기 |
+| [APP-648](spec/APP-648/spec.md) | server | Spring 스케줄링 계측 끄기. **헬스체크 제외는 못 했다** — 자바 에이전트에 그 환경변수가 없고, 유일한 길인 선언적 설정은 Secrets Manager 헤더와 안 맞는다 |
 
 둘 다 **환경변수와 로깅 필터고, 동작 코드는 안 건드린다.**
 
@@ -83,6 +84,9 @@ AgentChatTurnWatchdogScheduler.run              1,198
 - **로그 용량을 줄이지 않는다.** 120.9 MB / 50 GB 라 용량은 문제가 아니다.
   헬스체크 로그를 빼는 것은 **신호 대 소음** 때문이다
 - **알람을 붙이지 않는다.** APP-646 에서 「먼저 로그가 있어야 건다」로 미뤄 뒀고, 이 프로젝트 다음이다
+- **server 의 `/actuator/health` 를 빼지 않는다.** 자바 에이전트에 URL 제외 환경변수가 없고,
+  유일한 길인 `OTEL_EXPERIMENTAL_CONFIG_FILE` 은 **환경변수 설정을 전부 대체**하는데 OTLP 헤더가
+  Secrets Manager 에서 런타임에 온다. 10분에 720 스팬(3%)이라 그 위험을 감수할 값이 아니다
 
 ## 다 됐다고 판단하는 기준
 

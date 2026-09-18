@@ -9,8 +9,13 @@
 
 ## 문제
 
+**중복 계측을 찾았다.** `SELECT heymoa_ai` 5,316 과 `SELECT` 5,316 이 **정확히 같다** —
+`opentelemetry-instrumentation-sqlalchemy` 와 `-psycopg` 가 둘 다 설치돼 있어
+**같은 쿼리를 두 번** 스팬으로 만든다.
+
 | 스팬 | 10분 | 정체 |
 |---|---|---|
+| `SELECT heymoa_ai` + `SELECT` | **10,632** | 중복 계측. 실제 쿼리는 5,316건 |
 | `connect` | 3,938 | `pool_pre_ping=True` (`infrastructure/persistence/engine.py:34`) |
 | `;` | 3,937 | 같은 pre-ping 의 빈 문장 |
 | `GET /health` + `GET /health http send` | 120 | 컨테이너 헬스체크 |
@@ -44,7 +49,9 @@
 |---|---|---|
 | 1 | `/health` 를 트레이스에서 제외 | 태스크 정의 `OTEL_PYTHON_EXCLUDED_URLS` |
 | 2 | `/health` 접근 로그 제외 | uvicorn access 로거 필터. **접근 로그 자체는 끄지 않는다** |
-| 3 | psycopg pre-ping 계측 제외 | `connect` · `;` 가 스팬이 되지 않게 |
+| 3 | psycopg 계측 제외 | `OTEL_PYTHON_DISABLED_INSTRUMENTATIONS=psycopg`. **sqlalchemy 가 남아 실제 쿼리는 그대로 보인다** |
+
+3번으로 `connect` 3,938 + `;` 3,937 + 중복 `SELECT` 5,316 = **13,191 스팬, ai 의 62%** 가 사라진다.
 
 ## 안 하는 것
 

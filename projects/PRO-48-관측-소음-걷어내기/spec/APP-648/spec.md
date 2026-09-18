@@ -33,13 +33,34 @@ AgentChatTurnWatchdogScheduler.run              1,198
 
 ## 하는 것
 
-| # | 무엇 | 값 |
-|---|---|---|
-| 1 | 헬스체크 URL 을 트레이스에서 제외 | `OTEL_INSTRUMENTATION_HTTP_SERVER_EXCLUDED_URLS` |
-| 2 | Spring 스케줄링 계측 끄기 | `OTEL_INSTRUMENTATION_SPRING_SCHEDULING_ENABLED=false` |
+**Spring 스케줄링 계측을 끈다** — `OTEL_INSTRUMENTATION_SPRING_SCHEDULING_ENABLED=false`.
 
-**2번이 핵심이다.** 스케줄러 tick 이 루트 스팬이 되지 않으면 **그 아래 JPA·SELECT·commit 스팬도
-같이 안 생긴다.** JDBC 계측을 끄는 것이 아니라 뿌리를 끊는 것이라, **실제 요청의 쿼리는 그대로 보인다.**
+스케줄러 tick 이 루트 스팬이 되지 않으면 **그 아래 JPA·SELECT·commit 스팬도 같이 안 생긴다.**
+JDBC 계측을 끄는 것이 아니라 뿌리를 끊는 것이라, **실제 요청의 쿼리는 그대로 보인다.**
+
+### 🔴 헬스체크는 못 뺐다 — 처음 계획이 틀렸다
+
+처음에 `OTEL_INSTRUMENTATION_HTTP_SERVER_EXCLUDED_URLS` 로 빼려 했는데 **그런 환경변수가 없다.**
+자바 에이전트에서 URL 제외의 유일한 길은 `OTEL_EXPERIMENTAL_CONFIG_FILE` 의
+`rule_based_routing` 샘플러다.
+
+```yaml
+tracer_provider:
+  sampler:
+    rule_based_routing:
+      fallback_sampler: { always_on: }
+      span_kind: SERVER
+      rules:
+        - action: DROP
+          attribute: url.path
+          pattern: /actuator.*
+```
+
+**그런데 그 파일을 켜면 환경변수 설정을 전부 대체한다.** server 의 `OTEL_EXPORTER_OTLP_HEADERS` 는
+Secrets Manager 에서 **런타임에** 오므로 정적 YAML 로 못 옮긴다.
+
+10분에 **720 스팬 = server 의 3%** 다. 그 값을 위해 관측 설정을 통째로 옮길 이유가 없다.
+**안 한 것으로 남기고, 나중에 선언적 설정으로 옮길 때 같이 한다.**
 
 ### 어디에 넣나 — Dockerfile `ENV`
 
