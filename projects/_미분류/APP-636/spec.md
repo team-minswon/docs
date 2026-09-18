@@ -3,7 +3,7 @@
 > 스크립트(전사) 화면의 발화 사이에 끼어들던 「이 구간은 실시간 정리에 들어오지 않았습니다」 안내 행을 없앤다. 사용자가 할 수 있는 일이 없는 내부 상태이고, 스크립트는 전사 그 자체라 안내가 끼어들 자리가 아니다.
 
 - 이슈: [APP-636](https://linear.app/minswon/issue/APP-636) — [APP-631](https://linear.app/minswon/issue/APP-631)이 「이 구간에 항목이 더 있을 수 있어요」 행을 먼저 없앴다(web `cd764c2`)
-- 프로젝트: 없음 (`_미분류`). 행은 [PRO-33](../../PRO-33-실시간-회의-맥락-분류/prd.md) [APP-452 spec](../../PRO-33-실시간-회의-맥락-분류/spec/APP-452/spec.md) 이 만들었다
+- 프로젝트: 없음 (`_미분류`). 행은 [PRO-33](../../PRO-33-회의-중-맥락-연결/prd.md) [APP-452 spec](../../PRO-33-회의-중-맥락-연결/spec/APP-452/spec.md) 이 만들었다
 - 영향받는 서비스: heymoa-web
 - 계약 변경: 없음. 서버 `runs[]` 의 `fromSequence`·`toSequence`·`rawDeltaSaturated`·`semanticUnitSaturated`·`applyStatus` 는 그대로 받는다
 - 근거 계약·ADR: 없음
