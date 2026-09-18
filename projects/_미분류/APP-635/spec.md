@@ -3,7 +3,7 @@
 > ai 가 실시간 분류에서 버린 후보의 사유로 `AGENDA_OUT_OF_WINDOW` 를 보내면 server 가 400 으로 거절해 그 회의의 실시간 lane 이 영구히 막힌다. server 의 drop 사유 enum 을 ai 와 같게 맞춘다.
 
 - 이슈: [APP-635](https://linear.app/minswon/issue/APP-635) — [APP-577](https://linear.app/minswon/issue/APP-577)이 ai 에 값을 넣었고 server 가 따라오지 않았다
-- 프로젝트: 없음 (`_미분류`). 실시간 분류는 [PRO-33](../../PRO-33-실시간-회의-맥락-분류/prd.md) 이 만들었고 끝났다
+- 프로젝트: 없음 (`_미분류`). 실시간 분류는 [PRO-33](../../PRO-33-회의-중-맥락-연결/prd.md) 이 만들었고 끝났다
 - 영향받는 서비스: heymoa-server
 - 계약 변경: `POST /internal/v1/notes/{noteId}/transcript-analysis-runs/{runId}` 요청의 `drops[]` enum 에 `AGENDA_OUT_OF_WINDOW` 추가. 내부 경로라 web 사본(`openapi3.yml`)에는 없다
 - 근거 계약·ADR: [contracts/specs/openapi3-server.yml](../../../contracts/specs/openapi3-server.yml) `DropReason`
