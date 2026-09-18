@@ -55,6 +55,17 @@ STALE      → 전진 안 함
 
 차단이 `ACTIVE` 로 풀리면 기억을 지운다 — **되살아난 뒤 또 막히는 것은 새 사건**이다. 이미 tick 실패에 쓰는 접기(`_repeated`)와 같은 방식이다.
 
+> ⚠ **접기 상태는 프로세스마다 따로다 — 대수가 곧 배수다 (2026-09-18 실측).**
+> `self._blocked` 가 워커 인스턴스의 필드라 ECS 태스크마다 별개 사본을 든다.
+> 전이 **한 번**에 ERROR 가 **태스크 수만큼** 나간다.
+>
+> 근거: `0RHDCXAHNGVBD` 의 `BLOCKED_CONTRACT` ERROR 2줄이
+> `14:04:34.563`(`service_instance_id=545eeeca…`) 와 `14:04:35.702`(`c065cfb5…`) 로
+> **1.14초 차이의 서로 다른 인스턴스**다. 사건은 하나다.
+>
+> 그래서 **알람을 로그 건수로 걸면 안 된다.** `lane_status` 는 상태로 걸어야 한다 —
+> [APP-651](../APP-651/spec.md) 의 「다음」 참조.
+
 ### 회의 분석 — `application/services/meeting_generation.py` · `meeting_execution.py`
 
 - `INPUT_TOO_LARGE` · `GENERATION_TIMEOUT` 에 `WARNING`. 형식은 옆 두 갈래와 같게 `run_id=… region=… stage=… error_type=…`
