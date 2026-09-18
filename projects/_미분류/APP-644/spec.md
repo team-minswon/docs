@@ -161,7 +161,53 @@ spring:
 
 ## 경보 — 무엇을 걸 것인가
 
-**server 의 ERROR 는 100건 중 네 줄뿐이고, DB 장애를 말해 주는 것은 `16:37:51 Application run failed` 하나**(첫 증상 6분 52초 뒤). **Hikari 39건도 헬스체크 지연 11건도 전부 `WARN`** 이라 ERROR 필터를 통과하지 못한다.
+**server 의 ERROR 는 100건 중 네 줄뿐이고, DB 장애를 말해 주는 것은 `16:37:51 Application run failed` 하나**(첫 증상 6분 52초 뒤 — 🔴 아래 정정 참조). **Hikari 39건도 헬스체크 지연 11건도 전부 `WARN`** 이라 ERROR 필터를 통과하지 못한다.
+
+### 🔴 정정 — 서버만 세서 틀렸다 (2026-09-19 실측)
+
+「첫 유의미한 알림이 6분 52초 뒤」는 **heymoa-server 만 센 결과**다. **heymoa-ai 가 온셋 30초 만에 ERROR 를 쏟았다.**
+
+```
+16:30:59  첫 증상 (Hikari, WARN)
+16:31:29  heymoa-ai  실시간 note 처리 격리: TimeoutError   ← ERROR, 온셋 +30초
+16:31:48  heymoa-server  STOMP parse 실패 (ERROR)
+```
+
+사건 창 16분의 ERROR 분포:
+
+| 서비스 | scope | 건수 |
+|---|---|---|
+| **heymoa-ai** | `live_dispatch.service` | **22** |
+| heymoa-ai | `proposal_changes` | 3 |
+| heymoa-server | `GlobalExceptionHandler` · `SqlExceptionHelper` · `SpringApplication` · `Stomp` | 각 1 |
+
+### APP-651 규칙은 형태가 맞다 — 다만 그날은 없었다
+
+```logql
+sum by (service_name, scope_name) (
+  count_over_time({service_name=~"heymoa-ai|heymoa-server"} | detected_level="error" [5m])
+)
+```
+
+`| detected_level="error"` 로 **제대로 적혀 있고** 두 서비스를 다 본다. `for: 0s`, `group_wait: 30s`.
+**「스트림 라벨로 썼으면 0건이 된다」는 우려는 이 규칙에 해당하지 않는다.**
+
+```
+규칙 v1 생성  2026-09-18 23:58 KST   (minswon)
+사고 온셋     2026-09-18 16:30 KST
+차이          7시간 27분 — 사고 이후에 만들어졌다
+```
+
+→ **「경보 0개」는 그 시점에 정확했다.** 그리고 지금은 있다. 재발하면 **약 1분 안에** 울린다.
+
+### 그래도 남는 구멍 둘
+
+**① 알림이 원인을 말하지 않는다.** 내용은 「`heymoa-ai ERROR · live_dispatch.service` — 최근 5분 ERROR 22건」이다. **DB 가 죽었다는 말은 어디에도 없다.** 뭔가 났다는 것은 알지만 어디를 볼지는 모른다.
+
+**② 서버 단독이었으면 늦었다.** 서버의 실질 신호는 여전히 **WARN** 이다 — Hikari 39건, 헬스체크 지연 11건이 전부 규칙 밖이다. ai 가 같이 안 죽었으면 첫 ERROR 는 STOMP parse(16:31:48)인데 **DB 와 무관해 보인다.**
+
+→ 그래서 아래 **알람 1번(RDS `DatabaseConnections` + `TreatMissingData: breaching`)** 이 여전히 값어치가 있다. 그것만이 **「DB 다」라고 말해 주는** 신호다.
+
 
 > ✅ **2026-09-19 확인 완료 — 라벨 구멍은 아니었다. 대신 더 나쁜 것이 나왔다.**
 >
