@@ -163,7 +163,25 @@ spring:
 
 **server 의 ERROR 는 100건 중 네 줄뿐이고, DB 장애를 말해 주는 것은 `16:37:51 Application run failed` 하나**(첫 증상 6분 52초 뒤). **Hikari 39건도 헬스체크 지연 11건도 전부 `WARN`** 이라 ERROR 필터를 통과하지 못한다.
 
-> ⚠️ **확인 필요:** `loki-errors-warns.txt` 100줄 중 23줄에 레벨 필드가 비어 있고 **그 23줄이 전부 AZ 2a 의 heymoa-server** 다. 파싱 아티팩트일 수 있으나(확인 불가), Loki 라벨 자체가 그렇다면 `level="ERROR"` 규칙이 **2a 전체를 못 본다.** 공교롭게 RDS 프라이머리도 2a 였다.
+> ✅ **2026-09-19 확인 완료 — 라벨 구멍은 아니었다. 대신 더 나쁜 것이 나왔다.**
+>
+> 수집 파일의 23줄(전부 2a)에 레벨이 빈 것은 **수집 스크립트의 파싱 artifact** 였다. Loki 원본에는 2a 도 레벨이 있다. 사건 창 16분 집계:
+>
+> ```
+> 2a   info 93   warn 24   error  0
+> 2b   info 85   warn 38   error  4
+> ```
+>
+> **그런데 ERROR 4건이 전부 2b 다. 2a 는 진짜로 0건이다.** 라벨 문제가 아니라 사실이고, 「ERROR 만 보는 규칙」이 얼마나 얇은지를 더 분명히 보여 준다 — **DB 가 죽은 16분 동안 AZ 하나는 ERROR 를 한 줄도 안 냈다.**
+>
+> 🔴 **그리고 `level` 은 스트림 라벨이 아니다.** 스트림 라벨은 `service_name`·`cloud_availability_zone`·`service_instance_id`·`container_name`·`deployment_environment`·`cloud_region`·`service_namespace` 뿐이고, `detected_level`·`severity_text` 는 **structured metadata** 다.
+>
+> ```logql
+> {service_name="heymoa-server", level="ERROR"}             ← 아무것도 안 잡힌다
+> {service_name="heymoa-server"} | detected_level="error"   ← 이렇게 써야 한다
+> ```
+>
+> **APP-651 의 「ERROR 로그 → Slack」 규칙이 앞의 형태로 적혀 있으면 조용히 0건이다.** 울릴 줄 알았는데 안 울리는 것이 가장 나쁜 경우다 — **그 규칙의 LogQL 을 확인해야 한다.**
 
 **돈 안 드는 둘 먼저:** RDS Event Subscription(`failover`·`availability`) → SNS → Slack (무료), EventBridge `aws.ecs` `ECS Service Action` → SNS → Slack (규칙 무료).
 
