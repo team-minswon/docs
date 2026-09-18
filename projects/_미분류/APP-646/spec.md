@@ -3,7 +3,7 @@
 > AI 두 흐름에서 **운영이 봐야 하는 실패가 성공과 같은 레벨로 찍히거나 아예 안 찍힌다.** 2026-09-18 의 두 건이 모두 여기서 늦게 발견됐다. 고칠 것은 줄 수가 아니라 **레벨**이다.
 
 - 이슈: [APP-646](https://linear.app/minswon/issue/APP-646)
-- 프로젝트: 없음 (`_미분류`). 닿는 코드는 [PRO-33](../../PRO-33-실시간-회의-맥락-분류/prd.md) 의 실시간 lane 과 회의 뒤 분석이다
+- 프로젝트: 없음 (`_미분류`). 닿는 코드는 [PRO-33](../../PRO-33-회의-중-맥락-연결/prd.md) 의 실시간 lane 과 회의 뒤 분석이다
 - 영향받는 서비스: heymoa-ai (로그만)
 - 계약 변경: 없음
 - 스키마 변경: 없음
@@ -36,7 +36,7 @@ STALE      → 전진 안 함
 
 **2. lane 차단이 `ERROR` 가 아니다.** `BLOCKED_AUTH` · `BLOCKED_CONTRACT` · `STOPPED_NOT_FOUND` 는 자동 회복이 없다(`BLOCKED_AUTH` 만 재기동으로 풀린다). 그런데 같은 `info` 로 찍히고, 막힌 note 는 `discover_notes` 에 계속 걸려 **1초마다 같은 줄**이 온다.
 
-**3. `INPUT_TOO_LARGE` · `GENERATION_TIMEOUT` 이 조용히 나간다.** `_region_outcome` 의 아래 두 갈래(`INVALID_OUTPUT` · `GENERATION_FAILED`)는 `logger.warning` 을 남기는데 이 둘만 로그 없이 `RegionFailure` 를 돌려준다. **둘 다 정책 값을 고쳐야 하는 실패**라 오히려 먼저 봐야 한다.
+**3. `INPUT_TOO_LARGE` · `GENERATION_TIMEOUT` 이 조용히 나간다.** `MeetingGenerationService._attempt` 의 아래 두 갈래(`INVALID_OUTPUT` · `GENERATION_FAILED`)는 `logger.warning` 을 남기는데 이 둘만 로그 없이 `RegionFailure` 를 돌려준다. **둘 다 정책 값을 고쳐야 하는 실패**라 오히려 먼저 봐야 한다.
 
 **4. 사전 판정 거절이 조용히 전 영역을 죽인다.** `find_failure` 가 실패를 돌려주면 `for region in AnalysisRegion` 루프가 **요청 영역 전부**에 그대로 쓴다. 영역 셋이 한꺼번에 죽는데 사유가 어디에도 없다. 그리고 실행이 끝날 때 영역 성패 요약이 없어 **콜백을 받은 쪽만 결과를 안다.**
 

@@ -74,7 +74,7 @@ heymoa-server 전체 계열 = **542** (인스턴스 2개).
 
 ### 🔴 아직 안 본 것
 
-`transcription.*` 15개가 살아있는지는 **확인 못 했다.** 이 계측은 전사가 실제로 돌 때만 생기는데
+`transcription.*` **19개**가 살아있는지는 **확인 못 했다.** 이 계측은 전사가 실제로 돌 때만 생기는데
 배포가 새벽이라 회의가 없었다. **회의가 한 번 돈 뒤에 이름으로 하나씩 봐야 한다.**
 접두사 범위상 걸릴 경로가 없지만 **안 본 것은 안 봤다고 적는다.**
 
@@ -90,7 +90,7 @@ heymoa-server 전체 계열 = **542** (인스턴스 2개).
 ## (보류 당시) 하는 것 — 확정 전. 코드 확인이 먼저다
 
 > ❌ **막힌 길**: `OTEL_INSTRUMENTATION_MICROMETER_ENABLED=false` 로 브리지를 통째로 끄면
-> **커스텀 지표 27개가 같이 죽는다.** APP-405 에서 이미 겪은 버그다.
+> **커스텀 지표가 같이 죽는다.** APP-405 에서 이미 겪은 버그다.
 
 미터 단위로 끈다.
 
@@ -106,7 +106,7 @@ heymoa-server 전체 계열 = **542** (인스턴스 2개).
 
 1. **Spring Boot 버전에서 `management.metrics.enable.*` 이 아직 먹는지.**
    Boot 3 는 observation 으로 옮겨가 속성 이름이 다를 수 있다. **먹지 않으면 `MeterFilter` 빈으로 간다**
-2. **커스텀 지표 27개가 살아남는지** — 끄고 나서 이름으로 하나씩 확인
+2. **커스텀 지표가 살아남는지** — 끄고 나서 이름으로 하나씩 확인. `transcription.*` **19개** + agentchat 3 + contextclassification 4 = **26개**
 3. `spring_data_repository_invocations` · `executor_*` 를 **쓰는 대시보드·알람이 없는지**
 
 ## 안 하는 것
@@ -114,7 +114,7 @@ heymoa-server 전체 계열 = **542** (인스턴스 2개).
 | 안 함 | 왜 |
 |---|---|
 | `service.instance.id` 고정 | 두 태스크가 같은 계열에 쓰면 `sample_duplicate_timestamp` 로 버려진다. **이미 1,690건 버려지고 있다** |
-| Micrometer 브리지 끄기 | 커스텀 지표 27개가 죽는다 (APP-405) |
+| Micrometer 브리지 끄기 | 커스텀 지표 26개가 죽는다 (APP-405) |
 | Adaptive Metrics | 무료 플랜 가능 여부 미확인. 되더라도 **원인이 아니라 증상을 덮는 것** |
 
 ## 다음 개선 방향
