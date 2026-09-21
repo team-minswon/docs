@@ -1,4 +1,9 @@
 {
+  "enabledPlugins": {
+    "pm-execution@pm-skills": true,
+    "humanize-korean@im-not-ai": true,
+    "moa@heymoa": true
+  },
   "extraKnownMarketplaces": {
     "pm-skills": {
       "source": {
@@ -12,9 +17,5 @@
         "repo": "epoko77-ai/im-not-ai"
       }
     }
-  },
-  "enabledPlugins": {
-    "pm-execution@pm-skills": true,
-    "humanize-korean@im-not-ai": true
   }
 }
