@@ -1411,6 +1411,7 @@ paths:
                           type: "USER"
                           id: "0HZX2K7M9Q4AC"
                           name: "민수"
+                          image: "https://cdn.example.com/avatars/hong.png"
                         due: "2026-09-18"
                         evidence:
                         - "0HZX2K7M9Q4AH"
@@ -1605,6 +1606,7 @@ paths:
                           type: "USER"
                           id: "0HZX2K7M9Q4AC"
                           name: "민수"
+                          image: "https://cdn.example.com/avatars/hong.png"
                         due: "2026-09-18"
                       - reference:
                           itemId: "0K9GVJT2C4Q21"
@@ -1827,6 +1829,7 @@ paths:
                           type: "USER"
                           id: "0HZX2K7M9Q4AC"
                           name: "민수"
+                          image: "https://cdn.example.com/avatars/hong.png"
                         due: "2026-09-18"
                         evidence:
                         - "0HZX2K7M9Q4AH"
@@ -1872,8 +1875,25 @@ paths:
       tags:
       - "Notifications"
       summary: "알림 목록 조회"
-      description: "현재 사용자의 알림을 최신순으로 최대 50개 조회하고 읽지 않은 알림 개수를 함께 반환한다."
+      description: "현재 사용자의 알림을 최신순으로 조회한다. 커서는 (createdAt, notificationId) 복합이고 둘\
+        을 함께 보낸다 - 한쪽만 보내면 같은 시각의 알림이 조용히 빠진다. 읽지 않은 개수는 목록과 같은 조인으로 세므로 뱃지와 목록이 안\
+        \ 갈린다."
       operationId: "getNotifications"
+      parameters:
+      - name: "afterCreatedAt"
+        in: "query"
+        description: "이 시각보다 **오래된** 것부터. 내림차순이라 커서의 뒤가 과거다"
+        required: false
+        schema:
+          type: "string"
+          description: "이 시각보다 **오래된** 것부터. 내림차순이라 커서의 뒤가 과거다"
+      - name: "afterNotificationId"
+        in: "query"
+        description: "커서의 짝. 같은 시각 안에서 이 id 보다 작은 것부터"
+        required: false
+        schema:
+          type: "string"
+          description: "커서의 짝. 같은 시각 안에서 이 id 보다 작은 것부터"
       responses:
         "200":
           description: "요청 성공"
@@ -1900,6 +1920,9 @@ paths:
                           inviterName: "홍길동"
                           expiresAt: "2026-07-15T01:02:03Z"
                       unreadCount: 0
+                      hasMore: false
+                      nextCreatedAt: null
+                      nextNotificationId: null
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -2281,11 +2304,14 @@ paths:
                     data:
                       noteId: "0HZX2K7M9Q4AF"
                       projectId: "0HZX2K7M9Q4AE"
+                      workspaceId: "0HZX2K7M9Q4AD"
+                      projectName: "모바일 앱"
                       title: "주간 회의"
                       createdAt: "2026-07-14T01:02:03Z"
                       updatedAt: "2026-07-14T01:02:03Z"
                       meetingStatus: "IN_PROGRESS"
                       meetingStartedAt: "2026-07-14T01:02:03Z"
+                      meetingEndedAt: null
                       recordedDurationMs: 6500
                       activeSessionStartedAt: "2026-07-14T01:02:03Z"
                       meetingStartedBy:
@@ -2441,11 +2467,14 @@ paths:
                     data:
                       noteId: "0HZX2K7M9Q4AF"
                       projectId: "0HZX2K7M9Q4AE"
+                      workspaceId: "0HZX2K7M9Q4AD"
+                      projectName: "모바일 앱"
                       title: "주간 회의"
                       createdAt: "2026-07-14T01:02:03Z"
                       updatedAt: "2026-07-14T01:02:03Z"
                       meetingStatus: "IN_PROGRESS"
                       meetingStartedAt: "2026-07-14T01:02:03Z"
+                      meetingEndedAt: null
                       recordedDurationMs: 6500
                       activeSessionStartedAt: "2026-07-14T01:02:03Z"
                       meetingStartedBy:
@@ -3408,8 +3437,8 @@ paths:
       tags:
       - "Analysis"
       summary: "분석 재요청"
-      description: "회의 시작자가 분석 실패·요청 전 노트의 회의 분석을 다시 요청한다. 다른 상태면 409 이고, 결과는 콜백으로\
-        \ 온다."
+      description: "**워크스페이스 멤버 누구나** 분석 실패·요청 전 노트의 회의 분석을 다시 요청한다. 다른 상태면 409 이고\
+        , 결과는 콜백으로 온다. 응답에 **요청 뒤의 흐름 상태**가 실린다."
       operationId: "requestAnalysis"
       parameters:
       - name: "noteId"
@@ -3437,21 +3466,6 @@ paths:
                     error:
                       code: "MEETING_ANALYSIS_CONFLICT"
                       message: "저장된 분석 요청 또는 결과와 일치하지 않습니다."
-                      details: null
-        "403":
-          description: "권한 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                NOT_MEETING_STARTER:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "NOT_MEETING_STARTER"
-                      message: "회의 시작자만 조작할 수 있습니다."
                       details: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
@@ -3481,6 +3495,7 @@ paths:
                     data:
                       noteId: "0HZX2K7M9Q4AF"
                       requestId: "0K9GVJT2C4Q1Z"
+                      flowStatus: "ANALYZING"
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -3521,11 +3536,6 @@ paths:
                   reviewId: "0HZX2K7M9Q4AF"
                   reviewRevision: 0
               approveMeetingReview_Success:
-                value:
-                  requestId: "0K9GVJT2C4Q1Z"
-                  reviewId: "0HZX2K7M9Q4AF"
-                  reviewRevision: 3
-              approveMeetingReview_NotMeetingStarterException:
                 value:
                   requestId: "0K9GVJT2C4Q1Z"
                   reviewId: "0HZX2K7M9Q4AF"
@@ -3577,21 +3587,6 @@ paths:
                       evidenceIds:
                       - "0HZX2K7M9Q4AH"
                     error: null
-        "403":
-          description: "권한 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-              examples:
-                NOT_MEETING_STARTER:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "NOT_MEETING_STARTER"
-                      message: "회의 시작자만 조작할 수 있습니다."
-                      details: null
         "409":
           description: "요청 상태 충돌"
           content:
@@ -3616,8 +3611,9 @@ paths:
       tags:
       - "Analysis"
       summary: "회의 종료"
-      description: "노트의 회의를 종료한다. PAUSED 회의도 이 API로 종료하며 별도 pause/resume HTTP API는\
-        \ 없다."
+      description: "**워크스페이스 멤버 누구나** 노트의 회의를 종료한다. PAUSED 회의도 이 API로 종료하며 별도 pause/resume\
+        \ HTTP API는 없다. **응답이 갱신된 노트다** - 없는 동안 화면이 종료 시각을 브라우저의 Date.now() 로 지어냈다\
+        . 열려 있던 전사 세션은 서버가 닫고 봉인한다 - 전에는 ACTIVE 세션을 409 로 거절했다."
       operationId: "endMeeting"
       parameters:
       - name: "noteId"
@@ -3638,14 +3634,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/AppErrorResponse"
               examples:
-                ACTIVE_TRANSCRIPTION_SESSION:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "ACTIVE_TRANSCRIPTION_SESSION"
-                      message: "이미 진행 가능한 전사 세션이 있습니다."
-                      details: null
                 MEETING_NOT_STARTED:
                   value:
                     success: false
@@ -3661,21 +3649,6 @@ paths:
                     error:
                       code: "MEETING_ALREADY_ENDED"
                       message: "이미 종료된 회의입니다."
-                      details: null
-        "403":
-          description: "권한 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                NOT_MEETING_STARTER:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "NOT_MEETING_STARTER"
-                      message: "회의 시작자만 조작할 수 있습니다."
                       details: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
@@ -3708,8 +3681,42 @@ paths:
                       code: "WORKSPACE_NOT_FOUND"
                       message: "워크스페이스를 찾을 수 없습니다."
                       details: null
-        "204":
-          description: "처리 성공"
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoteResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      noteId: "0HZX2K7M9Q4AF"
+                      projectId: "0HZX2K7M9Q4AE"
+                      workspaceId: "0HZX2K7M9Q4AD"
+                      projectName: "모바일 앱"
+                      title: "주간 회의"
+                      createdAt: "2026-07-14T01:02:03Z"
+                      updatedAt: "2026-07-14T01:02:03Z"
+                      meetingStatus: "ENDED"
+                      meetingStartedAt: "2026-07-14T01:02:03Z"
+                      meetingEndedAt: "2026-07-14T01:02:03Z"
+                      recordedDurationMs: 6500
+                      activeSessionStartedAt: null
+                      meetingStartedBy:
+                        userId: "0HZX2K7M9Q4AC"
+                        name: "홍길동"
+                        email: "hong@example.com"
+                        image: "https://cdn.example.com/avatars/hong.png"
+                      participants:
+                      - participantId: "0HZX2K7M9Q4AP"
+                        userId: "0HZX2K7M9Q4AC"
+                        guestId: null
+                        name: "홍길동"
+                        email: "hong@example.com"
+                        image: "https://cdn.example.com/avatars/hong.png"
+                    error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -3781,6 +3788,7 @@ paths:
                           type: "USER"
                           id: "0HZX2K7M9Q4AC"
                           name: "민수"
+                          image: "https://cdn.example.com/avatars/hong.png"
                         due: "2026-09-18"
                         replacements:
                         - target:
@@ -3806,6 +3814,7 @@ paths:
                               type: "USER"
                               id: "0HZX2K7M9Q4AC"
                               name: "민수"
+                              image: "https://cdn.example.com/avatars/hong.png"
                           due:
                             value: "2026-09-18"
                           reason: "회의에서 끝났다고 말했습니다"
@@ -4221,6 +4230,62 @@ paths:
                     error: null
       security:
       - accessCookie: []
+  /v1/notes/{noteId}/speakers:
+    put:
+      tags:
+      - "Transcription"
+      summary: "화자 여럿을 한 번에 연결"
+      description: "본문에 실린 라벨만 바꾸는 멱등 벌크다. 여기 없는 라벨의 지정은 그대로 남는다 - 전체 교체로 읽으면 「참석자\
+        \ 중에 없다」 확정을 지우게 되는데 그것을 되돌릴 API 가 없다. 라벨 하나의 규칙은 단건 경로와 같고, 같은 본문을 두 번 보내\
+        면 결과가 같다."
+      operationId: "assignNoteSpeakers"
+      parameters:
+      - name: "noteId"
+        in: "path"
+        description: "노트의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "노트의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AF"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignSpeakersRequest"
+            examples:
+              assignNoteSpeakers_Success:
+                value:
+                  assignments:
+                  - label: "A"
+                    participantId: "0HZX2K7M9Q4AP"
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpeakerListResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      speakers:
+                      - label: "A"
+                        speakingMs: 940000
+                        segmentCount: 128
+                        representativeSegmentId: "0HZX2K7M9Q4AH"
+                        assignedParticipantId: "0HZX2K7M9Q4AP"
+                        assignedName: "홍길동"
+                        confirmed: true
+                    error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
   /v1/notes/{noteId}/transcript:
     get:
       tags:
@@ -4337,21 +4402,6 @@ paths:
           pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
         example: "0HZX2K7M9Q4AF"
       responses:
-        "403":
-          description: "권한 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                NOT_MEETING_STARTER:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "NOT_MEETING_STARTER"
-                      message: "회의 시작자만 조작할 수 있습니다."
-                      details: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
           content:
@@ -4447,6 +4497,20 @@ paths:
           nullable: false
           pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
         example: "0HZX2K7M9Q4AJ"
+      - name: "afterCreatedAt"
+        in: "query"
+        description: "이 시각보다 **오래된** 것부터. 내림차순이라 커서의 뒤가 과거다"
+        required: false
+        schema:
+          type: "string"
+          description: "이 시각보다 **오래된** 것부터. 내림차순이라 커서의 뒤가 과거다"
+      - name: "afterNotificationId"
+        in: "query"
+        description: "커서의 짝. 같은 시각 안에서 이 id 보다 작은 것부터"
+        required: false
+        schema:
+          type: "string"
+          description: "커서의 짝. 같은 시각 안에서 이 id 보다 작은 것부터"
       responses:
         "200":
           description: "요청 성공"
@@ -4537,6 +4601,7 @@ paths:
                       notes:
                       - noteId: "0HZX2K7M9Q4AF"
                         projectId: "0HZX2K7M9Q4AE"
+                        projectName: "모바일 앱"
                         title: "주간 회의"
                         createdAt: "2026-07-14T01:02:03Z"
                         updatedAt: "2026-07-14T01:02:03Z"
@@ -4617,11 +4682,14 @@ paths:
                     data:
                       noteId: "0HZX2K7M9Q4AF"
                       projectId: "0HZX2K7M9Q4AE"
+                      workspaceId: "0HZX2K7M9Q4AD"
+                      projectName: "모바일 앱"
                       title: "주간 회의"
                       createdAt: "2026-07-14T01:02:03Z"
                       updatedAt: "2026-07-14T01:02:03Z"
                       meetingStatus: "NOT_STARTED"
                       meetingStartedAt: null
+                      meetingEndedAt: null
                       recordedDurationMs: 0
                       activeSessionStartedAt: null
                       meetingStartedBy: null
@@ -5199,6 +5267,71 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       security:
       - accessCookie: []
+  /v1/workspaces/{workspaceId}/notes:
+    get:
+      tags:
+      - "Notes"
+      summary: "워크스페이스 노트 목록 조회"
+      description: "워크스페이스의 모든 프로젝트를 가로지르는 노트 목록. 정렬 규칙은 프로젝트 단위 조회와 같다."
+      operationId: "getWorkspaceNotes"
+      parameters:
+      - name: "workspaceId"
+        in: "path"
+        description: "워크스페이스의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "워크스페이스의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AD"
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoteListResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      notes:
+                      - noteId: "0HZX2K7M9Q4AF"
+                        projectId: "0HZX2K7M9Q4AE"
+                        projectName: "모바일 앱"
+                        title: "주간 회의"
+                        createdAt: "2026-07-14T01:02:03Z"
+                        updatedAt: "2026-07-14T01:02:03Z"
+                        meetingStatus: "IN_PROGRESS"
+                        meetingStartedAt: "2026-07-14T01:02:03Z"
+                        lastRecordedAt: "2026-07-14T01:02:03Z"
+                        recordedDurationMs: 6500
+                        activeSessionStartedAt: "2026-07-14T01:02:03Z"
+                        meetingStartedBy:
+                          userId: "0HZX2K7M9Q4AC"
+                          name: "홍길동"
+                          email: "hong@example.com"
+                          image: "https://cdn.example.com/avatars/hong.png"
+                        participants:
+                        - participantId: "0HZX2K7M9Q4AP"
+                          userId: "0HZX2K7M9Q4AC"
+                          guestId: null
+                          name: "홍길동"
+                          email: "hong@example.com"
+                          image: "https://cdn.example.com/avatars/hong.png"
+                        - participantId: "0HZX2K7M9Q4AQ"
+                          userId: null
+                          guestId: "0HZX2K7M9Q4AR"
+                          name: "박서준"
+                          email: null
+                          image: null
+                    error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
   /v1/workspaces/{workspaceId}/projects:
     get:
       tags:
@@ -5341,6 +5474,54 @@ paths:
                       description: "Heymoa 모바일 앱 프로젝트"
                       createdAt: "2026-07-14T01:02:03Z"
                       updatedAt: "2026-07-14T01:02:03Z"
+                    error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/workspaces/{workspaceId}/tasks:
+    get:
+      tags:
+      - "Projects"
+      summary: "워크스페이스 할 일 목록 조회"
+      description: "워크스페이스의 모든 프로젝트를 가로지르는 할 일 목록. 정렬 규칙은 프로젝트 단위 조회와 같다."
+      operationId: "getWorkspaceTasks"
+      parameters:
+      - name: "workspaceId"
+        in: "path"
+        description: "워크스페이스의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "워크스페이스의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AD"
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectTaskListResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      tasks:
+                      - taskId: "0K9GVJT2C4Q21"
+                        projectId: "0HZX2K7M9Q4AE"
+                        projectName: "모바일 앱"
+                        revision: 1
+                        content: "배포 체크리스트를 만든다"
+                        taskStatus: "OPEN"
+                        assignee:
+                          type: "USER"
+                          id: "0HZX2K7M9Q4AC"
+                          name: "민수"
+                          image: "https://cdn.example.com/avatars/hong.png"
+                        due: "2026-09-18"
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -5541,6 +5722,7 @@ paths:
                     success: true
                     data:
                       analysisId: "0K9GVJT2C4Q1Z"
+                      analysisRunning: true
                       noteId: "0HZX2K7M9Q4AF"
                       status: "SUCCEEDED"
                       sections:
@@ -5665,6 +5847,7 @@ paths:
                           type: "USER"
                           id: "0HZX2K7M9Q4AC"
                           name: "민수"
+                          image: "https://cdn.example.com/avatars/hong.png"
                         due: "2026-09-18"
                         replacements:
                         - target:
@@ -5690,6 +5873,7 @@ paths:
                               type: "USER"
                               id: "0HZX2K7M9Q4AC"
                               name: "민수"
+                              image: "https://cdn.example.com/avatars/hong.png"
                           due:
                             value: "2026-09-18"
                           reason: "회의에서 끝났다고 말했습니다"
@@ -6160,6 +6344,64 @@ paths:
                       details:
                       - field: "targetExclusive"
                         message: "participantId·userId·guestId 중 하나만 보낼 수 있습니다."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/notes/{noteId}/transcript/segments:
+    get:
+      tags:
+      - "Transcription"
+      summary: "전사 구간 증분 조회"
+      description: "커서 뒤에 새로 붙은 발화만 조회한다. 커서는 (startedAtMs, sequence) 복합이고 정렬 축과 같\
+        다. 덧붙기 전용이라 이미 내려간 발화의 화자 지정 변경은 이 경로로 보이지 않는다 — 그 수렴은 전체 조회가 맡는다."
+      operationId: "getTranscriptSegmentsAfter"
+      parameters:
+      - name: "noteId"
+        in: "path"
+        description: "노트의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "노트의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AF"
+      - name: "afterStartedAtMs"
+        in: "query"
+        description: "이 회의 축 밀리초보다 뒤. 마지막으로 받은 발화의 값을 그대로 보낸다"
+        required: true
+        schema:
+          type: "string"
+          description: "이 회의 축 밀리초보다 뒤. 마지막으로 받은 발화의 값을 그대로 보낸다"
+      - name: "afterSequence"
+        in: "query"
+        description: "같은 밀리초 안에서 이 순서보다 뒤. 단독으로는 회의 축 순서와 어긋난다"
+        required: true
+        schema:
+          type: "string"
+          description: "같은 밀리초 안에서 이 순서보다 뒤. 단독으로는 회의 축 순서와 어긋난다"
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranscriptSegmentListResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      segments:
+                      - segmentId: "0HZX2K7M9Q4AH"
+                        sequence: 1
+                        text: "안녕하세요."
+                        startedAtMs: 0
+                        endedAtMs: 1200
+                        speakerLabel: null
+                        assignedParticipantId: null
+                    error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -7395,17 +7637,6 @@ paths:
                   decisions:
                   - targetId: "0K9GVJT2C4Q21"
                     decision: "KEEP"
-              updateMeetingReviewItem_Forbidden:
-                value:
-                  expectedReviewVersion: 1
-                  expectedItemRevision: 1
-                  content: "검토한 업무"
-                  included: true
-                  assignee: null
-                  due: "2026-09-18"
-                  decisions:
-                  - targetId: "0K9GVJT2C4Q21"
-                    decision: "KEEP"
       responses:
         "200":
           description: "요청 성공"
@@ -7439,6 +7670,7 @@ paths:
                           type: "USER"
                           id: "0HZX2K7M9Q4AC"
                           name: "민수"
+                          image: "https://cdn.example.com/avatars/hong.png"
                         due: "2026-09-18"
                         replacements:
                         - target:
@@ -7464,6 +7696,7 @@ paths:
                               type: "USER"
                               id: "0HZX2K7M9Q4AC"
                               name: "민수"
+                              image: "https://cdn.example.com/avatars/hong.png"
                           due:
                             value: "2026-09-18"
                           reason: "회의에서 끝났다고 말했습니다"
@@ -7483,21 +7716,6 @@ paths:
                     error:
                       code: "MEETING_REVIEW_CONFLICT"
                       message: "검토본이 변경되었습니다. 다시 읽은 뒤 저장해 주세요."
-                      details: null
-        "403":
-          description: "권한 없음"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                NOT_MEETING_STARTER:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "NOT_MEETING_STARTER"
-                      message: "회의 시작자만 조작할 수 있습니다."
                       details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -8083,6 +8301,8 @@ paths:
                     data:
                       tasks:
                       - taskId: "0K9GVJT2C4Q21"
+                        projectId: "0HZX2K7M9Q4AE"
+                        projectName: "모바일 앱"
                         revision: 1
                         content: "배포 체크리스트를 만든다"
                         taskStatus: "OPEN"
@@ -8090,6 +8310,7 @@ paths:
                           type: "USER"
                           id: "0HZX2K7M9Q4AC"
                           name: "민수"
+                          image: "https://cdn.example.com/avatars/hong.png"
                         due: "2026-09-18"
                     error: null
         "401":
@@ -8171,6 +8392,8 @@ paths:
                     success: true
                     data:
                       taskId: "0K9GVJT2C4Q21"
+                      projectId: "0HZX2K7M9Q4AE"
+                      projectName: "모바일 앱"
                       revision: 1
                       content: "배포 체크리스트를 만든다"
                       taskStatus: "OPEN"
@@ -8178,6 +8401,7 @@ paths:
                         type: "USER"
                         id: "0HZX2K7M9Q4AC"
                         name: "민수"
+                        image: "https://cdn.example.com/avatars/hong.png"
                       due: "2026-09-18"
                     error: null
         "401":
@@ -8293,6 +8517,8 @@ paths:
                     success: true
                     data:
                       taskId: "0K9GVJT2C4Q21"
+                      projectId: "0HZX2K7M9Q4AE"
+                      projectName: "모바일 앱"
                       revision: 2
                       content: "배포 체크리스트를 만든다"
                       taskStatus: "COMPLETED"
@@ -8300,6 +8526,7 @@ paths:
                         type: "USER"
                         id: "0HZX2K7M9Q4AC"
                         name: "민수"
+                        image: "https://cdn.example.com/avatars/hong.png"
                       due: "2026-09-18"
                     error: null
         "400":
@@ -8396,6 +8623,7 @@ paths:
                           type: "USER"
                           id: "0HZX2K7M9Q4AC"
                           name: "민수"
+                          image: "https://cdn.example.com/avatars/hong.png"
                         due: "2026-09-18"
                         approvalId: null
                         changedBy: "0HZX2K7M9Q4AC"
@@ -9160,6 +9388,7 @@ components:
         data:
           required:
           - "analysisId"
+          - "analysisRunning"
           - "noteId"
           - "sections"
           - "status"
@@ -9287,13 +9516,6 @@ components:
                                 nullable: false
                                 example: "252000"
                           nullable: false
-                        sourceCandidates:
-                          type: "array"
-                          description: "이 항목이 요청 원장에서 채택한 후보 revision. 없으면 필드를 생략한\
-                            다"
-                          items:
-                            $ref: "#/components/schemas/CandidateRevisionReference"
-                          nullable: false
                         content:
                           type: "string"
                           description: "항목 본문 한 줄"
@@ -9301,6 +9523,12 @@ components:
                           example: "결제 실패율이 3%로 올랐다"
                     nullable: false
               nullable: false
+            analysisRunning:
+              type: "boolean"
+              description: "지금 분석이 돌고 있나. **성공본이 있으면 `retry` 쪽, 첫 분석이면 이 응답 자신의 `status`**\
+                \ 라 화면이 매번 둘을 가르면 한쪽을 빠뜨린다"
+              nullable: false
+              example: false
             status:
               type: "string"
               description: "분석 잡 상태"
@@ -9597,23 +9825,49 @@ components:
           nullable: true
           example: "0HZX2K7M9Q4AC"
           pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-    CandidateRevisionReference:
-      title: "CandidateRevisionReference"
-      type: "object"
+    AssignSpeakersRequest:
+      title: "AssignSpeakersRequest"
       required:
-      - "candidateId"
-      - "revision"
-      additionalProperties: false
+      - "assignments"
+      type: "object"
       properties:
-        candidateId:
-          type: "string"
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-          example: "0K9GVJT2C4Q2B"
-        revision:
-          type: "integer"
-          format: "int64"
-          minimum: 1
-          example: 9
+        assignments:
+          type: "array"
+          description: "라벨별 지정. 비어 있을 수 없고 같은 라벨을 두 번 보낼 수 없다"
+          items:
+            required:
+            - "label"
+            type: "object"
+            properties:
+              participantId:
+                type: "string"
+                description: "연결할 참여 기록의 13자리 TSID. userId 와 함께 보낼 수 없다. 셋 다 없으면 「\
+                  모르겠다」가 아니라 「참석자 중에 없다」로 확정한 것이다"
+                nullable: true
+                example: "0HZX2K7M9Q4AP"
+                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              label:
+                type: "string"
+                description: "정규화된 화자 라벨"
+                nullable: false
+                example: "A"
+                pattern: "^[A-Z0-9]{1,8}$"
+              guestId:
+                type: "string"
+                description: "연결할 임시 참여자의 guestId. 계정 없는 사람은 userId 가 없어 이것으로 가리킨다\
+                  . **이 회의의 참여자가 아니면 참여자로 넣고 연결한다** - 화자 후보가 이 회의 밖의 임시 참여자까지 닿는다"
+                nullable: true
+                example: "0HZX2K7M9Q4AR"
+                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              userId:
+                type: "string"
+                description: "연결할 계정의 userId. participantId 와 함께 보낼 수 없다. **이 회의의\
+                  \ 참여자가 아니면 참여자로 넣고 연결한다** - 화자 후보가 워크스페이스 멤버 전원이라 아직 참여 기록이 없는 사\
+                  람을 고를 수 있다. 계정 없는 임시 참여자는 이 값으로 가리킬 수 없다"
+                nullable: true
+                example: "0HZX2K7M9Q4AC"
+                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          nullable: false
     ChangeWorkspaceMemberRoleRequest:
       title: "ChangeWorkspaceMemberRoleRequest"
       required:
@@ -10675,6 +10929,7 @@ components:
       properties:
         data:
           required:
+          - "flowStatus"
           - "noteId"
           - "requestId"
           type: "object"
@@ -10691,6 +10946,19 @@ components:
               nullable: false
               example: "0HZX2K7M9Q4AF"
               pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+            flowStatus:
+              type: "string"
+              description: "**요청을 보낸 뒤**의 흐름 상태. 없는 동안 화면이 다음 상태를 스스로 정해 캐시에 썼다"
+              nullable: false
+              example: "ANALYZING"
+              enum:
+              - "NOT_APPLICABLE"
+              - "DIARIZING"
+              - "NOT_REQUESTED"
+              - "ANALYZING"
+              - "ANALYSIS_FAILED"
+              - "REVIEWABLE"
+              - "CONFIRMED"
           description: "성공 응답 데이터"
           nullable: false
         success:
@@ -10935,6 +11203,12 @@ components:
                             value:
                               type: "object"
                               properties:
+                                image:
+                                  type: "string"
+                                  description: "사람 담당의 프로필 이미지 URL. 사진이 없거나 임시 참여자\
+                                    면 키가 빠진다"
+                                  nullable: false
+                                  example: "https://cdn.example.com/avatars/hong.png"
                                 name:
                                   type: "string"
                                   description: "사람 담당의 현재 이름"
@@ -11156,6 +11430,11 @@ components:
                   assignee:
                     type: "object"
                     properties:
+                      image:
+                        type: "string"
+                        description: "사람 담당의 프로필 이미지 URL. 사진이 없거나 임시 참여자면 키가 빠진다"
+                        nullable: false
+                        example: "https://cdn.example.com/avatars/hong.png"
                       name:
                         type: "string"
                         description: "사람 담당의 현재 이름"
@@ -11831,11 +12110,40 @@ components:
                 - "noteId"
                 - "participants"
                 - "projectId"
+                - "projectName"
                 - "recordedDurationMs"
                 - "title"
                 - "updatedAt"
                 type: "object"
                 properties:
+                  meetingStatus:
+                    type: "string"
+                    description: "회의 상태"
+                    nullable: false
+                    example: "IN_PROGRESS"
+                    enum:
+                    - "NOT_STARTED"
+                    - "IN_PROGRESS"
+                    - "PAUSED"
+                    - "ENDED"
+                  noteId:
+                    type: "string"
+                    description: "노트의 13자리 TSID"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AF"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  title:
+                    type: "string"
+                    description: "노트 제목"
+                    nullable: false
+                    example: "주간 회의"
+                    maxLength: 200
+                  activeSessionStartedAt:
+                    type: "string"
+                    description: "현재 ACTIVE 전사 세션의 시작 시각 (READY 또는 활성 세션이 없으면 null)"
+                    nullable: true
+                    example: "2026-07-14T01:02:03Z"
+                    format: "date-time"
                   meetingStartedAt:
                     type: "string"
                     description: "최초 ACTIVE 전사 세션의 시작 시각 (한 번도 ACTIVE가 아니면 null)"
@@ -11893,40 +12201,19 @@ components:
                     example: 6500
                     format: "int64"
                     minimum: 0
-                  meetingStatus:
+                  projectName:
                     type: "string"
-                    description: "회의 상태"
+                    description: "그 노트가 속한 프로젝트 이름. 워크스페이스 단위 조회에서 노트마다 다르다"
                     nullable: false
-                    example: "IN_PROGRESS"
-                    enum:
-                    - "NOT_STARTED"
-                    - "IN_PROGRESS"
-                    - "PAUSED"
-                    - "ENDED"
-                  noteId:
-                    type: "string"
-                    description: "노트의 13자리 TSID"
-                    nullable: false
-                    example: "0HZX2K7M9Q4AF"
-                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                  title:
-                    type: "string"
-                    description: "노트 제목"
-                    nullable: false
-                    example: "주간 회의"
-                    maxLength: 200
+                    example: "모바일 앱"
+                    minLength: 1
+                    maxLength: 100
                   projectId:
                     type: "string"
                     description: "프로젝트의 13자리 TSID"
                     nullable: false
                     example: "0HZX2K7M9Q4AE"
                     pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                  activeSessionStartedAt:
-                    type: "string"
-                    description: "현재 ACTIVE 전사 세션의 시작 시각 (READY 또는 활성 세션이 없으면 null)"
-                    nullable: true
-                    example: "2026-07-14T01:02:03Z"
-                    format: "date-time"
                   participants:
                     type: "array"
                     description: "회의 참여자 목록. 워크스페이스 멤버와 계정 없는 임시 참여자가 섞여 이름 오름차순이다\
@@ -12108,23 +12395,42 @@ components:
           required:
           - "activeSessionStartedAt"
           - "createdAt"
+          - "meetingEndedAt"
           - "meetingStartedAt"
           - "meetingStartedBy"
           - "meetingStatus"
           - "noteId"
           - "participants"
           - "projectId"
+          - "projectName"
           - "recordedDurationMs"
           - "title"
           - "updatedAt"
+          - "workspaceId"
           type: "object"
           properties:
-            meetingStartedAt:
+            meetingStatus:
               type: "string"
-              description: "최초 ACTIVE 전사 세션의 시작 시각 (한 번도 ACTIVE가 아니면 null)"
-              nullable: true
-              example: "2026-07-14T01:02:03Z"
-              format: "date-time"
+              description: "회의 상태"
+              nullable: false
+              example: "NOT_STARTED"
+              enum:
+              - "NOT_STARTED"
+              - "IN_PROGRESS"
+              - "PAUSED"
+              - "ENDED"
+            noteId:
+              type: "string"
+              description: "노트의 13자리 TSID"
+              nullable: false
+              example: "0HZX2K7M9Q4AF"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+            title:
+              type: "string"
+              description: "노트 제목"
+              nullable: false
+              example: "주간 회의"
+              maxLength: 200
             createdAt:
               type: "string"
               description: "노트 생성 시각"
@@ -12170,40 +12476,19 @@ components:
               example: 0
               format: "int64"
               minimum: 0
-            meetingStatus:
+            projectName:
               type: "string"
-              description: "회의 상태"
+              description: "프로젝트 이름. 노트 하나만 받은 화면이 프로젝트를 다시 조회하지 않게 싣는다"
               nullable: false
-              example: "NOT_STARTED"
-              enum:
-              - "NOT_STARTED"
-              - "IN_PROGRESS"
-              - "PAUSED"
-              - "ENDED"
-            noteId:
-              type: "string"
-              description: "노트의 13자리 TSID"
-              nullable: false
-              example: "0HZX2K7M9Q4AF"
-              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-            title:
-              type: "string"
-              description: "노트 제목"
-              nullable: false
-              example: "주간 회의"
-              maxLength: 200
+              example: "모바일 앱"
+              minLength: 1
+              maxLength: 100
             projectId:
               type: "string"
               description: "프로젝트의 13자리 TSID"
               nullable: false
               example: "0HZX2K7M9Q4AE"
               pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-            activeSessionStartedAt:
-              type: "string"
-              description: "현재 ACTIVE 전사 세션의 시작 시각 (READY 또는 활성 세션이 없으면 null)"
-              nullable: true
-              example: "2026-07-14T01:02:03Z"
-              format: "date-time"
             participants:
               type: "array"
               description: "회의 참여자 목록. 워크스페이스 멤버와 계정 없는 임시 참여자가 섞여 이름 오름차순이다. 없으면\
@@ -12252,10 +12537,34 @@ components:
                     nullable: true
                     example: "hong@example.com"
               nullable: false
+            workspaceId:
+              type: "string"
+              description: "워크스페이스의 13자리 TSID"
+              nullable: false
+              example: "0HZX2K7M9Q4AD"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
             updatedAt:
               type: "string"
               description: "노트 수정 시각"
               nullable: false
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
+            meetingStartedAt:
+              type: "string"
+              description: "최초 ACTIVE 전사 세션의 시작 시각 (한 번도 ACTIVE가 아니면 null)"
+              nullable: true
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
+            meetingEndedAt:
+              type: "string"
+              description: "서버가 찍은 회의 종료 시각 (안 끝났으면 null)"
+              nullable: true
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
+            activeSessionStartedAt:
+              type: "string"
+              description: "현재 ACTIVE 전사 세션의 시작 시각 (READY 또는 활성 세션이 없으면 null)"
+              nullable: true
               example: "2026-07-14T01:02:03Z"
               format: "date-time"
           description: "성공 응답 데이터"
@@ -12280,22 +12589,43 @@ components:
       properties:
         data:
           required:
+          - "hasMore"
           - "notifications"
           - "unreadCount"
+          - "nextCreatedAt"
+          - "nextNotificationId"
           type: "object"
           properties:
+            nextCreatedAt:
+              type: "string"
+              description: "다음 요청에 그대로 실을 커서. 더 없으면 null"
+              nullable: true
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
+            hasMore:
+              type: "boolean"
+              description: "커서 뒤에 더 있나. 총 개수를 세지 않고 한 건 더 읽어 정한다"
+              nullable: false
+              example: false
             unreadCount:
               type: "integer"
-              description: "읽지 않은 알림 개수"
+              description: "읽지 않은 알림 개수. **목록과 같은 조인**으로 센다 - 전에는 조인 없이 세서, 초대가 지워\
+                진 알림이 세어지는데 목록에 안 나와 뱃지가 안 꺼졌다"
               nullable: false
               example: 0
               format: "int64"
+            nextNotificationId:
+              type: "string"
+              description: "커서의 짝. `createdAt` 만으로는 같은 시각의 알림이 조용히 빠진다"
+              nullable: true
+              example: "0HZX2K7M9Q4AJ"
             notifications:
               type: "array"
-              description: "알림 목록. 최신순 최대 50개"
+              description: "알림 목록. 최신순 한 쪽 최대 50개"
               items:
                 required:
                 - "createdAt"
+                - "invitation"
                 - "notificationId"
                 - "readAt"
                 - "type"
@@ -12365,6 +12695,8 @@ components:
                         - "DECLINED"
                         - "CANCELED"
                         - "EXPIRED"
+                    description: "워크스페이스 초대 정보. 모든 알림에 포함된다"
+                    nullable: false
                   notificationId:
                     type: "string"
                     description: "알림 식별자"
@@ -12734,6 +13066,11 @@ components:
                 assignee:
                   type: "object"
                   properties:
+                    image:
+                      type: "string"
+                      description: "사람 담당의 프로필 이미지 URL. 사진이 없거나 임시 참여자면 키가 빠진다"
+                      nullable: false
+                      example: "https://cdn.example.com/avatars/hong.png"
                     name:
                       type: "string"
                       description: "사람 담당의 현재 이름"
@@ -13099,6 +13436,11 @@ components:
                   assignee:
                     type: "object"
                     properties:
+                      image:
+                        type: "string"
+                        description: "사람 담당의 프로필 이미지 URL. 사진이 없거나 임시 참여자면 키가 빠진다"
+                        nullable: false
+                        example: "https://cdn.example.com/avatars/hong.png"
                       name:
                         type: "string"
                         description: "사람 담당의 현재 이름"
@@ -13363,6 +13705,11 @@ components:
                   assignee:
                     type: "object"
                     properties:
+                      image:
+                        type: "string"
+                        description: "사람 담당의 프로필 이미지 URL. 사진이 없거나 임시 참여자면 키가 빠진다"
+                        nullable: false
+                        example: "https://cdn.example.com/avatars/hong.png"
                       name:
                         type: "string"
                         description: "사람 담당의 현재 이름"
@@ -13875,6 +14222,8 @@ components:
               items:
                 required:
                 - "content"
+                - "projectId"
+                - "projectName"
                 - "revision"
                 - "taskId"
                 - "taskStatus"
@@ -13891,6 +14240,11 @@ components:
                   assignee:
                     type: "object"
                     properties:
+                      image:
+                        type: "string"
+                        description: "사람 담당의 프로필 이미지 URL. 사진이 없거나 임시 참여자면 키가 빠진다"
+                        nullable: false
+                        example: "https://cdn.example.com/avatars/hong.png"
                       name:
                         type: "string"
                         description: "사람 담당의 현재 이름"
@@ -13926,6 +14280,19 @@ components:
                     nullable: true
                     required:
                     - "type"
+                  projectName:
+                    type: "string"
+                    description: "그 프로젝트의 이름. 워크스페이스 단위 조회에서 할 일마다 다르다"
+                    nullable: false
+                    example: "모바일 앱"
+                    minLength: 1
+                    maxLength: 100
+                  projectId:
+                    type: "string"
+                    description: "그 할 일이 속한 프로젝트의 13자리 TSID"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AE"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
                   taskStatus:
                     type: "string"
                     description: "할 일 상태. 삭제 대신 CANCELLED 로 둔다"
@@ -13977,6 +14344,8 @@ components:
         data:
           required:
           - "content"
+          - "projectId"
+          - "projectName"
           - "revision"
           - "taskId"
           - "taskStatus"
@@ -13993,6 +14362,11 @@ components:
             assignee:
               type: "object"
               properties:
+                image:
+                  type: "string"
+                  description: "사람 담당의 프로필 이미지 URL. 사진이 없거나 임시 참여자면 키가 빠진다"
+                  nullable: false
+                  example: "https://cdn.example.com/avatars/hong.png"
                 name:
                   type: "string"
                   description: "사람 담당의 현재 이름"
@@ -14028,6 +14402,19 @@ components:
               nullable: true
               required:
               - "type"
+            projectName:
+              type: "string"
+              description: "그 프로젝트의 이름. 워크스페이스 단위 조회에서 할 일마다 다르다"
+              nullable: false
+              example: "모바일 앱"
+              minLength: 1
+              maxLength: 100
+            projectId:
+              type: "string"
+              description: "그 할 일이 속한 프로젝트의 13자리 TSID"
+              nullable: false
+              example: "0HZX2K7M9Q4AE"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
             taskStatus:
               type: "string"
               description: "할 일 상태. 삭제 대신 CANCELLED 로 둔다"
@@ -14122,6 +14509,11 @@ components:
                   assignee:
                     type: "object"
                     properties:
+                      image:
+                        type: "string"
+                        description: "사람 담당의 프로필 이미지 URL. 사진이 없거나 임시 참여자면 키가 빠진다"
+                        nullable: false
+                        example: "https://cdn.example.com/avatars/hong.png"
                       name:
                         type: "string"
                         description: "사람 담당의 현재 이름"
@@ -15473,6 +15865,90 @@ components:
             segments:
               type: "array"
               description: "회의 축 오름차순. 한 행이 발화 하나다"
+              items:
+                required:
+                - "endedAtMs"
+                - "segmentId"
+                - "sequence"
+                - "startedAtMs"
+                - "text"
+                - "speakerLabel"
+                - "assignedParticipantId"
+                type: "object"
+                properties:
+                  sequence:
+                    type: "integer"
+                    description: "노트 내 구간 순서"
+                    nullable: false
+                    example: 1
+                    format: "int64"
+                    minimum: 0
+                  segmentId:
+                    type: "string"
+                    description: "확정 전사 구간의 13자리 TSID"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AH"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  endedAtMs:
+                    type: "integer"
+                    description: "회의 시작 기준 마지막 토큰 밀리초"
+                    nullable: false
+                    example: 1200
+                    format: "int64"
+                    minimum: 0
+                  text:
+                    type: "string"
+                    description: "확정 전사 텍스트"
+                    nullable: false
+                    example: "안녕하세요."
+                  speakerLabel:
+                    type: "string"
+                    description: "겹침이 0이면 null"
+                    nullable: true
+                    example: "A"
+                  startedAtMs:
+                    type: "integer"
+                    description: "회의 시작 기준 첫 토큰 밀리초"
+                    nullable: false
+                    example: 0
+                    format: "int64"
+                    minimum: 0
+                  assignedParticipantId:
+                    type: "string"
+                    description: "이 발화에만 사람이 붙인 참여 기록. null 이면 speakerLabel 의 지정을\
+                      \ 따른다"
+                    nullable: true
+                    example: "0HZX2K7M9Q4AP"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+              nullable: false
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    TranscriptSegmentListResponse:
+      title: "TranscriptSegmentListResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "segments"
+          type: "object"
+          properties:
+            segments:
+              type: "array"
+              description: "회의 축 오름차순. 전체 조회의 segments[] 와 같은 모양이다"
               items:
                 required:
                 - "endedAtMs"
