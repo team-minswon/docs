@@ -7,6 +7,7 @@
 - 영향받는 서비스: heymoa-web
 - 계약 변경: 미러 갱신 + `pnpm orval` (정본은 server)
 - 읽은 코드: web `25d658a` · server `4924b38b` · docs `origin/main @ 10e0b5d`
+- 검증 기록: [2026-09-23 lab 검증과 배포 전 판단](../APP-685/docs/lab-verification-2026-09-23.md)
 
 ## 문제
 
