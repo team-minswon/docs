@@ -1370,6 +1370,23 @@ paths:
           - "true"
           - "false"
         example: "true"
+      - name: "kind"
+        in: "query"
+        description: "이 종류만 냅니다. ACTION_ITEM은 할 일만, 그 밖은 그 종류의 노드만. 생략하면 전부. 커서·hasMore는 걸러진 목록 기준입니다"
+        required: false
+        schema:
+          type: "string"
+          description: "이 종류만 냅니다. ACTION_ITEM은 할 일만, 그 밖은 그 종류의 노드만. 생략하면 전부. 커서·hasMore는 걸러진 목록 기준입니다"
+          nullable: false
+          enum:
+          - "AGENDA"
+          - "DECISION"
+          - "ACTION_ITEM"
+          - "ISSUE"
+          - "QUESTION"
+          - "STATUS_REPORT"
+          - "INSIGHT"
+        example: "ACTION_ITEM"
       responses:
         "503":
           description: "503"
