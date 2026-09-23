@@ -27,9 +27,17 @@ AI 로그의 `ValueError` 경고는 프로젝트 `CONCEPT_SUMMARY` 생성에서 
 
 ## 로컬 검사와 CI
 
-server PR [#256](https://github.com/team-minswon/heymoa-server/pull/256)의 최신 HEAD `fa46cd5a…`에서 GitHub Actions `Build and format`과 JUnit 보고가 성공했다. 직전 HEAD `325c7190…`의 CI는 종료 응답·동시 종료·ACTIVE 종료·최초 시작 시각 IT 네 건이 실패했다. DB 마이크로초 정밀도와 응답 시각을 맞춘 후 최신 CI가 통과했다. AI PR [#172](https://github.com/team-minswon/heymoa-ai/pull/172)는 PR 체크 목록이 비어 있다. 이전 `Image` 실행은 테스트 실패가 아니라 AWS OIDC 역할 위임 거절로 실패했다. web에는 GitHub Actions 워크플로가 없으므로 로컬 테스트 결과를 별도로 확인해야 한다.
+server PR [#256](https://github.com/team-minswon/heymoa-server/pull/256)의 당시 HEAD `fa46cd5a…`에서 GitHub Actions `Build and format`과 JUnit 보고가 성공했다. 직전 HEAD `325c7190…`의 CI는 종료 응답·동시 종료·ACTIVE 종료·최초 시작 시각 IT 네 건이 실패했다. DB 마이크로초 정밀도와 응답 시각을 맞춘 후 `fa46cd5a…`의 CI가 통과했다. AI PR [#172](https://github.com/team-minswon/heymoa-ai/pull/172)는 PR 체크 목록이 비어 있다. 이전 `Image` 실행은 테스트 실패가 아니라 AWS OIDC 역할 위임 거절로 실패했다. IAM 역할의 신뢰 정책은 GitHub `dev` 브랜치 주체만 허용하고 실패한 실행은 feature 브랜치였으므로, 이 실패는 브랜치 조건으로 설명된다. web에는 GitHub Actions 워크플로가 없으므로 로컬 테스트 결과를 별도로 확인해야 한다.
 
 로컬 Playwright 71건은 MSW 목 기반이며 lab의 실제 API·Soniox·pyannote·LLM을 검사하지 않는다. 기존 로컬 테스트 통과 보고를 모든 최신 HEAD와 배포 조합의 통과로 승격하지 않는다.
+
+### 병합 전 추가 검토
+
+`fa46cd5a…`의 Codex PR 리뷰에서 종료된 세션의 오디오가 `touchChunk` 15초 간격 동안 업체·S3로 흐를 수 있는 P1, READY 세션의 불필요한 분석 지연과 알림 읽음 operation의 잘못된 커서 문서 P2가 나왔다. AsyncAPI 개요의 구독 거절 설명 P2는 현재 파일에 이미 반영돼 있었다. P1은 프레임 전 ACTIVE 상태 조회, P2는 READY 제외와 DocsTest 수정을 적용했고 로컬 `spotlessCheck build`가 통과했다. **새 커밋 CI와 병합 후 배포 검증은 별도 확인 대상이다.** 알림 읽음 커서 오류는 이미 docs·web OpenAPI 사본에도 들어 있어 생성본부터 다시 미러링해야 한다.
+
+오디오 검사는 조각 시각의 15초 UPDATE 간격과 분리해 프레임마다 DB를 읽는다. DB 조회 실패 시 그 프레임을 업체·S3로 보내지 않고 다음 프레임에서 다시 확인한다. 종료 후 음성 유출을 막기 위한 선택이지만, DB 장애 때 오디오 공백이 생길 수 있고 세션당 프레임 수만큼 읽기 부하가 늘어난다. 이 부하와 장애 시 공백은 lab에서 계측하지 못했으므로 운영 관측 대상이다. 종료 커밋과 이미 진행 중인 프레임 사이의 극히 짧은 경쟁도 분산 락 없이는 완전히 배제하지 못한다.
+
+web `2e17a8b…`는 Node 25의 실험적 Web Storage를 끈 Vitest 1,672건, lint·typecheck, webpack 프로덕션 빌드가 통과했다. 기본 Turbopack 빌드는 이 실행 환경의 하위 프로세스 포트 바인딩 거부로 중단됐다. 첫 Playwright 실행은 설정의 `reuseExistingServer`가 다른 web worktree의 포트 3100 서버를 잡아 결과를 폐기했다. 현재 브랜치 전용 포트 3186에서 재실행한 71건은 모두 통과했다. 이 71건도 MSW 목 검증이다.
 
 ## 배포 전 남은 검사
 
