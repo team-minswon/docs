@@ -10,6 +10,7 @@
 - 계약 변경: **있다** — REST 응답·요청 스키마, AsyncAPI 노트 토픽·전사 이벤트
 - 근거: [web 이 server 에 지불하는 것](https://claude.ai/artifact/6Jdo9kFtnNDbdXcQj71CfT) · [heymoa 수리 순서](https://claude.ai/artifact/67HofUBDVj6ZVH6ZSXCnxW)
 - 읽은 코드: server `4924b38b` · web `25d658a` · docs `origin/main @ 10e0b5d`
+- 검증 기록: [2026-09-23 lab 검증과 배포 전 판단](docs/lab-verification-2026-09-23.md)
 
 ## 문제
 
