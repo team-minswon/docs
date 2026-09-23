@@ -89,6 +89,8 @@ orval 생성 클라이언트는 상태 코드로 분기하지 않는다 — `par
 
 **`isProjectTaskQueryKey` 회귀를 잡는 테스트가 필요하다.** 지금 `task-query-keys.test.ts` 가 옛 경로만 본다.
 
+**구독 직후 catch-up 에는 수신 확인이 없다.** SUBSCRIBE 프레임을 보낸 뒤 broker 등록보다 REST 조회가 먼저 끝나면 그 사이 이벤트를 놓친다. 30초 안전 재조회 세 벌은 걷되, 성공 확인 또는 이벤트 replay 계약이 생기기 전까지 연결 중 60초마다 한 번 같은 catch-up 을 수행한다. 거절·연결 해제 때 타이머를 정리하고 재연결 시 중복 생성하지 않는다.
+
 **orval 재생성은 348개 파일 diff 다.** `clean: ["./lib/api/generated"]` 라 통째로 재생성된다. operation 의 **tag 가 파일 위치를 결정**하므로(`Workspaces` 면 `workspaces/`, `Notes` 면 `notes/`) server 쪽에서 의도적으로 골라야 import 경로가 안 흔들린다.
 
 ## 미결

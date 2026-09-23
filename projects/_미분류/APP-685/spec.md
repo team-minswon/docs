@@ -1,5 +1,7 @@
 # 서버가 조회 중에 이미 읽은 것을 응답과 이벤트에 싣는다
 
+갱신: 2026-09-23
+
 > web 이 서버 대신 하고 있는 일 — 폭포수·팬아웃·폴링·값 지어내기 — 의 뿌리는 「서버가 손에 쥔 것을 안 준다」 하나다. 응답과 이벤트가 그것을 싣게 하고, 그 결과 web 에서 죽는 코드를 같이 걷는다.
 
 - 이슈: [APP-685](https://linear.app/minswon/issue/APP-685) · web 짝 [APP-686](https://linear.app/minswon/issue/APP-686)
@@ -41,9 +43,11 @@ web↔server 를 두 번 훑었다. 1차는 API 모양, 2차는 사용자 흐름
 
 `meeting-end` 가 ACTIVE 세션에 409 를 던지는 것이 web 의 「STOMP `stop` → `completed` 대기 → REST」 순서를 강제하고, 실패하면 워치독까지 회의가 물린다. 거절 대신 닫는다.
 
-**닫기만 하면 안 된다.** `interruptOpenSession` 에는 `noteRepository` 도 `eventPublisher` 도 없어서 `recordingSeal` 이 `null`(= 아직 판정 전)로 남고 `NoteRecordingStoppedEvent` 도 안 나간다. 세션을 닫는 다른 세 경로는 전부 둘을 한다. 워치독과 같은 규칙을 쓴다 — `stop` 을 못 받았으니 `TRUNCATED`.
+**닫기만 하면 안 된다.** 회의 종료·stale 세션 재시작·워치독은 열린 녹음을 같은 규칙으로 정리한다. `stop` 을 못 받았으니 `TRUNCATED` 로 봉인하고, 저장된 오디오 표시와 정지 이벤트도 함께 처리한다.
 
 **그리고 오디오가 안 멈춘다.** `RuntimeContext` 는 인스턴스 인메모리라 2태스크에서 종료 요청이 스트림과 다른 박스일 수 있다. 닫은 뒤에도 오디오가 Soniox·S3 로 계속 나가고 `PersistTranscriptSegmentHandler` 가 던지기 시작한다. **409 를 없앤다는 것은 「web 이 먼저 스트림을 끊는다」는 전제를 서버가 포기한다는 뜻**이고, 그 전제가 지금 오디오 경로를 받치고 있다. 오디오 수신 쪽이 세션 상태를 보고 스스로 접는 길을 같이 낸다.
+
+종료 시점에 마지막 오디오가 스트림 메모리 버퍼에만 있으면 `audioRetained=false` 로 먼저 커밋될 수 있다. `MEETING_ENDED` 세션의 오디오 샘플 수가 아직 정산되지 않았을 때는 자동 분석을 보류한다. 늦은 `sealAudio` 가 오디오를 보존하면 화자 분리 잡을 만들고 분석을 다시 판정한다. 스트림이 돌아오지 않으면 종료 2분 뒤 예약 정산이 0개로 봉인해 대기를 푼다.
 
 ### 4. 워크스페이스 단위 조회
 
@@ -63,7 +67,7 @@ web↔server 를 두 번 훑었다. 1차는 API 모양, 2차는 사용자 흐름
 
 ### 6. 이벤트가 상태를 싣는다
 
-네 값 중 셋은 발행 지점에서 엔티티만으로 만들어진다. `recordedDurationMs` 는 `session.noteOffsetMs + 이 세션 길이` 라는 순수 산술이고, `noteOffsetMs` 가 곧 앞선 종료 세션들의 합이다. `meetingStartedAt` 만 조회가 필요하므로 `notes` 컬럼으로 승격한다 — DAO 의 `mapNotNull{startedAt}.minOrNull()` 조립도 같이 걷힌다.
+네 값 중 셋은 발행 지점에서 엔티티만으로 만들어진다. `recordedDurationMs` 는 `session.noteOffsetMs + 이 세션 길이` 라는 순수 산술이고, `noteOffsetMs` 가 곧 앞선 종료 세션들의 합이다. `meetingStartedAt` 은 `notes` 컬럼으로 승격한다. 정상 행의 REST 조회는 이 컬럼을 읽고, 롤링 중 구 서버가 남긴 null 행에만 최초 세션 시작 시각으로 보정한다.
 
 **조립은 발행 지점(커밋 전)에서 한다.** 커밋 후 매퍼에서 조회하면 `open-in-view: false` 라 호출마다 임시 커넥션을 잡는다 — 전사 핫패스에 커넥션 획득을 얹는 짓이다.
 
@@ -75,7 +79,9 @@ web↔server 를 두 번 훑었다. 1차는 API 모양, 2차는 사용자 흐름
 
 **ERROR 프레임은 못 쓴다.** Spring 의 `StompSubProtocolHandler` 가 ERROR 를 쓴 뒤 `finally { session.close(PROTOCOL_ERROR) }` 한다 — 한 노트 구독 거절이 그 탭의 녹음까지 끊는다. receipt 도 불가능하다(simple broker 에 개념이 없다).
 
-`StompSubProtocolErrorHandler` 를 달고 **MESSAGE 프레임**으로 돌려준다. `subscription` 헤더를 거절당한 구독 id 로 채우면 그 구독의 콜백으로 배달된다. 단 `authorizeSubscribe` 의 `return null` 들을 **예외로 바꿔야** handler 가 탄다.
+거절된 구독의 STOMP 세션에 `/user/queue/note-subscriptions` **MESSAGE 프레임**을 보낸다. 메시지에 노트 id 와 거절 사유를 싣고, web 은 이 queue 를 먼저 구독해 `NOT_MEMBER`·`ALREADY_SUBSCRIBED`·`TOO_MANY_SUBSCRIBERS` 를 처리한다. 멤버십 재검사로 이미 성립한 구독을 해제할 때도 같은 queue 로 알린다. 다른 탭이나 같은 사용자의 다른 세션에는 전달하지 않는다.
+
+simple broker 는 구독 등록 완료 receipt 를 주지 않는다. web 이 SUBSCRIBE 를 보낸 직후 REST catch-up 을 시작하면 그 조회와 broker 등록 사이의 이벤트를 놓칠 수 있다. 성공 확인 또는 replay 계약을 만들기 전까지 web 은 연결 중 **60초 단일 안전 재조회**로 이 창의 영구 불일치를 막는다. 기존 30초 재조회 세 벌은 제거한다.
 
 `subscriptions` 맵이 인스턴스 로컬인 것은 **이번에 안 고친다.** 설정 주석이 「이 값만 인스턴스 하나 기준」이라고 이미 적은 의도된 상태이고, 공유하려면 구독 레지스트리와 리더 선출이 따라온다. 계약 정비와 결합 관계가 없다.
 
@@ -138,14 +144,35 @@ web↔server 를 두 번 훑었다. 1차는 API 모양, 2차는 사용자 흐름
 
 **AsyncAPI 미러에 드리프트 검사가 없다.** server 원본과 web 미러를 기계로 대조하는 테스트가 없다 — 손으로 맞춘다.
 
+## 실패와 되돌리기
+
+종료 뒤 2분이 지나도록 스트림이 정산되지 않으면 예약 정산이 분석 대기를 푼다. 그 뒤 실제 오디오가 도착하면 `audioRetained` 와 화자 분리 잡은 보정되지만 이미 시작한 분석 요청은 자동으로 다시 만들지 않는다. lab 에서는 늦은 오디오·화자 잡·분석 요청 순서를 같은 노트 id 로 대조한다.
+
+서버를 직전 이미지로 되돌릴 때 nullable 컬럼 둘은 남긴다. Flyway 이력을 유지한 채 컬럼만 수동 삭제하면 재배포 때 컬럼을 다시 만들지 않아 기동이 실패한다.
+
 ## 마이그레이션
 
 | 무엇 | 판단 |
 |---|---|
 | `transcription_sessions.started_by_user_id` | `VARCHAR(13)` nullable + FK. **backfill 한다** — 세션을 만드는 유일한 자리가 시작자만 통과시키므로 `기존 모든 세션의 생성자 = 그 노트의 시작자`가 불변식이다. NOT NULL 은 V11 이전 노트 때문에 불가 |
-| `notes.meeting_started_at` | 첫 `activate()` 에서 한 번 찍는다. DAO 조립이 같이 걷힌다 |
+| `notes.meeting_started_at` | 첫 `activate()` 에서 찍는다. 정상 행은 이 컬럼을 조회하고, 롤링 중 구 서버가 쓴 null 행만 세션의 최초 시작 시각으로 보정한다. 신 서버가 재개하면 이전 세션의 시작 시각을 컬럼에 복구한다 |
 | 인덱스 | **만들지 않는다.** `?status=`·`?assigneeUserId=`·`?q=` 에 맞는 인덱스가 없고 `pg_trgm` 도 없지만, 측정 없이 만들면 최근 지운 것과 같은 운명이다 |
 | 파일명 | 시각 기반이 현행(`V2026MMDD_HHMM__*`). 정수 번호는 `V46` 에서 멈췄다 |
+
+롤링 중 구 서버는 새 컬럼을 쓰지 않는다. 구 서버가 모두 내려간 뒤 다음 SQL을 한 번 실행해 그동안 생긴 null 값과 잘못 늦게 기록된 값을 보정한다. 이 작업은 배포 절차에 포함하며 Flyway 마이그레이션을 다시 실행하지 않는다.
+
+```sql
+UPDATE notes n
+SET meeting_started_at = s.first_started_at
+FROM (
+  SELECT note_id, min(started_at) AS first_started_at
+  FROM transcription_sessions
+  WHERE started_at IS NOT NULL
+  GROUP BY note_id
+) s
+WHERE n.id = s.note_id
+  AND (n.meeting_started_at IS NULL OR n.meeting_started_at > s.first_started_at);
+```
 
 ## 안 하는 것
 

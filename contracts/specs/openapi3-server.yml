@@ -12625,6 +12625,7 @@ components:
               items:
                 required:
                 - "createdAt"
+                - "invitation"
                 - "notificationId"
                 - "readAt"
                 - "type"
@@ -12694,6 +12695,8 @@ components:
                         - "DECLINED"
                         - "CANCELED"
                         - "EXPIRED"
+                    description: "워크스페이스 초대 정보. 모든 알림에 포함된다"
+                    nullable: false
                   notificationId:
                     type: "string"
                     description: "알림 식별자"
