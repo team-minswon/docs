@@ -32,6 +32,8 @@ server 로그는 OTel 자바 에이전트가 Grafana Cloud Loki(`grafanacloud-he
 | 업체 연결 실패 | `전사 업체 연결 실패` | WARN | `sessionId, epoch, attempt, backoffMs, exception` | 재연결 시도가 실패할 때마다. **구현에서 바뀜**: 계획에 없던 줄 |
 | 업체 멈춤 지속 | `전사 업체가 오래 멈췄습니다` | **ERROR** | `sessionId, epoch, degradedMs, attempts, lastCause` | DEGRADED 가 60초를 넘을 때 에피소드당 한 번. **구현에서 바뀜**: `epoch` 가 더해졌다 |
 | 리스 연장 멈춤·재개 | `전사 리스 연장 멈춤` / `전사 리스 연장 재개` | INFO | `sessionId, epoch, lastChunkAgeMs` | 부착에 조각이 `transcription.lease.audio-idle-after`(5초) 넘게 안 오면 연장을 멈출 때 한 번, 조각이 다시 와 재개할 때 한 번. stop·드레인 중에는 멈추지 않는다. **구현에서 바뀜**(lab QA 뒤): 먹통을 하트비트까지 약 42초 못 알던 것을 고쳐 종료 허용이 최대 약 20초 |
+| 새 시작 뒤 늦은 발화 | `새 시작으로 닫힌 세션의 늦은 발화를 저장합니다` | INFO | `sessionId, closedAgoMs, startedAtMs` | 같은 탭의 새 시작(D-16)이 닫은 세션에 `transcription.late-utterance-grace`(10초) 안에 발화가 왔고 회의가 안 끝났을 때. **구현에서 바뀜**(docker Q9): D-10 「ACTIVE 만」에 이 예외가 생겼다. 새로고침마다 ERROR 가 Slack 으로 가던 것을 막는다 |
+| 부착 전 대조 미룸 | `부착 전 오디오 대조가 늦어 뒤로 미룹니다` | WARN | `sessionId, elapsedMs` | 부착 전 S3 목록 대조가 `transcription.audio.reconcile-before-attach`(2초)를 넘을 때. 행만으로 붙으므로 durable 은 실제보다 작을 수만 있다 |
 | 업체 마무리 시간 초과 | `전사 갈래가 종료 응답을 못 받고 닫습니다` | WARN | `sessionId, timeoutMs` | 업체 finish 가 상한을 넘었을 때 — detach·supersede·드레인은 3초(D-11), stop 은 `final-drain-timeout` 10초. **구현에서 바뀜**: 계획에 없던 줄 |
 | 전사 공백 기록 | `전사 공백 기록` | INFO | `sessionId, epoch, kind, fromMs, toMs` | 공백 행을 DB 에 쓸 때(새 행·늘린 행 모두). `kind` = `trim`·`not_sent`·`unanswered`. 쓰기 실패는 WARN `전사 공백 기록 실패, 들고 있다가 다시 씁니다`(`sessionId, exception`) |
 | 못 쓴 발화 | `못 쓴 발화를 남기고 전사 부착이 끝납니다` | **ERROR** | `sessionId, epoch, pendingUtterances, cause` | 부착이 끝날 때 DB 줄에 발화가 남았을 때. 줄이 상한(200)을 넘어 버릴 때는 ERROR `DB 에 닿지 못한 발화가 상한을 넘어 가장 오래된 것을 버립니다`(`sessionId`) |
