@@ -37,3 +37,5 @@
 - [관측](observability.md)의 부착 이유 분포와 `disconnectedMs` 분포 — 5초·30초가 맞는지(D-02·D-03).
 - ERROR 네 종류가 0 인지.
 - 첫 운영 배포가 녹음과 겹치면 그 세션의 줄을 시간순으로 본다.
+
+> 구현에서 바뀜(astra 리뷰 P1, 2026-09-26): 신·구 server 가 섞여 도는 롤링 배포와 롤백 동안 워치독은 `greatest(lease_until, last_chunk_at, started_at)` 으로 버려짐을 판정하고, 새 server 는 리스를 밀 때 `last_chunk_at` 도 같이 올린다. 그래야 옛 워치독도 새 녹음을, 새 워치독도 옛 녹음을 닫지 않는다.
