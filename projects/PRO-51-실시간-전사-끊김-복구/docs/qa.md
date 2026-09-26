@@ -106,3 +106,9 @@
 | SIGTERM 드레인 | ✅ 재부착 1.25초(2.9 → 1.25) | |
 | Q12 S3 16초 | ✅ stop 38.5초 completed, ERROR 3 → 0, S3 사본 98 → 65 | |
 
+### web 적대적 리뷰 (gpt-6-astra, fast)
+
+- **1차** (d2aad4e, P2 6 · P3 2 → `effbd6f`): 새 창이 탭 ID 를 물려받아 남의 녹음을 닫음(`window.name` 대조), stop 경로 모든 대기에 60초 상한, 버퍼 가득이면 노랑 알림 위로 빨강, 마이크 판정은 트랙·컨텍스트 현재 상태로, 녹음 끝나는 모든 길에서 DEGRADED 타이머 정리, disconnect 가 버퍼까지 초기화. 테스트를 바꾸다 **실제 버그**: 폴링 ACTIVE 가 connect 를 먼저 풀면 소리가 하나도 안 나가던 것 → 재부착. 목이 epoch·durable·연속 ACK 를 흉내 냄. 1813건.
+- **2차** (effbd6f, D-26 기준, P1 2 · P2 2 → `5f445df`): 30초 창이 닫힐 때와 stop 60초 상한에서 ACK 전 소리를 버리는 것은 설계(D-26 정정) — 대신 두 경우 모두 「이 기기에 남은 소리 N초를 올리지 못했어요」가 **실제로는 안 뜨던 것**을 고침. 마이크 초기 상태 보고, 노트 밖에서도 끊김 안내(전역 녹음 표시). 1820건. web 리뷰는 여기서 닫는다.
+- dev 에 원래 있던 e2e 실패 1건(`continues cumulative time across stop, resume, and stop`)은 이 변경과 무관 — 후속.
+
