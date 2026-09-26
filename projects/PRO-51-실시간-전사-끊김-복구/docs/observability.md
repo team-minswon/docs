@@ -35,10 +35,14 @@ server 로그는 OTel 자바 에이전트가 Grafana Cloud Loki(`grafanacloud-he
 | 쉬던 부착이 닫힌 세션을 앎 | `쉬던 전사 부착이 닫힌 세션을 알고 끊습니다` | INFO | `sessionId, epoch, sessionStatus(CLOSED·SUPERSEDED), idleMs` | 5초 넘게 쉬던 부착에 조각이 다시 오면 업체로 보내기 전에 리스로 주인을 확인하고, 닫혔으면 끊는다. 뒤이어 `전사 부착 끝: cause=closed|superseded`. 이 줄 없이 `종료된 세션에 온 발화를 버립니다` ERROR 가 나면 드문 경합 — 진짜 이상 신호. **구현에서 바뀜**(docker 조용한 끊김 판에서 ERROR 9건). **구현에서 바뀜**(lab 20260926T132950Z S5): 회의 종료 뒤 글자를 안 받는 것은 D-10 의도대로라 WARN — 소리는 S3 에 남고 화면이 「못 올린 N초」로 알린다 |
 | 유예 안 늦은 발화 | `닫힌 지 유예 안인 세션의 늦은 발화를 저장합니다` | INFO | `sessionId, sessionStatus, closedAgoMs, startedAtMs` | 정상 stop(COMPLETED)이나 같은 탭 새 시작(D-16)이 닫은 세션에 `transcription.late-utterance-grace`(10초) 안에 발화가 왔고 회의가 안 끝났을 때. **구현에서 바뀜**: docker Q9(새로고침마다 ERROR) 뒤 새 시작에, astra 리뷰 P1(재부착 직후 stop 이 옛 부착의 마지막 발화를 버림) 뒤 정상 stop 에도 |
 | 부착 전 대조 미룸 | `부착 전 오디오 대조가 늦어 뒤로 미룹니다` | WARN | `sessionId, elapsedMs` | 부착 전 S3 목록 대조가 `transcription.audio.reconcile-before-attach`(2초)를 넘을 때. 행만으로 붙으므로 durable 은 실제보다 작을 수만 있다 |
-| 봉인 전 대조 미룸 | `봉인 전 오디오 대조가 늦어 뒤로 미룹니다` | WARN | `caller(end·start), noteId, sessionId, elapsedMs` | 회의 종료나 새 시작이 리스가 식은 ACTIVE 세션을 봉인하기 전 S3 대조가 `reconcile-before-attach`(2초)를 넘을 때. 그 봉인은 행만으로 굳는다. **구현에서 바뀜**(codex 리뷰 P1, 67b09634·7a0672f0) |
+| 봉인 전 대조 미룸 | `봉인 전 오디오 대조가 늦어 뒤로 미룹니다` | WARN | `caller(end·start·stop·fold·protocol_error), noteId, sessionId, elapsedMs` | 회의 종료나 새 시작이 리스가 식은 ACTIVE 세션을 봉인하기 전 S3 대조가 `reconcile-before-attach`(2초)를 넘을 때. 그 봉인은 행만으로 굳는다. **구현에서 바뀜**(codex 리뷰 P1, 67b09634·7a0672f0) |
+| 원점 다시 읽음 | `전사 원점을 행에서 다시 읽었습니다` / `전사 원점을 행에서 못 읽어 받은 조각으로 정합니다` | INFO / WARN | `sessionId, epoch, captureOriginSamples, heldChunks` / `sessionId, exception` | 부착 전 대조를 미룬 부착은 업체 전송을 원점 확정까지 들고 있다가 행에서 원점을 다시 읽는다(astra 리뷰 P1) |
+| 밀려난 부착의 프로토콜 오류 | `밀려난 전사 부착의 프로토콜 오류라 세션은 두고 이 부착만 끝냅니다` | INFO | `sessionId, epoch, errorCode, detail` | 뒤이어 `전사 부착 끝: cause=superseded`(astra 리뷰 P2) |
 | 업체 마무리 시간 초과 | `전사 갈래가 종료 응답을 못 받고 닫습니다` | WARN | `sessionId, timeoutMs` | 업체 finish 가 상한을 넘었을 때 — detach·supersede·드레인은 3초(D-11), stop 은 `final-drain-timeout` 10초. **구현에서 바뀜**: 계획에 없던 줄 |
-| 전사 공백 기록 | `전사 공백 기록` | INFO | `sessionId, epoch, kind, fromMs, toMs` | 공백 행을 DB 에 쓸 때(새 행·늘린 행 모두). `kind` = `trim`·`not_sent`·`unanswered`. 쓰기 실패는 WARN `전사 공백 기록 실패, 들고 있다가 다시 씁니다`(`sessionId, exception`) |
-| 못 쓴 발화 | `못 쓴 발화를 남기고 전사 부착이 끝납니다` | **ERROR** | `sessionId, epoch, pendingUtterances, cause` | 부착이 끝날 때 DB 줄에 발화가 남았을 때. 줄이 상한(200)을 넘어 버릴 때는 ERROR `DB 에 닿지 못한 발화가 상한을 넘어 가장 오래된 것을 버립니다`(`sessionId`) |
+| 전사 공백 기록 | `전사 공백 기록` | INFO | `sessionId, epoch, kind, fromMs, toMs` | 공백 행을 DB 에 쓸 때(새 행·늘린 행 모두). `kind` = `trim`·`not_sent`·`unanswered`. 쓰기 실패는 WARN `전사 공백 기록 실패, 들고 있다가 다시 씁니다`(`sessionId, exception`). `kind=trim` 은 연결 중 전송 정체로 3초를 넘어 자를 때와 끝날 때 줄에 남은 안 보낸 소리도 포함(astra 리뷰 P2) |
+| 못 쓴 발화 | `못 쓴 발화를 남기고 전사 부착이 끝납니다` | WARN | `sessionId, epoch, pendingUtterances, cause` | 부착이 끝날 때 DB 줄에 발화가 남았을 때. 줄이 상한(200)을 넘어 버릴 때는 ERROR `DB 에 닿지 못한 발화가 상한을 넘어 가장 오래된 것을 버립니다`(`sessionId`). **구현에서 바뀜**(astra 리뷰 P1): 남은 발화는 끝난 부착의 줄로 넘겨 리스 주기가 DB 가 돌아올 때까지 다시 쓴다 — 아직 유실이 아니라 WARN |
+| 밀린 발화 저장 끝 | `끝난 전사 부착의 밀린 발화를 저장했습니다` | INFO | `sessionId, epoch` | 위 줄의 부착이 남긴 것을 다 썼을 때 |
+| 내려가며 발화 유실 | `서버가 내려가 못 쓴 발화를 잃습니다` | **ERROR** | `orphans, pendingUtterances` | 드레인 끝에도 줄에 발화가 남았을 때(진짜 유실). 급사면 이 줄도 없다 |
 | 종료 뒤 거절한 발화 | `종료된 세션에 온 발화를 버립니다` | MEETING_ENDED 면 WARN, 그 밖 **ERROR** | `sessionId, sessionStatus, endReason, startedAtMs` | ACTIVE 가 아닌 세션에 발화가 왔을 때(D-10). 부착 쪽에서 본 같은 거절은 WARN `발화를 받지 않는 세션이라 버립니다`(`sessionId, exception`). **구현에서 바뀜**(lab 20260926T132950Z S5): 회의 종료 뒤 글자를 안 받는 것은 D-10 의도대로라 WARN — 소리는 S3 에 남고 화면이 「못 올린 N초」로 알린다 |
 | 회의 종료 판정 | `회의 종료 판정` | INFO | `noteId, recording, sessionId, sessionStatus, leaseHeld, leaseAgeMs` | 종료 요청이 녹음 판정을 볼 때. 뒤이어 세션을 닫으면 INFO `회의 종료로 전사 세션을 닫습니다`(`noteId, sessionId, wasActive, endReason`). **구현에서 바뀜**: `sessionId` 가 더해졌다 |
 | 워치독 닫음 | `버려진 전사 세션을 닫습니다` | WARN | `sessionId, noteId, leaseAgeMs, abandonAfterMs, seal` | 리스가 식고 abandon-after(60초)가 지나 닫을 때. **구현에서 바뀜**: `noteId` 가 더해졌다 |
@@ -49,7 +53,7 @@ server 로그는 OTel 자바 에이전트가 Grafana Cloud Loki(`grafanacloud-he
 | 저장 미완으로 완료 보류 | `저장이 끝나지 않아 세션을 완료하지 않고 다시 붙게 합니다` | WARN | `sessionId, epoch, finalChunkSeq, ackedThroughSeq` | stop 인데 `finalChunkSeq` 까지 빈칸 없이 S3 에 없어 reattach(STORE_INCOMPLETE)를 보낼 때. **구현에서 바뀜**: 계획에 없던 줄 |
 | 닫힌 세션의 저장 미완 | `세션이 닫혔는데 받은 소리를 다 저장하지 못했습니다` | **ERROR** | `sessionId, epoch, endReason, highestChunkSeq, ackedThroughSeq` | 세션이 다른 곳에서 닫혔는데 이 부착이 받은 소리를 다 올리지 못했을 때(completed 대신 error). **구현에서 바뀜**: 계획에 없던 줄. 쉬던 부착 접기에서 받은 것을 다 저장했으면 이 줄 없이 `쉬던 전사 부착이 닫힌 세션을 알고 끊습니다` INFO 만 남는다(09963804) |
 | S3 flush 상한 넘김 | `종료 전에 오디오를 다 올리지 못했습니다` | WARN | `sessionId, epoch, ackedThroughSeq` | stop·해제·드레인의 S3 flush 상한(10초)을 넘김. 재부착으로 이어 가므로 아직 유실 아님, `epoch` 로 몇 번째 시도인지 본다. 세션이 닫혀 끝난 유실은 위 ERROR. **구현에서 바뀜**: 처음 ERROR 였다가 느린 S3 판에서 재부착마다 ERROR 가 나 WARN 으로(09963804) |
-| S3 부착 상한 넘김 | `S3 에 못 올린 오디오가 상한을 넘어 이 오브젝트를 버리고 다시 붙게 합니다` | **ERROR** | `sessionId, epoch, chunkSeq=a..b, ackedThroughSeq` | 부착당 상한(10MB)을 넘어 reattach(BUFFER_FULL) |
+| S3 부착 상한 넘김 | `S3 에 못 올린 오디오가 상한을 넘어 이 오브젝트를 버리고 다시 붙게 합니다` | WARN | `sessionId, epoch, chunkSeq=a..b, ackedThroughSeq` | 부착당 상한(10MB)을 넘어 reattach(BUFFER_FULL). **구현에서 바뀜**(astra 리뷰 P3): 사건(부착)당 한 줄, 재부착으로 다시 받으므로 아직 유실 아님 |
 
 ## web 이 남기는 것
 
