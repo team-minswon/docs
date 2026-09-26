@@ -39,3 +39,18 @@
 - 첫 운영 배포가 녹음과 겹치면 그 세션의 줄을 시간순으로 본다.
 
 > 구현에서 바뀜(astra 리뷰 P1, 2026-09-26): 신·구 server 가 섞여 도는 롤링 배포와 롤백 동안 워치독은 `greatest(lease_until, last_chunk_at, started_at)` 으로 버려짐을 판정하고, 새 server 는 리스를 밀 때 `last_chunk_at` 도 같이 올린다. 그래야 옛 워치독도 새 녹음을, 새 워치독도 옛 녹음을 닫지 않는다.
+
+## 운영 검증 (병합·배포 뒤, 계획)
+
+lab 은 기능과 진짜 업체를 보지만, ECS 롤링 드레인(종료 신호·ALB 해제·Service Connect), 태스크 2대 사이 재부착, 신·구 server 가 섞인 구간, 옛 web 탭은 운영에만 있다. 테스트 회의 하나로 본다.
+
+| 단계 | 방법 | 승인 |
+|---|---|---|
+| 회의 켜기 | 로컬 Playwright(가짜 마이크에 원고 wav) — 사용자가 한 번 로그인, 세션 저장 | — |
+| 운영 배포 | 테스트 회의를 켜 둔 채 server 배포. 신·구 섞임과 드레인을 한 번 통과 | 배포 승인 |
+| 망 끊김 | `setOffline` 3·15·40초, 탭 닫고 30초 안 다시 열기 | — |
+| 태스크 전환 | `aws ecs update-service --force-new-deployment`, 녹음이 붙은 태스크에 `aws ecs stop-task` | 명령마다 |
+| 판정 | web 콘솔 줄·화면 알림·전사를 원고와 대조, Loki 의 부착 이유·epoch·드레인 줄, ERROR 네 종류 0 | — |
+
+하지 않는 것: RDS·S3·Soniox 장애, 태스크 강제 kill(docker 재현기가 본다). 시작 전에 Loki 로 열린 세션 수를 보고 0 이거나 적을 때만 한다.
+
