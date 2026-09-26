@@ -45,8 +45,9 @@ server 로그는 OTel 자바 에이전트가 Grafana Cloud Loki(`grafanacloud-he
 | 봉인 | `전사 세션 봉인` | INFO, `seal=TRUNCATED` 면 **WARN** | `sessionId, seal, finalChunkSeq, throughSeq, audioSamples, objectCount` | 세션이 닫히며 봉인할 때. **구현에서 바뀜**: 계획은 「기존 줄·기존 키」였으나 이름이 `세션 오디오 봉인` → `전사 세션 봉인` 으로, 키가 위처럼 바뀌었다 |
 | 세션 완료 | `전사 세션 완료` | INFO | `userId, sessionId, epoch, heldMs, audioBytes, segmentCount, pendingUtterances` | stop 으로 completed 를 보낼 때. `heldMs` 는 마지막 부착이 쥔 시간이다. **구현에서 바뀜**: 계획 표에 없던 줄 |
 | 저장 미완으로 완료 보류 | `저장이 끝나지 않아 세션을 완료하지 않고 다시 붙게 합니다` | WARN | `sessionId, epoch, finalChunkSeq, ackedThroughSeq` | stop 인데 `finalChunkSeq` 까지 빈칸 없이 S3 에 없어 reattach(STORE_INCOMPLETE)를 보낼 때. **구현에서 바뀜**: 계획에 없던 줄 |
-| 닫힌 세션의 저장 미완 | `세션이 닫혔는데 받은 소리를 다 저장하지 못했습니다` | **ERROR** | `sessionId, epoch, endReason, highestChunkSeq, ackedThroughSeq` | 세션이 다른 곳에서 닫혔는데 이 부착이 받은 소리를 다 올리지 못했을 때(completed 대신 error). **구현에서 바뀜**: 계획에 없던 줄 |
-| S3 적재 유실 위험 | `종료 전에 오디오를 다 올리지 못했습니다` / `S3 에 못 올린 오디오가 상한을 넘어 이 오브젝트를 버리고 다시 붙게 합니다` | **ERROR** | `sessionId, epoch, ackedThroughSeq` / `sessionId, epoch, chunkSeq=a..b, ackedThroughSeq` | stop·해제·드레인의 S3 flush 상한(10초)을 넘김 / 부착당 상한(10MB)을 넘어 reattach(BUFFER_FULL). **구현에서 바뀜**: 계획에 없던 줄 |
+| 닫힌 세션의 저장 미완 | `세션이 닫혔는데 받은 소리를 다 저장하지 못했습니다` | **ERROR** | `sessionId, epoch, endReason, highestChunkSeq, ackedThroughSeq` | 세션이 다른 곳에서 닫혔는데 이 부착이 받은 소리를 다 올리지 못했을 때(completed 대신 error). **구현에서 바뀜**: 계획에 없던 줄. 쉬던 부착 접기에서 받은 것을 다 저장했으면 이 줄 없이 `쉬던 전사 부착이 닫힌 세션을 알고 끊습니다` INFO 만 남는다(09963804) |
+| S3 flush 상한 넘김 | `종료 전에 오디오를 다 올리지 못했습니다` | WARN | `sessionId, epoch, ackedThroughSeq` | stop·해제·드레인의 S3 flush 상한(10초)을 넘김. 재부착으로 이어 가므로 아직 유실 아님, `epoch` 로 몇 번째 시도인지 본다. 세션이 닫혀 끝난 유실은 위 ERROR. **구현에서 바뀜**: 처음 ERROR 였다가 느린 S3 판에서 재부착마다 ERROR 가 나 WARN 으로(09963804) |
+| S3 부착 상한 넘김 | `S3 에 못 올린 오디오가 상한을 넘어 이 오브젝트를 버리고 다시 붙게 합니다` | **ERROR** | `sessionId, epoch, chunkSeq=a..b, ackedThroughSeq` | 부착당 상한(10MB)을 넘어 reattach(BUFFER_FULL) |
 
 ## web 이 남기는 것
 
