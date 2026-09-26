@@ -4375,6 +4375,11 @@ paths:
                         endedAtMs: 612000
                         startedAt: "2026-08-18T10:10:12Z"
                         endedAt: "2026-08-18T10:19:41Z"
+                      transcriptGaps:
+                      - gapId: "tu-0HZX2K7M9Q4AG-2-640000"
+                        kind: "UNANSWERED"
+                        startedAtMs: 640000
+                        endedAtMs: 652000
                     error: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
@@ -15780,6 +15785,7 @@ components:
           - "gaps"
           - "recording"
           - "segments"
+          - "transcriptGaps"
           type: "object"
           properties:
             recording:
@@ -15883,6 +15889,49 @@ components:
                   nullable: false
                   example: "NOT_REQUESTED"
               description: "화자 분리 진행 상태와 화자 목록"
+              nullable: false
+            transcriptGaps:
+              type: "array"
+              description: "소리는 저장됐는데 받아쓰지 못한 구간. 저장된 발화가 덮는 부분은 뺐고 종류가 달라 겹칠 수 있다\
+                . gaps 와 따로 온다 — gaps 의 공백은 소리 자체가 빈 구간이다"
+              items:
+                required:
+                - "endedAtMs"
+                - "gapId"
+                - "kind"
+                - "startedAtMs"
+                type: "object"
+                properties:
+                  kind:
+                    type: "string"
+                    description: "TRIM 은 업체 재연결 때 버린 앞부분, NOT_SENT 는 다시 붙은 뒤 밀려 와\
+                      \ 소리로만 저장된 조각, UNANSWERED 는 버린 업체 연결이 답하지 않은 꼬리다. 화면에서는 모두 「\
+                      받아쓰지 못했어요」다"
+                    nullable: false
+                    example: "UNANSWERED"
+                    enum:
+                    - "TRIM"
+                    - "NOT_SENT"
+                    - "UNANSWERED"
+                  gapId:
+                    type: "string"
+                    description: "기록에서 결정적으로 만든다. TSID 가 아니다"
+                    nullable: false
+                    example: "tu-0HZX2K7M9Q4AB-2-640000"
+                  endedAtMs:
+                    type: "integer"
+                    description: "회의 축 끝. 시작보다 1초 이상 뒤다"
+                    nullable: false
+                    example: 652000
+                    format: "int64"
+                    minimum: 0
+                  startedAtMs:
+                    type: "integer"
+                    description: "회의 축 시작"
+                    nullable: false
+                    example: 640000
+                    format: "int64"
+                    minimum: 0
               nullable: false
             gaps:
               type: "array"
