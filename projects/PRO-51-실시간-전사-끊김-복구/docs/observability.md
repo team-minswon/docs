@@ -11,25 +11,38 @@ server 로그는 OTel 자바 에이전트가 Grafana Cloud Loki(`grafanacloud-he
 세션 오디오 봉인: sessionId=…, seal=COMPLETE, audioSamples=…, finalChunkSeq=886, objectsStored=3, objectsFailed=0
 ```
 
+> **구현에서 바뀜** (APP-696): 둘째 줄은 `전사 세션 봉인: sessionId=…, seal=…, finalChunkSeq=…, throughSeq=…, audioSamples=…, objectCount=…` 로 이름과 키가 바뀌었다. 위 예는 2026-09-25 운영(재설계 전) 그대로 둔다.
+
 - 거르는 키는 스트림 라벨 `service_name="heymoa-server"` 와 구조화 메타데이터 `scope_name`(클래스 전체 이름), `severity_text` 다. group by 의 정답 키는 `scope_name` 이다(APP-651).
 - 이름은 이 모양을 따르고, 키 이름은 코드와 계약의 이름(`sessionId`, `epoch`, `durableThroughSeq`, `clientInstanceId`, `reason`)을 그대로 쓴다. 시간은 `…Ms` 로 끝낸다.
 - 레벨은 소음 예산이다. 녹음 한 번에 부착 수만큼 나는 줄은 INFO, 초마다 나는 줄은 두지 않는다. 사람이 곧바로 봐야 하는 유실 위험만 ERROR 다. ERROR 는 Grafana IRM → Slack `#alert` 로 간다(APP-651 정비).
 
 ## server 가 남기는 줄
 
-| 사건 | 레벨 | 꼭 실을 키 | 언제 |
-|---|---|---|---|
-| 부착 | INFO | `noteId, sessionId, epoch, clientInstanceId, durableThroughSeq, resendFromSeq, reason, disconnectedMs, pendingChunks, taskId` | connect 가 부착을 만들 때. `reason` 이하 셋은 web 이 connect 헤더로 보낸 값(없으면 `initial`) |
-| 부착 끝 | INFO | `sessionId, epoch, cause(detach·superseded·drain·buffer_full·stop), heldMs, lastAckSeq, providerFinishMs` | 부착이 끝날 때 |
-| 드레인 시작·끝 | INFO | `attachments, flushMs, reattachDelayMs(최대), providerFinishMs` | DesiredStatus 가 STOPPED 로 바뀌었을 때, 끝났을 때 |
-| 업체 갈래 상태 | INFO/WARN | `sessionId, epoch, from, to(LIVE·DEGRADED), cause, attempt, backoffMs` | 상태가 바뀔 때만 |
-| 업체 멈춤 지속 | **ERROR** | `sessionId, degradedMs, attempts, lastCause` | DEGRADED 가 재연결을 넘어 60초를 넘을 때 에피소드당 한 번 |
-| 전사 공백 기록 | INFO | `sessionId, epoch, kind(trim·not_sent·unanswered), fromMs, toMs` | 공백 행을 남기거나 늘릴 때 |
-| 못 쓴 발화 | **ERROR** | `sessionId, epoch, pendingUtterances, cause` | 부착이 끝날 때 DB 줄에 발화가 남았을 때 |
-| 종료 뒤 거절한 발화 | **ERROR** | `sessionId, sessionStatus, endReason, startedAtMs` | ACTIVE 가 아닌 세션에 발화가 왔을 때(D-10) |
-| 회의 종료 판정 | INFO | `noteId, recording, sessionStatus, leaseHeld, leaseAgeMs` | 종료 요청이 녹음 판정을 볼 때 |
-| 워치독 닫음 | WARN | `sessionId, leaseAgeMs, abandonAfterMs, seal` | abandon-after 로 닫을 때 |
-| 봉인 | 기존 줄 | 기존 키 | seal 이 TRUNCATED 면 WARN 으로 올린다 |
+기준 코드: server PRO-51 브랜치 `902fa3a2`(APP-696·697·699). 사건 이름 열이 로그 문자열의 `: ` 앞 그대로다. 키는 코드 순서대로 적는다. 계획과 다른 곳은 「**구현에서 바뀜**」으로 남긴다.
+
+| 사건 | 사건 이름(로그 문자열) | 레벨 | 실리는 키 | 언제 |
+|---|---|---|---|---|
+| 부착 | `전사 부착` | INFO | `userId, noteId, sessionId, epoch, clientInstanceId, durableThroughSeq, resendFromSeq, reason, disconnectedMs, pendingChunks, taskId` | connect 가 부착을 만들 때. `reason` 이하 셋은 web 이 connect 헤더로 보낸 값(없으면 `initial`, 모르는 값이면 `unknown`). **구현에서 바뀜**: `userId` 가 앞에 붙었다 |
+| 부착 끝 | `전사 부착 끝` | INFO | `sessionId, epoch, cause, heldMs, lastAckSeq, providerFinishMs` | 부착이 끝날 때. `cause` = `detach`·`superseded`·`drain`·`buffer_full`·`stop`·`closed`·`protocol_error`. **구현에서 바뀜**: 계획의 다섯에 `closed`(세션이 다른 곳에서 닫힘)·`protocol_error` 가 더해졌다 |
+| 드레인 시작 | `서버가 내려가 전사 부착을 옮깁니다` | INFO | `attachments` | DesiredStatus 가 STOPPED 로 바뀌었을 때. **구현에서 바뀜**: 계획은 시작 줄에도 `flushMs·reattachDelayMs·providerFinishMs` 를 실었지만 시작에는 부착 수만 있다 — 시간은 끝 줄에 있다 |
+| 드레인 중 부착 하나 | `전사 부착을 다른 서버로 넘깁니다` | INFO | `sessionId, epoch, ackedThroughSeq, flushMs, delayMs` | 부착마다 flush 뒤 reattach 를 보낼 때. **구현에서 바뀜**: 계획에 없던 줄 |
+| 드레인 끝 | `전사 부착 옮기기 끝` | INFO | `attachments, elapsedMs, flushMs, reattachDelayMs, providerFinishMs` | 옮기기가 끝났을 때. 시간 셋은 부착들 중 **최대**다. **구현에서 바뀜**: `elapsedMs` 가 더해졌다 |
+| 업체 갈래 상태 | `전사 업체 상태` | LIVE→DEGRADED **WARN**, DEGRADED→LIVE INFO | 끊김: `sessionId, epoch, from, to, cause, attempt, backoffMs` / 회복: `sessionId, epoch, from, to, cause, attempt, degradedMs` | 상태가 바뀔 때만. `cause` = `connectFailed`·`noResponse`·`keepaliveFailed`·`sendFailed:<예외>`·`providerError:<code>:<type>`·`providerClosed:<status>`, 회복은 `answered`(새 연결이 처음 답했을 때, APP-699). **구현에서 바뀜**: 회복 줄은 `backoffMs` 대신 `degradedMs` 를 싣는다 |
+| 업체 연결 실패 | `전사 업체 연결 실패` | WARN | `sessionId, epoch, attempt, backoffMs, exception` | 재연결 시도가 실패할 때마다. **구현에서 바뀜**: 계획에 없던 줄 |
+| 업체 멈춤 지속 | `전사 업체가 오래 멈췄습니다` | **ERROR** | `sessionId, epoch, degradedMs, attempts, lastCause` | DEGRADED 가 60초를 넘을 때 에피소드당 한 번. **구현에서 바뀜**: `epoch` 가 더해졌다 |
+| 업체 마무리 시간 초과 | `전사 갈래가 종료 응답을 못 받고 닫습니다` | WARN | `sessionId, timeoutMs` | 업체 finish 가 상한을 넘었을 때 — detach·supersede·드레인은 3초(D-11), stop 은 `final-drain-timeout` 10초. **구현에서 바뀜**: 계획에 없던 줄 |
+| 전사 공백 기록 | `전사 공백 기록` | INFO | `sessionId, epoch, kind, fromMs, toMs` | 공백 행을 DB 에 쓸 때(새 행·늘린 행 모두). `kind` = `trim`·`not_sent`·`unanswered`. 쓰기 실패는 WARN `전사 공백 기록 실패, 들고 있다가 다시 씁니다`(`sessionId, exception`) |
+| 못 쓴 발화 | `못 쓴 발화를 남기고 전사 부착이 끝납니다` | **ERROR** | `sessionId, epoch, pendingUtterances, cause` | 부착이 끝날 때 DB 줄에 발화가 남았을 때. 줄이 상한(200)을 넘어 버릴 때는 ERROR `DB 에 닿지 못한 발화가 상한을 넘어 가장 오래된 것을 버립니다`(`sessionId`) |
+| 종료 뒤 거절한 발화 | `종료된 세션에 온 발화를 버립니다` | **ERROR** | `sessionId, sessionStatus, endReason, startedAtMs` | ACTIVE 가 아닌 세션에 발화가 왔을 때(D-10). 부착 쪽에서 본 같은 거절은 WARN `발화를 받지 않는 세션이라 버립니다`(`sessionId, exception`) |
+| 회의 종료 판정 | `회의 종료 판정` | INFO | `noteId, recording, sessionId, sessionStatus, leaseHeld, leaseAgeMs` | 종료 요청이 녹음 판정을 볼 때. 뒤이어 세션을 닫으면 INFO `회의 종료로 전사 세션을 닫습니다`(`noteId, sessionId, wasActive, endReason`). **구현에서 바뀜**: `sessionId` 가 더해졌다 |
+| 워치독 닫음 | `버려진 전사 세션을 닫습니다` | WARN | `sessionId, noteId, leaseAgeMs, abandonAfterMs, seal` | 리스가 식고 abandon-after(60초)가 지나 닫을 때. **구현에서 바뀜**: `noteId` 가 더해졌다 |
+| 새 시작이 옛 세션을 닫음 | `버려진 전사 세션 정리` | INFO | `userId, noteId, sessionId, previousStatus, endReason, clientInstanceId, sameClient` | REST 시작이 같은 탭이거나 리스가 식은 ACTIVE 세션을 봉인해 닫을 때(D-16). **구현에서 바뀜**: 계획에 없던 줄 |
+| 봉인 | `전사 세션 봉인` | INFO, `seal=TRUNCATED` 면 **WARN** | `sessionId, seal, finalChunkSeq, throughSeq, audioSamples, objectCount` | 세션이 닫히며 봉인할 때. **구현에서 바뀜**: 계획은 「기존 줄·기존 키」였으나 이름이 `세션 오디오 봉인` → `전사 세션 봉인` 으로, 키가 위처럼 바뀌었다 |
+| 세션 완료 | `전사 세션 완료` | INFO | `userId, sessionId, epoch, heldMs, audioBytes, segmentCount, pendingUtterances` | stop 으로 completed 를 보낼 때. `heldMs` 는 마지막 부착이 쥔 시간이다. **구현에서 바뀜**: 계획 표에 없던 줄 |
+| 저장 미완으로 완료 보류 | `저장이 끝나지 않아 세션을 완료하지 않고 다시 붙게 합니다` | WARN | `sessionId, epoch, finalChunkSeq, ackedThroughSeq` | stop 인데 `finalChunkSeq` 까지 빈칸 없이 S3 에 없어 reattach(STORE_INCOMPLETE)를 보낼 때. **구현에서 바뀜**: 계획에 없던 줄 |
+| 닫힌 세션의 저장 미완 | `세션이 닫혔는데 받은 소리를 다 저장하지 못했습니다` | **ERROR** | `sessionId, epoch, endReason, highestChunkSeq, ackedThroughSeq` | 세션이 다른 곳에서 닫혔는데 이 부착이 받은 소리를 다 올리지 못했을 때(completed 대신 error). **구현에서 바뀜**: 계획에 없던 줄 |
+| S3 적재 유실 위험 | `종료 전에 오디오를 다 올리지 못했습니다` / `S3 에 못 올린 오디오가 상한을 넘어 이 오브젝트를 버리고 다시 붙게 합니다` | **ERROR** | `sessionId, epoch, ackedThroughSeq` / `sessionId, epoch, chunkSeq=a..b, ackedThroughSeq` | stop·해제·드레인의 S3 flush 상한(10초)을 넘김 / 부착당 상한(10MB)을 넘어 reattach(BUFFER_FULL). **구현에서 바뀜**: 계획에 없던 줄 |
 
 ## web 이 남기는 것
 
@@ -50,7 +63,27 @@ web 은 Vercel 에서 돌고 로그 수집 창구가 없다. 새 의존성은 �
 끊김 이유 분포(7일):
 
 ```logql
-sum by (reason) (count_over_time({service_name="heymoa-server"} |= "전사 부착" | regexp "reason=(?P<reason>[a-z_]+)" [7d]))
+sum by (reason) (count_over_time({service_name="heymoa-server"} |= "전사 부착: " | regexp "reason=(?P<reason>[a-z_]+)" [7d]))
+```
+
+> **구현에서 바뀜**: 거르는 문자열이 `"전사 부착"` 이면 `전사 부착 끝`·`전사 부착을 다른 서버로 넘깁니다`·`전사 부착 옮기기 끝` 까지 걸린다. 콜론까지 붙여 `"전사 부착: "` 로 거른다.
+
+부착이 끝난 까닭 분포(7일):
+
+```logql
+sum by (cause) (count_over_time({service_name="heymoa-server"} |= "전사 부착 끝: " | regexp "cause=(?P<cause>[a-z_]+)" [7d]))
+```
+
+배포 한 번의 드레인(최대 시간):
+
+```logql
+{service_name="heymoa-server"} |~ "서버가 내려가 전사 부착을 옮깁니다|전사 부착을 다른 서버로 넘깁니다|전사 부착 옮기기 끝"
+```
+
+업체 상태 전이와 공백:
+
+```logql
+{service_name="heymoa-server"} |~ "전사 업체 상태: |전사 업체가 오래 멈췄습니다|전사 공백 기록: " |= "sessionId=<ID>"
 ```
 
 유실 위험 사건(알림과 같은 것):
@@ -59,4 +92,4 @@ sum by (reason) (count_over_time({service_name="heymoa-server"} |= "전사 부�
 {service_name="heymoa-server"} | severity_text="ERROR" | scope_name=~"com.heymoa.transcription.*"
 ```
 
-사건 이름(「전사 부착」 등)의 최종 문자열은 구현 이슈에서 정하고 이 문서를 고친다.
+사건 이름의 최종 문자열은 APP-696·697·699(server `902fa3a2`)에서 정했고 위 표가 그것이다. 코드의 `log.` 호출을 바꾸면 이 표를 같이 고친다.

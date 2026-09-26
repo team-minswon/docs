@@ -51,6 +51,7 @@ flowchart LR
 ## 계약
 
 - **WebSocket** `asyncapi.yml`(heymoa-server 루트가 원본, docs 합본 미러는 두지 않는다): 재설계로 2.1.0 → 3.2.0. 이 프로젝트에서 connect 헤더(부착 이유·끊긴 시간, D-17)가 더해진다. 필드 이름은 기존 헤더(`clientInstanceId`, `resendFromSeq`)의 camelCase 를 따른다.
+  - **구현에서 바뀜**: 버전은 3.3.1 까지 올랐다(APP-696 3.2.0 · APP-697 3.3.0 · APP-699 3.3.1). 합본 미러도 두었다 — `contracts/specs/asyncapi-web-server.yml` 전사 구간에 옮겼고 합본 `info.version` 은 5.0.0. connect 헤더는 `reconnectReason`·`disconnectedMs`·`pendingChunks` 셋, error 에 `reason`(`MEETING_ENDED`·`SESSION_CLOSED`)이 더해졌다.
 - **REST** `contracts/specs/openapi3-server.yml` 미러: 전사 세션 시작 요청 본문 `clientInstanceId`(D-16), 노트 전사 조회 응답의 전사 공백(D-15). 구현 뒤 `./gradlew clean openapi3` 로 만들어 이슈와 같은 흐름에서 옮긴다.
-- **DB**: 재설계 마이그레이션 `V20260925_1611__transcription_attachment_epoch.sql`(에포크·리스·주인 탭, `audio_objects` 유일 제약 교체), 전사 공백 표(D-15). Flyway 시각 번호 규약을 따른다.
+- **DB**: 재설계 마이그레이션 `V20260925_1611__transcription_attachment_epoch.sql`(에포크·리스·주인 탭, `audio_objects` 유일 제약 교체), 전사 공백 표(D-15) — `V20260926_1728__transcript_gaps.sql` 의 `transcript_gaps`(kind `TRIM`·`NOT_SENT`·`UNANSWERED`), 조회 응답 필드는 `transcriptGaps`. Flyway 시각 번호 규약을 따른다.
 - **server ↔ ai**: 바뀌지 않는다. 불변식만 지킨다 — ai 가 종료 경계를 본 뒤 그 회의의 전사 행 수와 순번은 늘지 않는다.
