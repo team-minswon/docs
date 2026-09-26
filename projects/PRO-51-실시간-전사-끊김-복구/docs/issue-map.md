@@ -33,20 +33,20 @@ flowchart LR
 
 | 초안 | 제품 결과 | 대상 레포 | 선행 초안 | Linear |
 |---|---|---|---|---|
-| [`PRO-51-I01`](issues/PRO-51-I01-server-redesign-base.md) | 끊겨도 세션이 끝나지 않고 같은 녹음에 다시 붙는다 | heymoa-server | 없음 | 미발행 |
-| [`PRO-51-I02`](issues/PRO-51-I02-lease-based-meeting-end.md) | 끊긴 녹음이 회의 종료를 막지 않고 종료 뒤 발화가 ai 경계를 깨지 않는다 | heymoa-server | I01 | 미발행 |
-| [`PRO-51-I03`](issues/PRO-51-I03-abandon-and-same-tab-start.md) | 끊긴 세션을 60초에 닫고 같은 탭의 새 녹음은 409 가 없다 | heymoa-server | I01 | 미발행 |
-| [`PRO-51-I04`](issues/PRO-51-I04-provider-finish-on-detach.md) | 끊김·배포에서 걸친 문장을 잃지 않는다 | heymoa-server | I01 | 미발행 |
-| [`PRO-51-I05`](issues/PRO-51-I05-soniox-branch-tuning.md) | 업체 멈춤을 제때 알리고 재연결이 몰리지 않는다 | heymoa-server | I01 | 미발행 |
-| [`PRO-51-I06`](issues/PRO-51-I06-transcript-gaps.md) | 전사가 빈 구간을 조회할 수 있다 | heymoa-server | I04, I05 | 미발행 |
-| [`PRO-51-I07`](issues/PRO-51-I07-server-recording-logs.md) | 한 녹음의 끊김과 유실 위험을 로그로 되짚는다 | heymoa-server | I02, I04, I05 | 미발행 |
-| [`PRO-51-I08`](issues/PRO-51-I08-new-session-origin.md) | 끊겨 멈춘 시간이 회의 축에 남는다 | heymoa-server | I01 | 미발행 |
-| [`PRO-51-I09`](issues/PRO-51-I09-web-redesign-base.md) | 브라우저가 같은 세션에 다시 붙어 이어 보낸다 | heymoa-web | I01 | 미발행 |
-| [`PRO-51-I10`](issues/PRO-51-I10-disconnect-notice-and-window.md) | 끊김을 5초에 알리고 30초에 멈춘다 | heymoa-web | I09 | 미발행 |
-| [`PRO-51-I11`](issues/PRO-51-I11-newest-three-seconds.md) | 다시 붙은 직후 문장이 전사된다 | heymoa-web | I09 | 미발행 |
-| [`PRO-51-I12`](issues/PRO-51-I12-drop-disk-store.md) | 기기에 음성이 남지 않고 새로고침 뒤 곧바로 녹음된다 | heymoa-web | I09, I03 | 미발행 |
-| [`PRO-51-I13`](issues/PRO-51-I13-provider-notice-and-gap-rows.md) | 받아쓰기 멈춤과 빈 구간이 사실대로 보인다 | heymoa-web | I09, I06 | 미발행 |
-| [`PRO-51-I14`](issues/PRO-51-I14-web-recording-logs.md) | 브라우저 쪽 끊김 흐름이 server 로그와 콘솔에 남는다 | heymoa-web | I10, I07 | 미발행 |
+| [`PRO-51-I01`](issues/PRO-51-I01-server-redesign-base.md) | 끊겨도 세션이 끝나지 않고 같은 녹음에 다시 붙는다 | heymoa-server | 없음 | [APP-696](https://linear.app/minswon/issue/APP-696) |
+| [`PRO-51-I02`](issues/PRO-51-I02-lease-based-meeting-end.md) | 끊긴 녹음이 회의 종료를 막지 않고 종료 뒤 발화가 ai 경계를 깨지 않는다 | heymoa-server | I01 | [APP-697](https://linear.app/minswon/issue/APP-697) |
+| [`PRO-51-I03`](issues/PRO-51-I03-abandon-and-same-tab-start.md) | 끊긴 세션을 60초에 닫고 같은 탭의 새 녹음은 409 가 없다 | heymoa-server | I01 | [APP-698](https://linear.app/minswon/issue/APP-698) |
+| [`PRO-51-I04`](issues/PRO-51-I04-provider-finish-on-detach.md) | 끊김·배포에서 걸친 문장을 잃지 않는다 | heymoa-server | I01 | [APP-699](https://linear.app/minswon/issue/APP-699) |
+| [`PRO-51-I05`](issues/PRO-51-I05-soniox-branch-tuning.md) | 업체 멈춤을 제때 알리고 재연결이 몰리지 않는다 | heymoa-server | I01 | [APP-700](https://linear.app/minswon/issue/APP-700) |
+| [`PRO-51-I06`](issues/PRO-51-I06-transcript-gaps.md) | 전사가 빈 구간을 조회할 수 있다 | heymoa-server | I04, I05 | [APP-701](https://linear.app/minswon/issue/APP-701) |
+| [`PRO-51-I07`](issues/PRO-51-I07-server-recording-logs.md) | 한 녹음의 끊김과 유실 위험을 로그로 되짚는다 | heymoa-server | I02, I04, I05 | [APP-702](https://linear.app/minswon/issue/APP-702) |
+| [`PRO-51-I08`](issues/PRO-51-I08-new-session-origin.md) | 끊겨 멈춘 시간이 회의 축에 남는다 | heymoa-server | I01 | [APP-703](https://linear.app/minswon/issue/APP-703) |
+| [`PRO-51-I09`](issues/PRO-51-I09-web-redesign-base.md) | 브라우저가 같은 세션에 다시 붙어 이어 보낸다 | heymoa-web | I01 | [APP-704](https://linear.app/minswon/issue/APP-704) |
+| [`PRO-51-I10`](issues/PRO-51-I10-disconnect-notice-and-window.md) | 끊김을 5초에 알리고 30초에 멈춘다 | heymoa-web | I09 | [APP-705](https://linear.app/minswon/issue/APP-705) |
+| [`PRO-51-I11`](issues/PRO-51-I11-newest-three-seconds.md) | 다시 붙은 직후 문장이 전사된다 | heymoa-web | I09 | [APP-706](https://linear.app/minswon/issue/APP-706) |
+| [`PRO-51-I12`](issues/PRO-51-I12-drop-disk-store.md) | 기기에 음성이 남지 않고 새로고침 뒤 곧바로 녹음된다 | heymoa-web | I09, I03 | [APP-707](https://linear.app/minswon/issue/APP-707) |
+| [`PRO-51-I13`](issues/PRO-51-I13-provider-notice-and-gap-rows.md) | 받아쓰기 멈춤과 빈 구간이 사실대로 보인다 | heymoa-web | I09, I06 | [APP-708](https://linear.app/minswon/issue/APP-708) |
+| [`PRO-51-I14`](issues/PRO-51-I14-web-recording-logs.md) | 브라우저 쪽 끊김 흐름이 server 로그와 콘솔에 남는다 | heymoa-web | I10, I07 | [APP-709](https://linear.app/minswon/issue/APP-709) |
 
 ## 착수 조건
 
