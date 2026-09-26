@@ -11,6 +11,7 @@
 | [끊김 사다리](state.md) | 끊긴 뒤 몇 초에 브라우저·server·화면이 무엇을 하나. 원인별 한 줄 |
 | [관측](observability.md) | 로그 형식·사건별 키·ERROR 기준·시험과 운영의 LogQL |
 | [출시](rollout.md) | 브랜치·배포 순서·옛 web 과 새 server 호환·되돌리기 |
+| [데이터 관계](erd.md) | 열 넷 추가·`audio_objects` 유일 제약 교체·새 표 `transcript_gaps` |
 | [QA](qa.md) | 세 층(테스트·docker·lab)과 시나리오 Q1~Q12 |
 | [이슈 지도](issue-map.md) | 이슈 6개(초안 14개를 합침)의 선행 관계와 APP 번호 |
 
