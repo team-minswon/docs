@@ -400,6 +400,7 @@ paths:
                       transcript:
                       - text: "이번 주 배포 이슈부터 볼게요"
                         startMs: 0
+                        speaker: "김민수"
                       analysis:
                         overview: "배포 이슈 논의…"
                         actionItems: "- APP-123 수정…"
@@ -1372,11 +1373,13 @@ paths:
         example: "true"
       - name: "kind"
         in: "query"
-        description: "이 종류만 냅니다. ACTION_ITEM은 할 일만, 그 밖은 그 종류의 노드만. 생략하면 전부. 커서·hasMore는 걸러진 목록 기준입니다"
+        description: "이 종류만 냅니다. ACTION_ITEM은 할 일만, 그 밖은 그 종류의 노드만. 생략하면 전부. 커서·hasMore는\
+          \ 걸러진 목록 기준입니다"
         required: false
         schema:
           type: "string"
-          description: "이 종류만 냅니다. ACTION_ITEM은 할 일만, 그 밖은 그 종류의 노드만. 생략하면 전부. 커서·hasMore는 걸러진 목록 기준입니다"
+          description: "이 종류만 냅니다. ACTION_ITEM은 할 일만, 그 밖은 그 종류의 노드만. 생략하면 전부. 커서·\
+            hasMore는 걸러진 목록 기준입니다"
           nullable: false
           enum:
           - "AGENDA"
@@ -3630,7 +3633,8 @@ paths:
       summary: "회의 종료"
       description: "**워크스페이스 멤버 누구나** 노트의 회의를 종료한다. PAUSED 회의도 이 API로 종료하며 별도 pause/resume\
         \ HTTP API는 없다. **응답이 갱신된 노트다** - 없는 동안 화면이 종료 시각을 브라우저의 Date.now() 로 지어냈다\
-        . 열려 있던 전사 세션은 서버가 닫고 봉인한다 - 전에는 ACTIVE 세션을 409 로 거절했다."
+        . **녹음 중(IN_PROGRESS)이면 409 MEETING_RECORDING 이다** - 녹음자가 중지하거나 연결이 끊겨 PAUSED\
+        \ 가 된 뒤 종료한다. 시작만 하고 연결하지 못해 만료된 세션만 남은 회의는 종료하고 그 세션을 닫는다."
       operationId: "endMeeting"
       parameters:
       - name: "noteId"
@@ -3651,6 +3655,14 @@ paths:
               schema:
                 $ref: "#/components/schemas/AppErrorResponse"
               examples:
+                MEETING_RECORDING:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "MEETING_RECORDING"
+                      message: "기록 중인 회의는 중지한 뒤 종료할 수 있습니다."
+                      details: null
                 MEETING_NOT_STARTED:
                   value:
                     success: false
@@ -10398,6 +10410,7 @@ components:
                 required:
                 - "startMs"
                 - "text"
+                - "speaker"
                 type: "object"
                 properties:
                   startMs:
@@ -10406,6 +10419,11 @@ components:
                     nullable: false
                     example: 0
                     format: "int64"
+                  speaker:
+                    type: "string"
+                    description: "조회 시점에 푼 화자 이름. 지정 전 라벨은 「화자 A」, 라벨이 없으면 null"
+                    nullable: true
+                    example: "김민수"
                   text:
                     type: "string"
                     description: "확정(final) 전사 본문, 시간순"
