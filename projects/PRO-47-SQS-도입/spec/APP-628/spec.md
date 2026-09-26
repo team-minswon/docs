@@ -172,7 +172,7 @@ if (!accepted && turn.updatedAt.isBefore(now - ACCEPT_WINDOW)) {
 
 ### 그래서 2단계의 값이 얇아졌다
 
-재실행을 안 하면 `heymoa-ai-task` 가 사는 것은 **배압 관측**과 **배선 통일** 둘인데, 배선 통일은 [PRO-49](https://linear.app/minswon/project/pro-49-회의-분석-요청과-결과를-큐로-9ba81dc6fac7) 로 나갔다. **2단계를 이 이슈에서 뺄지 다시 본다.**
+재실행을 안 하면 `heymoa-ai-task` 가 사는 것은 **배압 관측**과 **배선 통일** 둘인데, 배선 통일은 후속 프로젝트(번호 미정)로 나갔다. **2단계를 이 이슈에서 뺄지 다시 본다.**
 
 ## 8. 남은 열린 결정 하나
 
