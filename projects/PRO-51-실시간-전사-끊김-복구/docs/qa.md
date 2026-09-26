@@ -26,10 +26,31 @@
 | Q8 | 녹음자 끊긴 채 다른 참가자 회의 종료 | docker + lab | 리스가 식기 전 409, 식은 뒤 종료, ai lane `BLOCKED_CONTRACT` 없음, 녹음자에게 「못 올린 N초」 |
 | Q9 | 새로고침 뒤 곧바로 다시 녹음 | docker(Chromium) | 409 없이 새 세션 |
 | Q10 | 진짜 Soniox 망 전환 · kill | lab 1~3회 | 걸친 문장이 남는지, 이음매 누락·중복 수 |
-| Q11 | 옛 web + 새 server | docker | 끊기면 지금처럼 녹음 끝, 세션은 60초 뒤 워치독이 닫음, `commit` 조용히 버림 |
+| Q11 | 옛 web + 새 server | docker | 옛 web 은 끊기면 새 세션을 다시 연다(409 뒤 201). 옛 세션은 리스가 식은 뒤 새 시작이 닫는다(`sameClient=false`). 부착 줄 `reason=initial`. 손실은 옛 web 의 원래 동작만큼 · **구현에서 바뀜**: 처음 기대(「녹음 끝, 워치독이 닫음」)는 옛 web 동작을 잘못 적었다 |
 | Q12 | stop 이 오래 걸리는 판(S3 지연 8초) | docker | 25초 안에 completed, 시간 초과 문구 없음 |
 
 ## 기록
 
 - 판 결과는 재현기 `보고서/data/runs.js` 와 lab report 에 남긴다. 무효 판(다른 빌드와 겹침)은 `invalid_reason`.
 - 프로젝트 마감 PR 에 시나리오별 결과 표를 붙인다.
+
+## 결과 (2026-09-26)
+
+조합: server `902fa3a2`(이미지 `app699`) · web `e9792b6`. 기록 경로는 `heymoa/실시간-전사-장애복구/실험/기록/` 기준.
+
+| # | 결과 | 판정 | 기록 |
+|---|---|---|---|
+| Q1 | 소리 0, 글자 빔 0초 | ✅ | `app699/0926-180053-deploy-drain` |
+| Q2 | kill 소리 0, 글자 1.0초는 NOT_SENT 로 기록 · SIGTERM 소리·글자 0, 재부착 2.9초(드레인 경로) | ✅ | `app699/0926-180503-kill` · `p51final/0926-184449-sigterm-final` |
+| Q3 | web-reset 글자 0 | ✅ | `app706/0926-182357-web-reset-app706` |
+| Q4 | 같은 세션, 글자 14.1초 빔은 not_sent 줄 | ✅ | `app706/0926-182754-…` |
+| Q5 | 30.1초에 멈춤 문구 1회, 자동 재시작 없음, [다시 녹음] 201 같은 clientInstanceId, 끊긴 꼬리 UPLOAD 공백 | ✅ | `p51final/0926-184916-web-outage-55s-restart-final` |
+| Q6 | offline 3ms 노랑, online 1ms 재시도·21ms 성공, server `reason=online` | ✅ | `p51final/0926-190259-web-offline-25s-final` |
+| Q7 | mute: DEGRADED 뒤 5.0초 알림 · down 75초: 유실 0, 60초 ERROR 1번 | ✅ | `app706/0926-183223-…` · `p51final/0926-191126-soniox-down-75s-final` |
+| Q8 | docker: 409 네 번 → `leaseAgeMs=15070` 에 200, 재부착 `reason=MEETING_ENDED` 거절, 화면 「23초를 올리지 못했어요」(실제 19.6초 — ack 못 받은 조각까지 셈) · lab: lane ACTIVE, 자동 분석 1건, 화면 문구 결함 → web `396ca06` 수정 | ✅ server · 🔁 web 재확인 | `p51final/0926-192540-meeting-end-while-cut-final3` · lab `20260926T094944Z` |
+| Q9 | 201 새 세션, 그러나 옛 부착 finish 중 늦은 발화가 ERROR 로 거절(Slack 알림)·글자 0.2초 | ⚠ 수정 중 | `p51final/0926-190720-web-refresh-final` |
+| Q10 | lab 진짜 Soniox 망 전환: 재부착 0.65초, 새 자막 4.4초, 이음매 중복 1 → server `49c7750d` 수정 · kill 은 lab server 한 대라 판정 불가 | 🔁 재확인 | lab `20260926T100707Z` |
+| Q11 | 위 표 기대대로 | ✅ | `p51old/0926-193716-web-reset-final` |
+| Q12 | S3 PUT 8초: stop 12.4초 completed · 보조 16초 판: 재부착이 S3 LIST 를 동기로 기다려 stop 실패(소리 0) | ✅ · ⚠ 수정 중 | `p51s3/0926-193348-stop-s3-slow-8s-final2` · `p51s3/0926-193015-…` |
+
+조용한 망 끊김(DROP)은 server 가 죽은 소켓을 38초 뒤에 알아 종료가 약 53초 막혔다 → 리스를 들어온 조각으로 미는 수정(`49c7750d`) 뒤 재확인.
