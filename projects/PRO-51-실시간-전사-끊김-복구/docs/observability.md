@@ -25,9 +25,10 @@ server 로그는 OTel 자바 에이전트가 Grafana Cloud Loki(`grafanacloud-he
 |---|---|---|---|---|
 | 부착 | `전사 부착` | INFO | `userId, noteId, sessionId, epoch, clientInstanceId, durableThroughSeq, resendFromSeq, reason, disconnectedMs, pendingChunks, taskId` | connect 가 부착을 만들 때. `reason` 이하 셋은 web 이 connect 헤더로 보낸 값(없으면 `initial`, 모르는 값이면 `unknown`). **구현에서 바뀜**: `userId` 가 앞에 붙었다 |
 | 부착 끝 | `전사 부착 끝` | INFO | `sessionId, epoch, cause, heldMs, lastAckSeq, providerFinishMs` | 부착이 끝날 때. `cause` = `detach`·`superseded`·`drain`·`buffer_full`·`stop`·`closed`·`protocol_error`. **구현에서 바뀜**: 계획의 다섯에 `closed`(세션이 다른 곳에서 닫힘)·`protocol_error` 가 더해졌다 |
-| 드레인 시작 | `서버가 내려가 전사 부착을 옮깁니다` | INFO | `attachments` | DesiredStatus 가 STOPPED 로 바뀌었을 때. **구현에서 바뀜**: 계획은 시작 줄에도 `flushMs·reattachDelayMs·providerFinishMs` 를 실었지만 시작에는 부착 수만 있다 — 시간은 끝 줄에 있다 |
-| 드레인 중 부착 하나 | `전사 부착을 다른 서버로 넘깁니다` | INFO | `sessionId, epoch, ackedThroughSeq, flushMs, delayMs` | 부착마다 flush 뒤 reattach 를 보낼 때. **구현에서 바뀜**: 계획에 없던 줄 |
-| 드레인 끝 | `전사 부착 옮기기 끝` | INFO | `attachments, elapsedMs, flushMs, reattachDelayMs, providerFinishMs` | 옮기기가 끝났을 때. 시간 셋은 부착들 중 **최대**다. **구현에서 바뀜**: `elapsedMs` 가 더해졌다 |
+| 드레인 시작 | `서버가 내려가 전사 부착을 옮깁니다` | INFO | `attachments` | ECS 제어면이 이 태스크를 멈추기로 했을 때(D-27, 대상 해제 시작 무렵) 또는 SIGTERM. **구현에서 바뀜**: 계획은 시작 줄에도 `flushMs·reattachDelayMs·providerFinishMs` 를 실었지만 시작에는 부착 수만 있다 — 시간은 끝 줄에 있다 |
+| 드레인 중 부착 하나 | `전사 부착을 다른 서버로 넘깁니다` | INFO | `sessionId, epoch, ackedThroughSeq, flushMs, spreadMs` | 부착마다 차례(`spreadMs`)를 기다리고 flush 뒤 reattach(delayMs=0)를 보낼 때(D-27). **구현에서 바뀜**: 계획에 없던 줄 |
+| 드레인 끝 | `전사 부착 옮기기 끝` | INFO | `attachments, elapsedMs, flushMs, spreadMs, providerFinishMs` | 옮기기가 끝났을 때. 시간 셋은 부착들 중 **최대**다. **구현에서 바뀜**: `elapsedMs` 가 더해졌다 |
+| 드레인 신호 조회 실패 | `태스크가 내려가는지 ECS 에 묻지 못했습니다` | WARN | `errorType` | `DescribeTasks` 실패. 유형이 바뀔 때만 한 줄(D-27). 권한이 빠지면 기동 뒤 첫 주기에 보인다 |
 | 업체 갈래 상태 | `전사 업체 상태` | LIVE→DEGRADED **WARN**, DEGRADED→LIVE INFO | 끊김: `sessionId, epoch, from, to, cause, attempt, backoffMs` / 회복: `sessionId, epoch, from, to, cause, attempt, degradedMs` | 상태가 바뀔 때만. `cause` = `connectFailed`·`noResponse`·`keepaliveFailed`·`sendFailed:<예외>`·`providerError:<code>:<type>`·`providerClosed:<status>`, 회복은 `answered`(새 연결이 처음 답했을 때, APP-699). **구현에서 바뀜**: 회복 줄은 `backoffMs` 대신 `degradedMs` 를 싣는다 |
 | 업체 연결 실패 | `전사 업체 연결 실패` | WARN | `sessionId, epoch, attempt, backoffMs, exception` | 재연결 시도가 실패할 때마다. **구현에서 바뀜**: 계획에 없던 줄 |
 | 업체 멈춤 지속 | `전사 업체가 오래 멈췄습니다` | **ERROR** | `sessionId, epoch, degradedMs, attempts, lastCause` | DEGRADED 가 60초를 넘을 때 에피소드당 한 번. **구현에서 바뀜**: `epoch` 가 더해졌다 |

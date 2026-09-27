@@ -20,7 +20,7 @@ flowchart LR
         BR --> ACC["UtteranceAccumulator<br/>&lt;end&gt; 에서 발화"]
         ACC --> SEG[("transcript_segment")]
         LEASE["리스 스케줄러<br/>5초마다 now+15초"] --> SESS[("transcription_sessions<br/>owner_epoch · lease_until · owner_client_id")]
-        DRAIN["드레인 스케줄러<br/>ECS DesiredStatus 2초"] -->|"flush 뒤 reattach"| SOCK
+        DRAIN["드레인 스케줄러<br/>ECS DescribeTasks 5초"] -->|"flush 뒤 reattach"| SOCK
     end
     SEG -->|"실시간 분석 폴링"| AI["heymoa-ai live lane"]
 ```

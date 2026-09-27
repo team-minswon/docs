@@ -26,7 +26,7 @@ stateDiagram-v2
 
 | 끊긴 뒤 | 브라우저 | 화면 | server |
 |---|---|---|---|
-| 0초 | close 면 곧바로 알고 0.5초 뒤 재부착. reattach 를 받았으면 그 `delayMs`(0~3초) 뒤. 조용한 먹통은 아직 모름 | 없음 | 소켓이 닫혔으면 detach: S3 flush 와 업체 finish(3초) 병렬 |
+| 0초 | close 면 곧바로 알고 0.5초 뒤 재부착. 드레인의 reattach 는 곧바로(`delayMs=0`), 저장 미완·버퍼 가득은 0~3초 뒤. 조용한 먹통은 아직 모름 | 없음 | 소켓이 닫혔으면 detach: S3 flush 와 업체 finish(3초) 병렬 |
 | 0~5초 | [0.5, min(5, 0.5·2ⁿ)]초 지터로 재시도 | 없음 | 새 부착이 epoch+1 로 곧바로 이김 |
 | 5초 | 계속 | 노랑 | — |
 | 영수증 10초 없음 | 아직 붙은 줄 앎 | 같은 노랑 | — |
@@ -41,7 +41,7 @@ stateDiagram-v2
 
 | 원인 | 누가 먼저 아나 | 결과 |
 |---|---|---|
-| 배포(ECS 드레인) | server(DesiredStatus) | flush 뒤 reattach. 드레인 중 조각은 옛 갈래가 듣는다(D-12) |
+| 배포(ECS 드레인) | server(ECS 제어면 DescribeTasks, D-27) | flush 뒤 reattach. 드레인 중 조각은 옛 갈래가 듣는다(D-12) |
 | SIGTERM(LB 가 먼저 안 뺌) | server(컨텍스트 종료) | 배포와 같은 경로 |
 | 급사 | 브라우저(FIN) | 다른 태스크로 재부착. 쓰던 발화 하나 유실 |
 | 망 전환 | 브라우저(close) | 0.5초 뒤 재부착 |
