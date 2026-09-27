@@ -64,7 +64,9 @@ server 로그는 OTel 자바 에이전트가 Grafana Cloud Loki(`grafanacloud-he
 
 | 지표 | 타입 · 태그 | 무엇 |
 |---|---|---|
-| `transcription.reattach.gap` | Timer · `reason` | 다시 붙을 때 web 이 보고한 끊겨 있던 시간(`disconnectedMs`). `initial` 과 값 없는 부착은 뺀다. SLO 「재연결 ≤3초」는 `histogram_fraction(0, 3, …)` 로 본다. ⚠ 드레인 재부착은 소켓이 살아 있어 늘 0 — 체감 시간은 APP-716 |
+| `transcription.reattach.gap` | Timer · `reason` | 다시 붙을 때 web 이 보고한 끊겨 있던 시간(`disconnectedMs`). `initial` 과 값 없는 부착은 뺀다. ⚠ 드레인 재부착은 web 이 reattach 를 받자마자 connect 해 늘 0 에 가깝다 — 체감 시간은 `reattach.duration`, SLO 는 `reattach.completed` 로 본다(APP-716) |
+| `transcription.reattach.duration` | Timer · `reason` | 사용자가 기다린 재부착 시간 = web 의 `disconnectedMs` + 이 서버에서 소켓이 열린 뒤 connected 를 보내기까지. 두 구간 모두 한 서버 안의 경과라 서버 간 시계 차가 없다. 과소 추정 — 새 소켓의 TCP·TLS·업그레이드 왕복과 connected 가 브라우저에 닿는 시간이 빠진다. `initial`·드레인이 돌려보낸 부착·밀려난 부착·connected 전송 실패는 재지 않는다(APP-716) |
+| `transcription.reattach.completed` | Counter · `reason`, `slo=met\|missed` | 위 시간이 3초 이내면 `met`. SLO 「재연결 ≤3초」 = `met / (met + missed)`. 타이머와 달리 기동 때 0 으로 나가므로 배포 직후에도 `increase()` 에 잡힌다(APP-716) |
 | `transcription.session.sealed` | Counter · `seal` | 세션의 **첫** 봉인에서 한 번, 트랜잭션 커밋 뒤. 워치독과 스트림이 둘 다 봉인해도 한 번 |
 | `transcription.audio.lost` | Counter(ms) | 받았는데(번호가 매겨졌거나 전사됐는데) 봉인 시점에 S3 에 없는 소리. ACK 로 확인된 번호와 캡처만 뛴 구간(백그라운드)은 세지 않는다. `lost > 0` 이면 TRUNCATED 이지만, TRUNCATED 가 곧 유실은 아니다(stop 없이 접힌 세션) |
 | `transcription.gap.duration` | Counter(ms) · `kind` | 전사 공백 행이 **새로 늘어난 길이**만 더한다(같은 구간 재기록을 두 번 세지 않게) |
@@ -73,7 +75,7 @@ server 로그는 OTel 자바 에이전트가 Grafana Cloud Loki(`grafanacloud-he
 
 비용 `transcription.audio.estimated_cost_usd` 는 td:44 부터 Soniox 단가(시간당 $0.12)다. 그 전 값은 옛 업체 단가로 약 3.25배 크다.
 
-⚠ **드물게 오르는 카운터는 첫 증가가 `increase()` 에 안 보인다** — 계열이 1 로 태어나서다. 태스크가 뜰 때마다 되풀이되므로 봉인·중단·유실은 적게 보인다. 알려진 태그 조합을 기동 때 0 으로 등록하는 것이 APP-716.
+⚠ **카운터는 기동 때 알려진 태그 조합마다 0 으로 내보낸다(APP-716)** — 등록만으로는 OTel 이 계열을 안 내보내 `increment(0.0)` 을 한다. 그래서 봉인·중단·유실의 첫 증가도 `increase()` 에 보인다. **타이머(`final.latency`·`session.duration`·`reattach.*`)는 그대로다** — 새 태스크의 첫 기록이 `increase()`/`rate()` 에서 빠지므로 배포 직후에는 `reattach.completed` 카운터나 원값(`histogram_count`·`histogram_sum`)을 본다.
 
 대시보드: Grafana `heymoa` 폴더 「실시간 전사」(APP-715).
 

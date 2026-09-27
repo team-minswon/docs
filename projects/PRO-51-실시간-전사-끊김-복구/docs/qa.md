@@ -243,3 +243,18 @@ SLI 계측(server#268)과 러너 스위치(server#269, APP-714)를 함께 담은
 
 **판정: 통과.** 드러난 지표 결함 둘(드문 카운터 첫 증가 누락, 드레인 재부착 gap 0초)은 APP-716.
 
+
+## APP-716 배포 검증 — 무쉼 원고로 녹음 중 롤링 배포
+
+2026-09-27 td:44 → td:45(`b866bc47`). `prod-verify --mode hold:10 --wav 원고-무쉼.wav`(269초, 0.25초 넘는 쉼 합 7.6초) — 배포 전환이 어디서 걸려도 말하는 도중이 되게 했다. 기록 `실시간-전사-장애복구/운영검증/기록/20260927T084925-hold_10`.
+
+| 본 것 | 값 |
+|---|---|
+| 기동 뒤 0 계열 | 태스크 둘 다 `reattach.completed` 16계열(8 사유 × met·missed), `session.sealed`·`gap.duration`·`audio.lost` 도 0 으로 보임 |
+| 전환 1 (옛 A → 옛 B, td:44) | reattach 수신 → connected 194ms, flushMs 452, liveLagMs 700, lateChunks 0 |
+| 전환 2 (옛 B → 새, td:45) | reattach 수신 → connected 778ms, flushMs 527, liveLagMs 1300, lateChunks 0 |
+| `reattach.duration` | 1건 0.65초, `slo=met` (전환 2. 전환 1 은 td:44 라 새 지표가 없다) |
+| `reattach.gap` | 0 — 드레인 경로에서 0 이라는 예상과 같다 |
+| 원고 대조 | 겹친 번호 0, transcriptGaps 0 |
+
+**발견:** 롤링 배포가 곧 드레인될 옛 태스크로 세션을 넘겨 한 배포에 전환이 두 번 일어났다(핀볼). 두 번째 전환의 liveLag 가 더 컸다. 판단 거리로 남긴다.
