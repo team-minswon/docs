@@ -227,3 +227,19 @@ web `88ce54c` → dev·main(Vercel Production). 재부착 시도 중 `connected`
 원고 대조: 빠진 번호 1(매 판 녹음 시작 직전)뿐, `transcriptGaps` 0, 겹침 0. server 전사 ERROR·WARN 0, 중지 completed 1.1초. 사소: 붙은 뒤 버린 옛 시도가 `reconnect result ok:false WEBSOCKET_CLOSED` 를 한 번 늦게 찍는다.
 
 **판정: 통과.** D-27 드레인 + APP-705 수정으로 태스크 전환 때 끊김 0.6초·공백 0. 첫 재연결이 ALB 에 남은 같은 태스크로 가는 것은 그대로지만, 튕김을 곧바로 따라 실시간 창 3초 안에 붙는다.
+
+### APP-713 SLI 배포 검증 — 녹음 중 롤링 배포 (2026-09-27 16:43 KST, server td:44 `6152824a` · web `5ea3d5c`)
+
+SLI 계측(server#268)과 러너 스위치(server#269, APP-714)를 함께 담은 `6152824a` 를 gorae self-hosted 러너가 굽고 배포했다. 배포 자체를 무대로 `prod-verify.mjs --mode hold:10` 녹음을 켜 둔 채 `deploy.yml` 롤링을 돌렸다. 기록 `운영검증/기록/20260927T074255-hold_10/`, 노트 `0RR6AHYE92X5P`, 세션 `0RR6TJEKACS5T`. 첫 배포 시도는 gorae 에 `aws` 가 없어 이미지 확인 단계에서 실패 → AWS CLI v2 설치 뒤 다시 돌렸다.
+
+| 녹음 시각 | 사건 |
+|---|---|
+| 374.2s | 붙어 있던 태스크 드레인 → 브라우저 `reattach`(`delayMs=0`, 보내지 못한 조각 5) |
+| 375.2s | 다른 태스크에 epoch 2 부착: `durableThroughSeq=3677`, `lateChunks=0`, `liveLagMs=1600` |
+
+따라잡기 실측(발화 시작 → 첫 partial, 발화 끝 → final 을 재부착 전 중앙값과 비교): 재부착 순간 시작된 발화 하나만 첫 글자 +1.81초·final +0.79초, 3.5초 뒤 시작한 다음 발화부터 추가 지연 0. 밀린 1.6~1.8초를 3.5초 안에 소화 — 짧은 밀림은 재부착 때 한꺼번에 보내 1.2배 추정보다 빨리 따라잡는다.
+
+원고 대조: 빠진 번호 1(매 판 녹음 시작 직전)뿐, 겹침 0, `transcriptGaps` 0. 중지 completed 1.1초. server ERROR 0, WARN 2 = 새 태스크 Flyway `outOfOrder` 안내. 새 지표: `session.sealed{seal=COMPLETE}` 1, `session.active` 1→0, `final.latency` p95 0.72초, `reattach.gap{server_reattach}` 1건 0초.
+
+**판정: 통과.** 드러난 지표 결함 둘(드문 카운터 첫 증가 누락, 드레인 재부착 gap 0초)은 APP-716.
+

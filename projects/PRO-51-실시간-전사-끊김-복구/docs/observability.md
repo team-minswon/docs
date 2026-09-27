@@ -58,6 +58,25 @@ server 로그는 OTel 자바 에이전트가 Grafana Cloud Loki(`grafanacloud-he
 | S3 flush 상한 넘김 | `종료 전에 오디오를 다 올리지 못했습니다` | WARN | `sessionId, epoch, ackedThroughSeq` | stop·해제·드레인의 S3 flush 상한(10초)을 넘김. 재부착으로 이어 가므로 아직 유실 아님, `epoch` 로 몇 번째 시도인지 본다. 세션이 닫혀 끝난 유실은 위 ERROR. **구현에서 바뀜**: 처음 ERROR 였다가 느린 S3 판에서 재부착마다 ERROR 가 나 WARN 으로(09963804) |
 | S3 부착 상한 넘김 | `S3 에 못 올린 오디오가 상한을 넘어 이 오브젝트를 버리고 다시 붙게 합니다` | WARN | `sessionId, epoch, chunkSeq=a..b, ackedThroughSeq` | 부착당 상한(10MB)을 넘어 reattach(BUFFER_FULL). **구현에서 바뀜**(astra 리뷰 P3): 사건(부착)당 한 줄, 재부착으로 다시 받으므로 아직 유실 아님 |
 
+## server 가 내보내는 지표 (APP-713)
+
+로그 regexp 로 재던 SLI 를 메트릭으로 옮겼다(server#268, 운영 td:44 `6152824a` 2026-09-27). 전부 `TranscriptionMetrics` 가 `Metrics.globalRegistry` 로 낸다 — 주입 레지스트리는 운영 Prometheus 에 닿지 않는다(APP-405). Prometheus 이름은 점이 밑줄로, 카운터는 `_total`, 타이머는 native histogram(`histogram_quantile`·`histogram_fraction`)이다.
+
+| 지표 | 타입 · 태그 | 무엇 |
+|---|---|---|
+| `transcription.reattach.gap` | Timer · `reason` | 다시 붙을 때 web 이 보고한 끊겨 있던 시간(`disconnectedMs`). `initial` 과 값 없는 부착은 뺀다. SLO 「재연결 ≤3초」는 `histogram_fraction(0, 3, …)` 로 본다. ⚠ 드레인 재부착은 소켓이 살아 있어 늘 0 — 체감 시간은 APP-716 |
+| `transcription.session.sealed` | Counter · `seal` | 세션의 **첫** 봉인에서 한 번, 트랜잭션 커밋 뒤. 워치독과 스트림이 둘 다 봉인해도 한 번 |
+| `transcription.audio.lost` | Counter(ms) | 받았는데(번호가 매겨졌거나 전사됐는데) 봉인 시점에 S3 에 없는 소리. ACK 로 확인된 번호와 캡처만 뛴 구간(백그라운드)은 세지 않는다. `lost > 0` 이면 TRUNCATED 이지만, TRUNCATED 가 곧 유실은 아니다(stop 없이 접힌 세션) |
+| `transcription.gap.duration` | Counter(ms) · `kind` | 전사 공백 행이 **새로 늘어난 길이**만 더한다(같은 구간 재기록을 두 번 세지 않게) |
+| `transcription.session.active` | Gauge | 이 인스턴스에서 지금 열린 Soniox 연결 수. 인스턴스 합이 동시 스트림 — 동시 한도 10(D-19) |
+| `transcription.final.latency` | Timer | 발화 끝 소리를 실은 조각이 서버에 들어온 시각 → 확정 행 저장. 옛 `transcription.completed.latency`(부착 뒤 경과였다)를 바꿨다 |
+
+비용 `transcription.audio.estimated_cost_usd` 는 td:44 부터 Soniox 단가(시간당 $0.12)다. 그 전 값은 옛 업체 단가로 약 3.25배 크다.
+
+⚠ **드물게 오르는 카운터는 첫 증가가 `increase()` 에 안 보인다** — 계열이 1 로 태어나서다. 태스크가 뜰 때마다 되풀이되므로 봉인·중단·유실은 적게 보인다. 알려진 태그 조합을 기동 때 0 으로 등록하는 것이 APP-716.
+
+대시보드: Grafana `heymoa` 폴더 「실시간 전사」(APP-715).
+
 ## web 이 남기는 것
 
 web 은 Vercel 에서 돌고 로그 수집 창구가 없다. 새 의존성은 들이지 않는다.
