@@ -187,3 +187,27 @@ X1 `20260926T164853Z` ✅: 새로고침 뒤 [녹음] 가능 86.7초 → **4.2초
 
 앞선 세 판(+26.2·+28.7·+25.4초)과 같다. **태스크 메타데이터의 `DesiredStatus` 는 에이전트가 멈춤을 받을 때(= SIGTERM 무렵)에야 바뀐다.** 제어면은 해제 지연(60초) 전체만큼 먼저 안다. docker 의 `sigterm-final` 판에서 `reattach` 경로 자체는 동작했으니, 틀린 것은 신호원이다.
 
+
+### D-27 운영 재검증 (2026-09-27 11:00 KST, server td:42 `e70df912` · web `8f2718e`)
+
+server #265 → dev `e70df912`, web `8f2718e` → dev·main(Vercel Production 10:31 KST). deploy run 36286805768 로 td:42 가 10:59 KST 에 2태스크로 안정됐다. 새 태스크의 Loki WARN 은 Flyway `outOfOrder` 2건(평소 것)뿐이고 「태스크가 내려가는지 ECS 에 묻지 못했습니다」 0건 — `ecs:DescribeTasks` 권한이 통한다.
+
+판: 녹음 6분(hold:6) 중 녹음이 붙은 태스크를 `stop-task`. 기록 `운영검증/기록/20260927T020020-hold_6/`(compare.txt·timeline.jsonl), ECS/ALB 폴링 `운영검증/신호/d27.tsv`, 조작 `신호/d27-actions.log`. 노트 `0RR4C4DRRX0ZH`, 세션 `0RR4C50PCX154`. 시각 UTC.
+
+| 시각 | 사건 |
+|---|---|
+| 02:00:23.7 | 녹음 시작, epoch 1, 태스크 `9ccd4484` |
+| 02:00:31 | `stop-task 9ccd4484` |
+| 02:00:32.02 | server 「서버가 내려가 전사 부착을 옮깁니다: attachments=1」 — stop 뒤 1초 |
+| 02:00:32.56 | 「전사 부착을 다른 서버로 넘깁니다」 `ackedThroughSeq=79, flushMs=523, spreadMs=0` |
+| 02:00:33.01 | 「전사 부착 옮기기 끝」 `elapsedMs=984, providerFinishMs=447` |
+| 02:00:33 | 폴링: `9ccd4484` desired `STOPPED`/`DEACTIVATING`, ALB 대상은 아직 healthy |
+| — | 브라우저: `reattach delayMs=0 SERVER_DRAINING` → 곧바로 재연결 → ALB 가 같은 태스크로 보내 `reattach delayMs=108` 로 튕김 → web 은 재부착 중이라 무시(`realtime-session.ts` `reattach()` 의 `if (this.reattaching) return`)하고 소켓 닫힘을 1.5초 기다림 → `WEBSOCKET_CLOSED` → 572ms 뒤 재시도 |
+| 02:00:35.98 | 태스크 `552073cd` 에 epoch 2 부착: `reason=server_reattach, disconnectedMs=2214, resendFromSeq=80, durableThroughSeq=79` |
+| 02:02:04 무렵 | 폴링: `9ccd4484` `STOPPING`(SIGTERM) |
+
+끊김 약 3.4초. web live 이벤트 `lateChunks=10, liveLagMs=3000`. 멈춤 문구 없음, 노랑 없음, 중지 completed(1.1초), server transcription ERROR·WARN 0. 원고 대조: 빠진 번호 1·3, 겹침 0. 1 은 매 판 나오는 녹음 시작 직전. 3 은 `transcriptGaps` NOT_SENT 8000~9000ms 한 줄로 화면에 표시됐다 — 밀린 소리가 실시간 창 3초를 넘어 late 조각으로 처리됐다(server `route()` 의 late → NOT_SENT).
+
+**판정: 통과 — 드레인이 되살아났다.** ALB 끊김·SIGTERM 보다 약 90초 먼저 server 가 옮겼다. 예전(D-19, 메타데이터)엔 ALB 가 끊은 뒤에야 알았다.
+
+**다만 공백 1초.** 새벽 td:41 판들(드레인은 죽어 있었고 ALB 끊김 뒤 0.5초 재부착·누락 0)보다 끊김이 길었다. 원인 둘: ALB 가 아직 같은 태스크로 보낸 첫 재연결의 튕김, web 이 재부착 중 받은 reattach 를 무시하고 소켓 닫힘을 기다린 1.5초. 후속 후보(이슈 미생성): web 이 재부착 시도 중 받은 reattach 를 곧바로 따라 다음 시도 → 끊김 약 1.9초로 실시간 창 안, 공백 0 기대.
