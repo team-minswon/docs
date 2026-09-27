@@ -171,7 +171,7 @@ X1 `20260926T164853Z` ✅: 새로고침 뒤 [녹음] 가능 86.7초 → **4.2초
 | G4 안내가 사실과 맞음 | 30초 창 「N초를 올리지 못했어요」, 새 탭 이어받기로 거짓 「다른 탭·기기」 잠김 제거 |
 | G5 로그로 재구성 | 매 판 web 콘솔 줄·Loki 부착/공백/정리 줄로 시각까지 맞춰 원인을 짚었다 |
 
-남은 후속: `DesiredStatus` 드레인은 ALB 가 먼저 끊어 운영에서 안 쓰임(걷어내거나 target health 로), 다른 **기기**의 식은 리스는 워치독까지 잠김(노트 응답에 리스 판정 계약), Q12 23505 WARN 소음, dev e2e 누적 시간 실패.
+남은 후속: `DesiredStatus` 드레인은 ALB 가 먼저 끊어 운영에서 안 쓰임(걷어내거나 target health 로), 다른 **기기**의 식은 리스는 워치독까지 잠김(노트 응답에 리스 판정 계약), Q12 23505 WARN 소음, dev e2e 누적 시간 실패. 화자 분리 원점 이원화(추정, 운영 흔적 0): 세션 원점을 전사는 받은 첫 조각·행에서, 화자 분리는 S3 에 남은 첫 오브젝트(`MergePlan.kt:81`)에서 따로 읽어, 첫 조각이 S3 에 없으면 그 세션의 화자 구간이 빠진 길이만큼 밀린다. 교차 테스트 없음 — 세션 행에 원점을 한 번 기록하고 교차 테스트를 두는 것이 추천(미착수).
 
 ### 드레인 신호 실측 (2026-09-27 09:33 KST, 같은 이미지 force-new-deployment, 녹음 중)
 
@@ -211,3 +211,19 @@ server #265 → dev `e70df912`, web `8f2718e` → dev·main(Vercel Production 10
 **판정: 통과 — 드레인이 되살아났다.** ALB 끊김·SIGTERM 보다 약 90초 먼저 server 가 옮겼다. 예전(D-19, 메타데이터)엔 ALB 가 끊은 뒤에야 알았다.
 
 **다만 공백 1초.** 새벽 td:41 판들(드레인은 죽어 있었고 ALB 끊김 뒤 0.5초 재부착·누락 0)보다 끊김이 길었다. 원인 둘: ALB 가 아직 같은 태스크로 보낸 첫 재연결의 튕김, web 이 재부착 중 받은 reattach 를 무시하고 소켓 닫힘을 기다린 1.5초. 후속 후보(이슈 미생성): web 이 재부착 시도 중 받은 reattach 를 곧바로 따라 다음 시도 → 끊김 약 1.9초로 실시간 창 안, 공백 0 기대.
+
+### APP-705 튕김 재검증 (2026-09-27 11:22 KST, server td:42 `e70df912` · web `88ce54c`)
+
+web `88ce54c` → dev·main(Vercel Production). 재부착 시도 중 `connected` 전에 reattach 를 받으면 소켓을 곧바로 버리고 서버 `delayMs` 뒤 다시 붙는다(`attachUnlessBounced`). 거듭 튕기면 두 번째부터 재시도 간격 이상을 둔다 — 고치기 전엔 `delayMs=0` 이 이어지면 450ms 동안 소켓 22개(codex astra 지적). 드레인 테스트 여섯을 한 describe 로 모았다. 게이트: vitest 1843·lint·typecheck·build 통과, e2e 는 dev 에서 원래 깨진 1건만. astra 가 짚은 기존 동작 둘은 남겼다: `connected` 와 같은 프레임에 온 reattach 는 버려진다, 첫 connect 가 튕기면 마이크 시작이 늦다.
+
+판: D-27 판과 같다(hold:6 중 붙은 태스크 `stop-task`). 기록 `운영검증/기록/20260927T022217-hold_6/`, 폴링 `운영검증/신호/d28.tsv`, 조작 `신호/d28-actions.log`. 노트 `0RR4H587KECXS`, 세션 `0RR4H5XKFECY9`. 시각 UTC.
+
+| 시각 | 사건 |
+|---|---|
+| 02:22:28 | `stop-task 207253f1` |
+| 약 2초 뒤 | 브라우저 `reattach delayMs=0` → 첫 재연결이 또 같은 태스크로 가 `reattach` 332ms 로 튕김 → 곧바로 따름 |
+| 튕김 뒤 0.6초 | 다른 태스크에 epoch 2 부착: `durableThroughSeq=88`, `lateChunks=0`, `liveLagMs=1100` |
+
+원고 대조: 빠진 번호 1(매 판 녹음 시작 직전)뿐, `transcriptGaps` 0, 겹침 0. server 전사 ERROR·WARN 0, 중지 completed 1.1초. 사소: 붙은 뒤 버린 옛 시도가 `reconnect result ok:false WEBSOCKET_CLOSED` 를 한 번 늦게 찍는다.
+
+**판정: 통과.** D-27 드레인 + APP-705 수정으로 태스크 전환 때 끊김 0.6초·공백 0. 첫 재연결이 ALB 에 남은 같은 태스크로 가는 것은 그대로지만, 튕김을 곧바로 따라 실시간 창 3초 안에 붙는다.
