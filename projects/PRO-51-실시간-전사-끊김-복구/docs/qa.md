@@ -173,3 +173,17 @@ X1 `20260926T164853Z` ✅: 새로고침 뒤 [녹음] 가능 86.7초 → **4.2초
 
 남은 후속: `DesiredStatus` 드레인은 ALB 가 먼저 끊어 운영에서 안 쓰임(걷어내거나 target health 로), 다른 **기기**의 식은 리스는 워치독까지 잠김(노트 응답에 리스 판정 계약), Q12 23505 WARN 소음, dev e2e 누적 시간 실패.
 
+### 드레인 신호 실측 (2026-09-27 09:33 KST, 같은 이미지 force-new-deployment, 녹음 중)
+
+`운영검증/신호/poll.sh` 로 ECS 제어면·ALB 대상 상태를 약 3초 간격으로 적고, 녹음(`20260927T003227-hold_14`)과 server 로그를 맞췄다. 녹음이 붙은 태스크 `e55f5dc0`(UTC):
+
+| 시각 | 사건 | ALB 끊김 기준 |
+|---|---|---|
+| 00:37:00~13 | 제어면 `desiredStatus=STOPPED`, `lastStatus=DEACTIVATING` (`ecs:DescribeTasks`) | **−63~76초** |
+| 00:37:15 | ALB 대상 `draining` (`elbv2:DescribeTargetHealth`) | −61초 |
+| 00:38:16.9 | ALB 가 소켓을 닫음 → 브라우저 0.5초 뒤 새 태스크에 재부착(epoch 2, 1.1초) | 0 |
+| 00:38:33 | 제어면 `STOPPING`(SIGTERM) | +16초 |
+| 00:38:35.2 | server 「서버가 내려가 전사 부착을 옮깁니다: attachments=0」 — 메타데이터 `DesiredStatus` 또는 컨텍스트 종료 | +18초 |
+
+앞선 세 판(+26.2·+28.7·+25.4초)과 같다. **태스크 메타데이터의 `DesiredStatus` 는 에이전트가 멈춤을 받을 때(= SIGTERM 무렵)에야 바뀐다.** 제어면은 해제 지연(60초) 전체만큼 먼저 안다. docker 의 `sigterm-final` 판에서 `reattach` 경로 자체는 동작했으니, 틀린 것은 신호원이다.
+
