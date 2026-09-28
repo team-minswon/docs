@@ -64,7 +64,9 @@ sequenceDiagram
 
 **재시도와 재처리.** 실패한 배치는 ack 되지 않아 pending 에 남고 다음 tick 이 다시 든다. 배달 횟수가 `policies.live` 의 상한을 넘으면 `FAILED` 로 로그에 남기고 ack 한다 — 이것은 버리는 것이 아니라 **대기 칸으로 옮겨 그 노트의 다음 배치를 막지 않는 것**이다. 포기하는 선은 없다. `FAILED` 로그가 곧 재처리의 outbox 다 — 행에 `next_attempt_at`·`republished_at` 을 두고, 정합성 폴링이 relay 로서 backoff 가 지난 행을 같은 스트림에 재처리 요청으로 다시 XADD 한 뒤 표시한다. 표시가 있어 폴링이 겹쳐 돌아도 한 창에 한 번만 넣고, `PROCESSED` 가 될 때까지 멈추지 않는다. backoff 는 배달 횟수마다 두 배로 늘고 상한이 있다(`policies.live`). 회의 종료 메시지도 같은 재발행을 한 번 더 시키는 계기일 뿐이다. 재발행은 **원래 메시지 단위**로 넣어 배치 게이트가 다시 자르게 한다 — 실패 구간을 통째로 한 배치로 만들면 그 크기 때문에 다시 실패한다. 인증·계약 오류는 재시도로 안 풀리므로 lane 이 `BLOCKED` 로 서고, 배포·재기동으로 풀리면 `FAILED` 구간이 같은 경로로 처리된다. 운영자 트리거는 두지 않는다. 필터가 버린 명제와 변경 0 개 배치는 실패가 아니다.
 
-**빈 배치.** 변경 0 개 배치는 apply 를 보내고 서버 임시 브랜치가 「적용 0」으로 닫는다. 서버 임시 브랜치에서 둘을 고친다 — 변경 0 개 run 은 거절이 아니고, `drops` 는 세기만 한다. 그 전까지 AI 는 변경 0 개 배치에 apply 를 보내지 않고 ack 만 한다.
+**빈 배치.** 변경 0 개 배치도 apply 를 보낸다. 서버는 변경 0·버림 있는 run 을 `REJECTED_OUTPUT` 으로 닫고 run 을 남기는데, AI 는 그것을 「적용 0」(처리)으로 읽고 회의 뒤 준비 판정도 그 run 을 성공 반영으로 센다. apply 를 생략하면 서버에 run 이 없어 준비 판정이 그 구간을 못 덮는다. 서버가 「적용 0」을 따로 부르면 AI 쪽 해석 한 줄을 지운다.
+
+**색인.** apply 응답이 명제 id 를 안 싣는다. 그래서 cycle 머리에서 서버 스냅숏의 명제를 `candidate_index` 에 넣고, 끝에서 임베딩을 채우며, 회의의 마지막 배치 뒤에만 스냅숏을 한 번 더 읽는다.
 
 **분리.** 지금의 분류 호출과 프롬프트를 그대로 쓴다.
 
@@ -72,7 +74,7 @@ sequenceDiagram
 
 **Jev 판정.** application 에 명제 판정 port 하나, infrastructure 에 Jev 어댑터 하나(OpenRouter decisions 엔드포인트). 한 cycle 의 질문을 한 호출에 싣는다 — 새 명제마다 필터 Noul 하나, 직전 배치의 도착 명제 × 후보 × 관계마다 Noul 하나. 기준 문장은 `policies/relations.yml` 의 `holds`·`not_holds`. 문턱과 `max_targets` 는 `application/policies` 의 값이고 Jev 점수는 확률이 아니라 순위로 읽는다. 질문 수는 도착 × 후보 × 관계의 곱이라 상한 없이 커진다 — 한 호출의 질문 수 상한(`max_questions_per_call`)을 정책에 두고, 넘으면 관계 `priority` 순으로 자르고 잘린 수를 지표로 남긴다. 분류 프롬프트는 지금의 예산(앞 맥락 300 토큰·배치 줄 수·후보 12 칸 1,500 토큰·명제 본문)이 그대로 상한이다. 첫 배포는 버림·통과 두 칸이며 점수는 revision `metadata` 에 내부용으로만 싣는다. Jev 실패·timeout 은 전부 통과·관계 없음이고 lane 은 계속 돈다. 기존 LLM 관계 판정은 정책 스위치로만 남긴다.
 
-**색인.** 피드 루프를 없앤다. cycle 이 apply 응답에서 받은 `proposalId`·revision 으로 그 자리에서 `candidate_index` 를 쓰고 임베딩한다. `transcript_units` 는 검색용 파생이라 그대로다.
+**피드 루프.** 없앤다. `transcript_units` 는 검색용 파생이라 그대로다.
 
 **연결.** 관계 사건은 서버 임시 브랜치의 relation-events API 로 보낸다(어댑터는 이미 있다). `LIVE_RELATIONS_ENABLED` 기본값을 켠다.
 
