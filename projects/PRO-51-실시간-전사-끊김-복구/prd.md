@@ -78,7 +78,7 @@ flowchart LR
 | server ↔ web WebSocket | 부착·에포크·reattach 계약 | server 먼저 배포된 동안 옛 web 이 끊김 뒤 다시 붙지 않는다(지금과 같은 결과), 새 web 이 옛 server 에 붙으면 `connected` 에 `epoch` 가 없다 | [출시](docs/rollout.md)의 배포 순서와 호환 시험 |
 | DB | `transcription_sessions` 열 셋, `audio_objects.epoch` 와 유일 제약 교체, 전사 공백 표 | 롤백 때 에포크가 둘 이상인 세션이 유일 제약 복원을 막는다 | 마이그레이션 IT, 롤백 절차 |
 | ai 실시간 lane | 입력 없음(코드 변경 없음) | 종료 뒤 발화가 붙으면 `BLOCKED_CONTRACT` | lab 에서 끊긴 녹음 뒤 다른 참가자 종료 → lane 상태 확인 |
-| Soniox | 한 회의가 S1·드레인 3초 동안 두 칸을 쓴다 | 조직 동시 한도 10 근처에서 429 → 공백 | 한도 상향 요청(출시 전), `DEGRADED` 로그 |
+| Soniox | 한 회의가 S1·드레인 3초 동안 두 칸을 쓴다 | 조직 동시 한도(09-26 10, 09-28 50) 근처에서 429 → 공백 | 한도 상향 요청(출시 전), `DEGRADED` 로그 |
 | 녹음자 | 30초 뒤 녹음이 멈춘다 | 멈춤 문구를 못 보면 소리조차 없는 회의가 이어진다 | 운영 재연결 공백 분포(8건 중 1건 87초) — 이 대가를 받아들인다 |
 
 ## 관련 문서

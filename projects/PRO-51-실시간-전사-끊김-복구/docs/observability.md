@@ -67,11 +67,11 @@ server 로그는 OTel 자바 에이전트가 Grafana Cloud Loki(`grafanacloud-he
 |---|---|---|
 | `transcription.reattach.gap` | Timer · `reason` | 다시 붙을 때 web 이 보고한 끊겨 있던 시간(`disconnectedMs`). `initial` 과 값 없는 부착은 뺀다. ⚠ 드레인 재부착은 web 이 reattach 를 받자마자 connect 해 늘 0 에 가깝다 — 체감 시간은 `reattach.duration`, SLO 는 `reattach.completed` 로 본다(APP-716) |
 | `transcription.reattach.duration` | Timer · `reason` | 사용자가 기다린 재부착 시간 = web 의 `disconnectedMs` + 이 서버에서 소켓이 열린 뒤 connected 를 보내기까지. 두 구간 모두 한 서버 안의 경과라 서버 간 시계 차가 없다. 과소 추정 — 새 소켓의 TCP·TLS·업그레이드 왕복과 connected 가 브라우저에 닿는 시간이 빠진다. `initial`·드레인이 돌려보낸 부착·밀려난 부착·connected 전송 실패는 재지 않는다(APP-716) |
-| `transcription.reattach.completed` | Counter · `reason`, `slo=met\|missed` | 위 시간이 3초 이내면 `met`. SLO 「재연결 ≤3초」 = `met / (met + missed)`. 타이머와 달리 기동 때 0 으로 나가므로 배포 직후에도 `increase()` 에 잡힌다(APP-716) |
+| `transcription.reattach.completed` | Counter · `reason`, `slo=met\|missed` | 위 시간이 3초 이내면 `met`. SLO 「재연결 ≤3초」 = `met / (met + missed)`, 목표 99%·30일(D-33). 타이머와 달리 기동 때 0 으로 나가므로 배포 직후에도 `increase()` 에 잡힌다(APP-716) |
 | `transcription.session.sealed` | Counter · `seal` | 세션의 **첫** 봉인에서 한 번, 트랜잭션 커밋 뒤. 워치독과 스트림이 둘 다 봉인해도 한 번 |
 | `transcription.audio.lost` | Counter(ms) | 받았는데(번호가 매겨졌거나 전사됐는데) 봉인 시점에 S3 에 없는 소리. ACK 로 확인된 번호와 캡처만 뛴 구간(백그라운드)은 세지 않는다. `lost > 0` 이면 TRUNCATED 이지만, TRUNCATED 가 곧 유실은 아니다(stop 없이 접힌 세션) |
 | `transcription.gap.duration` | Counter(ms) · `kind` | 전사 공백 행이 **새로 늘어난 길이**만 더한다(같은 구간 재기록을 두 번 세지 않게) |
-| `transcription.session.active` | Gauge | 이 인스턴스에서 지금 열린 Soniox 연결 수. 인스턴스 합이 동시 스트림 — 동시 한도 10(D-19) |
+| `transcription.session.active` | Gauge | 이 인스턴스에서 지금 열린 Soniox 연결 수. 인스턴스 합이 동시 스트림 — 동시 한도 50(09-28 상향, D-19). 넘김 동안은 회의당 둘(D-32) |
 | `transcription.final.latency` | Timer | 발화 끝 소리를 실은 조각이 서버에 들어온 시각 → 확정 행 저장. 옛 `transcription.completed.latency`(부착 뒤 경과였다)를 바꿨다. ⚠ 끝점(`<end>`) 기준이라 쉼 없는 발화에서 확정이 빨라진 것(D-28)은 이 값에 안 보인다 — td:46 전후 p50 0.73초 그대로 |
 
 비용 `transcription.audio.estimated_cost_usd` 는 td:44 부터 Soniox 단가(시간당 $0.12)다. 그 전 값은 옛 업체 단가로 약 3.25배 크다.
