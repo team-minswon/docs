@@ -122,7 +122,7 @@ sequenceDiagram
 
 - [ ] 회의 본문을 TypeSafe 로 보내도 되는가 — `allowed_providers` 에 typesafe. 사장님 답으로 닫힌다
 - [ ] 서버 임시 브랜치에 스트림 발행(발행 표시 ＋ 스위퍼, V45 모양)과 「적용 0」이 언제 들어가는가 — 그 전까지 소비자 스위치 꺼짐·apply 생략
-- [ ] 스트림 메시지의 필드(sequence·segmentId·text·finalizedAt·종료·재처리 범위) — 서버 임시 브랜치와 맞추고 `asyncapi-server-ai.yml` 에 미러
+- [ ] 스트림 메시지의 필드 — AI 가 먼저 정했다: `kind`(transcript·ended·reprocess)·`sequence`·`segmentId`·`text`·`finalizedAt`·`reprocess`·`boundarySequence`·`fromSequence`·`toSequence`, 채널 `heymoa:live:{noteId}`, 소비자 그룹 `heymoa-ai`. 발행하는 쪽은 노트 id 를 집합 `heymoa:live:pending` 에도 올린다(끝난 회의의 스트림을 AI 가 찾는 길). 서버 임시 브랜치가 이 모양으로 발행하고 `asyncapi-server-ai.yml` 에 미러
 - [ ] 실제 회의 필터 순도 — `review-90-marks.json` 과 `filter_probe.py`
 - [ ] Jev 관계 간선 정답률 — `edge-60-marks.json` 과 `edge_review_score.py`
 - [ ] 정합성 폴링 주기·배달 횟수 상한·backoff 시작값과 상한·되돌리기 숫자 — 배포 첫 주 실측
