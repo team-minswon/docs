@@ -68,7 +68,7 @@ server 로그는 OTel 자바 에이전트가 Grafana Cloud Loki(`grafanacloud-he
 | `transcription.reattach.gap` | Timer · `reason` | 다시 붙을 때 web 이 보고한 끊겨 있던 시간(`disconnectedMs`). `initial` 과 값 없는 부착은 뺀다. ⚠ 드레인 재부착은 web 이 reattach 를 받자마자 connect 해 늘 0 에 가깝다 — 체감 시간은 `reattach.duration`, SLO 는 `reattach.completed` 로 본다(APP-716) |
 | `transcription.reattach.duration` | Timer · `reason` | 사용자가 기다린 재부착 시간 = web 의 `disconnectedMs` + 이 서버에서 소켓이 열린 뒤 connected 를 보내기까지. 두 구간 모두 한 서버 안의 경과라 서버 간 시계 차가 없다. 과소 추정 — 새 소켓의 TCP·TLS·업그레이드 왕복과 connected 가 브라우저에 닿는 시간이 빠진다. `initial`·드레인이 돌려보낸 부착·밀려난 부착·connected 전송 실패는 재지 않는다(APP-716) |
 | `transcription.reattach.completed` | Counter · `reason`, `slo=met\|missed` | 위 시간이 3초 이내면 `met`. SLO 「재연결 ≤3초」 = `met / (met + missed)`, 목표 99%·30일(D-33). 타이머와 달리 기동 때 0 으로 나가므로 배포 직후에도 `increase()` 에 잡힌다(APP-716) |
-| `transcription.session.sealed` | Counter · `seal` | 세션의 **첫** 봉인에서 한 번, 트랜잭션 커밋 뒤. 워치독과 스트림이 둘 다 봉인해도 한 번 |
+| `transcription.session.sealed` | Counter · `seal`, `cause`, `traffic` | 세션의 **첫** 봉인에서 한 번, 트랜잭션 커밋 뒤. 워치독과 스트림이 둘 다 봉인해도 한 번. `cause` 는 아래 「봉인 까닭」(APP-755) |
 | `transcription.audio.lost` | Counter(ms) | 받았는데(번호가 매겨졌거나 전사됐는데) 봉인 시점에 S3 에 없는 소리. ACK 로 확인된 번호와 캡처만 뛴 구간(백그라운드)은 세지 않는다. `lost > 0` 이면 TRUNCATED 이지만, TRUNCATED 가 곧 유실은 아니다(stop 없이 접힌 세션) |
 | `transcription.gap.duration` | Counter(ms) · `kind` | 전사 공백 행이 **새로 늘어난 길이**만 더한다(같은 구간 재기록을 두 번 세지 않게) |
 | `transcription.session.active` | Gauge | 이 인스턴스에서 지금 열린 Soniox 연결 수. 인스턴스 합이 동시 스트림 — 동시 한도 50(09-28 상향, D-19). 넘김 동안은 회의당 둘(D-32) |
@@ -79,6 +79,41 @@ server 로그는 OTel 자바 에이전트가 Grafana Cloud Loki(`grafanacloud-he
 ⚠ **카운터는 기동 때 알려진 태그 조합마다 0 으로 내보낸다(APP-716)** — 등록만으로는 OTel 이 계열을 안 내보내 `increment(0.0)` 을 한다. 그래서 봉인·중단·유실의 첫 증가도 `increase()` 에 보인다. **타이머(`final.latency`·`session.duration`·`reattach.*`)는 그대로다** — 새 태스크의 첫 기록이 `increase()`/`rate()` 에서 빠지므로 배포 직후에는 `reattach.completed` 카운터나 원값(`histogram_count`·`histogram_sum`)을 본다.
 
 대시보드: Grafana `heymoa` 폴더 「실시간 전사」(APP-715).
+
+### 봉인 까닭 `cause` (APP-755)
+
+`transcription_session_sealed_total` 의 `cause` 는 봉인한 자리가 붙인다. 값은 server `SealCause` 한 곳에 있고, 태그는 소문자 이름이다.
+
+| `cause` | `seal` | 붙는 자리 |
+|---|---|---|
+| `stopped` | COMPLETE | 스트림이 `stop` 을 받아 봉인했고 마지막 조각까지 다 받았다 (`TranscriptionStreamHandler` stop) |
+| `stop_incomplete` | TRUNCATED | 같은 `stop` 봉인인데 판정이 TRUNCATED — `SealCause.judged` 가 `stopped` 를 바꾼다 (`TranscriptionSessionLifecycleHandler` 봉인). **0 이 목표인 것은 이것 하나** |
+| `ended_while_recording` | TRUNCATED | 녹음 세션이 열린 채 회의가 끝났다. 닫은 사유가 `MEETING_ENDED` 일 때 — `InterruptOpenTranscriptionSessionHandler`(회의 종료) 또는 스트림 `fold` |
+| `abandoned` | TRUNCATED | stop 없이 떠났다. 닫은 사유가 그 밖(워치독·같은 탭의 새 시작, `HEARTBEAT_TIMEOUT`)일 때 — `InterruptOpenTranscriptionSessionHandler` 또는 스트림 `fold` |
+| `settle_timeout` | TRUNCATED | 회의가 끝난 뒤 스트림 봉인이 끝내 안 와 정산이 대신 봉인했다 (`SettleTimedOutMeetingAudioHandler`) |
+| `protocol_error` | TRUNCATED | 브라우저가 잘못된 프레임을 보내 서버가 끊었다 (`TranscriptionStreamHandler` 프로토콜 오류) |
+
+`stop_incomplete` 밖의 TRUNCATED 는 사용자가 stop 없이 떠났거나 회의를 끝낸 것이라 결함이 아니다 — 참고 패널로 본다.
+
+### 시험 트래픽 `traffic` (APP-755)
+
+사용자 SLI 를 먹이는 계측에 `traffic`(`test`·`user`)이 붙는다. 운영검증 스크립트가 쓰는 워크스페이스를 `app.metrics.test-workspace-ids`(env `METRICS_TEST_WORKSPACE_IDS`, 쉼표 구분)에 두면 거기서 난 것이 `test` 다. prod 기본값이 `0R1Q3TMN6P4QY` 라 태스크 정의에 따로 넣을 것은 없다. 목록이 비면 전부 `user` 이고 워크스페이스를 찾는 조회도 안 한다(`TestTraffic`).
+
+| 계측 | 태그 |
+|---|---|
+| `transcription_session_completed_total` | `traffic` |
+| `transcription_session_interrupted_total` | `reason` `traffic` — 세션을 닫은 쪽이 한 번 센다. 워치독·새 시작·회의 종료가 닫은 녹음은 `InterruptOpenTranscriptionSessionHandler` 가 세고, 뒤늦게 접는 스트림은 안 센다 |
+| `transcription_session_sealed_total` | `seal` `cause` `traffic` |
+| `transcription_audio_lost_total` | `traffic` |
+| `transcription_gap_duration_total` | `kind` `traffic` |
+| `transcription_reattach_completed_total` | `reason` `slo` `traffic` |
+| `transcription_session_duration` · `transcription_reattach_gap` · `transcription_reattach_duration` | 기존 태그 + `traffic` |
+| `agentchat_relay_finished_total` (새 카운터) | `outcome` `traffic` — 기동 때 `traffic` × `outcome` 마다 0 으로 등록한다(첫 실패도 `increase()` 에 잡히게) |
+| `agentchat_relay_duration` · `agentchat_approval_wait` | 기존 태그 + `traffic` |
+
+위 카운터도 `traffic` 두 값마다 0 으로 등록된다. 사용자 패널은 `traffic="user"` 로 거른다 — 태그를 안 거는 `sum` 은 전처럼 둘을 합친다.
+
+「0 이 목표」 패널은 두 줄이다 — `transcription_session_sealed_total{cause="stop_incomplete",traffic="user"}` 와 `transcription_audio_lost_total{traffic="user"}`. 나머지 까닭은 참고 패널이다.
 
 ## web 이 남기는 것
 

@@ -142,4 +142,4 @@ sum(increase(transcription_audio_lost_total{job="heymoa/heymoa-server", traffic=
 - [x] 코드와 무관한 대시보드 여덟(감사 #2·#3·#4·#6·#7·#8·#9·#10) — 09-29 19:26 KST 반영, 24h·7d 쿼리 ERR·EMPTY 0
 - [ ] 운영: 시험 노트 중지 없이 닫기 → `cause=abandoned, traffic=test`, 정상 중지 → `cause=stopped` — server 배포 뒤
 - [ ] 「0 이 목표」 패널을 `cause=stop_incomplete, traffic=user` 와 `transcription.audio.lost{traffic="user"}` 로 좁히고 나머지 까닭은 참고 패널로 — server 배포 뒤
-- [ ] [observability.md](../../docs/observability.md) 계측 표에 `cause`·`traffic` 뜻 — 이 spec 과 server `deploy/app/README.md` 에 먼저 적었다
+- [x] [observability.md](../../docs/observability.md) 계측 표에 `cause`·`traffic` 뜻 — 이 spec 과 server `deploy/app/README.md` 에 먼저 적었다
