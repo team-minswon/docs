@@ -8,7 +8,7 @@
 - 계약 변경: 없음
 - 근거: [slo.md](../../docs/slo.md) 「화자 분리」 — H1 배포·종료가 조립 잡을 영구 실패로 굳히지 않는다 · H2 같은 회의를 업체에 두 번 내지 않는다(과금). 둘이 부딪히는 제출 호출 구간에서는 H2 를 지킨다. 원인 커밋 [APP-749](../APP-749/spec.md) `11cd57cb`
 - 읽은 문서: docs `origin/main @ a94d2ac`, server `fix/app-757/no-double-diarization-submit @ 462376d2`
-- 구현: heymoa-server PR #301
+- 구현: heymoa-server PR #301 (머지 `aba32cd9`)
 
 ## 문제
 

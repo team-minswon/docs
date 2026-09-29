@@ -5,9 +5,10 @@
 - 이슈: [APP-747](https://linear.app/minswon/issue/APP-747)
 - 프로젝트: [PRO-51 실시간 전사 끊김 복구](../../prd.md)
 - 영향받는 서비스: heymoa-server · heymoa-web · heymoa-ai
-- 계약 변경: 없음
+- 계약 변경: 있음 — 노트 토픽 구독 거절 사유에 `UNAVAILABLE` 추가(`contracts/specs/asyncapi-web-server.yml`, docs#114). 설계와 달라진 것
 - 근거 계약·ADR: `contracts/specs/openapi3-ai.yml`(ai 채팅 요청 모양은 바꾸지 않는다)
 - 읽은 문서: docs `origin/main @ a6693e6`
+- 구현: heymoa-server PR #291 (머지 `28245589`) · heymoa-ai PR #188 (머지 `44078f7a`) · heymoa-web `e622da2`(dev·main)
 
 ## 문제
 
@@ -83,7 +84,30 @@
 
 ## 성공 기준
 
-- [ ] 구독 순간 DB 장애에서 권한 없음 통지가 가지 않는다(테스트)
-- [ ] 배치가 안 찬 꼬리를 틱마다 다시 읽지 않는다(테스트)
-- [ ] 저장소마다 검증 명령 전문 통과
-- [ ] 운영 동시 12노트 녹음 중 롤링 1·stop-task 1 에서 재부착·공백·중복이 이전 판과 같거나 낫다
+- [x] 구독 순간 DB 장애에서 권한 없음 통지가 가지 않는다(테스트) — 빨강 먼저 확인, 새 사유 `UNAVAILABLE`
+- [x] 배치가 안 찬 꼬리를 틱마다 다시 읽지 않는다(테스트) — 빨강 먼저 확인
+- [x] 저장소마다 검증 명령 전문 통과 — server build 2,150 · web vitest 1,902 · e2e 71 · ai 단위 2,826 · 통합 389
+- [x] 운영 동시 12노트 녹음 중 롤링 1·stop-task 1 에서 재부착·공백·중복이 이전 판과 같거나 낫다 — td:53→54 롤링 + 새 태스크 stop-task: 넘김 23번, 재부착 최대 1.25초(3초 이내 23/23), 공백 0, 깨짐·유실 0, ERROR 0
+
+## 구현 기록
+
+- 운영 반영: server td:54 · ai td:27 · web Vercel(2026-09-28). 근거는 Linear 완료 댓글(09-28 17:50 UTC).
+- server 전사: `TranscriptionStreamHandler` 2,038줄 → 833줄. 부착·조각 라우터·발화 기록기·넘김 송신/수신·넘김 DB 핸들러·잠금 순서 헬퍼로 나눴다.
+- server 채팅: ai 프레임 파서를 하나로, `ToolApprovalEventHandler` 를 `TurnRows`·`ToolApprovals` 로 나눴다. 커밋 뒤 실행은 공용 하나.
+- web: 실패 종류를 enum 으로, 녹음은 reducer, 채팅은 `useChatTurn`(`personal-chat` 1,814줄 → 708줄).
+- ai: 실패 → lane 상태 표 하나, 검증 한 겹, 죽은 코드 삭제.
+- 운영 판에서 server SQL 초당 168 → 118, ai 전사 조회 초당 4.23 → 3.05.
+- 시험 데이터는 server·ai DB 와 S3(2,437개, 381MB)에서 지우고 0건·고아 0 을 다시 셌다.
+
+| 설계와 달라진 것 | 내용 |
+|---|---|
+| 구독 장애 사유 | 기존 `TOO_MANY_SUBSCRIBERS` 를 빌리지 않고 새 사유 `UNAVAILABLE`. web 을 먼저 배포했다 |
+
+범위에서 뺀 것: `lastChunkAt` 호환 삭제, `requireSessionOwner` null 허용 삭제, `branch.lock` 을 쥔 채 저장하는 구조, 채팅 히스토리 트랜잭션 안 Redis 읽기, ai 결과 타입 넷 통합, 이벤트마다 Valkey EXISTS.
+
+이슈로 만들지 않은 관찰 넷:
+
+- stop-task 한 새 태스크가 ALB draining 을 40초 안에 보지 못했다(WARN 1건). 원인 모름
+- stop-task 뒤 세션 12개가 한 태스크로 몰렸다
+- `transcription_handover_alive` 행이 넘김을 겪은 세션마다 남는다
+- 테스트 `LogCapture` 가 가끔 빨갛다(flaky)
