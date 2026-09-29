@@ -152,6 +152,50 @@ sequenceDiagram
 스키마·필드는 [openapi3-server.yml](specs/openapi3-server.yml)이 정본이고, 설계 근거는
 docs `projects/PRO-33-회의-중-맥락-연결/spec/`의 이슈별 spec에 있다.
 
+### 7. 큐 메시지 — server 아웃박스 → SQS → ai
+
+> 2026-09-29 코드 기준: server `origin/dev` `OutboxMessage`·`DeleteNoteService`·`CaptureMeetingAnalysisRequestHandler`, ai `origin/dev` `queue_consumer.py`·`note_deletion.py`·`meeting_analysis_queue.py`. 이 절은 §1 의 「브로커가 없다」보다 뒤에 생긴 두 경로다. 기계 판독 스키마는 아직 없다.
+
+server 가 업무 행과 **같은 트랜잭션**에 `outbox_events` 행을 쓰고, 아웃박스 발행기가 SQS Standard 큐로 보낸다. 실패는 백오프 재시도, 10회 ≈ 40분 뒤 `FAILED` 로 격리한다.
+
+**봉투는 둘 다 같다** — 메시지 본문이 `OutboxMessage` JSON 이다.
+
+```json
+{ "eventId": 123, "eventType": "<종류>", "aggregateId": "<id>", "payload": { } }
+```
+
+- **식별자만 싣는다(claim-check).** 전사·본문은 큐와 DLQ 보존 기간·로그에 남기지 않는다.
+- Standard 큐라 **중복 수신이 정상**이고, 받는 쪽이 두 번 받아도 같아야 한다.
+- ai 는 **처리에 성공한 메시지만 지운다.** 실패는 가시성이 지나 다시 오고 `maxReceiveCount` 를 넘기면 DLQ 로 간다. 봉투를 못 읽으면 남긴다. 처리기가 없는 `eventType` 만 WARN 후 지운다.
+
+| `eventType` | 큐 (server 논리 이름 → 실제) | `aggregateId` | `payload` | ai 가 하는 일 |
+|---|---|---|---|---|
+| `MEETING_ANALYSIS_REQUESTED` | `analysis` → `heymoa-meeting-analysis` (ai `ANALYSIS_QUEUE_NAME`) | `requestId` | `{requestId, noteId, requestedAt}` | 자리가 날 때 받아 server 내부 `GET /internal/v1/meeting-analyses/{requestId}` 로 본문을 되받아 돌리고, 결과 callback 이 성공한 뒤 지운다 |
+| `NOTE_DELETED` | `ai` → `heymoa-ai` (ai `SQS_QUEUE_NAME`) | `noteId` | `{noteId, deletedAt, analysisRequestIds, analysisRequestIdsTruncated}` | 그 노트의 ai 쪽 행과 회의 분석 실행을 지운다 |
+
+#### `MEETING_ANALYSIS_REQUESTED`
+
+- `requestedAt` 은 오프셋이 붙은 ISO-8601 instant(`Instant.toString()`, 예 `2026-09-29T08:40:00.123456Z`). ai 는 시간대 없는 값을 거절한다.
+- 회의 분석 요청 행을 보관하는 자리(자동·수동 재요청 둘 다)가 같은 트랜잭션에 쓴다.
+- 되받기 응답:
+
+| 응답 | ai |
+|---|---|
+| 200 본문(봉투 없이, 예전 POST 본문 그대로) | 실행 → callback → 메시지 삭제 |
+| 404 `error.code == MEETING_ANALYSIS_REQUEST_NOT_FOUND` | **이때만** INFO 후 메시지를 지운다. 요청·노트가 지워졌거나, 같은 노트의 새 요청에 밀렸거나, 상한(`analysis.request-timeout`)을 넘긴 요청이다 |
+| 그 밖의 404(다른 코드·HTML·빈 본문 — 롤링 배포 중 경로 없는 옛 server) | status·code 만 WARN, 메시지를 남긴다 → 다시 받는다 |
+
+- 결과는 큐가 아니라 지금처럼 HTTP callback `POST /internal/v1/callbacks/meeting-analyses/{requestId}` 로 간다.
+- ai 의 옛 HTTP 접수 `POST /internal/v1/meeting-analyses` 는 heymoa-ai PR #193 이 지운다. [openapi3-ai.yml](specs/openapi3-ai.yml) 에서도 뺐다. 본문 스키마는 [openapi3-server.yml](specs/openapi3-server.yml) 의 GET 이 정본이다.
+
+#### `NOTE_DELETED`
+
+- 노트를 지우는 트랜잭션이 노트 행을 지우기 **전에** 그 노트의 회의 분석 요청 ID 를 모아 싣는다(요청 행은 노트 FK CASCADE 로 같이 사라지므로).
+- `deletedAt` 은 오프셋이 붙은 ISO-8601 instant. ai 는 시간대가 없으면 `ValueError` → 메시지를 남긴다(DLQ 행).
+- `analysisRequestIds` 는 문자열 목록. DB 가 payload 를 2,048자에서 거절하므로, ID 합계가 1,800자 예산을 넘으면 server 가 **빈 목록 + `analysisRequestIdsTruncated: true`** 를 보낸다. 그때 ai 는 실행 스냅샷의 note id 로 찾는 느린 길로 지운다.
+- ai 는 `deleted_notes` 표식을 남긴다. 메시지 뒤에 늦게 되살아난 행은 24시간 안전망(`DeletedNoteSweep`)이 줍는다.
+- 같은 트랜잭션의 `NOTE_AUDIO_PURGE` 는 큐로 나가지 않는다(server 디스패처가 S3 를 직접 비운다).
+
 ---
 
 ## 미결
