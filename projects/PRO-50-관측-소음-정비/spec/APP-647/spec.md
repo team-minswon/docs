@@ -51,7 +51,7 @@
 | 2 | `/health` 접근 로그 제외 | uvicorn access 로거 필터. **접근 로그 자체는 끄지 않는다** |
 | 3 | psycopg 계측 제외 | `OTEL_PYTHON_DISABLED_INSTRUMENTATIONS=psycopg`. **sqlalchemy 가 남아 실제 쿼리는 그대로 보인다** |
 
-3번으로 `connect` 3,938 + `;` 3,937 + 중복 `SELECT` 5,316 = **13,191 스팬, ai 의 62%** 가 사라진다.
+3번으로 psycopg 쪽 `;` 3,937 + 중복 `SELECT` 5,316 이 사라진다. 1번의 헬스 120 을 더해 **9,373 스팬, ai 의 44%** 다(`connect` 3,938 은 sqlalchemy 쪽이라 남는다 — 아래 「본문의 수치 둘이 틀렸다」).
 
 ## 안 하는 것
 
@@ -99,3 +99,10 @@ psycopg 를 끄면 `SELECT` 5,316 + `;` 3,937 + 헬스 120 = **9,373 = ai 의 44
 ## 성공 기준
 
 ai 스팬이 줄고 **실제 요청의 쿼리(`SELECT heymoa_ai`)는 남는다.** 둘 다 충족했다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- heymoa-ai#166 squash → dev `aa7904c1`(2026-09-18). 로컬 게이트 넷 통과, 단위 2,648건.
+- 처음 계획은 `connect`·`;` 만 보는 것이었는데, `SELECT heymoa_ai` 5,316 과 `SELECT` 5,316 이 정확히 같아 sqlalchemy·psycopg 계측이 같은 쿼리를 두 번 span 으로 만드는 것을 조사 중에 찾아 psycopg 계측을 통째로 껐다.

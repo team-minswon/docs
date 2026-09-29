@@ -35,7 +35,7 @@ server 로그는 OTel 자바 에이전트가 Grafana Cloud Loki(`grafanacloud-he
 | 리스 연장 멈춤·재개 | `전사 리스 연장 멈춤` / `전사 리스 연장 재개` | INFO | `sessionId, epoch, lastChunkAgeMs` | 부착에 조각이 `transcription.lease.audio-idle-after`(5초) 넘게 안 오면 연장을 멈출 때 한 번, 조각이 다시 와 재개할 때 한 번. stop·드레인 중에는 멈추지 않는다. **구현에서 바뀜**(lab QA 뒤): 먹통을 하트비트까지 약 42초 못 알던 것을 고쳐 종료 허용이 최대 약 20초 |
 | 쉬던 부착이 닫힌 세션을 앎 | `쉬던 전사 부착이 닫힌 세션을 알고 끊습니다` | INFO | `sessionId, epoch, sessionStatus(CLOSED·SUPERSEDED), idleMs` | 5초 넘게 쉬던 부착에 조각이 다시 오면 업체로 보내기 전에 리스로 주인을 확인하고, 닫혔으면 끊는다. 뒤이어 `전사 부착 끝: cause=closed|superseded`. 이 줄 없이 `종료된 세션에 온 발화를 버립니다` ERROR 가 나면 드문 경합 — 진짜 이상 신호. **구현에서 바뀜**(docker 조용한 끊김 판에서 ERROR 9건). **구현에서 바뀜**(lab 20260926T132950Z S5): 회의 종료 뒤 글자를 안 받는 것은 D-10 의도대로라 WARN — 소리는 S3 에 남고 화면이 「못 올린 N초」로 알린다 |
 | 유예 안 늦은 발화 | `닫힌 지 유예 안인 세션의 늦은 발화를 저장합니다` | INFO | `sessionId, sessionStatus, closedAgoMs, receivedAfterCloseMs, startedAtMs` | 유예는 저장 시각이 아니라 업체에게서 발화를 받은 시각으로 잰다(astra 2차 P1: DB 가 늦게 돌아와도 stop 전에 받은 발화는 산다). 정상 stop(COMPLETED)이나 같은 탭 새 시작(D-16)이 닫은 세션에 `transcription.late-utterance-grace`(10초) 안에 발화가 왔고 회의가 안 끝났을 때. **구현에서 바뀜**: docker Q9(새로고침마다 ERROR) 뒤 새 시작에, astra 리뷰 P1(재부착 직후 stop 이 옛 부착의 마지막 발화를 버림) 뒤 정상 stop 에도 |
-| S3 연결 데우기 | `오디오 S3 연결을 데웠습니다` | INFO, 실패·상한 초과면 WARN | `elapsedMs` | 기동 때 readiness 전에 한 번(`AudioStoreWarmup`, `ApplicationRunner`). 오디오 S3 에 LIST 한 번으로 SDK·자격 증명·TLS 비용을 미리 치르고, 3초까지만 기다리며 실패해도 기동은 막지 않는다. 적재가 꺼진 환경은 부르지 않는다. 배경: 부착은 S3 대조를 `reconcile-before-attach`(2초)까지 기다리는데, 새 태스크의 첫 호출이 294~483ms 걸렸다(데운 뒤 70ms). **구현에서 바뀜**(APP-726 server#276 `919c3b00`, dev 머지·운영 미배포) |
+| S3 연결 데우기 | `오디오 S3 연결을 데웠습니다` | INFO, 실패·상한 초과면 WARN | `elapsedMs` | 기동 때 readiness 전에 한 번(`AudioStoreWarmup`, `ApplicationRunner`). 오디오 S3 에 LIST 한 번으로 SDK·자격 증명·TLS 비용을 미리 치르고, 3초까지만 기다리며 실패해도 기동은 막지 않는다. 적재가 꺼진 환경은 부르지 않는다. 배경: 부착은 S3 대조를 `reconcile-before-attach`(2초)까지 기다리는데, 새 태스크의 첫 호출이 294~483ms 걸렸다(데운 뒤 70ms). **구현에서 바뀜**(APP-726 server#276 `919c3b00`, 운영 배포 td:47 2026-09-27 11:18 UTC). 운영 확인: 새 태스크 둘 `elapsedMs=713`·`1095`, 드레인 뒤 새 태스크 첫 재부착 LIST span 207ms — 전(294~483ms)보다 줄었지만 완료 기준 ≤100ms 에는 못 미쳤다(원인 미확인). 후속 server#279 는 `reason=server_reattach` 면 부착 전 대조를 기다리지 않는다 |
 | 부착 전 대조 미룸 | `부착 전 오디오 대조가 늦어 뒤로 미룹니다` | WARN | `sessionId, elapsedMs` | 부착 전 S3 목록 대조가 `transcription.audio.reconcile-before-attach`(2초)를 넘을 때. 행만으로 붙으므로 durable 은 실제보다 작을 수만 있다 |
 | 봉인 전 대조 미룸 | `봉인 전 오디오 대조가 늦어 뒤로 미룹니다` | WARN | `caller(end·start·stop·fold·protocol_error), noteId, sessionId, elapsedMs` | 회의 종료나 새 시작이 리스가 식은 ACTIVE 세션을 봉인하기 전 S3 대조가 `reconcile-before-attach`(2초)를 넘을 때. 그 봉인은 행만으로 굳는다. **구현에서 바뀜**(codex 리뷰 P1, 67b09634·7a0672f0) |
 | 원점 다시 읽음 | `전사 원점을 행에서 다시 읽었습니다` / `전사 원점을 행에서 못 읽어 받은 조각으로 정합니다` | INFO / WARN | `sessionId, epoch, captureOriginSamples, heldChunks` / `sessionId, exception` | 앞 조각이 있는데(ACK 됐거나, 첫 올리기 전에 전사된 발화가 남음) 행에 원점이 없는 부착만 업체 전송을 들고 있다가, 대조가 끝나면(성공·실패 모두) 행에서 원점을 다시 읽는다. 행에도 없으면 브라우저가 가진 가장 앞 조각(`resendFromSeq`)을 2초까지 기다리고, 안 오면 WARN `가장 앞 조각이 안 와서 받은 것으로 전사 원점을 정합니다`(`sessionId, epoch, firstSeq`). 원점을 이미 아는 부착은 S3 가 늦어도 들지 않는다(astra 2차 P1·P2, 3차 P1) |
@@ -79,6 +79,15 @@ server 로그는 OTel 자바 에이전트가 Grafana Cloud Loki(`grafanacloud-he
 ⚠ **카운터는 기동 때 알려진 태그 조합마다 0 으로 내보낸다(APP-716)** — 등록만으로는 OTel 이 계열을 안 내보내 `increment(0.0)` 을 한다. 그래서 봉인·중단·유실의 첫 증가도 `increase()` 에 보인다. **타이머(`final.latency`·`session.duration`·`reattach.*`)는 그대로다** — 새 태스크의 첫 기록이 `increase()`/`rate()` 에서 빠지므로 배포 직후에는 `reattach.completed` 카운터나 원값(`histogram_count`·`histogram_sum`)을 본다.
 
 대시보드: Grafana `heymoa` 폴더 「실시간 전사」(APP-715).
+
+#### 대시보드를 만들며 찾은 것 (APP-715)
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- 2026-09-27 Grafana Cloud `heymoa` 폴더에 넷을 만들었다: 운영 개요(`heymoa-overview`)·실시간 전사(`heymoa-transcription`)·AI 분석(`heymoa-ai-pipeline`)·인프라(`heymoa-infra`). 코드 변경은 없다. 배포 표시선은 Flyway validated·uvicorn startup 로그이고, 쿼리 58개를 전수 점검 스크립트로 검수했다.
+- ai `db_client_connections_usage` 는 idle 이 90까지 불어나 믿을 수 없어 패널에서 뺐다.
+- server CPU 가 09-27 02시(td:42) 뒤 100% 순간치가 잦다 — 미조사.
+- 라우트 `/*` 는 매칭 없는 401·302 다(하루 약 500건).
 
 ### 봉인 까닭 `cause` (APP-755)
 

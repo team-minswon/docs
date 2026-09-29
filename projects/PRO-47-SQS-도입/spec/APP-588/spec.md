@@ -132,3 +132,14 @@ flowchart TD
 - [ ] 각 스케줄러가 **자기 풀에서 돈 것이 스레드 이름으로 확인된다**
 - [ ] keepalive 의 주기와 임계가 **다른 설정 키**를 쓴다
 - [ ] `./gradlew spotlessCheck build` 통과
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- server#205 squash `09855543`(`pro-47/SQS-도입` 브랜치, 2026-09-14). `TranscriptionKeepaliveScheduler` 를 전용 풀(`transcription-keepalive-`)로 빼고, 주기 키 `transcription.soniox.keepalive.interval` 을 임계와 뗐으며(임계는 그대로), 공용 `taskScheduler` 를 넷으로 올렸다. build 1,524건, codex 결함 0.
+- 풀 빈 이름을 `transcriptionKeepaliveScheduler` 로 지었더니 `@Component class TranscriptionKeepaliveScheduler` 의 기본 빈 이름과 겹쳐 정의가 덮이고 컨텍스트가 안 떴다(675건 실패). `...TaskScheduler` 로 갈랐다.
+- 설정 검사의 `corePoolSize == 2` 는 값을 되읽는 거울이라 「하나가 아니다」로 바꿨다.
+- 공용 풀 넷과 keepalive `interval` 은 실측이 아니라 셈으로 잡은 값이다. 조립 소요 시간도 당시 미측정이었다.
+- 빠져 있던 것: `TranscriptAnalysisPublishScheduler` 가 분석 apply 커밋마다 `taskScheduler.execute` 로 임시 작업을 같은 풀에 얹는다.
+- **대체됨.** `TranscriptionKeepaliveScheduler` 는 heymoa-server dev 에 더는 없다. PRO-51 의 lease·드레인 구조가 그 자리를 대신했다.

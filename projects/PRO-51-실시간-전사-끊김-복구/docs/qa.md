@@ -232,6 +232,8 @@ web `88ce54c` → dev·main(Vercel Production). 재부착 시도 중 `connected`
 
 SLI 계측(server#268)과 러너 스위치(server#269, APP-714)를 함께 담은 `6152824a` 를 gorae self-hosted 러너가 굽고 배포했다. 배포 자체를 무대로 `prod-verify.mjs --mode hold:10` 녹음을 켜 둔 채 `deploy.yml` 롤링을 돌렸다. 기록 `운영검증/기록/20260927T074255-hold_10/`, 노트 `0RR6AHYE92X5P`, 세션 `0RR6TJEKACS5T`. 첫 배포 시도는 gorae 에 `aws` 가 없어 이미지 확인 단계에서 실패 → AWS CLI v2 설치 뒤 다시 돌렸다.
 
+러너를 바꾼 까닭(APP-714) — Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리). 9월 Actions 사용량이 2,394분(heymoa-server ARM 2,142분)으로 조직 월 무료 2,000분을 넘어 잡이 시작되지 않았고, SLI 머지 뒤 이미지를 못 구워 배포가 멈췄다. gorae(OCI ARM 2코어·11GB)에 systemd 러너 `gorae-heymoa-server`·`gorae-heymoa-ai`(라벨 `gorae`)를 두고 `runs-on: ${{ vars.RUNNER || 'ubuntu-24.04-arm' }}` 로 저장소 변수 하나로 오간다(server#269 ci.yml·deploy.yml, ai#180 image.yml·deploy.yml). server#269 는 PR 이 `**/*.md`·`docs/**` 만 바꾸면 건너뛰고 build 상한을 30분으로 둔다. 도커 정리 타이머 `heymoa-runner-prune.timer` 는 매일 18:30 UTC. 실측 server CI 12분 37초(호스티드 약 9분 40초), ai 이미지 1분 11초. 09-02 에도 self-hosted 로 옮겼다가 속도 때문에 되돌린 적이 있다(`bf924177`). 이번 전환은 무료 분이 떨어진 동안의 임시 조치이고, 되돌리는 법은 heymoa-server `deploy/app/README.md` 에 있다.
+
 | 녹음 시각 | 사건 |
 |---|---|
 | 374.2s | 붙어 있던 태스크 드레인 → 브라우저 `reattach`(`delayMs=0`, 보내지 못한 조각 5) |

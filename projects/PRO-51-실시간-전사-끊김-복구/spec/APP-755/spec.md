@@ -144,3 +144,11 @@ sum(increase(transcription_audio_lost_total{job="heymoa/heymoa-server", traffic=
 - [ ] 운영: 시험 노트 중지 없이 창 닫기 → `cause=abandoned, traffic=test` — 운영에서 따로 하지 않았다(20:52 KST `abandoned` 계열 user·test 모두 0)
 - [x] 「0 이 목표」 패널을 `cause=stop_incomplete, traffic=user` 와 `transcription.audio.lost{traffic="user"}` 로 좁히고 나머지 까닭은 참고 패널로 — 09-29 20:50 KST Grafana `heymoa-transcription` v11(되돌리기 v10): #4 「중지 뒤 미완 봉인 · 목표 0」, 새 #18 「소리 유실 · 목표 0」(ms), 새 #19 「TRUNCATED 까닭별 (참고)」. 같은 장의 traffic 태그 지표(#2·#3·#5·#11·#13)도 `traffic="user"` 로, `heymoa-ai-pipeline` v7(되돌리기 v6) 채팅 성공률은 `agentchat_relay_finished_total{traffic="user"}` 로. 7d 값 전부 0(사용자 트래픽이 태그 배포 뒤 아직 없음), 쿼리 ERR 0
 - [x] [observability.md](../../docs/observability.md) 계측 표에 `cause`·`traffic` 뜻 — 이 spec 과 server `deploy/app/README.md` 에 먼저 적었다
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- server#300 머지 `f0dd58ae` → dev `aba32cd9`, td:61(2026-09-29 20:13:49 KST) 운영 반영. build 2,273 통과.
+- codex 재검토 두 번에서 이중 집계 셋을 잡아 고쳤다: 완료와 중단을 함께 세기, 프로토콜 오류 중단을 두 번 세기, 채팅 카운터를 커밋 전에 세기(「한 번만 센다」 표의 뒤 세 줄이 그 결과다). 고친 뒤 결함 없음.
+- 대시보드 반영 버전: `heymoa-transcription` v10 · `heymoa-overview` v11 · `heymoa-ai-pipeline` v6(그 뒤 「0 이 목표」 좁히기로 transcription v11 · ai-pipeline v7).

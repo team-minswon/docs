@@ -68,3 +68,23 @@ flowchart LR
 - [x] 같은 판에서 `diarization_jobs` 가 모두 제출 이후 단계, `AWAITING_REVIEW` + `FAILED` 0 — 12/12 「화자 분리 완료」, 종료 후 20초
 - [x] 배포 창에 ERROR 「화자 분리 조립 실패」 0
 - [x] `./gradlew spotlessCheck build` 통과
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+### 앞선 조립 주기 10초 (APP-734, 이 spec 의 깨움 설계로 대체)
+
+- 그 전 `DiarizationScheduler` 는 `diarization.watchdog.interval`(1분) 고정 지연으로 잡 하나를 집어, 종료 뒤 집기까지 0~60초가 복불복이었다(운영 실측 10·11·20·24·41·49초).
+- server#282 `7d7e8757`: 조립 주기를 새 키 `diarization.assemble-interval: 10s` 로 떼고 두 `@Scheduled` 의 기본값을 지워 키 누락을 `ApplicationYamlTest` 가 잡게 했다. 2026-09-27 23:17 KST 운영 배포(`08f405d7`)에 함께 실려 나갔다.
+- 복구(`recover`)는 1분 그대로다. 오래된 제출 잡마다 업체를 조회하므로 같은 주기를 쓰면 업체 조회가 6배가 된다.
+- MQ 를 쓰지 않은 이유: 아웃박스 → SQS 의 즉시성도 결국 outbox poller 주기(10초)에서 나오고, `diarization_jobs` 행이 이미 내구 신호이며, 소비자도 같은 server 프로세스라 큐가 넘을 경계가 없다(APP-591 실험과 같은 결론). `claimNextId` 는 `idx_diarization_jobs_pickup(stage, lease_expires_at, created_at)` 와 `FOR UPDATE SKIP LOCKED LIMIT 1` 로 설명됐지만 운영 EXPLAIN 은 돌리지 않았다.
+- 당시 커밋 직후 kick 을 미룬 위험 하나(09-23 점검): 스트림이 열린 채 회의가 끝나면 봉인 전에 조립해 꼬리 약 30초가 빠질 수 있다. 분석은 `hasUnsealedMeetingEndedSession` 을 기다리지만 조립은 기다리지 않는다. 잡은 `NoteMeetingEndedEvent` 에서도 만들어진다(`CreateDiarizationJobOnMeetingEnd`). dev 의 diarization 코드에는 봉인을 기다리는 확인이 없다 — 이 위험이 이 spec 의 깨움 뒤 실제로 나는지는 미확인.
+
+### 조각 미리 받기 (APP-733)
+
+- 증상: PRO-51 뒤 조각이 약 30초(1 MB)에서 약 5초(164 KB)로 작아져 조각 수가 약 6배가 됐다. 2026-09-27 21:55 회의(67분)는 조각 791개를 받는 데 50.6초, 이전 172분 회의(조각 344개)는 31.6초였다.
+- 원인: 병목은 GET 요청 수다. 조각 하나 약 64ms(이전 1 MB 조각도 80~87ms). ffmpeg 은 stdin 으로 흘려받아 조립과 함께 끝나 인코딩(+0.04초)·업로드(+0.7초)는 병목이 아니다.
+- 대안: 세션 봉인 때 조각을 한 객체로 묶기는 봉인 경로에 실패·재시도 설계가 필요해 미룸. S3 UploadPartCopy 는 파트 최소 5 MB·조각 잘라내기(offset) 때문에 164 KB 조각으로 성립하지 않음. WAV 로 올리기는 인코딩이 병목이 아니라 효과가 없음.
+- 고침(server#284 `08f405d7`): `MergedAudioAssembler` 가 조각을 `diarization.assemble-prefetch`(기본 16, 1..50)개까지 가상 스레드로 미리 받고 plan 순서대로 붙인다. 실패·인터럽트 때 남은 GET 은 `cancel(true)` 뒤 executor 를 닫아 기다린다. 조각·합본 크기 검증은 그대로. S3 client 연결 풀은 늘리지 않고 설정 상한을 기본 풀 상한 50에 맞췄다. 예전 30초 조각이 섞인 회의는 창이 약 16 MB 까지 간다. codex 1회차 P2(기다리던 Future 를 먼저 큐에서 빼 인터럽트 때 취소가 안 됨)를 테스트로 재현해 고쳤다.
+- 2026-09-27 23:17 KST 운영 배포(`08f405d7`). 운영 효과(`합본 준비 완료` `elapsedMs`)는 재지 않았고, 가상 스레드 소켓 인터럽트가 실제 S3 GET 을 끊는지도 운영에서 확인하지 않았다(JEP 444 근거의 추정).
