@@ -140,6 +140,7 @@ sum(increase(transcription_audio_lost_total{job="heymoa/heymoa-server", traffic=
 - [x] 단위(먼저 빨강): 봉인 자리마다 각자 `cause` 를 단다 · 시험 워크스페이스 노트는 `traffic=test` · 중단·완료·채팅 결과를 한 번만 센다 — 빨강 11 + 12 확인 뒤 통과
 - [x] `./gradlew spotlessCheck build` 통과 — 2,267건, 실패 0, 2분 22초
 - [x] 코드와 무관한 대시보드 여덟(감사 #2·#3·#4·#6·#7·#8·#9·#10) — 09-29 19:26 KST 반영, 24h·7d 쿼리 ERR·EMPTY 0
-- [ ] 운영: 시험 노트 중지 없이 닫기 → `cause=abandoned, traffic=test`, 정상 중지 → `cause=stopped` — server 배포 뒤
-- [ ] 「0 이 목표」 패널을 `cause=stop_incomplete, traffic=user` 와 `transcription.audio.lost{traffic="user"}` 로 좁히고 나머지 까닭은 참고 패널로 — server 배포 뒤
+- [x] 운영: 정상 중지 → `cause=stopped` — 09-29 20:16 KST Prometheus 15분 `transcription_session_sealed_total{seal="COMPLETE",cause="stopped",traffic="test"}` ≈ 12, 다른 계열(까닭 다섯 × traffic 둘)은 0 으로 등록. `transcription_reattach_completed_total{reason="server_reattach",slo="met",traffic="test"}` ≈ 12.6
+- [ ] 운영: 시험 노트 중지 없이 창 닫기 → `cause=abandoned, traffic=test` — 운영에서 따로 하지 않았다(20:52 KST `abandoned` 계열 user·test 모두 0)
+- [x] 「0 이 목표」 패널을 `cause=stop_incomplete, traffic=user` 와 `transcription.audio.lost{traffic="user"}` 로 좁히고 나머지 까닭은 참고 패널로 — 09-29 20:50 KST Grafana `heymoa-transcription` v11(되돌리기 v10): #4 「중지 뒤 미완 봉인 · 목표 0」, 새 #18 「소리 유실 · 목표 0」(ms), 새 #19 「TRUNCATED 까닭별 (참고)」. 같은 장의 traffic 태그 지표(#2·#3·#5·#11·#13)도 `traffic="user"` 로, `heymoa-ai-pipeline` v7(되돌리기 v6) 채팅 성공률은 `agentchat_relay_finished_total{traffic="user"}` 로. 7d 값 전부 0(사용자 트래픽이 태그 배포 뒤 아직 없음), 쿼리 ERR 0
 - [x] [observability.md](../../docs/observability.md) 계측 표에 `cause`·`traffic` 뜻 — 이 spec 과 server `deploy/app/README.md` 에 먼저 적었다
