@@ -36,7 +36,7 @@ server 로그는 OTel 자바 에이전트가 Grafana Cloud Loki(`grafanacloud-he
 | 쉬던 부착이 닫힌 세션을 앎 | `쉬던 전사 부착이 닫힌 세션을 알고 끊습니다` | INFO | `sessionId, epoch, sessionStatus(CLOSED·SUPERSEDED), idleMs` | 5초 넘게 쉬던 부착에 조각이 다시 오면 업체로 보내기 전에 리스로 주인을 확인하고, 닫혔으면 끊는다. 뒤이어 `전사 부착 끝: cause=closed|superseded`. 이 줄 없이 `종료된 세션에 온 발화를 버립니다` ERROR 가 나면 드문 경합 — 진짜 이상 신호. **구현에서 바뀜**(docker 조용한 끊김 판에서 ERROR 9건). **구현에서 바뀜**(lab 20260926T132950Z S5): 회의 종료 뒤 글자를 안 받는 것은 D-10 의도대로라 WARN — 소리는 S3 에 남고 화면이 「못 올린 N초」로 알린다 |
 | 유예 안 늦은 발화 | `닫힌 지 유예 안인 세션의 늦은 발화를 저장합니다` | INFO | `sessionId, sessionStatus, closedAgoMs, receivedAfterCloseMs, startedAtMs` | 유예는 저장 시각이 아니라 업체에게서 발화를 받은 시각으로 잰다(astra 2차 P1: DB 가 늦게 돌아와도 stop 전에 받은 발화는 산다). 정상 stop(COMPLETED)이나 같은 탭 새 시작(D-16)이 닫은 세션에 `transcription.late-utterance-grace`(10초) 안에 발화가 왔고 회의가 안 끝났을 때. **구현에서 바뀜**: docker Q9(새로고침마다 ERROR) 뒤 새 시작에, astra 리뷰 P1(재부착 직후 stop 이 옛 부착의 마지막 발화를 버림) 뒤 정상 stop 에도 |
 | S3 연결 데우기 | `오디오 S3 연결을 데웠습니다` | INFO, 실패·상한 초과면 WARN | `elapsedMs` | 기동 때 readiness 전에 한 번(`AudioStoreWarmup`, `ApplicationRunner`). 오디오 S3 에 LIST 한 번으로 SDK·자격 증명·TLS 비용을 미리 치르고, 3초까지만 기다리며 실패해도 기동은 막지 않는다. 적재가 꺼진 환경은 부르지 않는다. 배경: 부착은 S3 대조를 `reconcile-before-attach`(2초)까지 기다리는데, 새 태스크의 첫 호출이 294~483ms 걸렸다(데운 뒤 70ms). **구현에서 바뀜**(APP-726 server#276 `919c3b00`, 운영 배포 td:47 2026-09-27 11:18 UTC). 운영 확인: 새 태스크 둘 `elapsedMs=713`·`1095`, 드레인 뒤 새 태스크 첫 재부착 LIST span 207ms — 전(294~483ms)보다 줄었지만 완료 기준 ≤100ms 에는 못 미쳤다(원인 미확인). 후속 server#279 는 `reason=server_reattach` 면 부착 전 대조를 기다리지 않는다 |
-| 부착 전 대조 미룸 | `부착 전 오디오 대조가 늦어 뒤로 미룹니다` | WARN | `sessionId, elapsedMs` | 부착 전 S3 목록 대조가 `transcription.audio.reconcile-before-attach`(2초)를 넘을 때. 행만으로 붙으므로 durable 은 실제보다 작을 수만 있다 |
+| 부착 전 대조 미룸 | `부착 전 오디오 대조가 늦어 뒤로 미룹니다` | WARN | `sessionId, elapsedMs` | 부착 전 S3 목록 대조가 `transcription.audio.reconcile-before-attach`(2초)를 넘을 때. 행만으로 붙으므로 durable 은 실제보다 작을 수만 있다. `reason=server_reattach` 부착은 대조를 기다리지 않으므로 이 줄이 안 난다(APP-726, server#279) |
 | 봉인 전 대조 미룸 | `봉인 전 오디오 대조가 늦어 뒤로 미룹니다` | WARN | `caller(end·start·stop·fold·protocol_error), noteId, sessionId, elapsedMs` | 회의 종료나 새 시작이 리스가 식은 ACTIVE 세션을 봉인하기 전 S3 대조가 `reconcile-before-attach`(2초)를 넘을 때. 그 봉인은 행만으로 굳는다. **구현에서 바뀜**(codex 리뷰 P1, 67b09634·7a0672f0) |
 | 원점 다시 읽음 | `전사 원점을 행에서 다시 읽었습니다` / `전사 원점을 행에서 못 읽어 받은 조각으로 정합니다` | INFO / WARN | `sessionId, epoch, captureOriginSamples, heldChunks` / `sessionId, exception` | 앞 조각이 있는데(ACK 됐거나, 첫 올리기 전에 전사된 발화가 남음) 행에 원점이 없는 부착만 업체 전송을 들고 있다가, 대조가 끝나면(성공·실패 모두) 행에서 원점을 다시 읽는다. 행에도 없으면 브라우저가 가진 가장 앞 조각(`resendFromSeq`)을 2초까지 기다리고, 안 오면 WARN `가장 앞 조각이 안 와서 받은 것으로 전사 원점을 정합니다`(`sessionId, epoch, firstSeq`). 원점을 이미 아는 부착은 S3 가 늦어도 들지 않는다(astra 2차 P1·P2, 3차 P1) |
 | 밀려난 부착의 프로토콜 오류 | `밀려난 전사 부착의 프로토콜 오류라 세션은 두고 이 부착만 끝냅니다` | INFO | `sessionId, epoch, errorCode, detail` | 뒤이어 `전사 부착 끝: cause=superseded`(astra 리뷰 P2) |
@@ -58,6 +58,20 @@ server 로그는 OTel 자바 에이전트가 Grafana Cloud Loki(`grafanacloud-he
 | 닫힌 세션의 저장 미완 | `세션이 닫혔는데 받은 소리를 다 저장하지 못했습니다` | **ERROR** | `sessionId, epoch, endReason, highestChunkSeq, ackedThroughSeq` | 세션이 다른 곳에서 닫혔는데 이 부착이 받은 소리를 다 올리지 못했을 때(completed 대신 error). **구현에서 바뀜**: 계획에 없던 줄. 쉬던 부착 접기에서 받은 것을 다 저장했으면 이 줄 없이 `쉬던 전사 부착이 닫힌 세션을 알고 끊습니다` INFO 만 남는다(09963804) |
 | S3 flush 상한 넘김 | `종료 전에 오디오를 다 올리지 못했습니다` | WARN | `sessionId, epoch, ackedThroughSeq` | stop·해제·드레인의 S3 flush 상한(10초)을 넘김. 재부착으로 이어 가므로 아직 유실 아님, `epoch` 로 몇 번째 시도인지 본다. 세션이 닫혀 끝난 유실은 위 ERROR. **구현에서 바뀜**: 처음 ERROR 였다가 느린 S3 판에서 재부착마다 ERROR 가 나 WARN 으로(09963804) |
 | S3 부착 상한 넘김 | `S3 에 못 올린 오디오가 상한을 넘어 이 오브젝트를 버리고 다시 붙게 합니다` | WARN | `sessionId, epoch, chunkSeq=a..b, ackedThroughSeq` | 부착당 상한(10MB)을 넘어 reattach(BUFFER_FULL). **구현에서 바뀜**(astra 리뷰 P3): 사건(부착)당 한 줄, 재부착으로 다시 받으므로 아직 유실 아님 |
+
+### 새 태스크 첫 재부착 지연 (APP-726)
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리). 위 표 「S3 연결 데우기」·「부착 전 대조 미룸」 줄의 배경이다.
+
+- 증상: 배포 직후 새 태스크로 옮겨 온 첫 재부착의 서버 처리가 620~915ms 였다(데운 태스크는 145ms).
+- 원인: 부착이 S3 대조(`ListObjectsV2`)를 `reconcile.join`(`reconcile-before-attach` 2초)으로 기다린다. 새 태스크에서는 그것이 첫 S3 호출이라 SDK·자격 증명·TLS 비용이 붙는다(표의 294~483ms). 첫 STOMP 처리도 약 150ms 를 더한다(Tempo 트레이스).
+- 완료 기준: 새 태스크 첫 재부착의 LIST span 이 데운 태스크 수준(약 100ms 이하). 운영에서 녹음 중 배포 트레이스로 보고, 새 태스크의 INFO `오디오 S3 연결을 데웠습니다: elapsedMs=` 와 APP-716 의 `transcription.reattach.duration` 도 함께 본다.
+- 데우기(server#276)는 이슈 본문이 `ApplicationReady` 를 적었지만 `ApplicationRunner` 로 했다. Boot 4.1 순서가 runner → `ApplicationReady` → `ReadinessState.ACCEPTING_TRAFFIC` 이라 둘 다 ALB readiness 전이고 runner 쪽이 순서가 더 분명하다. 부르는 접두어는 `notes/warmup/`(빈 접두어)이고 재부착 대조와 같은 `S3AudioObjectStore` client 라 같은 비용을 여기서 치른다.
+- 서버가 보낸 재부착은 대조를 기다리지 않는다(server#279 `42d80702`). connect 헤더 `reason=server_reattach` 면 대기를 0 으로 두고 대조 스레드는 뒤에서 그대로 돈다. 드레인하는 옛 태스크가 flush 로 행까지 남기고 보낸 재부착이라 대조가 찾을 것이 없고, 데우기 뒤에도 남던 첫 LIST 약 207ms 를 끊김 공백에서 뺀다. `reason` 은 브라우저가 보내는 믿을 수 없는 값이라 원래 로그·지표에만 쓰는데 이것이 유일한 예외다 — 거짓이어도 durable 이 작아져 브라우저가 더 보낼 뿐이다.
+- 안 한 것: 첫 STOMP 처리(약 150ms) 데우기. 인증·세션을 타는 가짜 STOMP 를 기동에 끼우는 것은 비용 대비 위험이 크다고 봤다.
+- 시험: #276 단위 시험 넷(켜짐이면 1회 · 꺼짐이면 안 부름 · 403 이어도 안 던짐 · 응답이 안 오면 상한까지만). #279 는 새 시험이 빨간 것(5,003ms)을 먼저 본 뒤 통과시켰다. 둘 다 로컬 `spotlessCheck build` 를 통과했고 #276 은 codex 적대적 리뷰에서 코드 결함이 없었다. 검사 프로필은 버킷이 비어 실제 S3 호출 경로는 운영에서만 돈다.
+- 운영 확인(td:47, 2026-09-27 11:18 UTC, 녹음 10분 유지 중 배포): dev 머리 `e8e6c183` 에는 APP-721 이 섞여 있어 빼고 `919c3b00` 을 냈다. 표의 값 외에 기동 데우기의 LIST span 은 675ms·982ms 였다 — 첫 호출 비용을 기동 때 치렀다. 드레인은 1회(epoch 1→2), 옛 태스크 flush 471ms·`providerFinishMs` 385ms 였고 새 태스크 부착은 0.52초 뒤였다. 데우기 뒤 두 번째 호출도 아직 덜 데워진 것으로 보인다 — 207ms 가 기준에 못 미친 원인은 미확인이다(연결 풀·다른 접두어·자격 갱신 등이 후보). 녹음 중지 `providerFinishMs` 457ms, ERROR 없음.
+- #279 는 td:48(`b97bb57c`, 2026-09-27 12:07 UTC 시작·12:14 UTC `COMPLETED`)부터 나갔다. 그 뒤 잰 첫 재부착 LIST span 은 이슈에 없다 — 미확인.
 
 ## server 가 내보내는 지표 (APP-713)
 

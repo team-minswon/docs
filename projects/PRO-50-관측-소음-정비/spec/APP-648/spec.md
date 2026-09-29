@@ -27,6 +27,7 @@ AgentChatTurnWatchdogScheduler.run              1,198
 | `OutboxPublishScheduler` (PT10S) | 240 |
 | `DiarizationScheduler` (PT1M) | 90 |
 | `TranscriptionWatchdogScheduler` (PT1M) | 80 |
+| `NoteTopicSubscriptionInterceptor.revalidate` | 40 |
 | `Transaction.commit` (위의 자식) | 2,880 |
 
 여기에 헬스체크 `GET /actuator/health` **360** + `INFO` **360** 이 붙는다.
@@ -110,3 +111,30 @@ Secrets Manager 에서 **런타임에** 오므로 정적 YAML 로 못 옮긴다.
 
 배포 뒤 같은 TraceQL 로 server 스팬 수와 구성을 다시 적는다. 남은 것이
 **사용자 요청과 실제 작업 위주**면 끝이고, 그때 비율 샘플러가 필요한지 **숫자로** 판단한다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- heymoa-server#232 squash → dev `258f9e7f`(2026-09-18 22:46 KST). 바뀐 것은 `deploy/app/Dockerfile` 의 `ENV` 한 줄과 주석뿐이다.
+- 운영 td:17. 2026-09-18 13:58 UTC 에 배포를 시작해 14:06 UTC 에 2태스크 롤아웃이 `COMPLETED` 였다.
+- 2026-09-19 기준 `deploy/app/Dockerfile` 의 OTel `ENV` 는 이 이슈의 `SPRING_SCHEDULING` 과 [APP-652](../APP-652/spec.md) 의 `HIBERNATE` 둘뿐이었다(이후 APP-741 의 server#287 이 `SPRING_DATA` 를 더했다). `git grep EXCLUDED_URLS origin/dev` 는 그때도 09-29 에도 0건이다.
+- 헬스체크를 못 뺀 이유는 Dockerfile 주석과 PR 본문에만 있고 이슈 본문에는 없었다. 그래서 APP-652 가 「APP-648 에 적은 이유 그대로」라고 가리킨 곳이 비어 있었고, 위 「헬스체크는 못 뺐다」 절이 그 이유를 옮겨 적은 것이다. 뺄 방법이던 [APP-655](../APP-655/spec.md) 는 사용자 판단으로 취소됐다.
+
+### 배포 직후 첫 측정 (2026-09-18) — 결론은 뒤집혔다
+
+배포 직후 TraceQL 에서 스케줄러 루트 스팬이 한 건도 안 나왔다.
+
+| 스팬 | 전(10분) | 후 |
+|---|---|---|
+| `AgentChatTurnWatchdogScheduler.run` | 1,198 | 0 |
+| `TranscriptAnalysisPublishScheduler.tick` | 240 | 0 |
+| `TranscriptionKeepaliveScheduler.run` | 400 | 0 |
+| `OutboxPublishScheduler.publish` | 60 | 0 |
+| `DiarizationScheduler.run` · `.recover` | 30 | 0 |
+| `TranscriptionWatchdogScheduler.run` | 20 | 0 |
+
+같은 표에 `AgentChatTurnJpaRepository.findAllByStatus` 1,198 → 64, `Transaction.commit` 2,880 → 154(각 −95%)도 있었고 「루트를 끊으니 그 아래 JPA·SELECT·commit 스팬도 같이 안 생겼다」고 적었다. **이 결론은 뒤집혔고 이 둘은 재측정과 맞지 않는다.** 같은 날 15:20~15:30 UTC 재측정에서 `findAllByStatus` 는 1,197 이었다(위 「하는 것」의 정정, [prd](../../prd.md) 「결과」). 첫 측정의 64·154 가 왜 그렇게 나왔는지는 이슈에 없다 — 미확인.
+
+- 사용자 경로 스팬은 그대로 보였다(`GET /v1/notes/{noteId}/analyses/flow`, `MeetingReviewJpaRepository.findByNoteId`).
+- 총량은 못 박지 못했다. 배포 직후라 Tempo 최근 블록이 굳기 전이어서 겹치는 창이 12,779 / 5,622 로 갈렸다. 안정된 창에서 다시 재서 월 환산을 적고 비율 샘플러가 필요한지 정하기로 했고, 그 재측정이 prd 의 「결과」 절(server −8%)이다.
