@@ -72,6 +72,19 @@ JDBC 배치를 켠다. 식별자가 클라이언트 생성이라 INSERT 를 묶�
 - [ ] 대소문자가 섞여 저장된 이메일을 소문자 조회로 찾는 검사가 있다
 - [ ] 배포 뒤 그 인덱스가 실제로 쓰이는 것을 운영 통계로 확인한다
 
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- PR: heymoa-server #244 → dev `f5aecb87`.
+- **이 변경이 운영 기동을 죽였다.** `@SqsListener` 의 `maxConcurrentMessages` 를 2로 줄였는데 `maxMessagesPerPoll` 은 기본값 10 이라 spring-cloud-aws 가 기동에서 `IllegalArgumentException: maxMessagesPerPoll should be less than or equal to maxConcurrentMessages` 로 거부했다. 운영 td:26 이 컨텍스트를 못 올렸고 서킷 브레이커가 td:25 로 되돌렸다. 그동안 APP-666·667·668 이 운영에 못 나갔다.
+- 왜 검사가 못 봤나: 검사 프로필이 `spring.cloud.aws.sqs.listener.enabled: false` 라 `SqsMessageListener`(`@ConditionalOnProperty`) 빈이 안 생기고, `SqsRoundTripIT` 는 컨테이너를 직접 만들어 애노테이션 경로를 안 탄다. 이 이슈가 넣은 설정 검사는 애노테이션 값을 되읽는 거울이었다.
+- 고침: APP-670(heymoa-server #247, dev `b5e96f48`)이 두 값을 맞추고, 값을 `SqsContainerOptions.builder().build()` 에 먹여 판정을 라이브러리에 맡겼다. 같은 모양으로 Hikari 누수 감지(`validate()` 뒤 결과를 본다), `@Scheduled` 주기 placeholder, `taskdef.json` 필수 환경변수를 함께 막았다. 넷 다 깨뜨려 빨간 것을 확인했다.
+- 운영: td:27 이 롤백 없이 끝났다(running 2/2, `ap-northeast-2a`·`2b`). 15분 창에서 기동 실패 카나리아·ERROR 0, `heymoa-outbound` 폴링 확인.
+- 바이트코드로 정정한 전제 둘: HikariCP 7.0.2 는 범위 밖 값에 던지지 않고 경고 한 줄 뒤 조용히 대체한다(누수 감지는 2초 미만이거나 `maxLifetime` 을 넘으면 꺼진다). `order_inserts`/`order_updates` 는 명시 flush 경계를 못 넘어 순서를 잡은 세 자리에 위험이 없다.
+- 운영 Flyway: `V20260922_1152`(쓰지 않는 부분 인덱스 DROP)는 td:26 때 07:04:28 UTC 에 적용됐고 앱만 td:25 로 돌아갔다. 그 인덱스를 쓰던 워치독은 APP-487 에서 없어져 무해했다.
+- 남은 것(APP-670 이 적음): 종료 유예 ↔ 컨테이너 강제 종료 시간, 관리 포트 ↔ 헬스 체크 포트 대조 검사. `startPeriod: 60` 동안 Service Connect 가 8080 을 안 연 태스크에도 라운드로빈을 돌리는 것(이번 실패 때 heymoa-ai 503 53줄). 이 이슈의 「배포 뒤 대소문자 이메일 인덱스 확인」은 기록이 없다.
+
 ---
 
 <!--
