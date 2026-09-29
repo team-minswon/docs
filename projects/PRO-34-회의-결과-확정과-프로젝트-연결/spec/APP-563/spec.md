@@ -299,3 +299,17 @@ flowchart LR
 - [ ] 구형 결과만 있는 노트는 `GET analyses/latest`·챗봇 노트 맥락이 구형 결과를 돌려주고, 새 노트는 새 결과를 돌려준다
 - [ ] 확정 전 노트의 챗봇 노트 맥락은 승인 전 표시와 함께 검토본 현재 항목을 싣고, 그 항목은 프로젝트 지식 조회에 나오지 않는다
 - [ ] 분석 실패 상태에서도 전사 저장·후보 조회·회의 종료가 정상이다
+
+## 구현 기록
+
+### APP-586 개념 요약 요청 계기
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- 증상: 개념 요약 요청을 여는 운영 코드가 없어(`CaptureProjectSummaryRequestService` 를 `src/main` 에서 부르는 곳 0, APP-462 `ccabe215` 때부터) 회의를 확정해도 요약이 계속 오래됨이거나 요청 전이었다.
+- 고친 방식: 확정·설명 수정·할 일 생성·수정이 `ProjectKnowledgeChangedEvent` 를 내고, `AFTER_COMMIT` 계기가 분석 전송 executor 로 넘겨 요청을 보관하고 heymoa-ai 로 보낸다. 판을 올리는 발행 자리 넷이 `advanceApproval`/`descriptionRevision++` 자리와 1:1 이라 판이 오르면 반드시 이벤트가 난다.
+- 설계와 달라진 것: 「늦게 온 응답이 최신 요약을 덮지 않는지 확인」은 채울 것이 없었다(`ReceiveProjectSummaryCallbackServiceIT` 가 이미 본다). 중복 거르기는 「생성 중이면 요청 안 함」에서 「이미 요청한 판」으로 바뀌었다(위 계기 절).
+- 검사: 계기가 처음으로 검사 경계를 넘는 전송을 만들어 테스트 인프라를 둘 고쳤다. `MockServerResetExtension` 이 빈 큐에서 기다리지 않고 503 으로 끊고, `AnalysisDispatchDrainExtension` 이 분석 전송 executor 를 매 검사 전에 배수한다(안 고치면 `ApproveMeetingReviewServiceIT` 가 TRUNCATE 와 deadlock 으로 깨졌다). 계기 배선 IT 를 넣었고, 리스너에서 executor 제출을 지우면 빨개지는 것을 확인했다.
+- 리뷰: P1 없음, P2 넷 반영. 반려한 둘은 「전송이 실패한 같은 판은 같은 판으로 재요청되지 않는다」(스위퍼·사람 재요청 경로가 이 이슈 밖)와 「Handler → Service 방향 역행」(리네임이 정답이나 파일 여섯을 건드려 범위 초과)이다.
+- 남은 것: 계기가 executor 큐 포화나 재배포로 사라지면 줍는 코드가 없다(회의 분석과 같은 선택이고 조회의 「오래됨」이 드러낸다). 한 프로젝트가 하루 20회를 넘으면 완료 시점 재확인(생성이 끝났는데 판이 더 갔으면 한 번 더 요청)으로 접는다. 확인 질의는 `project_analysis_requests` 에서 `purpose = 'CONCEPT_SUMMARY'` 인 최근 1일 행을 프로젝트별로 센다. heymoa-ai 짝 검사에 개념 요약 왕복을 더하는 것은 APP-569 몫이다.
+- PR: heymoa-server#203. `pro-34/회의-결과-확정과-프로젝트-연결` 에 squash `079e8a82`.
