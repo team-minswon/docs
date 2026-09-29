@@ -41,7 +41,7 @@ contracts/
 
 | 파일 | 경계 | owner | source (원본이 어디) | status | 규모 |
 |---|---|---|---|---|---|
-| [specs/openapi3-server.yml](specs/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 구현 반영됨 (2026-09-16, APP-639 · server `feature/app-639-서버-코드-개선`). 2026-09-24 APP-691 `knowledge/items` 에 `kind` 쿼리. 2026-09-26 APP-694 meeting-end 409 `MEETING_RECORDING` | 73경로 (public 60 / internal 13) · 90 operation · 105 schema · OpenAPI 3.0.1 · `info.version 1.0.0` |
+| [specs/openapi3-server.yml](specs/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 구현 반영됨 (2026-09-16, APP-639 · server `feature/app-639-서버-코드-개선`). 2026-09-24 APP-691 `knowledge/items` 에 `kind` 쿼리. 2026-09-26 APP-694 meeting-end 409 `MEETING_RECORDING`. 2026-09-29 APP-752 ai 가 큐에서 받은 요청 ID 로 본문을 되받는 `GET /internal/v1/meeting-analyses/{requestId}` | 74경로 (public 60 / internal 14) · 91 operation · 106 schema · OpenAPI 3.0.1 · `info.version 1.0.0` |
 | [specs/asyncapi-web-server.yml](specs/asyncapi-web-server.yml) | web ↔ server 비동기 (전사·노트 토픽 STOMP + 채팅 SSE) | **합본 — 구간마다 다름** | 전사·노트 토픽 STOMP = `heymoa-server/asyncapi.yml` 미러 / **채팅 SSE = 이 파일이 원본** | 🟢 구현 반영됨 (2026-09-03, APP-541 server · APP-551 web). 채팅 구간이 턴 스트림 `GET …/turns/{turnId}/events` · 11 메시지. 2026-09-26 PRO-51(APP-696·697·699) 전사 구간 미러 — 세션·부착·`epoch`·`durableThroughSeq`, reattach·superseded, connect 선택 header, error `reason` (server `asyncapi.yml` 3.3.1) | 6채널 · 6 operation (STOMP 5 / SSE 1) · noteTopic 메시지 8 · 2서버 · AsyncAPI 3.0.0 · `info.version 5.0.0` |
 | [specs/asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) | ai → server 채팅 프레임 (**Valkey Stream** `heymoa:turn:{turnId}`) | heymoa-ai | **계획 문서** — 이벤트 스키마는 web-server 파일을 `$ref` | 🟢 구현 반영됨 (2026-09-03, APP-550 ai · APP-541 server). SSE 에서 Valkey Stream 으로 | 1채널 · 2 operation (send/receive) · 이벤트 **9종** 전부 `$ref` · AsyncAPI 3.0.0 · `info.version 3.0.0` |
 | [specs/openapi3-ai.yml](specs/openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | heymoa-ai | **수기 기록** — 구현이 먼저, 계약이 따라온다 (2.1절) | 🟢 구현 반영됨 (2026-09-03, APP-550). 채팅 두 경로가 `202` | 3경로 · 3 operation + callback 1 · OpenAPI 3.1.0 · `info.version 3.0.0` |
@@ -53,7 +53,7 @@ contracts/
 한다)이다. 어느 구간을 만지는지 먼저 확인한다.
 
 **`openapi3-server.yml`이 두 경계를 함께 담는 것은 생성 구조상 불가피하다.** server가 *받는*
-모든 경로의 생성물이라 ai가 부르는 `/internal/v1/**` 13경로도 포함된다. web은 이 경로를 제거한
+모든 경로의 생성물이라 ai가 부르는 `/internal/v1/**` 14경로도 포함된다. web은 이 경로를 제거한
 사본으로 클라이언트를 생성한다 — 제거 대상은 경로만이 아니다(§3).
 
 **web은 어떤 계약도 원본으로 소유하지 않는다** — 전부 소비자다. web에서 계약을 고치고 싶으면

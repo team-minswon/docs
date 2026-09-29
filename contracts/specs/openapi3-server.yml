@@ -8,6 +8,67 @@ servers:
 - url: "/"
 tags: []
 paths:
+  /internal/v1/meeting-analyses/{requestId}:
+    get:
+      tags:
+      - "AnalysisCallback"
+      summary: "AI 내부 — 회의 분석 요청 본문"
+      description: "큐(heymoa-meeting-analysis)에서 요청 ID 를 받은 heymoa-ai 가 본문을 되받는다.\
+        \ 예전에 server 가 POST 로 보내던 본문과 한 글자도 다르지 않다. 봉투로 감싸지 않는다. 요청이나 그 노트가 지워졌으면\
+        \ 404 이고 ai 는 메시지를 버린다. X-Internal-Token 필요."
+      operationId: "getMeetingAnalysisRequestBody"
+      parameters:
+      - name: "requestId"
+        in: "path"
+        description: "보관한 요청 식별자"
+        required: true
+        schema:
+          type: "string"
+          description: "보관한 요청 식별자"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0K9GVJT2C4Q1Z"
+      responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                MEETING_ANALYSIS_REQUEST_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "MEETING_ANALYSIS_REQUEST_NOT_FOUND"
+                      message: "보관한 분석 요청을 찾을 수 없습니다."
+                      details: null
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeetingAnalysisRequestBody"
+              examples:
+                SUCCESS:
+                  value:
+                    requestId: "0K9GVJT2C4Q1Z"
+                    workspaceId: "0HZX2K7M9Q4AD"
+                    requestedBy: "0HZX2K7M9Q4AC"
+                    requestedRegions:
+                    - "RELATIONS"
+                    - "EVALUATION"
+                    - "SUMMARY"
+                    callbackUrl: "http://server:8080/internal/v1/callbacks/meeting-analyses/0K9GVJT2C4Q1Z"
+                    inputs:
+                      noteId: "0HZX2K7M9Q4AF"
+                      projectId: "0HZX2K7M9Q4AE"
+                      utterances: []
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - internalToken: []
   /internal/v1/notes/transcript-cursors:
     get:
       tags:
@@ -16,7 +77,43 @@ paths:
       description: "heymoa-ai가 새 전사 범위를 찾는 discovery 응답. X-Internal-Token 공유 시크릿 필\
         요."
       operationId: "getInternalTranscriptUpdates"
+      parameters:
+      - name: "noteId"
+        in: "query"
+        description: "진행 중 목록 밖이어도 상태를 받을 노트. `noteId=A&noteId=B` 로 반복하고 최대 200개입니\
+          다. 없는 노트는 응답에서 빠집니다"
+        required: false
+        schema:
+          type: "array"
+          description: "진행 중 목록 밖이어도 상태를 받을 노트. `noteId=A&noteId=B` 로 반복하고 최대 200개\
+            입니다. 없는 노트는 응답에서 빠집니다"
+          nullable: false
+          maxItems: 200
+          items:
+            type: "string"
+            pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+            example: "0HZX2K7M9Q4AF"
+        style: "form"
+        explode: true
+        example: "0HZX2K7M9Q4AF"
       responses:
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details:
+                      - field: "followedNoteIds"
+                        message: "길이는 0~200 여야 합니다."
         "401":
           $ref: "#/components/responses/Unauthorized"
         "200":
@@ -10986,6 +11083,50 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    MeetingAnalysisRequestBody:
+      title: "MeetingAnalysisRequestBody"
+      required:
+      - "callbackUrl"
+      - "inputs"
+      - "requestId"
+      - "requestedBy"
+      - "requestedRegions"
+      - "workspaceId"
+      type: "object"
+      properties:
+        requestedBy:
+          type: "string"
+          description: "권한 문맥의 요청자"
+          nullable: false
+          example: "0HZX2K7M9Q4AC"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        requestedRegions:
+          type: "array"
+          description: "요청 영역"
+          items:
+            oneOf:
+            - type: "object"
+            - type: "boolean"
+            - type: "string"
+            - type: "number"
+        inputs:
+          type: "object"
+          description: "회의 원본. 보관 시점에 굳은 값이고 다시 읽어도 같습니다"
+        requestId:
+          type: "string"
+          description: "요청 식별자"
+          nullable: false
+          example: "0K9GVJT2C4Q1Z"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        callbackUrl:
+          type: "string"
+          description: "종결 결과를 보낼 주소"
+        workspaceId:
+          type: "string"
+          description: "권한 문맥의 워크스페이스"
+          nullable: false
+          example: "0HZX2K7M9Q4AD"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
     MeetingAnalysisRequestResponse:
       title: "MeetingAnalysisRequestResponse"
       required:
