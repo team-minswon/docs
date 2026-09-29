@@ -88,3 +88,13 @@ STALE      → 전진 안 함
 - 단위 테스트가 레벨 분기를 고정한다 — 포기=WARNING, 처리=INFO, 차단=ERROR 1회 뒤 DEBUG, 상태가 바뀌면 다시 ERROR, 풀렸다 다시 막히면 다시 ERROR
 - 회의 분석은 세 갈래(사전 판정 거절 · 상한 초과 · 시간 초과)가 각각 로그를 남기는지 본다
 - 배포 뒤 CloudWatch Logs 에서 `WARNING` 이상만 걸러, 두 흐름의 실패가 실제로 잡히는지 본다
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- 반영: heymoa-ai [#165](https://github.com/team-minswon/heymoa-ai/pull/165) squash → dev `0020d522`, docs [#89](https://github.com/team-minswon/docs/pull/89). 운영 배포 heymoa-ai **td:11**, 2태스크 롤아웃 COMPLETED(2026-09-18 22:06 KST). 로컬 게이트 넷(ruff format·ruff check·lint-imports·mypy)과 단위 2,645건 통과. heymoa-ai 는 PR 검사가 없어 로컬 게이트가 유일한 관문이다.
+- 배포 직후 WARNING 이상 0건은 도는 회의가 없어서였다.
+- 운영 확인(2026-09-19 07:45 KST): 회의 `0RNGJ11KSZ0ZB` 에서 실행 종료 요약이 `run_id=0RNGK0ATS1G7V … succeeded=2 failed=1 … failures=EVALUATION:INVALID_OUTPUT` 을 WARNING 으로 남겼다. 이 줄로 회의 분석이 영역 하나를 잃고도 「완료」로 닫히는 문제를 찾았다 → [APP-656](../APP-656/spec.md).
+- 포기 WARNING·lane 차단 ERROR·반복 접기도 2026-09-18 운영에서 동작했다 — `0RHDCXAHNGVBD` 의 `BLOCKED_CONTRACT` 가 ERROR 두 줄로 올라왔다.
+- 남은 문제: 그 두 줄은 ECS 2대가 각각 낸 것이다. 접기 상태(`self._blocked`)가 프로세스마다 따로라 전이 한 번에 ERROR 가 태스크 수만큼 나간다. 로그 건수로 알람을 걸면 대수가 곧 배수가 된다.

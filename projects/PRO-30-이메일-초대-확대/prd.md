@@ -60,3 +60,11 @@ web `/invite`가 토큰을 `POST /v1/invitations/accept-by-token`으로 넘기�
 - APP-375
 - APP-377
 - APP-407
+
+## 구현 뒤 드러난 것 — 메일로 수락한 초대 알림이 안 읽힌다
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- 메일 링크(`/invite?token=` → `POST /v1/invitations/accept-by-token`)로 수락한 초대의 인앱 알림이 미읽음으로 남는다. web 은 벨 안에서 수락·거절할 때만 `markRead` 를 같이 보내고, server 의 `AcceptWorkspaceInvitationService`·`AcceptWorkspaceInvitationByTokenService` 는 알림을 건드리지 않는다. 벨 읽음(APP-116)과 메일 수락(APP-148)이 처음 만난 실사용에서 드러났다(2026-09-18).
+- [APP-649](https://linear.app/minswon/issue/APP-649)(heymoa-web `44677ba`)는 알림 행 본문을 눌러도 읽음 처리되게 한 web 쪽 우회다. 운영의 해당 알림 1건은 `read_at` 을 직접 채웠다(2026-09-18).
+- 남은 문제: 초대가 PENDING 을 벗어날 때 server 가 알림을 읽음 처리하는 근본 수정은 하지 않았다. 2026-09-29 server `origin/dev` 의 `AcceptWorkspaceInvitationByTokenService` 도 알림을 건드리지 않는다.

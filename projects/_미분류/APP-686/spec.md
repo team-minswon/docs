@@ -98,3 +98,11 @@ orval 생성 클라이언트는 상태 코드로 분기하지 않는다 — `par
 
 - `meeting-end` 뒤 `getLatestAnalysis` 무효화가 필요한지. 종료가 구형 분석 결과를 동기적으로 바꾸지 않아 지울 근거가 있지만 이번 소관이 아니다.
 - ENDED 노트에 소켓을 여는 결정 — 지난 노트 탭마다 연결이 서고 2대 배포 때 전부 재연결한다는 **기존 판단을 뒤집는 것**이다. 100 상한(노트당)과는 안 부딪치지만 서버 전체 WS 연결 수로 다시 재야 한다.
+
+## 앞선 web 수정 (APP-678 · APP-679)
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- [APP-679](https://linear.app/minswon/issue/APP-679) — 노트를 누르면 server prefetch(`getNote`·`getNoteTranscript`·`getProject`)가 끝날 때까지 이전 화면에 머물렀다. 노트 라우트에 `loading.tsx` 가 없어 Next App Router 가 내비게이션을 server 에서 막았다. heymoa-web `25d658a`(main, 2026-09-22)가 `lib/workspace/prefetch.ts` 에서 전사를 기다리지 않게 했다 — 노트 본체만 기다리고 전사는 클라이언트가 스켈레톤을 보이며 받는다. `loading.tsx` 는 일부러 안 넣었다: `searchParams` 를 못 읽어 탭에 따라 사이드/전체 스켈레톤을 못 가른다. 탭 전환은 원래 `window.history.replaceState` 로 즉시였고 막힌 것은 라우트 진입뿐이었다. `getProject` 순차 조회는 그때 안 건드렸다.
+- [APP-678](https://linear.app/minswon/issue/APP-678) — 담당 칸이 계정 사진 대신 생성된 얼굴을 그렸다. `useAssigneeChoices` 가 `member.image` 를 버리고 `assignee-cell` 이 `PersonAvatar` 에 `image` 를 안 넘겼다. heymoa-web `62578b4`(main, 2026-09-22)가 `AssigneeValue`·`AssigneeChoice`·`AssigneeView` 에 `image` 를 싣고 사진 찾기를 `assigneeImageOf()` 하나로 모아 `assignee-cell`·`suggestion-row`·`task-history-sheet` 세 자리가 쓰게 했다. 뒤의 둘이 빠진 것은 codex P2 가 잡았다. 이 `assigneeImageOf` 가 위 「죽는 것과 남는 것」 표에서 지우는 대상이다.
+- 두 커밋 모두 단위 1,650·e2e 69·lint·typecheck·build 초록, codex 지적 0.

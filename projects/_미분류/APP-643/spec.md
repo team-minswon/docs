@@ -194,7 +194,7 @@ ai 원장의 `run_key` 를 그대로 id 로 써서 서버에 `REJECTED_OUTPUT` r
 
 - 실측 페이로드 4건을 실제 `render_meeting` 으로 돌려 새 상한 통과 확인 (여유 274,093\~483,180)
 - 검사 넷 — ruff · format · 단위 2,677건 · import 계약 11건
-- mypy 는 `tests/integration/test_database_environment.py` 의 macOS 전용 오류 2건만 남는다 (`socket.TCP_KEEPIDLE`·`TCP_USER_TIMEOUT` 은 리눅스 전용). 이 변경과 무관하다
+- mypy 는 `tests/integration/test_database_environment.py` 의 macOS 전용 오류 2건만 남는다 (`socket.TCP_KEEPIDLE`·`TCP_USER_TIMEOUT` 은 리눅스 전용). 이 변경과 무관하다. 이 둘은 APP-684(heymoa-ai #170 `89249b10`)가 검사를 플랫폼에 있는 옵션만 보게 고쳐 없앴다 — macOS 는 `TCP_KEEPIDLE` 대신 `TCP_KEEPALIVE` 로 같은 값을 보고 `TCP_USER_TIMEOUT` 만 빼며, 리눅스는 넷을 그대로 본다. 운영 코드는 libpq 파라미터로 넘겨 플랫폼 차이를 libpq 가 흡수하므로 안 건드렸다
 
 ### 이 사고가 드러낸 관측의 구멍
 

@@ -45,3 +45,13 @@
 
 - 거절 구간의 재분류.
 - 준비 실패 문구 변경.
+
+## 이어진 검사 (APP-688)
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- 이 어긋남을 pair 검사가 못 잡은 까닭: 가짜 모델이 늘 온전한 출력만 내서 부분 반영 run 이 한 번도 생기지 않았다. 실제 모델은 운영에서 run 의 3.9% 에서 항목을 버린다. server 의 자동 요청 판정과 ai 준비 검사(`meeting_readiness._READ_PAIRS`)가 같은 규칙을 따로 들고 있다가 [APP-687](https://linear.app/minswon/issue/APP-687) 에서 어긋났다.
+- [APP-688](https://linear.app/minswon/issue/APP-688) 이 가짜 모델에 발화 트리거 `DROP_WORD`(「흘려」)를 넣었다. batch 에 그 말이 있으면 없는 줄을 근거로 든 항목을 하나 더 내고, ai 가 그것만 버려 run 이 `PARTIAL_RECORDED` 가 된다. 전역 `/configure` 는 안 써 다른 회의에 번지지 않는다. pair `analyse` 에 발화 인자를 더했다(기본값 그대로).
+- pair 검사 하나가 부분 반영 run 이 생겼는지(전제), 흐름이 `REVIEWABLE` 인지, 세 영역이 `SUCCEEDED` 인지 본다. 수정 전 server 이미지로는 `('t', 'NOT_REQUESTED', '')` 로 실패했고, APP-687 이 반영된 server(`bcf96df0`)로는 pair 전체 28 passed.
+- `REJECTED_OUTPUT` 트리거는 안 넣었다 — 같은 판정 셋이라 하나로 어긋남을 잡는다.
+- 반영: heymoa-ai [#173](https://github.com/team-minswon/heymoa-ai/pull/173) `60354388`.

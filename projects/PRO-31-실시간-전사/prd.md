@@ -1603,6 +1603,14 @@ note_offset_ms(N) =  Σ  (session_i.ended_at − session_i.started_at)
 값인데, 20.3초·27.6초짜리가 있다. `max(endedAtMs)`였으면 **정확히 그만큼 잃었을** 시간이고,
 벽시계는 그걸 포함한다.
 
+### 이것으로 닫힌 것 — APP-398
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+[APP-398](https://linear.app/minswon/issue/APP-398)(세션이 둘 이상이면 시각이 어긋나고 AI 입력 순서가 뒤섞인다)은 자체 작업 없이 APP-414·APP-418 이 `V25` 로 닫았다(2026-08-26 dev 코드 대조). 정본을 server 로 올렸고 `transcript_segments.started_at_ms` 가 노트 전역 좌표가 됐다. ai `Transcript.__post_init__` 의 `(start_ms, end_ms)` 정렬과 server `TranscriptQueryDaoImpl` 의 `startedAtMs asc, sequence asc` 가 같은 순서를 보고, web `lib/transcription/presentation.ts` 의 자체 연속 타임라인 계산은 없어졌다.
+
+남은 오차: `note_offset_ms` 를 앞선 세션들의 벽시계 뺄셈으로 구해 반올림되어 세션마다 최대 ±500 ms 어긋난다. 노트 `0RDJ2CMGE7GZH` 실측에서 셋째 세션이 5,340 ms 밀렸다. 원점 계산식 문제라 APP-499 가 들고 있다.
+
 ### 옛 노트에는 공백 행을 안 만든다
 
 세션 사이 공백 64건의 분포다.

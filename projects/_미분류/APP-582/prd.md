@@ -119,3 +119,12 @@ PRO-32 가 화자를 나누고 PRO-41 이 「누구를 고를 수 있나」를 �
 자체다. 그래서 ⑴ 「참석자 아님」으로 답한 화자가 미지정 목록에 계속 남고 ⑵ 초기화하면
 스크립트 칩의 「아직 안 본 화자」 점이 영영 꺼진다. `DELETE /v1/notes/{noteId}/speakers/{label}`
 가 필요하다.
+
+## 규칙이 두 벌이던 두 번
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+「열쇠를 정하는 함수가 하나다」 절이 말하는 「실제로 두 번」이 이 둘이다.
+
+- [APP-585](https://linear.app/minswon/issue/APP-585) — 화자 패널에서 계정 없는 임시 참여자만 전사·설정과 다른 얼굴로 섰다. `lib/notes/speaker-stats.ts` 의 `ParticipantInput` 이 `{ participantId, name, image }` 만 받아 `guestId`·`userId` 를 버렸고 패널은 `stat.key`(= `participantId`)로 그렸다. 임시 참여자는 회의마다 `participantId` 가 새로 생긴다. `speaker-avatar-agreement.test.ts` 는 참여자를 `guestId` 없이 만들어 양쪽이 우연히 같아졌고, 검사 안의 `panelOrb` 가 패널 식을 다시 써 둔 거울이었다. heymoa-web `95d01d0`(dev squash → main ff)이 열쇠를 `SpeakerStat.avatarName` 하나로 내리고 거울을 걷고 회귀 검사 둘(말한 임시 참여자·한 마디도 안 한 임시 참여자)을 더했다. codex 리뷰는 모델 capacity 로 세 번 끊겨 못 받고 머지했다. 남은 것: 패널이 그 값을 실제로 쓰는지는 검사가 안 본다(Sheet + motion 이라 jsdom 하네스가 없다). `personAvatarKey` 가 `components/heymoa/` 에 있어 `lib/notes/` 가 UI 를 import 한다 — `lib/` 로 옮기는 것이 후속이다.
+- [APP-649](https://linear.app/minswon/issue/APP-649) — 화자 지정 드롭다운에서 게스트 얼굴이 패널과 달랐다(운영 노트 `0RK92Z20QC0YT`). `speaker-assign-menu.tsx` 의 `candidateKey` 가 `participantId → userId → guestId` 로 거꾸로였고 `hashKey` 로 넘어갔다. 8635c62 [APP-582] 가 빠뜨린 한 자리다. heymoa-web `44677ba`(dev squash, 2026-09-18)가 `hashKey` 를 `personAvatarKey(candidate)` 로 바꿨다. `candidateKey` 는 React `key` 로 남는다.

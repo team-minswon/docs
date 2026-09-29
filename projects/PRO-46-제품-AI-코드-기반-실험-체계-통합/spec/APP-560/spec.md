@@ -411,3 +411,15 @@ flowchart LR
 - [x] 본문이 없는 기계에서 같은 실험이 샘플로 물러서고, 실험 기록의 `dataset_origin`이 무엇을 읽었는지 가른다. 샘플이 있는 것은 `synthetic-meetings-2`이고, 샘플이 없는 데이터셋은 띄우기 전에 막힌다.
 - [x] `NUMBERS.md`의 철회표에 있는 수마다 그것이 나온 회차 폴더가 `docs/archive/` 아래에 있고, 값·조건·한계·철회 여부를 heymoa-ai만 checkout해서 확인할 수 있다.
 - [x] 변환 뒤 카드와 원본 frontmatter를 대조한 표가 있고, 받는 자리가 없어 `description`으로 옮긴 필드가 무엇인지 그 표에 있다. 표는 heymoa-ai `scripts/migration/ontology.py`의 모듈 설명이다. 공개 회의록과 AMI는 카드의 `fetch`(상류 URL·고정 커밋)와 `license`·`source`가 근거다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- 반영: heymoa-ai `pro-46/제품-AI-코드-기반-실험-체계-통합` 에 [PR #158](https://github.com/team-minswon/heymoa-ai/pull/158) squash `cdd84ce0`(2026-09-11). spec 은 docs `docs/pro-46/specs` @ `732e88b`.
+- 카드 28장(ontology 17·공개 회의록 9·AMI 1·합성 1)과 색인을 커밋했고 검증기가 카드와 실물의 어긋남 0건을 판정했다. `git log --all -- datasets/store` 는 0 파일이다.
+- 이관 명령 `scripts.migrate_datasets` 의 `ontology`·`notes`·`ami` 가 store 를 만든다. 전사가 있는 20개 전부를 `load_sessions` → 제품 `Transcript` 복원과 실시간 스냅숏 경로로 돌려 확인했다. ontology qrels 171,722건은 빈 발화를 가리키는 41건을 빼고 전부 맞는 발화로 풀린다. 전사가 없는 8개(구조만 있는 ontology 7, 대화가 없는 `tc39-proposals`)는 띄우기 전에 「읽을 전사가 없습니다」로 막힌다.
+- 과거 회차는 `docs/archive/ontology/` 에 있고 `NUMBERS.md` 철회표의 회차 17개 링크가 전부 풀린다. 이관 절차는 heymoa-ai `docs/design/experiments.md` 에 있고 `CLAUDE.md` 가 가리킨다.
+- 검증: pytest 2,638 passed(기존 `test_contract.py` 2 실패는 dev 에서도 실패). Codex 교차 리뷰 6회차에 P1·P2 없음, 받은 P2 9건 전부 반영.
+- 계획 단계에서 확인한 것: `pyproject.toml` 의 `root_packages = ["heymoa", "benchmarks"]` 라 `scripts/` 는 import-linter 계약 밖이다. 변환 스크립트는 `benchmarks` 공개면만 부르고 `heymoa` 를 직접 안 부르는 것을 검사가 아니라 규율로 지킨다. `datasets/store/` 이력이 비는지는 CI 가 안 보고 사람이 본다.
+- 남은 것: 우리 회의 전사 6개(`meetings-sessions-161`·`meetings-retraction-cases-60`·`server-meeting-replay-*`·`server-speaker-*`)를 팀이 받는 길은 원본이 운영 RDS 라 미정이고 지금은 원본 `raw/` 가 있는 기계에서만 store 가 선다. 공개 회의록 일곱 시리즈의 라이선스는 미확인이라 재배포 불가로 둔다. `openjs-cpc` 명단 약 130줄이 발화로 들어간다. AMI 주석 층 여섯은 미사용이다. 루브릭·판정·단가·예산은 [APP-561](../APP-561/spec.md).

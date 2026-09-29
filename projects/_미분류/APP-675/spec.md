@@ -76,3 +76,13 @@ Pydantic 의 `ValidationError` 도 `ValueError` 라서 거절한 입력이 메�
 ## 배포 뒤 볼 것
 
 다음 `INVALID_OUTPUT` 의 `reason=` 이 무엇인지. **그 분포가 다음 수리를 정한다.** 설명 인용이 원인이 아니었다면 남은 넷 중 하나이고, 그때는 인용 구조 자체를 본다.
+
+## 이어진 수정 (APP-683)
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- 이 수정 뒤 사유 로그가 원인을 짚었다: `reason=승인항목 설명에는 중복 없는 실제 근거가 필요합니다`. 출력 스키마는 `ApprovedOutput.evidence`·`StatementOutput.sources` 의 빈 배열을 허용하는데 도메인(`ApprovedSource`·`SummaryStatement`)이 거절했다. 당시 최근 6시간 29건 중 성공 7건, 누적 실패 갈래는 근거 중복·누락 4, 설명 출처 누락 1.
+- 데이터 탓이 아니었다. 운영 `meeting_items` 1,172건의 항목당 근거 수는 1개 247·2개 405·3개 520·0개 0.
+- [APP-683](https://linear.app/minswon/issue/APP-683) 은 두 필드에 `min_length=1` 을 걸고, 중복 근거는 어댑터(`_source`)에서 순서를 지켜 접고(도메인 불변식은 그대로), 빈 근거와 중복 근거의 오류 문장을 갈랐다. server 의 `isEvidenceDistinct` 는 안 건드렸다 — ai 가 접어 보내면 통과한다. heymoa-ai [#171](https://github.com/team-minswon/heymoa-ai/pull/171) `a4430dfd`.
+- 후속(2026-09-23): 그 뒤에도 운영 10회 중 8회가 `INVALID_OUTPUT` 이었고 lab 에서 같은 스냅숏을 다시 돌려 28회 중 9회로 재현했다. 원인은 계약 모순 둘이었다 — 모델이 문장과 함께 `unavailable_reason` 에 단서(「설명이 없어 목적은 확정 불가」)를 적는 것(운영 실패 8건 중 7건), 근거 0개인 승인항목(인용 없는 승인 질문·손으로 추가한 할 일)에 evidence 1개 이상을 요구해 모델이 옆 항목 근거 번호를 빌려 오는 것.
+- 고친 방식(heymoa-ai [#174](https://github.com/team-minswon/heymoa-ai/pull/174) `5179b3d6`): 문장이 있으면 사유를 버리고, 근거 0개 항목을 인용한 출처만 뺀다. evidence 1개 이상 규칙은 출력 스키마·ai DTO·전선·server `@NotEmpty` 네 곳에 걸려 있고 풀면 모든 항목의 근거 연결이 약해져 그대로 둔다. lab 24/24 통과, 운영 배포 heymoa-ai td:18.
