@@ -48,7 +48,7 @@ discovery 는 녹음 세션이 살아 있는 회의와 끝난 지 30분 안의 �
 
 ## 성공 기준
 
-- [ ] server 시험(먼저 빨강): 멈춘 회의·30분 창 밖 종료 회의가 `noteId` 로 실리면 응답에 있다 · 없으면 예전 목록만 · 200 초과 400
-- [ ] ai 시험(먼저 빨강): 멈춘 회의 600 tick 동안 잠금·조회 0 · 늦게 확정된 꼬리를 놓치지 않는다 · 옛 server 와 짝이면 판정 없이 ACTIVE 유지
-- [ ] 운영 배포 뒤 Tempo 로 멈춘 회의의 `/internal/v1/notes/*/transcript` 반복 조회 0
-- [ ] 두 저장소 verify 통과
+- [x] server 시험(먼저 빨강): 멈춘 회의·30분 창 밖 종료 회의가 `noteId` 로 실리면 응답에 있다 · 없으면 예전 목록만 · 200 초과 400
+- [x] ai 시험(먼저 빨강): 멈춘 회의 600 tick 동안 잠금·조회 0 · 늦게 확정된 꼬리를 놓치지 않는다 · 옛 server 와 짝이면 판정 없이 ACTIVE 유지
+- [x] 운영 배포 뒤 멈춘 회의의 `/internal/v1/notes/*/transcript` 반복 조회 0 — 09-29 server td:57(16:03)·ai(16:13) 뒤 Prometheus `http_server_request_duration_seconds{http_route="/internal/v1/notes/{noteId}/transcript"}` 0, `transcript-cursors` 초당 1.95(ai 두 대 × 1초, 배포 전과 같음), WARN·ERROR 0
+- [x] 두 저장소 verify 통과
