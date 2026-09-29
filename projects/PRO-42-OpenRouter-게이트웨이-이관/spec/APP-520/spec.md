@@ -359,3 +359,13 @@ override를 얹고, 데드라인 상수는 manifest로 올리고, `langchain_ope
 - [ ] live cycle이 데드라인을 넘겨 되돌아가는 일이 전환 전 대비 늘지 않는다 — **판정 못
       했다.** 실회의로 cycle 전체를 잴 자리가 없어서 모델 구간만 쟀다. 배포 뒤 기준선과 같은
       방법으로 봐야 한다
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+### 전환 전 기준선 — [APP-517](https://linear.app/minswon/issue/APP-517)
+
+- 보고서는 heymoa-ai [PR #128](https://github.com/team-minswon/heymoa-ai/pull/128)(`2e307e5d`)의 `docs/issues/APP-517-transition-baseline/report.md` 에만 있다. 2026-08-31 로컬 실행, proj-42 @ `1a21093`, OpenAI 직행.
+- 분석 골든셋: 68 passed · 2 failed · 16 skipped, 44.7초. 실패 둘은 `long-commerce-release` 의 `decisions_present`·`evidence_supports_item` 으로 전환 전부터 실패한다. 위 성공 기준의 「미리 실패하던 두 건」이 이것이다.
+- 검색 질의 목록의 정본은 heymoa-ai `tests/evaluation/retrieval/cases/mixed-workspace.json` 이다. live 캐시 읽기 비율 기준선은 81.9%(cache_read 20,916 / input 25,552)였다.

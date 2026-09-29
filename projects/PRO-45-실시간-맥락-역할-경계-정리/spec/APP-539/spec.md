@@ -165,6 +165,15 @@ sequenceDiagram
 - [ ] 프롬프트 사본이 Langfuse `production`에 재등록되어 `register_prompts.py --check`가 통과한다 — **병합 뒤에 한다**("구현하며 드러난 것")
 - [x] 검사 넷 통과. `tests/integration/test_chat_turn_runs.py`의 실패 하나는 pro-45 base 에서도 같은 실패라 이 이슈 밖이다
 
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- heymoa-ai [PR #147](https://github.com/team-minswon/heymoa-ai/pull/147) → `pro-45` squash `f4434dd4`(codex 5회차, 남은 P1·P2 0건). spec 반영은 docs #64(`a1b93f9`).
+- 세 판의 요약(정본은 heymoa-ai `docs/issues/APP-539-retraction-threshold/docs/eval.md`): 기준선은 모델이 낸 `CLOSE` 71 중 68 이 버려졌다. 규칙 판은 버려짐 0·미발생률 0.40, 프롬프트 판은 미발생률 0.05, 음성 40건 남발 0.
+- 후속 PR [#148](https://github.com/team-minswon/heymoa-ai/pull/148) → `pro-45` `78601730`. pro-45 통합 검증(server `836204ab` ↔ ai `f4434dd4`)에서 live lane 13건은 통과, chat lane 4건이 실패했다. APP-550 이 채팅 응답을 `202` + Valkey 턴 스트림으로 바꿨는데 pair 의 ai 에 Valkey 주소가 없었고 `test_chat_lane.py` 는 SSE 를 읽고 있었다. 턴 준비가 0.12초보다 느린 기기에서 늘 실패하던 취소 케이스도 같이 고쳤다. 제품 코드는 안 건드렸고 pair 17/17.
+- 남은 것: Langfuse `production` 의 `live/context` 재등록(pro-45 가 dev 로 갈 때), 데이터셋 사람 판정(`silver` → `human_single`), heymoa-ontology 브랜치 `data/app-539-retraction-cases` 의 main 반영.
+
 ---
 
 <!--

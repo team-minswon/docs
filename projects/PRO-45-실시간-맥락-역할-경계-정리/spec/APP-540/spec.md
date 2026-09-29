@@ -157,6 +157,14 @@ sequenceDiagram
 - [x] 골든 fixture 의 기대값이 바이트까지 같다
 - [x] 검사 넷 통과 — pytest 실패 1 은 pro-45 base 에서도 같은 자리에서 빨간 채팅 lane 결함
 
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- heymoa-ai [PR #146](https://github.com/team-minswon/heymoa-ai/pull/146) → `pro-45` squash `9d8372e7`. 설계 확정은 docs #63. codex 6회차, 남은 P1·P2 0건.
+- 부피: smoke 합성 기록의 `record` 크기는 446 bytes·639 bytes 였다. 실제 회의의 `pg_column_size` 는 pair 를 안 돌려 미측정이고, 보존을 여는 배수 N 도 그 값을 잰 뒤로 남았다.
+- 후속: 마감 재조정 경로에서 `cycle_record_error_type`·`shortlist`·`unit_record_failure` 가 보고에서 빠지는 관측 공백(데이터는 원장에 있다)을 셋 한 번에 본다. 근거 원문 `said` 배관은 자리만 열어 두고 별도 이슈로 뒀다.
+
 ---
 
 <!--

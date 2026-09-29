@@ -114,6 +114,15 @@ drop으로 걸러지므로, 이 경로까지 오는 거절은 드물어야 정�
 - [ ] 422를 받은 시도의 거절 사유와 구간이 dispatch 로그로 식별된다
 - [ ] 스키마가 실제로 어긋난 응답에서는 여전히 `BLOCKED_CONTRACT`로 선다
 
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- 증상: 통합 스택에서 회의 `0REJS4ZMNNGYK`(10:08:15Z 거절, 후보 13건에서 정지)와 `0REKM93BSNGY0`(12:13:49Z 거절, 발화 335번까지 쌓였는데 분석은 228번에서 정지)가 422 `CONTEXT_APPLY_INVALID` 뒤 `BLOCKED_CONTRACT` 로 섰다. `outcomes.apply_result` 처리표에 `REJECTED_INVALID` 가 없어 거절이 계약 위반 칸으로 떨어졌다.
+- 422 의 원인(ai 의 `live_context_attempts` payload 원문으로 확인): run `0REJW3TG7JEYW` 은 CREATE delta 에 `CONDITIONS` evidence, run `0REKRVE79QXVM` 은 CORRECT delta 에 evidence 가 `REFUTES` 1건뿐이었다. ai 가 `wire.py` 에서 연산별 role 검증을 걷어낸(라벨 검증이 명제 467건 중 17건을 죽이던 것) 반면 server 는 연산별 불변식을 그대로 강제해서 생긴 균열이다.
+- heymoa-ai [PR #126](https://github.com/team-minswon/heymoa-ai/pull/126) → `proj-33` squash `96a50e5`. spec 은 docs #33. 검사 넷 1,933 passed, codex 1회차 P1·P2 0건.
+- 남은 것: pair 대조는 `heymoa-app:local` 이미지가 없어 미실행. server 의 evidence 중복 금지 규칙은 범위 밖이라 중복이면 여전히 422 지만 lane 은 살고 사유가 남는다. 막힌 통합 스택 lane 2건은 끝난 테스트 회의라 `resume_lane` 수동 복구로 뒀다.
+
 ---
 
 <!--

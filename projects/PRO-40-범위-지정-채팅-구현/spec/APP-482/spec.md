@@ -214,3 +214,14 @@ server · ai 가 각자 다시 짜는 것이 이 자리의 위험이다. **ai �
 - [ ] 멈춰 선 자리가 아닌 승인 id 면 헤더가 나가기 전에 404 다
 - [ ] `tool_call_start` 가 인자를 통째로 싣고, `tool_approval_request` 에는 인자가 없다
 - [ ] 이벤트 아홉 종의 계약 검사가 건너뛰지 않고 실제로 돈다
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+### 채팅 계약이 구현보다 앞선 다섯 자리 — [APP-505](https://linear.app/minswon/issue/APP-505)
+
+- 계약 대조 테스트(`tests/contracts.py`)가 `../docs` 를 상대 경로로 써서 워크트리에서 통째로 skip 되고 있었다. APP-466 브랜치에서 본체를 찾게 고치자 채팅 lane 의 다섯 어긋남(승인 재개 경로·SSE 응답·재개 요청 필드·`noteIds`·`projectIds` 상한·SSE 이벤트)이 드러나 `xfail(strict=True)` 로 뒀다.
+- 방향은 구현을 계약에 맞추는 쪽으로 정했고 이 spec(heymoa-ai #123)이 그렇게 했다. #123 이 dev 에 들어오자 strict xfail 다섯이 모두 XPASS 로 빨개져 마커를 지웠다(xfail 6 → 1).
+- 이슈 본문의 5번은 과장이었다. `turn_started`·`turn_failed`·`turn_cancelled`·`stream_resync` 넷은 server 가 더하는 것이고, ai 가 producer 인 계약은 `asyncapi-server-ai.yml`(9종)이다. 테스트가 `asyncapi-web-server.yml`(13종)과 대조해서 다섯으로 보였다. 9종 중 ai 가 안 내는 것은 `thinking_delta` 하나였다.
+- 상대 경로 문제는 dev 가 `--path-format=absolute` 로 고쳤다. 계약 대조기의 구멍 하나를 더 고쳤다 — optional 필드의 `anyOf: [실제, null]` 을 겉만 봐서 구현이 계약보다 느슨해도 통과했다. 펴서 읽게 하자 `LedgerCandidate`·`LedgerEvidence` 의 길이·최솟값 제약이 드러났다(`dbeece5`).

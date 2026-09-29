@@ -126,3 +126,11 @@ ERROR 후보 피드 소비를 격리했습니다: LiveContractError
 - [x] 다시 구운 `heymoa-app:local` 로 `uv run pytest -m "pair and not eval"` 이 통과한다
 
 판정에 쓴 명령과 결과는 heymoa-ai `docs/issues/APP-523-lane-block-signal/artifact.html` 에 있다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- heymoa-ai [PR #132](https://github.com/team-minswon/heymoa-ai/pull/132) → `proj-42` squash `790ee87`. spec 은 docs #45(`e17d284`). 검사 넷 2252 passed, `heymoa-app:local` 재빌드 뒤 `pair and not eval` 에서 목표 세 건이 빨강→초록.
+- 이슈 본문의 배경 셋이 조사에서 뒤집혔다: 5xx 는 `LiveRetryableError` 라 lane 을 안 세운다, 404 의 원인은 heymoa-server `proj-33` 의 `b294cf4c`(APP-497)보다 먼저 구운 낡은 `heymoa-app:local` 이다, 차단 단위가 회의 하나라 되살릴 값이 없다.
+- 남은 것: 짝이 `heymoa-ai:local` 도 낡은 채 쓰는 문제(위 「구현하며 드러난 제약」)는 이슈 번호 없이 남았다.

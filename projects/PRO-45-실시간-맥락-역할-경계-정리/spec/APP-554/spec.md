@@ -163,3 +163,19 @@ flowchart LR
 - [x] pair — 서버 `836204ab` 에서 REFERENCES 인용 apply 가 APPLIED, 거절 0. 검사는 인용 → 변경 → run 을 따라가 그 발화의 sequence 를 덮는 run 에 귀속시킨다.
 - [x] eval — public smoke 5회차(이슈 전 5건 실패, 후 5·6건, references 20~29%). 기준선보다 나빠지지 않았다. 정확도는 주석이 없어 못 쟀다.
 - [x] 검사 넷 — `test_chat_turn_runs` 취소 타이밍 1건은 pro-45 기준 브랜치에서도 실패하는 채팅 lane 결함이고 이 이슈와 무관하다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- heymoa-ai [PR #144](https://github.com/team-minswon/heymoa-ai/pull/144) → `pro-45` squash `546101c0`. spec 수정은 docs #62(`bc5559e`). codex 8회차(전체 3, 증분 5), 기록은 heymoa-ai `docs/issues/APP-554-live-inner-cleanup/{review.md,docs/eval.md}`.
+- 완료 기준 중 부분: 계약 이름은 domain·application 에서 0건이지만 `output_ordinal` 같은 우리 개념과 회의 뒤 분석 lane 의 `CandidateLedger.snapshot_key`(범위 밖)는 남았다.
+- 후속으로 남긴 것: `LiveSnapshot` 파생 필드 property 화, `dto/live/` 하위 폴더, 원장 두 칸 삭제 마이그레이션, public smoke 한 회차 게이트, `_Classified` 의 죽은 시각, `said` 배관([APP-540](../APP-540/spec.md) 이 받음), 채팅 lane 취소 타이밍.
+
+### 앞선 격리 — [APP-545](https://linear.app/minswon/issue/APP-545)
+
+- 서버 apply 계약의 줄 번호·구간 종류(`LineSource`)·offset·렌더 해시(`RenderedLine`)와 모델이 낸 적 없는 `context_anchors` 가 domain·application 에 앉아 있던 것을 어댑터 안으로 옮겼다. `lint-imports` 는 import 방향이 맞아 이 누수를 못 잡는다.
+- 옮기기만 하는 리팩터링이라 회귀 판정은 「같은 입력의 나가는 apply payload 가 바이트까지 같다」 하나로 뒀다. 계약·payload·모델 출력 스키마·프롬프트·저장 구조는 바꾸지 않았다.
+- 버린 항목의 `lane`·`index`·`target` 을 정당화하던 「updates drop 은 후보에 표시」 요구는 server spec·PRD·서버 코드 어디에도 없었다(2026-09-02 확인). 남길지는 APP-540 이 정했다.
+- heymoa-ai [PR #143](https://github.com/team-minswon/heymoa-ai/pull/143), `181c2866`. 남은 계약 모양은 이 spec(APP-554)이 걷어냈다.
+

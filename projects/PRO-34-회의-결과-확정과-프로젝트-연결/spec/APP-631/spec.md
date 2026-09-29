@@ -78,7 +78,7 @@ heymoa-ai만 배포한다. 기존 App Server 요청과 callback 스키마를 그
 - 부분 반영 구간을 다시 생성·반영하는 복구 lane과 과거 부분 반영 결과의 backfill은 만들지 않는다. 분석 가용성 복구에 필요하지 않고 별도 상태 기계가 필요하다.
 - 회의 전사·실시간 후보·분석 결과를 삭제하거나 덮어쓰지 않는다. 기존 요청과 결과의 멱등성 키도 바꾸지 않는다.
 - App Server의 자동 분석 요청 조건과 callback 검증·검토 상태를 바꾸지 않는다. 부분 반영 회의의 자동 요청은 별도 server 작업이며 이번에는 기존 수동 요청으로 복구한다.
-- heymoa-web의 부분 반영 안내와 분석 실패·재시도 화면을 바꾸지 않는다.
+- AI HotFix 는 heymoa-web 을 바꾸지 않는다. 같은 이슈에서 web 시각 요소만 따로 고쳤다(아래 구현 기록).
 - Agent 내부 노트 조회를 워크스페이스와 노트 하나를 함께 받는 새 App Server API로 합치지 않는다. 권한 구조 변경은 별도 계약 검토가 필요하다.
 - 프로젝트 확정의 필수 관계 정책을 완화하지 않는다.
 - 모델 품질 조정, 새 프롬프트, 새 관계 어휘와 화면 재설계는 포함하지 않는다.
@@ -111,6 +111,16 @@ heymoa-ai만 배포한다. 기존 App Server 요청과 callback 스키마를 그
 - [ ] 손상된 관계·근거·항목 checkpoint를 읽어도 잘못된 항목만 제외되고 Agent 턴은 끝까지 응답한다.
 - [ ] 실시간·회의 분석·프로젝트 분석·Agent 렌더의 모델 입력에 원본 TSID가 없고 모든 번호가 원래 항목과 revision으로 왕복된다.
 - [ ] 모든 실패 주입 시나리오에서 회의 상태·전사 저장·실시간 feed와 lane 상태가 바뀌지 않는다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- 증상: 운영 노트 `0RMA37K4SKRZT` 의 「다시 분석」 두 번이 모델 호출 없이 세 영역 모두 `NEW_SOURCE_REQUIRED` 로 끝났다. 실시간 run 33개 중 `0RMA3S9KN3X1K`(28–31, `INVALID_EVIDENCE_ROLE`)·`0RMA4TWWE676G`(92–97, `OPERATION_INVARIANT`) 둘이 `PARTIAL_RECORDED` 였다.
+- 이슈 작성 때 운영 DB 최근 14일: 실시간 run 2,348 중 PARTIAL 54, 종료 회의 14 중 PARTIAL run 이 있는 회의 10.
+- heymoa-ai [PR #162](https://github.com/team-minswon/heymoa-ai/pull/162), dev squash `b3d7b3e`. 부분 반영 준비 판정, 회의 하위 결과 격리, App Server 읽기 YAML 기반 최대 3회 retry, 손상 checkpoint 는 안전한 prefix 만 복원한다. raw TSID 호환은 사용자 결정으로 뺐다. 검사: 비과금 테스트 3,044건, 과금 pair 27건.
+- heymoa-web `cd764c2`: 스크립트의 포화·부분 반영 안내 행(「이 구간에 항목이 더 있을 수 있어요」)을 지우고 실제 커버리지 공백 표시는 남겼다. 분석 흐름 단계를 완료 체크·진행 스피너·실패 X 로 구분하고 접근성 상태 이름을 달았다. server 가 `ANALYSIS_FAILED` 하나만 주므로 화자 분리 실패와 분석 실패는 web 에서 가르지 않았다. server·API 계약은 바꾸지 않았다.
+- 남은 것: 배포 뒤 `0RMA37K4SKRZT` 재분석과 다른 부분 반영 회의 1건의 운영 확인은 댓글상 미확인이다. 회의 종료 뒤 자동 분석 요청 로그가 없던 건(`RequestMeetingAnalysisHandler.request`)은 별건으로 남겼다.
 
 ---
 
