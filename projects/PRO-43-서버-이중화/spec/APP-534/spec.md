@@ -841,6 +841,13 @@ deploymentCircuitBreaker = { enable: true, rollback: true }
 > 🔴 **2026-09-02 정정.** 사설 호스팅 영역을 **안 만든다**(위 「7단계」). 그래서 이 표의 결론은
 > `server → ai` 하나에만 걸린다 — `ai → server` 는 Cloudflare 를 경유하는 채로 둔다.
 
+> 🔴 **2026-09-29 정정 ([APP-754](https://linear.app/minswon/issue/APP-754)).** 위 「15초 상한은
+> `server → ai` 에만 걸린다」는 틀렸다. server 서비스가 `heymoa-server:8080` 을 publish 하면서
+> ALB 대상 포트 8080 이 Service Connect Envoy(ingress)를 지나게 됐고, **ALB → server 로 들어오는
+> 모든 요청에도 요청 15초 상한이 걸렸다.** 채팅 SSE 가 스트림을 연 지 16초에 끊기고, 느린 일반
+> API 가 15초에 504 로 끊겼다. server 서비스에 `timeout.perRequestTimeoutSeconds: 1800` 을 넣었다 —
+> 값·이유·곁효과는 [클라우드 아키텍처 「요청 상한」](../../../../architecture/cloud-architecture/README.md).
+
 ## 무엇을 포기했나
 
 **로그 보존.** `logConfiguration` 을 안 붙이면 컨테이너 stdout 이 버려지고, 파일 사본과
