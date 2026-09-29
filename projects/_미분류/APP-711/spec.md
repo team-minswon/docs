@@ -8,6 +8,7 @@
 - 계약 변경: 새 큐 메시지 `NOTE_DELETED`(server → ai). HTTP 계약 없음
 - 근거 계약·ADR: 아웃박스(PRO-47 [큐 규격](../../PRO-47-SQS-도입/docs/큐-규격.md), [APP-589 인프라](../../PRO-47-SQS-도입/spec/APP-589/infra.md)). 기준은 [slo.md](../../PRO-51-실시간-전사-끊김-복구/docs/slo.md) 「노트 삭제」 D1 · D2 · D3, 정리 p99 ≤ 10분
 - 읽은 문서: docs `origin/main`
+- 구현: heymoa-server PR #297 (머지 `4dbdb136`) · heymoa-ai PR #190 (머지 `9e8fb732`)
 
 ## 문제
 
@@ -74,3 +75,13 @@ flowchart LR
 - [ ] lab: 녹음 · 종료 · 분석 뒤 UI 로 삭제 → server · S3 · ai 모두 0, ERROR 0 — 대신 운영에서 실제 노트 삭제로 확인(아래 줄)
 - [ ] 운영: 시험 노트 하나를 앱으로 지우고 10분 안에 S3 · ai 행 0, 아웃박스 FAILED 0, DLQ 0, 24시간 「지워진 노트」 ERROR 0 — 09-29 server td:59 · ai #190 운영에서 노트 `0RRTV937R315G` 삭제: S3 객체 71개를 2.5초에 비움(`lagMs=2545`), 20분 뒤 두 번째 정리는 0개, ai `deleted_notes` 는 삭제 3초 뒤 정리. DLQ(ai · outbound · media) 0, 2시간 ERROR 는 ai OTel 트레이스 내보내기 429 한 건뿐(앱 아님). 후속: 아웃박스 `FAILED` 행 개수 · 24시간 ERROR 관측
 - [x] 이미 남은 고아를 드라이런 개수 확인 뒤 한 번 정리 — 09-29 읽기 전용 개수: S3 `notes/` 접두어 93개 모두 살아 있는 노트, ai `transcript_units` · `embeddings` · `candidate_index` · `live_context` 고아 0. 711 이전 삭제로 남은 `meeting_analysis_runs` 2행만 개수를 확인한 트랜잭션으로 지움
+
+## 구현 기록
+
+- 방향(2026-09-29 사용자 합의)은 처음 「S3 는 삭제 트랜잭션 안에서」였다. codex 설계 검토 P1(S3 삭제는 DB 롤백과 원자적이지 않다, 진행 중인 조립이 삭제 뒤 합본을 다시 만든다, ai `meeting_analysis_runs` 가 남는다)로 「아웃박스 → 커밋 → S3 삭제 재시도」로 뒤집었다. 위 설계가 뒤집은 쪽이다.
+- 결정(09-29): 버킷 버전 관리는 하지 않는다. S3 삭제는 `ListObjectsV2` + `DeleteObjects`.
+- 인프라 2026-09-29 16:00 KST: 큐 `heymoa-ai`(Standard, 가시성 120초, long poll 20초, maxReceiveCount 3, SSE) + `heymoa-ai-dlq`(14일). IAM: server 롤 인라인 `SqsAiQueueSend`, ai 롤 새 인라인 `heymoa-ai-task-runtime`. 정책 시뮬레이션으로 server Send 허용·Receive 거부, ai Receive 허용·Send 거부, 둘 다 DLQ 거부를 확인했다.
+- 운영 반영: ai `9e8fb732` heymoa-ai:29 17:14 KST(마이그레이션 0018, `SQS_CONSUMER_ENABLED=true`) → server `4dbdb136` td:59 17:36 KST.
+- 운영 시험: 노트 `0RRTV937R315G` 를 앱 API 로 17:36:52 삭제 → 「노트 오디오 정리 완료」 objects=71 · lagMs=2545, `NOTE_DELETED` 발행 227ms → ai 「삭제된 노트 정리 완료」 rows=87 · lag_ms=2855. D1 정리 p99 ≤ 10분 대비 3초.
+- codex 적대 검토 P1 셋(피드 경합 되살아남 · 늦은 분석 접수 · 두 번째 정리 뒤 합본 고아), P2 둘(조립 중 조각 삭제 ERROR · 10분 기준)을 고친 뒤 배포했다.
+- 분석이 끝난 노트 삭제가 FK 위반 500 인 것은 이 이슈가 만든 것이 아니다 → [APP-759](../APP-759/spec.md).

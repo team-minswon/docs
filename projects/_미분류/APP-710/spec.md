@@ -5,9 +5,10 @@
 - 이슈: [APP-710](https://linear.app/minswon/issue/APP-710)
 - 프로젝트: 없음(미분류)
 - 영향받는 서비스: heymoa-server · heymoa-ai
-- 계약 변경: 내부 `GET /internal/v1/transcript-cursors` 에 선택 쿼리 `noteId`(반복, 최대 200). 응답 모양은 그대로
+- 계약 변경: 내부 `GET /internal/v1/notes/transcript-cursors` 에 선택 쿼리 `noteId`(반복, 최대 200). 응답 모양은 그대로
 - 근거 계약·ADR: 내부 discovery 계약. 기준은 [slo.md](../../PRO-51-실시간-전사-끊김-복구/docs/slo.md) 「ai 실시간 추적」 줄(L1 · 멈춘 회의당 반복 조회 0)
 - 읽은 문서: docs `origin/main`, ai `docs/design/live-lane.md`
+- 구현: heymoa-server PR #295 (머지 `15329a31`) · heymoa-ai PR #189 (머지 `d1da35f7`)
 
 ## 문제
 
@@ -52,3 +53,13 @@ discovery 는 녹음 세션이 살아 있는 회의와 끝난 지 30분 안의 �
 - [x] ai 시험(먼저 빨강): 멈춘 회의 600 tick 동안 잠금·조회 0 · 늦게 확정된 꼬리를 놓치지 않는다 · 옛 server 와 짝이면 판정 없이 ACTIVE 유지
 - [x] 운영 배포 뒤 멈춘 회의의 `/internal/v1/notes/*/transcript` 반복 조회 0 — 09-29 server td:57(16:03)·ai(16:13) 뒤 Prometheus `http_server_request_duration_seconds{http_route="/internal/v1/notes/{noteId}/transcript"}` 0, `transcript-cursors` 초당 1.95(ai 두 대 × 1초, 배포 전과 같음), WARN·ERROR 0
 - [x] 두 저장소 verify 통과
+
+## 구현 기록
+
+- 방향 확정(2026-09-29, 사용자 합의): 이슈 본문의 「확인 칸·마이그레이션」안과 ai 메모리 「쉼」안을 버리고, ai 가 따라가는 회의 id 를 discovery 쿼리로 보내는 안.
+- 본문안을 버린 이유: APP-451 불변식 ⑥(ai 가 창보다 오래 내려가 있던 사이 시작·종료된 회의는 실시간 분석 대상이 아니다)을 바꾸게 되고, ai 응답 모델이 `extra="forbid"` 라 응답 필드를 더하면 옛 ai 가 매 tick 멈춘다. 그래서 응답 모양은 그대로, 쿼리만 더했다.
+- 09-27 임시 조치(ai #179, 1·3·7… tick 늘려 묻기, `max_unlisted_skips`)는 이 구현이 걷었다.
+- 운영 반영: server `15329a31` td:57 2026-09-29 16:03 KST → ai `d1da35f7` 16:13 KST.
+- 배포 뒤: 회의별 `/internal/v1/notes/{noteId}/transcript` 0, `transcript-cursors` 초당 1.95(대기 회의가 200 아래라 분할 1회). 15분 WARN·ERROR 0.
+- 시험: server `in` 조건을 빼면 IT 2건 빨강, ai 새 시험 12건 빨강을 먼저 확인했다.
+- codex 로 받아들인 것: P1 첫 배치(150토큰·15초) 전에 멈춘 짧은 회의는 ai 원장에 행이 없어 꼬리를 안 읽는다(이전부터 있던 경로, 회의 분석이 받음). P2 둘(혼합 버전 부하, 분할 반복)은 배포 순서·규모로 받음.
