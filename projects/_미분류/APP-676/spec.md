@@ -68,3 +68,13 @@ nullable 두 열을 더해 엔티티가 들게 한다. 기존 행은 NULL 이고
 ## 배포 뒤 볼 것
 
 다음에 요약이 연달아 걸렸을 때 `status=FAILED` 인데 `result` 가 채워지고 `stale=true` 로 나오는지.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- PR: heymoa-server #252 → dev `d69f8eba`. spec docs `main @ 10e0b5d`.
+- 운영에서 난 사례: 2026-09-22 19:27 KST, 할 일 수정 일곱 번이 요약 요청 일곱 개(승인 판 5~11)를 만들었다. 판 9 만 SUCCEEDED 였는데 콜백이 왔을 때 `generationRequestId` 가 이미 판 11 이라 버려졌고, 저장된 요약은 `status=FAILED`, `success_result_version = null` 이었다. `RequestProjectSummaryHandler` 의 `ponytail:` 주석이 예고한 경합이다.
+- 마이그레이션 `V20260922_1946__summary_success_version.sql` 로 nullable 두 열을 더했다.
+- 빨강 먼저: 네 검사 중 「결과를 남긴다」 하나만 빨갰고 나머지 셋은 수정 전에도 맞는 동작이라 초록이었다.
+- 남은 것: 계기(할 일 수정마다 전체 재요약)는 제품 판단으로 남겼다. 배포 뒤 확인(`status=FAILED` 인데 `result` 가 차고 `stale=true`)은 이슈에 기록이 없다.

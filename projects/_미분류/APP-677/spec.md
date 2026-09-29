@@ -1,6 +1,8 @@
 # 컨테이너에 붙은 @Valid 를 옮기면 검증이 꺼지는 것을 잡아 둔다
 
 > 경고를 없애는 「현대화」가 경고가 가리키던 검증을 통째로 끈다. 코드를 안 바꾸고 그 사실을 검사로 못 박는다.
+>
+> **정정:** 이 결론은 [APP-681](../APP-681/spec.md) 에서 뒤집혔다. `-Xemit-jvm-type-annotations` 를 켜면 타입 인자로 옮겨도 검증이 돈다. 아래 「구현 기록」 참고.
 
 - 이슈: [APP-677](https://linear.app/minswon/issue/APP-677)
 - 프로젝트: 없음 (`_미분류`)
@@ -36,7 +38,7 @@ Hibernate Validator 가 권하는 대로 타입 인자로 옮겨 봤다.
 | `@field:Valid val statements: List<Statement>` (현재) | **1건 — `statements[0].title`** | 난다 |
 | `val statements: List<@Valid Statement>` (권고안) | **0건** | 안 난다 |
 
-**경고를 없애는 수정이 경고가 가리키던 검증을 없앤다.** 로그는 조용해지고 내부 콜백은 무검증이 된다. Kotlin 이 타입 인자의 애노테이션을 필드의 제네릭 서명에 안 싣는 것으로 보인다 — Hibernate Validator 는 필드를 보므로 캐스케이드 대상을 못 찾는다.
+**경고를 없애는 수정이 경고가 가리키던 검증을 없앤다.** 로그는 조용해지고 내부 콜백은 무검증이 된다. Kotlin 이 기본으로 타입 인자의 애노테이션을 바이트코드에 안 싣기 때문이다 — `-Xemit-jvm-type-annotations` 를 켜면 실린다(APP-681).
 
 컴파일은 통과한다. `jakarta.validation.Valid` 가 `TYPE_USE` 를 지원하기 때문이다. **실패는 런타임에 조용히 일어난다.**
 
@@ -57,7 +59,7 @@ Hibernate Validator 가 권하는 대로 타입 인자로 옮겨 봤다.
 
 ## 안 하는 것
 
-필드에 타입 애노테이션을 싣는 방법을 더 찾지 않는다. 찾더라도 얻는 것이 경고 두 줄이라 값이 안 맞는다.
+필드에 타입 애노테이션을 싣는 방법을 더 찾지 않는다. — 이후 APP-681 이 컴파일러 플래그로 찾아 적용했다.
 
 같은 모양(`@field:Valid` 를 컨테이너에)이 다른 DTO 에도 있을 수 있다. 이 이슈에서는 세지 않았다.
 
@@ -69,4 +71,19 @@ Hibernate Validator 가 권하는 대로 타입 인자로 옮겨 봤다.
 
 ## 배포 뒤 볼 것
 
-**없다.** 프로덕션 코드는 주석만 바뀐다. `HV000271` 은 계속 난다 — 검증을 지키는 값으로 받는다.
+**없다.** 프로덕션 코드는 주석만 바뀐다. `HV000271` 은 이 PR 뒤로도 났고, APP-681 배포(td:31) 뒤 0건이 됐다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- PR: heymoa-server #251 → dev `de609f80`. spec docs `main @ 10e0b5d`.
+- **이 spec 의 결론은 [APP-681](../APP-681/spec.md) 에서 뒤집혔다.** 「옮기면 꺼진다」는 반만 맞았다. Kotlin 은 기본으로 타입 인자 위 애노테이션을 바이트코드에 안 쓰고, Hibernate Validator 는 `RuntimeVisibleTypeAnnotations` 의 `FIELD, location=[TYPE_ARGUMENT(0)]` 을 읽어 원소 검증을 정한다. `-Xemit-jvm-type-annotations` 를 켜면 그 항목이 실려 검증이 돌아온다.
+
+| DTO 형태 | `-Xemit-jvm-type-annotations` | 안쪽 검증 (`statements[0].title`) | HV000271 |
+|---|---|---|---|
+| `@field:Valid val xs: List<T>` | 없음 | 잡힘 | 2건 |
+| `val xs: List<@Valid T>` | 없음 | 0건 — 이 spec 이 본 것 | 0건 |
+| `val xs: List<@Valid T>` | 켬 | 잡힘 | 0건 |
+
+- 플래그만 켜고 DTO 를 안 건드린 전체 빌드는 1,727 / 0 실패였다. 같은 모양은 `src/main` 에 34자리 / 8파일이었고 거의 전부 ai→server 콜백 DTO 다. 운영 WARN 3시간 38건이 이 줄이었다.

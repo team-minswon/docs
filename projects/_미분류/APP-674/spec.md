@@ -88,3 +88,12 @@ CompleteToolConnectionService:27      catch (e: DataIntegrityViolationException)
 **응답은 안 바뀐다** — 이름 다섯이 실재하므로 기존 경로가 그대로다.
 
 볼 것은 **갈래 B 세 경로의 500 이 새로 생기는가**다. 생기면 지금까지 조용히 묻히던 버그가 드러난 것이고, 어떤 제약이 터졌는지부터 읽는다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- PR: heymoa-server #250 → dev `ff4ce47b`. spec docs `main @ 0c6fe5a`.
+- `DbConstraint` 에 이름 여섯을 모았고 `ProjectAnalysisCaptureRace` 는 흡수되어 지웠다. `DbConstraintNameIT` 는 `uk_transcription_sessions_note_open` 을 `...openX` 로 바꿔 빨간 것을 확인했다.
+- 설계는 그대로 갔다. 목 발견(위 「목이 진짜를 안 흉내 내고 있었다」)은 구현 중에 나왔다.
+- 남은 것: `StartTranscriptionSessionServiceIT` 동시 생성 검사가 제약 경로를 안 지나는 문제(12/12 선검사). 배포 뒤 갈래 B 에서 새 500 이 나는지는 이슈에 기록이 없다.

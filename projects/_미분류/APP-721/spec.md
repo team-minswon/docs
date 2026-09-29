@@ -70,3 +70,14 @@ N3 과의 관계: Valkey 가 멈추면 ai 의 진행도 멈추므로, 적어 둔
 - [ ] 직전 tick 에 꼬리가 최근이던 턴은 `updatedAt` 이 오래됐어도 다음 tick 의 `tail` 예외로 굳지 않는다.
 - [ ] Valkey 가 안 닿는 tick 에는 `tail` 을 한 번만 부르고 스트림에 쓰지 않는다.
 - [ ] `./gradlew spotlessCheck build` 가 통과한다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- PR: heymoa-server #277 → dev `e8e6c183`. spec 은 docs `93ada93`(설계 확정)·`0805399`(codex 검토 반영), 구현 중간 커밋 `1846e51c`.
+- 설계가 이슈 첫 안에서 바뀐 곳: 이슈는 「꼬리를 못 읽으면 `updated_at` 만」이었다. `updated_at` 은 프레임이 흘러도 안 바뀌어 5분 넘게 도는 정상 턴이 한 tick 끊김에 굳는다. 그래서 `max(워치독이 직전에 본 진행 시각, updated_at)` 으로 판정하고, 본 시각이 없는 막 뜬 인스턴스만 `updated_at` 을 본다. 정산도 `readAll` 을 먼저 불러 같은 예외로 멈추므로 스트림을 읽지 않는 정산 진입점을 더했다.
+- codex 검토 반영: 멈춘 Valkey 는 호출마다 명령 타임아웃(2초)을 잡아 턴이 많으면 tick 이 5분 상한을 넘긴다. 한 tick 에서 연결 실패·타임아웃이 나면 나머지 턴은 꼬리를 읽지 않고, 스트림 없는 정산은 `turn_failed` 프레임과 취소 키를 쓰지 않는다.
+- 시험: `FailStaleAgentChatTurnsServiceIT` 4건, 최신 dev 위 build 2,040건 실패 0. heymoa-lab 에서 APP-722·724 와 함께 채팅 QA F1~F4 통과.
+- 운영: 2026-09-27 20:18 KST 운영 배포(deploy run 36315299012)에 조상으로 들어갔다. 운영에서 동작을 따로 검증하지는 않았다.
+- 안 한 것: Valkey 를 실제로 끊는 시험. IT 의 목으로만 확인했다.
