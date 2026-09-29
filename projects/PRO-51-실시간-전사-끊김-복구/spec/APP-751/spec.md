@@ -56,6 +56,7 @@ sequenceDiagram
 | 같은 요청을 다른 쪽이 도는 중 | 잠금에 막혀 남김(INFO) |
 | `TERMINAL` | 보관 결과를 다시 보내고 삭제 |
 | 끊긴 `RUNNING` | 부분 결과를 버리고 처음부터 한 번 다시(`meeting_analysis_runs.restarted`). 두 번째로 끊기면 지금처럼 `EXECUTION_INTERRUPTED` 로 종결·전달 |
+| 우리 종료(SIGTERM)로 취소됨 | run 을 새 접수로 되돌리고(`restarted` 그대로) 가시성 0 으로 곧바로 다시 받게 한다. 재시작 한 번은 크래시 몫이라 쓰지 않는다 — 배포가 연달아 와도 실패로 굳지 않는다. 둘 다 3초 상한, 실패하면 WARN 후 위 「끊긴 `RUNNING`」으로 물러선다 |
 | server 404 · 지운 노트 | INFO 후 삭제 |
 | 봉투·payload 모양이 틀림 | 남김 → DLQ |
 
