@@ -7,7 +7,7 @@
 - 영향받는 서비스: heymoa-ai (server 쪽 발행·되묻기는 APP-752)
 - 계약 변경: 있음 — SQS 큐 하나, 메시지 봉투, server 내부 GET 하나. 모양은 아래 「계약」이 정본이고 server 가 APP-752 에서 만든다
 - 근거: [slo.md](../../docs/slo.md) 회의 분석 A1·A2, 대기 p95 ≤ 5분(임시). 순서 ⑤ — APP-711 이 세운 ai 소비자 위
-- 구현: heymoa-ai PR #191
+- 구현: heymoa-ai PR #191 (머지 `08dd31c5`) · #192 (`c2ef9a4a`) · #193 (`eb91800f`, 옛 HTTP 접수 제거)
 
 ## 문제
 
@@ -120,9 +120,19 @@ sequenceDiagram
 - [ ] 분석 중 ai 태스크를 내리면 그 요청이 다른 태스크에서 다시 돌아 결과가 난다 — 대신 통합 시험: 연속 두 번 종료해도 결과가 나고, 크래시 재시작은 한 번. 운영에서 태스크를 내리는 판은 후속
 - [x] 요청 본문(전사)이 큐·DLQ·로그에 실리지 않는다 — 운영 12노트 판에서 메시지·로그에 전사 없음
 - [x] 배포 뒤 DLQ 0, `queued_ms` p95 ≤ 5분(임시) — ai:31(09-29 18:22) 운영 12노트 판: 큐·DLQ 0, ERROR 0, `queued_ms` 10건 0.6–5.2초 · 넘친 2건 49.5 · 51.3초, p95 ≈ 51초. ai CPU 최고 39%
-- [ ] APP-752 뒤 HTTP 접수 경로 제거 — 후속: APP-752 는 09-29 운영 반영됐고, ai 의 옛 HTTP 접수 경로는 아직 남아 있다
+- [x] APP-752 뒤 HTTP 접수 경로 제거 — ai#193 `eb91800f`, deploy 2026-09-29 20:31 KST 성공. 계약 미러 docs#124(`openapi3-ai.yml` 에서 뺌)
 
 ## 구현 기록
+
+### 이 spec (APP-751)
+
+- 인프라 2026-09-29 17:41 KST: 큐 `heymoa-meeting-analysis`(가시성 120초, maxReceiveCount 5 → DLQ `heymoa-meeting-analysis-dlq`), IAM server 보내기 · ai 받기.
+- 운영 반영: ai#191 `08dd31c5` ai:30 18:09 KST. 배포 뒤 두 태스크가 새 큐를 long poll(빈 수신 5분 28회), WARN·ERROR 0.
+- ai#192 `c2ef9a4a` ai:31 18:22 KST: 롤링 중 옛 server 의 경로 없음 404 에 메시지를 버리지 않게 `MEETING_ANALYSIS_REQUEST_NOT_FOUND` 404 만 버린다(codex 지적).
+- codex 지적 반영: 우리 종료(SIGTERM)로 끊긴 실행은 재시작 횟수를 쓰지 않고 ACCEPTED 로 돌린 뒤 가시성 0.
+- 끊긴 실행을 한 번 처음부터 돌리는 표시는 `restarted` 열(마이그레이션 0019).
+- 대가: 큐가 한가해도 자리 하나를 쥐고 기다려 HTTP 프로젝트 분석 자리는 대당 4 → [APP-756](../APP-756/spec.md) A 가 고쳤다.
+- 뒤에 바뀐 값: `maxReceiveCount` 5 → 20, 대당 큐 몫 전체−1 = 4 ([APP-756](../APP-756/spec.md)).
 
 Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
 

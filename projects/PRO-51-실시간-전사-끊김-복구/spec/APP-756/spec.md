@@ -8,7 +8,7 @@
 - 계약 변경: 있음 — 내부 `GET /internal/v1/meeting-analyses/{requestId}` 가 404 를 주는 조건이 는다. 응답 모양·코드는 그대로(`openapi3-server.yml` 설명만)
 - 근거: [slo.md](../../docs/slo.md) 「회의 분석」 — A1 접수한 요청은 끝나거나 「분석 실패」로 보인다 · A2 본문은 큐·로그에 없다 · 대기 p95 ≤ 5분 · 상한 12분. 선행 [APP-751](../APP-751/spec.md) · [APP-752](../APP-752/spec.md)
 - 읽은 문서: docs `origin/main @ a94d2ac`, server `fix/app-756/stale-analysis-request @ 38b5d2d4`, ai `fix/app-756/analysis-queue-defense @ 3a86d5f1`
-- 구현: heymoa-ai PR #194 · heymoa-server PR #299
+- 구현: heymoa-ai PR #194 (머지 `b0dffb36`) · heymoa-server PR #299 (머지 `82bd2e93`)
 
 ## 문제
 
@@ -118,13 +118,31 @@ flowchart TD
 
 ## 열린 질문
 
-- `maxReceiveCount` 5 → 20 적용 여부는 이 spec 을 쓴 시각에 확인하지 않았다.
+- ~~`maxReceiveCount` 5 → 20 적용 여부~~ — 적용됨. APP-760 lab 커밋 `52dc760` 이 운영 큐 속성을 읽어 lab 을 maxReceiveCount 20 으로 맞췄다(2026-09-29). 적용 시각은 확인 못 함.
 
 ## 성공 기준
 
 - [x] 각 항목 단위(먼저 빨강) · ai verify(`ruff`·`mypy`·`lint-imports`·`pytest`) 통과 — 단위 2,898 · 통합 407
 - [x] server `./gradlew spotlessCheck build` 통과 — 2,255건 실패 0, `openapi3` 74경로
 - [x] 기준 방어표(기준 → 막는 코드 → 시험)를 spec 에 — 위
-- [ ] 인프라 `maxReceiveCount` 5 → 20
-- [ ] `openapi3-server.yml` 미러: `GET /internal/v1/meeting-analyses/{requestId}` 설명에 새 404 조건
-- [ ] 운영: 12노트 판 + 프로젝트 분석 동시, 판 도중 ai 배포 두 번 → DLQ 0 · 12/12 결과
+- [x] 인프라 `maxReceiveCount` 5 → 20 — 운영 값 20(APP-760 이 읽은 값)
+- [x] `openapi3-server.yml` 미러: `GET /internal/v1/meeting-analyses/{requestId}` 설명에 새 404 조건 — docs#124 `6aa4ed8`
+- [ ] 운영: 12노트 판 + 프로젝트 분석 동시, 판 도중 ai 배포 두 번 → DLQ 0 · 12/12 결과 — 대신 12노트 판 도중 ai 태스크 하나 stop-task 한 번: 12/12 · DLQ 0(아래 구현 기록). 프로젝트 분석 동시·배포 두 번 판은 하지 않았다
+
+## 구현 기록
+
+- 운영 반영: ai `b0dffb36` ai:32 2026-09-29 20:00 KST, server `82bd2e93` 는 dev `aba32cd9` 로 td:61 20:13:49 KST.
+- codex 재검토 세 차례, 지적 고침. 받아들인 것(드물고 피해 작음): 성공한 요청의 중복 메시지로 LLM 한 번 더 · 인스턴스 시계 차 · 종료 직전 결과를 보낸 뒤 색인 중 90초 상한.
+- 운영 12노트 판: 20:00:47 동시 종료 → 처리 8 · 대기 4(대당 4 자리) → 20:01:18 ai 태스크 하나 stop-task(SIGTERM). 멈춘 태스크는 돌던 분석 2건을 끝까지 마치고 66초에 내려갔다(90초 상한 안). 12/12 종결(40~131초), 요청마다 run 하나, 큐 대기 최대 74.6초, DLQ 0.
+- 상한 되돌림 경로(90초 넘김 → 가시성 0)는 운영에서 일어나지 않았다 — 단위 시험만.
+- lab(옛 ai 코드)에서 SIGTERM 되돌림 뒤 다른 대기 자리가 받아 간 채 죽어 120초 지연(추정). ai#194(받기 먼저 멈춤)로 막히는지 lab 재확인은 기록이 없다.
+
+| 값 | 어디 | 근거 |
+|---|---|---|
+| `maxReceiveCount` | `heymoa-meeting-analysis` 20 | APP-760 lab `52dc760` 이 운영 값을 읽어 맞춤 |
+| 가시성 | 120초, 처리 중 30초마다 연장 | APP-751 |
+| 대당 큐 몫 | 전체(5) − 1 = 4 | 설계 A |
+| 드레인 상한 | `DRAIN_SECONDS=90` | 설계 C |
+| 종료 상한 | ECS `stopTimeout` 120초 | 설계 C |
+| 받기 실패 ERROR | 5분 | 설계 E |
+| 받기 횟수 ERROR | `ApproximateReceiveCount` ≥ 10 | 설계 B |

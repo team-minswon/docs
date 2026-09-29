@@ -8,6 +8,7 @@
 - 계약 변경: 있음 — 내부 REST 한 경로 추가(`openapi3-server.yml`), 큐 메시지 한 종류 추가
 - 근거 계약·ADR: `contracts/specs/openapi3-server.yml` · APP-711 아웃박스 봉투(`OutboxMessage`). 기준은 [slo.md](../../docs/slo.md) 「회의 분석」 줄(A1 · A2 · 대기 p95 ≤ 5분)
 - 읽은 문서: docs `origin/main @ d23b161`, server `origin/dev @ 4dbdb136`
+- 구현: heymoa-server PR #298 (머지 `397a51c1`)
 
 ## 문제
 
@@ -117,6 +118,22 @@ sequenceDiagram
 - [ ] 배포 뒤 24시간: `FAILED` 아웃박스 행 0 · DLQ 0 · `ApproximateAgeOfOldestMessage` 최대값 · `elapsedSeconds` 분포(p50·p95) 기록 — 후속: 18:37 배포 뒤 24시간 관측 대기 중
 
 ## 구현 기록
+
+### 이 spec (APP-752)
+
+- 운영 반영: ai:31(ai#192) 18:22 KST 뒤 server `397a51c1` td:60 2026-09-29 18:37 KST. ai#192 로 롤링 중 404 유실을 먼저 막고 server 를 냈다.
+- 운영 판: 원고 4 · 쉼 없음 4 · 세 화자 4, 6분 녹음 뒤 18:49:02 에 12개 동시 종료 → 요청 12건이 자리 10(두 대 × 5)을 넘김.
+
+| 값 | 결과 |
+|---|---|
+| 결과 | 12/12 (한 건은 EVALUATION 영역 `INVALID_OUTPUT` — LLM 출력 검증, 큐와 무관) |
+| `queued_ms` | 10건 0.6~5.2초, 넘친 2건 49.5 · 51.3초 → p95 ≈ 51초 |
+| `elapsedSeconds` | 54~68초, 기다린 2건 115초 |
+| 큐 · DLQ | 0 · 0 (18:51:57) |
+| ERROR | 0, 메시지·로그에 본문 없음 |
+
+- 예전 경로였다면 넘친 2건은 ACCEPTED 로 버려져 7분 뒤 「분석 실패」였다.
+- 남은 확인: 아웃박스 `FAILED` 행, 24시간 관측(성공 기준 마지막 줄).
 
 Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
 
