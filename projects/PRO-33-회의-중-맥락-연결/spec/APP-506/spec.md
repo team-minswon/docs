@@ -82,7 +82,7 @@ flowchart LR
 
 ## 범위 밖
 
-- server가 거절 상세(`details`)를 내려주는 관측성 — APP-507
+- server가 거절 사유를 남기는 관측성 — APP-507. 사유는 로그와 run 행에만 두고 오류 응답의 `details` 는 `null` 그대로다(아래 「APP-507」)
 - shortlist 선별의 3축 전환과 색인 — APP-514
 - `ContextApplyValidator` 규칙 자체의 변경 — server 소유
 
@@ -122,6 +122,28 @@ Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 �
 - 422 의 원인(ai 의 `live_context_attempts` payload 원문으로 확인): run `0REJW3TG7JEYW` 은 CREATE delta 에 `CONDITIONS` evidence, run `0REKRVE79QXVM` 은 CORRECT delta 에 evidence 가 `REFUTES` 1건뿐이었다. ai 가 `wire.py` 에서 연산별 role 검증을 걷어낸(라벨 검증이 명제 467건 중 17건을 죽이던 것) 반면 server 는 연산별 불변식을 그대로 강제해서 생긴 균열이다.
 - heymoa-ai [PR #126](https://github.com/team-minswon/heymoa-ai/pull/126) → `proj-33` squash `96a50e5`. spec 은 docs #33. 검사 넷 1,933 passed, codex 1회차 P1·P2 0건.
 - 남은 것: pair 대조는 `heymoa-app:local` 이미지가 없어 미실행. server 의 evidence 중복 금지 규칙은 범위 밖이라 중복이면 여전히 422 지만 lane 은 살고 사유가 남는다. 막힌 통합 스택 lane 2건은 끝난 테스트 회의라 `resume_lane` 수동 복구로 뒀다.
+
+### APP-507 — server 가 거절 사유를 로그와 run 행에 남긴다
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+APP-507 은 위 두 거절의 원인을 server 쪽에서 가리려던 heymoa-server 이슈다. spec 없이 이슈 본문으로 진행해 여기에 붙인다.
+
+- 증상·원인: apply 거절 뒤 남는 것이 WARN 한 줄뿐이었다 — `문맥 분류 run 거절: noteId=0REKM93BSNGY0, runKey=0REKRVE79QXVM, rejection=INVALID, httpStatus=422, errorCode=CONTEXT_APPLY_INVALID`. `ContextApplyValidator` 가 20개 넘는 조건을 복합 `if` 하나로 묶어 같은 `invalid()` 로 던졌고, `JdbcContextClassificationStore`·`ApplyContextClassificationRunHandler` 도 인자 없는 `ContextApplyInvalidException()` 을 던졌으며, `GlobalExceptionHandler` 가 `PayloadHashException` 과 함께 `CONTEXT_APPLY_INVALID` 하나로 접었다. run 행의 `terminal_body` 는 같은 응답 본문이고 요청 payload 는 `payload_hash` 로만 남아, 원인 후보를 배제할 근거가 어디에도 없었다.
+- 고친 방식: 거절 조건 40여 개를 `ContextApplyRejectReason` 식별자로 나눠 예외가 싣게 했다. `RejectContextClassificationRunHandler` 의 WARN 에 `reason=` 키를 붙이고, V39 가 `context_classification_runs.rejection_reason`(`VARCHAR(64)`, NULL 허용)에 저장한다. `PAYLOAD_HASH_MISMATCH` 는 run 시작 전에 던져져 행이 없으므로 로그에만 남는다. validator 를 통과한 뒤 저장에서 걸린 것은 `STORE_` 접두어로 따로 뒀다 — 같은 규칙이라도 저장 단계에서 걸렸다는 것 자체가 validator 의 구멍이기 때문이다.
+- 안 한 것: 사유를 오류 응답의 `error.details` 에 싣지 않았다(검증 내부 구조를 계약에 넣지 않는다). 응답은 그대로 `CONTEXT_APPLY_INVALID` 에 `details: null` 이라 계약 미러가 움직이지 않았다. payload 원문도 저장하지 않았다(회의 내용이 그대로 남는다 — 사유 식별자로 부족하면 따로 다룬다).
+- 규명: 계측을 넣고 통합 스택에서 재현하는 대신, ai 가 `live_context_attempts`(heymoa_ai DB)에 저장해 둔 payload 원문을 회수해 검증 규칙과 대조했다(더 싸고 확실했다). 두 위반 모두 snapshot 상태와 무관하게 확정 거절되는 종류라 정적 대조로 특정된다.
+  - `0REJW3TG7JEYW`: CREATE delta 의 evidence 가 line 46 `SUPPORTS` + line 48 `CONDITIONS`(둘 다 BATCH)인데 CREATE 는 SUPPORTS·REFERENCES 만 허용한다 → `EVIDENCE_ROLE_NOT_ALLOWED`.
+  - `0REKRVE79QXVM`: CORRECT delta 의 evidence 가 `REFUTES` 1건인데 CORRECT 는 SUPPORTS+REFUTES 짝 최소 2건이다 → `EVIDENCE_COUNT_INVALID`.
+  - server 판정은 계약대로였다. 처방은 ai 가 보내기 전에 위반 delta 를 drop 하는 것(계약의 drop 사유 `INVALID_EVIDENCE_ROLE` 이 그 자리)이라 APP-506 이 처리했다.
+- 이슈가 의심한 후보 넷은 모두 원인이 아니었다.
+  - `shortlist.size > 12`: 두 run 모두 12 로 상한 이내.
+  - 후보 `status != OPEN`·`ordinal` 불일치: 거절 시점 스냅샷의 후보 25건이 전부 `OPEN`, ordinal 1~25 연속.
+  - evidence 의 role↔source 짝(window 줄을 `SUPPORTS` 로 인용): 두 payload 의 evidence line 이 전부 BATCH.
+  - `calculatedPayloadHash != payloadHash`: 그 경로는 run 시작 전에 던져 run 행을 안 만든다(기존 IT `재계산 payloadHash가 다르면 tx1 run도 만들지 않는다`). 관측한 거절 둘은 모두 `REJECTED_INVALID` run 행이 있어 코드 구조만으로 배제된다.
+- 기존 거절 행 2건은 `rejection_reason` 이 NULL 이다 — 복원 근거가 없어 V39 가 채우지 않고(주석에 명시, 그래서 NOT NULL 도 안 걸었다) 그 2건의 원인은 위 규명으로만 알려져 있다. 되돌리기는 새 마이그레이션의 `DROP COLUMN` 이고 잃는 것은 사유 이력뿐이다.
+- heymoa-server [PR #176](https://github.com/team-minswon/heymoa-server/pull/176) → `proj-33` squash(이슈 댓글의 SHA 는 `69aa44e`, 지금 heymoa-server 이력에서는 `667ab1a2`). 단위 테스트 3건과 IT 2건을 늘렸고 `spotlessCheck build` 가 초록이었다.
+- 그 뒤: 식별자 집합은 이 이슈가 만든 그대로가 아니다. APP-543(줄 맵·shortlist·해시 제거와 `segmentId` 인용, server #192)이 shortlist·line map·해시 계열을 없앴고 APP-547 이 연산별 role 규칙의 거절을 걷어, 지금 `dev` 의 `TranscriptAnalysisRejectReason` 은 19개이며 위 `EVIDENCE_*` 둘은 없다. APP-549 가 사유를 run 조회 응답의 `rejectionReason` 으로 열었다.
 
 ---
 

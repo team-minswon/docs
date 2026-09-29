@@ -211,7 +211,7 @@ print(sorted(set(sch) - closure(seed)))
 
 | 대상 | 검증 방법 | 자동인가 |
 |---|---|---|
-| `specs/openapi3-server.yml` | 생성 자체가 검증 — 코드에서 나오므로 코드와 어긋날 수 없다. `ExposedEnumContractTest`가 외부 노출 enum 값 집합을 고정 | 로컬 `build` |
+| `specs/openapi3-server.yml` | 생성 자체가 검증 — 코드에서 나오므로 코드와 어긋날 수 없다. `ExposedEnumContractTest`가 외부 노출 enum 값 집합을 고정. `OpenApi3Normalizer`가 같은 operation의 DocsTest 문구가 갈리면 생성을 멈춘다(아래) | 로컬 `build` |
 | `specs/asyncapi-web-server.yml` 전사·노트 토픽 구간 | `heymoa-server`의 `*WebSocketDocsTest`가 **실제 DTO 직렬화**로 원본을 검증 | 로컬 `build` |
 | `specs/asyncapi-web-server.yml` 채팅 SSE 구간 | **스펙 문법 검증만.** server가 passthrough라 자기 DTO가 없어 DocsTest로 검증할 수 없다 | ⚠️ 수동 |
 | `specs/asyncapi-server-ai.yml` | 문법 검증 + `$ref` 해석 | ⚠️ 수동 |
@@ -225,6 +225,30 @@ npx --yes @asyncapi/cli validate specs/asyncapi-web-server.yml
 
 **검증 강도가 파일마다 다르다.** 생성물 둘(REST·전사 STOMP)은 코드가 곧 검증이고, 채팅 SSE
 3파일은 문법 검증뿐이다. 이 구간이 계약과 구현이 갈라질 수 있는 지점이다.
+
+**같은 operation의 DocsTest 문구가 갈리면 생성이 멈춘다.** `restdocs-api-spec`은 같은 path·method를
+문서화하는 resource들을 병합할 때 어느 문구가 살아남는지를 snippet 열거 순서로 정한다. 그 순서에는
+보장이 없어서, 테스트 집합이 바뀌면 계약이 안 바뀌어도 무관한 operation의 tag·summary·description이
+뒤집혀 재생성마다 미러 diff가 수천 줄씩 출렁였다(APP-497 미러 작업에서 발견). 트리거는 테스트 추가·개명·
+환경 차이로 열거 순서가 바뀌는 순간이라는 **추정**이고 재현으로 못박지 않았다 — 같은 머신·같은 테스트
+집합에서는 `clean openapi3` 연속 두 번이 byte 동일(10,630줄)이었다. 그래서 `OpenApi3Normalizer`가
+같은 operation의 resource끼리 tag·summary·description이 다르면 위반 operation과 identifier를 짚어
+`IllegalStateException`으로 생성을 끊는다(`requireConsistentOperationDocs`). 성공 테스트를 우선하는 식으로
+조용히 고르지 않았다 — 문구가 갈렸다는 것 자체가 server의 「같은 operation의 모든 테스트에서
+tag·summary·description을 동일하게 유지한다」 규칙 위반이고, 골라 주면 그 위반이 계속 쌓인다. 맞추는
+법은 문구를 테스트 파일의 공유 `private val`로 두고 성공·오류 테스트가 같이 쓰는 것이다(heymoa-server
+`support/docs/AGENTS.md`).
+
+갈려 있던 것은 60개 중 7개 operation이었다(2026-08-31 snippet 전수 재실측) — agentchat 4
+(`POST /v1/agent-chats/{chatId}/messages` · `POST /v1/agent-chats/{chatId}/turns/{turnId}/cancel` ·
+`POST /v1/agent-chats/{chatId}/approvals/{approvalId}/resolve` ·
+`POST /v1/workspaces/{workspaceId}/agent-chats`)와 internal 분류 3(run 조회·apply와 스냅샷 조회.
+당시 경로 `GET·PUT /internal/v1/notes/{noteId}/classification-runs/{runKey}`·
+`GET /internal/v1/notes/{noteId}/classification-snapshot`, 지금은 `…/transcript-analysis-runs/{runId}`·
+`…/transcript-analysis-snapshot`). 오류 테스트에만 있던 계약 정보(409 재진입 신호, 상태 코드별 의미)는
+operation description에 병합해 보존했고, 미러는 PRO-41이 선반영한 계약을 지키려고 전체 재생성 복사 대신
+그 7개 operation의 description 27줄만 옮겼다(docs `55512a7`). 구현은 APP-515, heymoa-server#179
+(dev `6df19f6`).
 
 계약 게이트를 도는 CI는 세 레포 어디에도 없다 — `heymoa-server`는 2026-08-01부터
 `workflow_dispatch`로 잠정 중단, `heymoa-web`은 `.github`가 없고, `heymoa-ai`는 `cd.yml`만 있다.
