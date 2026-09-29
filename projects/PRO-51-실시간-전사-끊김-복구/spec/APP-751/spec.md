@@ -57,7 +57,8 @@ sequenceDiagram
 | `TERMINAL` | 보관 결과를 다시 보내고 삭제 |
 | 끊긴 `RUNNING` | 부분 결과를 버리고 처음부터 한 번 다시(`meeting_analysis_runs.restarted`). 두 번째로 끊기면 지금처럼 `EXECUTION_INTERRUPTED` 로 종결·전달 |
 | 우리 종료(SIGTERM)로 취소됨 | run 을 새 접수로 되돌리고(`restarted` 그대로) 가시성 0 으로 곧바로 다시 받게 한다. 재시작 한 번은 크래시 몫이라 쓰지 않는다 — 배포가 연달아 와도 실패로 굳지 않는다. 둘 다 3초 상한, 실패하면 WARN 후 위 「끊긴 `RUNNING`」으로 물러선다 |
-| server 404 · 지운 노트 | INFO 후 삭제 |
+| server 404 + `error.code == MEETING_ANALYSIS_REQUEST_NOT_FOUND` · 지운 노트 | INFO 후 삭제 |
+| 그 밖의 404(다른 코드·HTML·빈 본문 — 롤링 배포 중 경로 없는 옛 server) | status·code 만 WARN, 남김 → 가시성 120초 × 5회 ≈ 10분 안에 다시 받는다 |
 | 봉투·payload 모양이 틀림 | 남김 → DLQ |
 
 - **HTTP 접수는 롤아웃 동안 남긴다.** ai 가 먼저 나가 둘 다 받고, APP-752 로 server 가 큐로 옮겨 간 뒤 지운다. HTTP 경로의 끊긴 `RUNNING` 은 지금처럼 중단 종결이다.
