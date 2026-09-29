@@ -1,0 +1,121 @@
+# 회의 분석을 큐에서 자리가 날 때만 꺼내 처리
+
+> 분석 자리가 차도 요청이 조용히 머무르지 않는다. ai 는 자리가 날 때만 큐에서 꺼내고, 도중에 죽으면 메시지가 다시 나타나 다른 태스크가 받는다.
+
+- 이슈: [APP-751](https://linear.app/minswon/issue/APP-751)
+- 프로젝트: [PRO-51 실시간 전사 끊김 복구](../../prd.md)
+- 영향받는 서비스: heymoa-ai (server 쪽 발행·되묻기는 APP-752)
+- 계약 변경: 있음 — SQS 큐 하나, 메시지 봉투, server 내부 GET 하나. 모양은 아래 「계약」이 정본이고 server 가 APP-752 에서 만든다
+- 근거: [slo.md](../../docs/slo.md) 회의 분석 A1·A2, 대기 p95 ≤ 5분(임시). 순서 ⑤ — APP-711 이 세운 ai 소비자 위
+- 구현: heymoa-ai PR #191
+
+## 문제
+
+| 무엇 | 사실(코드 확인) | 깨는 기준 |
+|---|---|---|
+| 자리 부족 | `LimitedSingleFlight.claim` 이 자리가 없으면 곧바로 `False`. run 은 `ACCEPTED` 로 남고 결과를 안 보낸다. server 는 다시 안 보내 7분 뒤 「분석 실패」 | A1 |
+| ai 배포 | `BackgroundTasks` 안의 실행이 죽으면 run 이 `RUNNING` 으로 남고, 같은 요청이 다시 와야 `EXECUTION_INTERRUPTED` 로 닫힌다. 다시 오지 않는다 | A1 |
+| 계측 | 「회의 분석 실행 시작」 줄이 `run_id` 만 싣는다 | SLI ① 을 못 잰다 |
+
+30일 Loki: 실행 시작 78 · 자리 부족 9, 9건 모두 실행 안 됨(09-28 12노트 시험).
+
+## 계약
+
+| 무엇 | 값 |
+|---|---|
+| 큐 | `heymoa-meeting-analysis`, DLQ `heymoa-meeting-analysis-dlq`, maxReceiveCount 5, 기본 가시성 120초, long poll 20초 |
+| 메시지 본문 | server 아웃박스 봉투 `{eventId, eventType: "MEETING_ANALYSIS_REQUESTED", aggregateId: <requestId>, payload: {requestId, noteId, requestedAt}}`. `requestedAt` 은 시간대 있는 ISO-8601. **전사는 싣지 않는다** |
+| 본문 되묻기 | `GET {server}/internal/v1/meeting-analyses/{requestId}`, 헤더 `X-Internal-Token`. 200 이면 지금 `POST /internal/v1/meeting-analyses` 로 보내던 본문 그대로. 404 면 요청이나 노트가 사라진 것 |
+| 결과 | 지금 그대로 HTTP callback |
+| ai 설정 | `ANALYSIS_CONSUMER_ENABLED`(기본 false, 운영 태스크 정의에서 true) · `ANALYSIS_QUEUE_NAME`(기본 `heymoa-meeting-analysis`) |
+
+## 설계
+
+```mermaid
+sequenceDiagram
+    participant Q as 분석 큐
+    participant A as ai 소비자
+    participant S as server
+    A->>A: 자리 잡기(없으면 기다림)
+    A->>Q: ReceiveMessage(1개, 20초)
+    Note over A,Q: 빈 응답이면 자리 반환
+    A->>S: GET /internal/v1/meeting-analyses/{requestId}
+    loop 30초마다
+        A->>Q: 가시성 120초
+    end
+    A->>S: 결과 callback
+    A->>Q: callback 성공 뒤에만 DeleteMessage
+```
+
+- **자리를 먼저 잡고 받는다.** 회의·프로젝트 분석이 나눠 쓰는 같은 `LimitedSingleFlight` 에서 기다려 잡는다(`reserve`). 받은 메시지는 그 자리 안에서 잠금만 잡아 자리를 두 번 세지 않는다. 받는 루프는 하나라 long poll 동안 쥐는 자리는 하나다.
+- **지우는 때는 결과를 보낸 뒤뿐.** callback 실패·잠금에 막힘·예외는 남긴다 → 다시 나타남 → 5회 뒤 DLQ.
+
+| 받은 요청의 상태 | 동작 |
+|---|---|
+| 새 요청 | 생성 → callback → 삭제 |
+| 같은 요청을 다른 쪽이 도는 중 | 잠금에 막혀 남김(INFO) |
+| `TERMINAL` | 보관 결과를 다시 보내고 삭제 |
+| 끊긴 `RUNNING` | 부분 결과를 버리고 처음부터 한 번 다시(`meeting_analysis_runs.restarted`). 두 번째로 끊기면 지금처럼 `EXECUTION_INTERRUPTED` 로 종결·전달 |
+| server 404 · 지운 노트 | INFO 후 삭제 |
+| 봉투·payload 모양이 틀림 | 남김 → DLQ |
+
+- **HTTP 접수는 롤아웃 동안 남긴다.** ai 가 먼저 나가 둘 다 받고, APP-752 로 server 가 큐로 옮겨 간 뒤 지운다. HTTP 경로의 끊긴 `RUNNING` 은 지금처럼 중단 종결이다.
+- 본문(전사)은 큐·DLQ·로그에 없다. 소비자는 `error_type` 만 남긴다.
+
+## 검토한 다른 안
+
+| 대안 | 왜 안 골랐나 |
+|---|---|
+| 자리 수만큼 받는 루프를 둔다 | 한가할 때 루프들이 long poll 로 자리를 다 쥐어 HTTP 프로젝트 분석이 늘 「자리 부족」이 된다 |
+| 받은 뒤 자리를 본다 | 자리가 없으면 도로 놓아야 하고, 그동안 다른 태스크가 못 받는다 |
+| 메시지에 본문을 싣는다 | A2. 전사가 큐·DLQ 에 남는다. SQS 256KB 한도도 있다 |
+| `ApproximateReceiveCount` 로 재시작 한 번을 센다 | 잠금에 막힌 수신도 센다. run 행의 열이 정확하다 |
+
+## 범위 밖
+
+- 결과를 큐로 돌려보내기
+- 프로젝트 분석의 큐 이전(같은 자리를 쓰지만 HTTP 로 남는다)
+- 자리 수·오토스케일 조정
+
+## 실패와 되돌리기
+
+- 감지: 아래 신호. 큐가 없거나 권한이 없으면 「큐 수신에 실패했습니다: queue=heymoa-meeting-analysis」 WARN 한 번, 회복하면 WARN 한 번.
+- 되돌리기: `ANALYSIS_CONSUMER_ENABLED=false` 로 다시 배포하면 HTTP 접수만 남는다(server 가 큐로 옮겨 가기 전까지). 마이그레이션 0019 는 열 하나 추가라 그대로 둬도 된다.
+
+## 신호
+
+| 신호 | 어디 | 판정 |
+|---|---|---|
+| `queued_ms` | ai 「회의 분석 실행 시작: run_id=… queued_ms=…」. HTTP 경로는 `-` | SLI ① p95 ≤ 5분(임시) |
+| 결과 전달 | ai 「회의 분석 결과 전달 완료」 | 받은 요청마다 한 줄 |
+| 재시작 | ai 「끊긴 회의 분석을 처음부터 다시 돌립니다」(WARN) · 「회의 분석 중단 종결」(WARN) | 배포 때만 |
+| 잠금에 막힘 | ai 「다른 쪽이 처리 중이라 남깁니다」(INFO) | 중복 수신 |
+| 되묻기 404 | ai 「server 에 없는 회의 분석 요청이라 지웁니다」(INFO) | 삭제된 노트 |
+| 처리 실패 | ai 「큐 메시지 처리에 실패해 남깁니다」(WARN) | 0 에 가깝게 |
+| 가시성 연장 실패 | ai 「큐 메시지 가시성을 못 늘렸습니다」(WARN) | 0 |
+| 쌓인 요청 | SQS `ApproximateNumberOfMessagesVisible` | 자리보다 몰리면 오르고 곧 내려온다 |
+| 가장 오래 기다린 요청 | SQS `ApproximateAgeOfOldestMessage` | 5분(임시) 아래 |
+| DLQ 깊이 | `heymoa-meeting-analysis-dlq` `ApproximateNumberOfMessagesVisible` | 0. 1 이상이면 조사 |
+
+## 시험 계획
+
+| 단 | 무엇 |
+|---|---|
+| 단위 | 자리를 잡은 뒤에만 받는다(한 개·20초) · 자리가 없으면 안 받는다 · 빈 응답이면 자리 반환 · 참일 때만 삭제(거짓·예외는 남김) · 30초마다 120초 연장, 연장 실패해도 처리 계속 · 도중 취소면 안 지우고 자리 반환 · 되묻기 404 · 지운 노트 · 모양 틀린 payload · 되물은 본문의 요청 ID 불일치 · 본문을 HTTP 와 같은 스키마·출처 검사로 읽기 · `restart` 한 번만. 가짜 long poll 은 정말 기다리고, 시계·sleep 은 주입 |
+| 통합(DB) | 새 요청 생성·전달·`queued_ms` · 잠금에 막힘 · `TERMINAL` 재전달 · 끊긴 `RUNNING` 처음부터 · 두 번째 끊김은 중단 종결 · callback 실패는 예외 · HTTP 경로의 끊긴 실행은 지금처럼 중단 종결 |
+| lab | 자리를 2로 줄이고 노트 8개를 동시에 종료 → 8개 모두 결과(기준 코드에서 일부 `ACCEPTED` 로 남는 것을 먼저 재현). ministack SQS |
+| 배포 중 | 동시 12노트 판을 걸고 ai `force-new-deployment` → 도는 요청이 다른 태스크에서 다시 돌아 결과가 난다(「처음부터 다시」 줄) |
+| 배포 뒤 | 위 신호 표로 판정. DLQ 0, `ApproximateAgeOfOldestMessage` 5분 아래, 로그에 본문 없음 |
+
+## 열린 질문
+
+- `queued_ms` 는 로그 키를 기존 줄(`lag_ms`)처럼 snake_case 로 쓴다. SLI 이름 `queuedMs` 와 같은 값이다.
+
+## 성공 기준
+
+- [ ] 단위·통합 시험(먼저 빨강) 통과, verify(`ruff`·`mypy`·`lint-imports`·`pytest`) 통과, 시계에 고정한 시험 없음
+- [ ] lab 에서 자리 2·노트 8개 동시 종료 → 8개 모두 결과
+- [ ] 분석 중 ai 태스크를 내리면 그 요청이 다른 태스크에서 다시 돌아 결과가 난다
+- [ ] 요청 본문(전사)이 큐·DLQ·로그에 실리지 않는다
+- [ ] 배포 뒤 DLQ 0, `queued_ms` p95 ≤ 5분(임시)
+- [ ] APP-752 뒤 HTTP 접수 경로 제거
