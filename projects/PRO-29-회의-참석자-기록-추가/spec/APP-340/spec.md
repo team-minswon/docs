@@ -83,3 +83,12 @@ PUT /v1/notes/{noteId}/participants   { "userIds": [...] }  → 200 참여자 �
 - 외부(비멤버) 참석자
 - 화자 분리 매핑
 - heymoa-ai 영향 — 참여자는 검색·분석에 안 쓰인다
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다. 이슈는 250건 한도 정리로 지운다(2026-09-29).
+
+- 완료 2026-08-02. heymoa-server [PR #131](https://github.com/team-minswon/heymoa-server/pull/131), dev `8de3f27` → main ff → 운영 배포.
+- 운영 확인: Flyway 가 `v19 - note participants` 를 적용했고, 새 엔드포인트가 인증 없이 401 로 응답해 라우팅이 살아 있음을 봤다.
+- 설계 변경 두 가지는 위 본문에 반영돼 있다 — 동시 교체를 비관적 락으로 직렬화(codex 리뷰 P1), 엔티티 생성을 `NoteParticipant.of` 로 모음.
+- 미뤄 둔 것: `userIds` 요소 타입·`maxItems` 계약 → APP-342. web 반영 → APP-341.
