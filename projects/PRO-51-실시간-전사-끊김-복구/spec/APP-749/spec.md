@@ -64,7 +64,7 @@ flowchart LR
 
 ## 성공 기준
 
-- [ ] 동시 12노트 종료 판에서 12번째 잡의 생성→집음이 15초 이하(기준선 63초)
-- [ ] 같은 판에서 `diarization_jobs` 가 모두 제출 이후 단계, `AWAITING_REVIEW` + `FAILED` 0
-- [ ] 배포 창에 ERROR 「화자 분리 조립 실패」 0
-- [ ] `./gradlew spotlessCheck build` 통과
+- [x] 동시 12노트 종료 판에서 12번째 잡의 생성→집음이 15초 이하(기준선 63초) — 09-29 운영 7.9초
+- [x] 같은 판에서 `diarization_jobs` 가 모두 제출 이후 단계, `AWAITING_REVIEW` + `FAILED` 0 — 12/12 「화자 분리 완료」, 종료 후 20초
+- [x] 배포 창에 ERROR 「화자 분리 조립 실패」 0
+- [x] `./gradlew spotlessCheck build` 통과
