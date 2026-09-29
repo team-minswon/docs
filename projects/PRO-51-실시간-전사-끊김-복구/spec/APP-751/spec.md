@@ -121,3 +121,15 @@ sequenceDiagram
 - [x] 요청 본문(전사)이 큐·DLQ·로그에 실리지 않는다 — 운영 12노트 판에서 메시지·로그에 전사 없음
 - [x] 배포 뒤 DLQ 0, `queued_ms` p95 ≤ 5분(임시) — ai:31(09-29 18:22) 운영 12노트 판: 큐·DLQ 0, ERROR 0, `queued_ms` 10건 0.6–5.2초 · 넘친 2건 49.5 · 51.3초, p95 ≈ 51초. ai CPU 최고 39%
 - [ ] APP-752 뒤 HTTP 접수 경로 제거 — 후속: APP-752 는 09-29 운영 반영됐고, ai 의 옛 HTTP 접수 경로는 아직 남아 있다
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+### pair 시험에 큐를 둠 (APP-758)
+
+- 증상: 큐 전환 뒤 `infra/compose.pair.yml` 에 SQS 가 없어 09-29 dev(server `aba32cd9` · ai `b0dffb36`)의 `pytest -m pair` 가 28건 중 14 통과·7 실패·7 셋업 에러(10분 23초)였다. server 는 `queue-not-found-strategy: FAIL` 로 큐를 못 찾았고, ai 소비자는 `ANALYSIS_CONSUMER_ENABLED` 기본 false 라 받은 것이 0이었다. pair 는 CI 에도 기본 pytest(`-m 'not pair'`)에도 없어 아무도 몰랐다.
+- 고침(ai#195 `22c811c4`, 09-29): pair compose 에 lab 과 같은 ministack 1.5.11 을 두고, init 이 `heymoa-meeting-analysis`(+DLQ, maxReceiveCount 20, 가시성 120)와 server 발행 큐 셋을 만든 뒤 server·ai 를 띄운다. 더미 자격 증명이라 실제 AWS·유료 LLM 호출은 0(fake-model). 분석이 큐를 거쳤는지(그 회의의 `MEETING_ANALYSIS_REQUESTED` 아웃박스 행 PUBLISHED) 단언을 더했다.
+- 결과: 29/29, 10분 23초 → 2분 23초. 시험 환경만 바뀌어 운영 배포는 없다. pair 는 여전히 CI 밖이다.
+- `ANALYSIS_AI_BASE_URL` 은 server 채팅(`AgentChatAiClient`)이 써서 남겼다.
+- 남은 관찰: fake-model 출력으로 프로젝트 분석 CONCEPT_SUMMARY 생성 WARNING 이 난다. 시험은 통과하고 원인은 미확인.

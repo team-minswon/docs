@@ -97,3 +97,11 @@ if _lock_only(note):
 ```
 
 **최고 8,034 = 한도 10,000 의 80%.** 톱니라서 순간값으로 보면 안 된다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- heymoa-ai#167, 운영 `heymoa-ai:13`(2026-09-18 16:22 UTC). 배포 직후 `실시간 dispatch 결과` INFO 가 0줄이 됐는데, 레벨 때문인지 루프가 죽어서인지는 로그로 가를 수 없어 지표 `sum(rate(heymoa_live_context_tick_total[5m]))` 로 봤다 — 배포 전후 1.93/s 그대로(2대 × 1 Hz). 지표를 레벨과 무관하게 세도록 짠 것이 여기서 값을 했다.
+- 검증(2026-09-19 07:45 KST, 회의 한 판): 최근 2시간 `실시간 dispatch 결과` 4줄, 전부 실제 작업(`attempt=PROCESSED`). 같은 창 `lock_missed=True` 0건. 회의 `0RNGJ11KSZ0ZB` 의 배치 4개(seq 1-3 / 4-4 / 5-7 / 8-10)가 빠짐없이 남았다. `live_dispatch` 대 `live_classifier` 는 예전 11,455 : 1,754 에서 4 : 8 로 뒤집혔다.
+- 같은 날 APP-651 알람은 `normal`, 오탐 0건.

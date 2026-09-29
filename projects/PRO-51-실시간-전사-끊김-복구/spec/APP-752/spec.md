@@ -115,3 +115,15 @@ sequenceDiagram
 - [ ] lab: ai(APP-751)·server 두 판을 올린 뒤 회의 하나를 끝내 검토본이 오고 로그 셋이 이어진다 · ai 를 멈춘 채 회의를 끝내고 다시 켜면 큐에서 집어 끝난다 · 노트를 지운 뒤 남은 메시지는 404 로 버려진다 — 대신 운영 12노트 판(09-29, server td:60 18:37 · ai:31): 12/12 결과, `elapsedSeconds` 54–68초 · 자리를 기다린 2건 115초, 큐 · DLQ 0, 30분간 아웃박스 발행 실패 로그 0. ai 를 멈춘 채 끝내기 · 지운 노트 404 판은 lab 에서 돌리지 않았다
 - [ ] 배포 중: 회의 종료를 배포 창에 걸어 둔다 — 요청이 사라지지 않고(아웃박스 행이 `PUBLISHED`), 새 태스크가 뜬 뒤 종결된다. DLQ 0 — 후속: 배포 창에 회의 종료를 일부러 건 판은 아직 없다. 롤링 배포 중 옛 태스크 404 는 ai#192(요청 없음 404 만 버림)로 막았다
 - [ ] 배포 뒤 24시간: `FAILED` 아웃박스 행 0 · DLQ 0 · `ApproximateAgeOfOldestMessage` 최대값 · `elapsedSeconds` 분포(p50·p95) 기록 — 후속: 18:37 배포 뒤 24시간 관측 대기 중
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+### 거절한 콜백은 곧바로 분석 실패 (APP-730)
+
+- 증상: server 가 콜백을 계약 위반으로 400 거절하면 아무것도 저장하지 않아, 흐름 상태가 `analysis.request-timeout`(당시 PT30M)까지 `ANALYZING` 이었다. 2026-09-27 21:58 거절된 요청(`0RR928WGZHWVJ`)이 22:26 까지 「분석 중」이었다. ai 는 400 뒤 다시 보내지 않는다.
+- 고침: 거절은 두 자리(`MeetingAnalysisCallbackReader` 의 모양·영역 규칙, 수신 서비스의 규칙)에서 모두 `AiResultInvalidException` 이라 콜백 컨트롤러 한 곳에서 받는다. 수신 트랜잭션은 400 으로 롤백되므로 요청 행에 `rejected_at`·`rejection`(규칙·필드 경로만, 본문·값 없음)을 **별도 트랜잭션**으로 남긴다. 마이그레이션 `V20260927_2221__meeting_analysis_request_rejection.sql`(nullable 열 둘). 흐름 조회는 최신 요청에 거절 기록이 있으면 곧바로 `ANALYSIS_FAILED` 이고 기존 재요청 경로가 받는다.
+- 접수 응답(dispatch) 거절은 기록하지 않는다. ai 가 이미 돌고 있어 정상 콜백이 뒤에 올 수 있다.
+- 같은 PR 에서 `analysis.request-timeout` 을 PT30M → PT7M 으로 줄였다(ai 한 판 기한 300초(APP-735) + 2분). 이 값은 뒤에 이 spec 이 PT12M 으로 올렸다.
+- server#283 `51fba4f5`, 2026-09-27 23:17 KST 운영 배포(`08f405d7`, deploy run 36325377653 SHA 의 조상)에 함께 실려 나갔다. 운영에서 동작을 따로 확인하지는 않았다.

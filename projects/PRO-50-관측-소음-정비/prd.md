@@ -301,3 +301,25 @@ APP-405 가 정확히 그 자리에서 커스텀 지표 15개를 **열흘 동안
 | 월 62~70 GB | **수신 바이트 환산** | **과금 지표** `org_traces_usage` |
 
 **셋 다 숫자가 틀린 게 아니라 「무엇을 대표값으로 볼지」를 틀렸다.**
+
+## 뒤에 붙은 정비 — APP-741 (2026-09-28)
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+2026-09-28 운영 동시 12노트 시험에서 트레이스가 다시 불었다. ai 는 시험 회의 26개를 한꺼번에 종료한 09:00 UTC 부터 초당 6.7 → 205 span, 같은 창에서 OTLP 내보내기가 429 를 받았다(ai 만).
+
+**ai — 할 일 없는 회의를 매초 잠그고 읽었다.** server `/internal/v1/notes/transcript-cursors` 가 「녹음 중 + 종료 30분 이내」(`recently-ended-window: 30m`) 회의를 주면, `LiveDispatchService._tick_note` 가 회의마다 매초 잠금 연결로 `pg_try_advisory_lock` → `load_state` 로 연결 하나 더 → 건너뛸지 판정 → 잠금 해제 순으로 돌았다. 판정이 잠금·조회 뒤라 끝난 회의도 회의 수에 비례해 span 과 DB 왕복을 썼다(09:00~09:10 초당 `connect` 82 · `pg_try_advisory_lock` 40 · `load_state` 39 · 실제 일 약 5). 고침: tick 시작 때 대상 전체 상태를 쿼리 하나(`note_id = ANY(...)`)로 읽고 건너뛸 판정(`_is_complete`·`_nothing_new`·레인 비활성)을 잠그기 전에 한다. 할 일이 있는 회의만 잠그고 잠금 안에서 다시 판정한다. ai#186 `e0a59cb3`.
+
+**server — DB 조회 하나가 span 2~3개.** Spring Data 리포지토리 span·SQL 문장 span·JDBC 연결 span 이 겹쳤다(예: `NoteJpaRepository.findById` 14/s 와 `SELECT postgres.notes` 17/s). SQL 문장 span 한 겹만 남기고 나머지는 껐다. 어느 리포지토리인지는 부모 span 으로 보인다. server#287 `bbe381cd`.
+
+운영 배포 2026-09-28 10:38 UTC(ai td:25 · server td:52). 같은 방식의 12노트 판 전후(A td 51·24 → B td 52·25):
+
+| | A | B |
+|---|---|---|
+| server span/s (같은 11분) | 285.9 | 188.2 |
+| server `*Repository.*` span/s | 97.5 | 0 |
+| ai span/s 녹음 중 | 72.3 | 75.4 |
+| ai `pg_try_advisory_lock` 종료 뒤 | 21.1/s | 1.9/s — 남은 것은 녹음 중인 실제 회의 하나 × 태스크 둘 |
+| ai OTLP 429 | 3줄 | 0 |
+
+넘김 튕김·ERROR·23505 는 두 판 모두 0. 기록은 로컬 `실시간-전사-장애복구/운영검증/기록/20260928-APP-741-전후12/요약.md`.
