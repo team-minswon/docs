@@ -109,9 +109,9 @@ sequenceDiagram
 
 ## 성공 기준
 
-- [ ] 단위(먼저 빨강): 자동·수동 보관이 식별자만 담은 발행 이벤트를 같은 자리에서 쓴다 · 거절된 재요청과 중복 자동 요청은 이벤트가 없다 · `requestedAt` 이 오프셋 붙은 ISO-8601 · 디스패처가 `analysis` 큐로 봉투를 그대로 보낸다 · 종결 두 로그에 `elapsedSeconds`
-- [ ] 통합(먼저 빨강): 자동·수동·동시 요청이 요청 행 하나와 발행 이벤트 하나를 남기고 ai 를 직접 부르지 않는다 · GET 이 보관 본문을 그대로 준다 · 없는 요청·지운 노트는 404 · 큐에 남은 요청이 있어도 노트 삭제가 되고 `NOTE_DELETED` 에 그 요청 ID 가 실린다
-- [ ] `./gradlew spotlessCheck build` · `./gradlew clean openapi3` 통과, 계약 미러 반영
-- [ ] lab: ai(APP-751)·server 두 판을 올린 뒤 회의 하나를 끝내 검토본이 오고 로그 셋이 이어진다 · ai 를 멈춘 채 회의를 끝내고 다시 켜면 큐에서 집어 끝난다 · 노트를 지운 뒤 남은 메시지는 404 로 버려진다
-- [ ] 배포 중: 회의 종료를 배포 창에 걸어 둔다 — 요청이 사라지지 않고(아웃박스 행이 `PUBLISHED`), 새 태스크가 뜬 뒤 종결된다. DLQ 0
-- [ ] 배포 뒤 24시간: `FAILED` 아웃박스 행 0 · DLQ 0 · `ApproximateAgeOfOldestMessage` 최대값 · `elapsedSeconds` 분포(p50·p95) 기록
+- [x] 단위(먼저 빨강): 자동·수동 보관이 식별자만 담은 발행 이벤트를 같은 자리에서 쓴다 · 거절된 재요청과 중복 자동 요청은 이벤트가 없다 · `requestedAt` 이 오프셋 붙은 ISO-8601 · 디스패처가 `analysis` 큐로 봉투를 그대로 보낸다 · 종결 두 로그에 `elapsedSeconds` — server#298, `./gradlew spotlessCheck build` 2,247건 통과
+- [x] 통합(먼저 빨강): 자동·수동·동시 요청이 요청 행 하나와 발행 이벤트 하나를 남기고 ai 를 직접 부르지 않는다 · GET 이 보관 본문을 그대로 준다 · 없는 요청·지운 노트는 404 · 큐에 남은 요청이 있어도 노트 삭제가 되고 `NOTE_DELETED` 에 그 요청 ID 가 실린다 — 같은 빌드 2,247건에 포함
+- [x] `./gradlew spotlessCheck build` · `./gradlew clean openapi3` 통과, 계약 미러 반영 — 2,247건 통과, `openapi3` 통과, `contracts/specs/openapi3-server.yml` 미러를 이 PR 에 포함
+- [ ] lab: ai(APP-751)·server 두 판을 올린 뒤 회의 하나를 끝내 검토본이 오고 로그 셋이 이어진다 · ai 를 멈춘 채 회의를 끝내고 다시 켜면 큐에서 집어 끝난다 · 노트를 지운 뒤 남은 메시지는 404 로 버려진다 — 대신 운영 12노트 판(09-29, server td:60 18:37 · ai:31): 12/12 결과, `elapsedSeconds` 54–68초 · 자리를 기다린 2건 115초, 큐 · DLQ 0, 30분간 아웃박스 발행 실패 로그 0. ai 를 멈춘 채 끝내기 · 지운 노트 404 판은 lab 에서 돌리지 않았다
+- [ ] 배포 중: 회의 종료를 배포 창에 걸어 둔다 — 요청이 사라지지 않고(아웃박스 행이 `PUBLISHED`), 새 태스크가 뜬 뒤 종결된다. DLQ 0 — 후속: 배포 창에 회의 종료를 일부러 건 판은 아직 없다. 롤링 배포 중 옛 태스크 404 는 ai#192(요청 없음 404 만 버림)로 막았다
+- [ ] 배포 뒤 24시간: `FAILED` 아웃박스 행 0 · DLQ 0 · `ApproximateAgeOfOldestMessage` 최대값 · `elapsedSeconds` 분포(p50·p95) 기록 — 후속: 18:37 배포 뒤 24시간 관측 대기 중
