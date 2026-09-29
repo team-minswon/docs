@@ -105,6 +105,17 @@ spec 을 쓰면 그것을 베끼는 일이 됩니다.
 
 **워치독이 이어받기보다 앞입니다.** 좀비 턴 + 「도는 턴이 있으면 연다」 = 무한 스피너입니다.
 
+### APP-498 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- server 하나였습니다. ai 는 `thinking_delta` 와 `message_end.refs` 를 이미 보내고 있었고, web 은 미러·타입·화면·목·e2e 넷이 이미 갖춰져 있어 손댈 것이 없었습니다. 마이그레이션도 0건입니다 — `role` 은 `VARCHAR(20)` 에 CHECK 가 없고 `turn_id` 컬럼은 이미 있었습니다.
+- 셋 중 `refs` 가 제일 급했습니다. 범위를 힌트로 뒤집으면서 `message_end.refs` 가 「범위 밖까지 봤다」는 유일한 알림 채널이 됐는데, 묻는 카드를 없앴으므로 값이 안 남으면 새로고침 뒤에 알릴 자리가 아예 없습니다. `turnId` 는 web 완료 기준 「진행 중인 턴의 도구 기록이 한 번만 그려진다」의 유일한 수단입니다 — `toolEvent` 에 `toolCallId` 도 없어 대안 키가 없습니다.
+- 계약이 안 정한 두 자리(`refs` 항목의 검증 실패, 공백뿐인 `thinking_delta`)는 [03-계약 §7](03-계약.md#히스토리에-굳힐-때-거르는-것-둘)에 옮겼습니다. 프레임 파싱은 서비스 안이 아니라 `AgentChatEventPayloads` 로 떼어 냈습니다 — 서비스 안에 두면 SSE 를 통째로 세워야만 볼 수 있어서입니다. `thinking_delta` 의 passthrough 는 그대로입니다(터미널 프레임이 아닙니다). `ExposedEnumContractTest` 가 `role` 넷(`THINKING` 포함)을 못박습니다.
+- 브랜치 `feature/app-498-history-turn-thinking-refs` 5커밋을 `pro-40` 에 로컬 squash 로 넣었습니다(`3544fc54`, dev 위로 옮기며 `45e28b65`). PR 은 프로젝트가 끝난 뒤 `pro-40` → `dev` 하나만 올리기로 했습니다. `./gradlew spotlessCheck build` 통과(1,236건). 검사는 `AgentChatEventPayloadsTest` 를 새로 만들었고 `RelayAgentChatMessageServiceIT` 에 8건을 더했습니다.
+- 리뷰는 codex 대신 Claude 서브에이전트로 4회차를 돌렸고 P1·P2 없이 P3 넷이었습니다. 셋은 고쳤고(브랜치 커밋 `f0270825`) 하나는 근거를 대고 반려했습니다 — web 미러가 이미 `title` 을 `required` 에 갖고 있었습니다.
+- 남은 것은 없습니다. 완료 기준 다섯이 다 찼습니다.
+
 ## 다이어그램 색
 
 색이 없는 노드는 특정 시스템에 속하지 않는 설명·판단 노드입니다.

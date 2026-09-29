@@ -188,3 +188,18 @@ GET /v1/agent-chats/{chatId}/events?after=   →  SSE
 - [ ] `after` 없이 불러도 열리고, 로그에 남은 것을 처음부터 준다
 - [ ] `after` 가 음수면 400 이다
 - [ ] `Last-Event-ID` 헤더를 보내도 아무 일이 안 일어난다
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- heymoa-server [PR #169](https://github.com/team-minswon/heymoa-server/pull/169) → `pro-40` squash `3faf4338`. `pro-40` 을 dev 위로 옮기며 같은 패치가 `e5913435` 가 됐다. `./gradlew spotlessCheck build` 를 3회 연속, `clean openapi3` 를 통과했다.
+- spec 이 안 본 것, 닫는 순간(codex P2): spec 은 「붙기 · 읽기 · 드레인」만 봤다. 릴레이는 턴을 **먼저 굳히고** terminal 을 나중에 쏜다(굳힌 쪽이 발행권을 얻기 때문이다 — [APP-484](https://linear.app/minswon/issue/APP-484) 의 판단). 그래서 로그를 읽은 직후 도는 턴 조회(`findLive()`)가 이미 확정을 봐 `keepOpen=false` 가 되고, 그 뒤 `message_end` 가 큐에 들어와도 큐를 안 보고 닫는 틈이 있었다. 브라우저는 terminal 없이 EOF 를 받는다. 답은 안 잃는다 — 화면이 EOF 를 재연결 신호로 읽고 다시 붙으면 그때는 로그에 있다. 비용은 아무도 못 보는 왕복 하나다. 닫기 전에 큐에 **이미 있는 것만** 비우도록 고쳤다. 기다리지 않는다 — 기다리면 「밀린 것만 주고 닫는다」가 무너져 유휴 대화가 하트비트 주기만큼 열려 있다.
+- 계약의 `after`: 기본으로는 `string` 이 나온다. `docsParameter(format = "int64")` 를 줘야 정규화기가 `integer` 로 바꾼다. 안 고치면 「히스토리와 스트림이 같은 좌표계다」가 타입에서 깨진다 — 생성 클라이언트가 `cursor`(number)를 `after`(string)에 그대로 못 넣는다.
+- 오류 문서: 오류 셋(404·400·503)은 `text/event-stream` 과 `application/json` 을 둘 다 accept 하는 요청으로 문서화해야 본문이 나온다. `text/event-stream` 만 주면 오류 JSON 이 협상에 걸려 본문이 빈 채로 나간다. 이 저장소의 POST SSE 검사가 이미 같은 이유로 그렇게 되어 있었다.
+- 검사: `AbstractApiTest` 는 MockMvc 가 아니라 RestAssured 다(계획의 오류, 계획 자체 검토에서 고쳤다). ApiTest 는 스트림이 닫히는 경우만 볼 수 있다 — 도는 턴이 있으면 절대 상한(30분)까지 열려 있어 본문을 끝까지 못 읽고, 그 경우는 서비스 IT 가 본다. relaxed 목은 `null` 을 안 준다 — 꼬리 비우기를 넣자 DocsTest 가 실패가 아니라 **멈췄다**. `poll` 이 null 대신 목 프레임을 무한히 줘서 종료 조건이 안 선 것이고, 증상이 멈춤이라 원인이 늦게 보였다.
+- codex P3 넷을 반영했다. 거부 로그 마지막 값에 `reason={}` 를 붙였다(키가 없으면 LogQL 이 못 뽑는다). ApiTest 를 `AgentChatEventsApiTest` 에서 `AgentChatControllerApiTest` 로 바꿨다(규칙이 대상 클래스명 기준이다). 그 ApiTest 의 404·400 은 걷었다(DocsTest 와 서비스 IT 가 이미 본다 — 이 층에는 DB 까지 잇는 고유 동작만 남겼다). 400 문서 식별자를 `_InvalidCursor` 에서 허용된 접미사 다섯 중 하나인 `_BadRequest` 로 바꿨다.
+- 완료 기준 12줄 대조는 이번에 결함을 못 찾았다(네 이슈 만에 처음). 대신 codex 가 찾았고 이유가 분명하다 — 기준이 「닫는 순간」을 안 물었다. 기준이 묻지 않는 것은 대조로 안 나온다.
+- docs 계약 미러(`stream_resync` 의 asyncapi 반영 포함)는 이 PR 에서 안 옮기고 `pro-40` 이 다 선 뒤로 미뤘다. 2026-08-26 에 한 번에 옮겼다(docs `7ca6b22` openapi · `aeeba92` asyncapi).
+
+> **APP-541 로 대체됐다.** APP-541(heymoa-server [PR #195](https://github.com/team-minswon/heymoa-server/pull/195), 2026-09-03 — PRO-44 는 같은 날 운영에 나갔다)이 이어받기를 턴 스코프 `GET /v1/agent-chats/{chatId}/turns/{turnId}/events?after=` 로 통째로 바꿨다. `id:` 는 Valkey Stream 의 entry id(문자열 커서)이고, 스트림이 사라진 것은 `stream_resync` 가 아니라 `410 AGENT_CHAT_STREAM_GONE` 이 말한다. 이 이슈가 낸 대화 스코프 `GET …/events`·`stream_resync`·`SubscribeAgentChatEventsService` 는 2026-09-29 dev 에 없다. 전후 표는 [PRO-44 · 계약 §2](../../../PRO-44-AgentChat-기능-Redis-Streams-로-개선/docs/계약.md)에, 설계는 [PRO-44 · APP-541 spec](../../../PRO-44-AgentChat-기능-Redis-Streams-로-개선/spec/APP-541/spec.md)에 있다. 이 문서는 그 이전 설계와 판단의 기록이다.
