@@ -2,7 +2,7 @@
 
 > 프로젝트 칩을 단 채팅이 할 일 담당자를 모르고 「실명 확인 안 됨」으로 답하던 것을, 할 일을 담당·기한·상태와 함께 따로 선적재해 고친다.
 
-- 이슈: [APP-690](https://linear.app/minswon/issue/APP-690) — 관련 [APP-689](../APP-689/spec.md)·[APP-691](https://linear.app/minswon/issue/APP-691)(server `kind` 필터)
+- 이슈: [APP-690](https://linear.app/minswon/issue/APP-690) — 관련 [APP-689](../APP-689/spec.md)·[APP-691](../APP-691/spec.md)(server `kind` 필터)
 - 프로젝트: Linear 에서는 PRO-48(명제·관계 온톨로지와 AI workflow 품질 고도화). docs 에 그 프로젝트 폴더가 없어 `_미분류` 에 둔다. 범위 지정 채팅 자체는 [PRO-40](../../PRO-40-범위-지정-채팅-구현/prd.md) 이 만들었다
 - 영향받는 서비스: heymoa-ai
 - 계약 변경: 없음
