@@ -157,3 +157,33 @@ APP-565 가 남긴 관계 확장 조회(`/internal/v1/projects/{projectId}/knowl
 - [x] `openapi3-ai.yml` 의 영역 enum·callback 본문이 구현과 같고, 접수 스키마가 SUMMARY 요청을 받는다. — `test_contract.py`(`DOCS_CONTRACT_REF=origin/docs/app-577/meeting-summary-region` 로 8건), 접수는 SUMMARY 단독 요청을 422
 - [x] 판정 셋(회의 smoke 셋 + 위 실측 6건, 합쳐 6건 이상)에서 같은 회의의 구형 overview 와 쌍대 비교한 결과와 관계 없는 묶음의 비율이 기록된다. 비율의 기준선은 위 실측 0.23 이다. — `tests/evaluation/meeting_analysis/test_summary_smoke.py` 가 여섯 회의를 실제 모델로 돌려 `.cache/eval/meeting_summary_smoke.json` 에 남긴다. 마지막 회차: 14 passed, 4 skipped(나눌 묶음 없음), 관계 없는 묶음 비율 합산 0.17(98 명제), 안건 없는 회의는 0.36~0.57, 커머스 릴리스 30 명제 묶음이 16·9·5 로 나뉨
 - [x] pair 에서 관계 확장 조회 왕복과 `requestedByUserId` 경로가 통과한다. — `tests/e2e/pair/test_knowledge_lane.py` 셋, 짝 전체 20 passed(`down -v` 뒤). 여기서 위 실패 표의 404 매핑을 발견했다
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+### 거절 로그의 규칙 위치 — [APP-731](https://linear.app/minswon/issue/APP-731)
+
+- 증상: `meeting_generation.py` 의 「회의 영역 출력 거절」 로그가 `exception_type=ValueError` 만 남겨, 2026-09-19 EVALUATION·09-27 SUMMARY 실패가 어느 규칙에 걸렸는지 알 수 없었다.
+- 고친 방식: 거절 로그와 GENERATION_FAILED 로그에 `rule=` 을 싣는다. 값은 예외가 난 heymoa 코드의 안쪽 두 프레임(`모듈.함수:줄`)이라 공용 검사도 호출자까지 보인다. 스키마 거절(`ValidationError`)이면 `fields=필드위치:오류종류` 를 더하고, 입력 값은 빼며 `extra_forbidden` 의 키는 모델이 지어낸 것이라 `?` 로 가린다.
+- 이슈와 달라진 것: 검증 메시지를 싣지 않았다. 우리 코드의 `raise ValueError` 는 모두 고정 문장이지만, 같은 `except ValueError` 로 들어오는 `ValidationError`·`date.fromisoformat`·`int` 같은 표준 라이브러리 예외는 거절한 모델 출력을 메시지에 담는다. 그래서 코드 위치를 규칙 식별자로 쓰고, 뜻을 알려면 그 배포의 줄 번호를 본다.
+- heymoa-ai [PR #183](https://github.com/team-minswon/heymoa-ai/pull/183), dev `8d6473bb`. 2026-09-27 22:55 KST 운영 배포(`c6400f18`)에 함께 실렸다. 이 로그가 아래 APP-742 의 rule 분포 근거가 됐다.
+
+### 관계 끝점 칸의 명제 라벨 통일 — [APP-732](https://linear.app/minswon/issue/APP-732)
+
+- 증상: 「회의 관계 선별」 로그에서 버려진 관계 대부분이 「명제 번호가 모델 입력에 없습니다」였다. 09-21 32개 중 30개, 09-27 9개 중 9개(남은 관계 0).
+- 원인: 입력 렌더와 선별의 번호표는 어긋나지 않았다. 렌더(`render_meeting` → `label_of`)와 되돌리기(`resolve_label`)가 같은 `proposal_tables(inputs)` 를 쓰고, 스모크 회의 여섯의 렌더 라벨을 전부 되돌리면 자기 명제로 돌아왔다(테스트로 추가). 버려진 번호는 모델이 잘못 낸 것이고, 한 종류만 받는 칸이 맨 정수를 받아서 다른 종류의 번호나 전역 번호도 모두 「표 밖 번호」로만 보였다. 운영 로그에 번호가 남지 않아 다른 종류 번호인지 전역 번호인지는 가리지 못했다.
+- 고친 방식: 관계 끝점 칸이 모두 입력 라벨(`D1`)을 그대로 받고, 칸에 맞지 않는 종류는 기존 `kind.accepts` 가 버린다. 버리는 규칙은 완화하지 않았다. 표 밖 라벨의 사유는 `명제 D9 이 모델 입력에 없습니다(DECISION 2개)` 처럼 라벨과 표 크기를 남긴다. 프롬프트 `meeting/relations` 와 짝 검사용 가짜 모델도 바꿨다.
+- heymoa-ai [PR #184](https://github.com/team-minswon/heymoa-ai/pull/184), dev `0f5247fd`. 2026-09-27 22:55 KST 운영 배포(`c6400f18`)에 함께 실렸다.
+- 남은 것: 버림 비율이 실제로 줄었는지는 확인하지 않았다(과금 eval 미실행). 배포 뒤 「회의 관계 선별」 로그의 비율과 새 사유 문구로 봐야 한다.
+
+### 요약 나누기 검증 실패의 합치기와 한 번 재생성 — [APP-742](https://linear.app/minswon/issue/APP-742)
+
+- 증상: Loki 7일(2026-09-28 기준) 회의 뒤 분석 45건 중 12건에서 SUMMARY 만 `INVALID_OUTPUT`(validation)으로 실패했다. 같은 입력의 RELATIONS·EVALUATION 은 모두 성공했다. 11건이 시험 회의가 몰린 09-28 이다. 실시간 분석과는 무관하다 — 실패 12건 중 7건은 실시간 버림이 0이었고, 버림이 있던 21개 회의 중 16개는 요약이 성공했다.
+- rule 분포: `meeting_summary_screening._within:144` 7, `screen_summary:46`(단락·클러스터 짝 불일치) 2, `_groups:109` 1, `summary.require_within:227`(클러스터 밖 인용) 1, 규칙 기록 전 1.
+- 원인: 11건 중 8건이 구성원 8개(`max_cluster_members`) 초과 묶음을 단락 여럿으로 나누는 경로다. 소속은 처음 인용한 단락으로 정해지고, 뒤 단락 문장이 앞 단락 명제만 다시 인용하면 `ValueError` 로 요약 전체를 버렸다. `MeetingGeneration._attempt` 는 한 번만 시도해 그 회의의 요약이 빈 채로 남았다. 규칙은 09-10·09-14 뒤 바뀌지 않았고 긴 회의에서 드러났다.
+- 고친 방식: 나눈 묶음의 검증(`_groups`·`_within`)이 깨지면 그 묶음만 단락 하나로 합친다. 모델 문장은 버리지 않고, 제목은 안건이 있으면 안건 본문, 없으면 나눈 주제를 「 · 」로 잇는다. 합친 뒤 클러스터 밖 인용은 그대로 거절한다. SUMMARY 가 validation 에서 거절되면 걸린 규칙 문장을 붙여 한 번 더 생성하되 `run_timeout_seconds` 안에서만 한다. 두 동작 모두 정책 값으로 켜고 끌 수 있어 벤치마크가 첫 시도 합격률을 따로 본다. 합친 단락은 6문장을 넘을 수 있으나 server 는 문장 수를 검사하지 않는다.
+- heymoa-ai [PR #187](https://github.com/team-minswon/heymoa-ai/pull/187), dev `e1e804ab`. 2026-09-28 22:06 KST 운영 배포(deploy run 36425334471, `heymoa-ai:26` 2/2), 배포 뒤 10분 ai ERROR 0건. 같은 커밋에 영역 결과 카운터 `heymoa.meeting_analysis.region` 이 들어갔다.
+- 판단: 모델 출력 실패는 확률적이라 건마다 ERROR 를 두지 않고 메트릭으로 본다. 제안 값은 영역별 성공률 SLI, 영역마다 30일 99% SLO, 1시간 실패율 10% 초과이면서 3건 이상이면 #alert 경보, rule 은 라벨이 아니라 로그에만 둔다. SLO·경보가 실제로 걸렸는지는 미확인이다.
+- 남은 것: 배포 뒤 SUMMARY `INVALID_OUTPUT` 비율을 Loki 로 다시 재는 일. 이미 요약이 빈 회의는 다시 채우지 않는다.
+

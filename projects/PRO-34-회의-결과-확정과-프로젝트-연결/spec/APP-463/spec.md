@@ -142,7 +142,7 @@ server는 늦은 결과의 입력 버전과 현재 검토 버전을 비교하고
 - [ ] 기존 분석 요청의 접수·callback 계약과 새 요청·결과 계약을 각각 검증한다. server 연결 전에는 fixture 검증과 실제 통합 검증을 구분해 보고한다.
 - [ ] ACK 유실 뒤 중복 전달, 역순 결과 도착, 같은 식별자의 다른 내용, 평가 재생성 후 관계 성공 보존을 계약 fixture에 포함한다. AI의 전달 결과를 검증하고 server의 저장 수렴·오래된 결과 거절은 APP-460에서 통합 검증한다.
 - [ ] CLOSED/RESOLVED 질문은 원본과 평가 근거로 남고 철회·대체된 명제는 현재 관계 생성에서 제외된다. 이슈 해결은 관계 제안으로 표현하며 ISSUE에 계약 밖 RESOLVED 상태를 만들지 않는다. 요청하지 않은 영역과 요청했지만 누락된 결과를 fixture로 구분한다.
-- [ ] cursor가 종료 경계에 도달했어도 포기·부분 반영·미해결 시도가 있으면 정상 준비 완료로 처리하지 않는다. 실제 반영 성공과 정상 빈 결과를 실패 이력과 구분한다.
+- [ ] cursor가 종료 경계에 도달했어도 포기·미해결 시도가 있으면 정상 준비 완료로 처리하지 않는다. 부분 반영(`PARTIAL_RECORDED`)은 읽힌 구간으로 본다([APP-631](../APP-631/spec.md)). 실제 반영 성공과 정상 빈 결과를 실패 이력과 구분한다.
 - [ ] 모델용 문맥·번호 매핑·의미 검증과 준비 판단은 AI에서 수행하며 App Server에 같은 계산을 추가하지 않는다. App Server의 원본 revision·승인 CAS와 기존 apply 멱등 계약을 유지한다.
 
 ## 전송 경계 구체화
@@ -160,3 +160,16 @@ server는 늦은 결과의 입력 버전과 현재 검토 버전을 비교하고
 - 준비 실패 코드 NOT_READY·NEW_SOURCE_REQUIRED·SOURCE_BINDING_UNAVAILABLE에는 새 원본이 필요하다. PROGRESS_READ_FAILED·EXECUTION_INTERRUPTED·GENERATION_TIMEOUT·GENERATION_FAILED·INVALID_OUTPUT의 재생성은 App Server 정책 한도 안에서 새 requestId로 수행한다. INPUT_TOO_LARGE는 입력을 자르지 않고 실패를 보존해 처리 한도 검토가 필요함을 드러낸다. 동일 POST 재전송은 항상 같은 실행을 조회·재전달한다.
 
 기계 판독 계약의 새 경로와 schema는 4b 연결 검증 후 AI 소유 `contracts/specs/openapi3-ai.yml`에 동기화한다. 기존 경로는 유지하며 server 생성 계약은 AI가 수정하지 않는다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+### 근거 발화 번호 중복 제거 — [APP-729](https://linear.app/minswon/issue/APP-729)
+
+- 증상: 2026-09-27 21:56 운영 회의 분석 run `0RR9292W44DXZ` 에서 모델이 할 일 하나의 `citations` 에 같은 발화 번호를 두 번 냈다. server 가 콜백 전체를 400(`AiResultInvalidException`, `RELATIONS.assignments[150].citationsDistinct`)으로 거절해 성공한 관계·평가 영역까지 저장되지 않았다.
+- 원인: `resolve_citations` 가 번호를 발화 id 로 바꾸기만 하고 중복을 그대로 넘겼다. server 의 근거 중복 거절은 맞는 계약이라 완화하지 않는다.
+- 고친 방식: `resolve_citations` 가 처음 나온 순서를 지키며 같은 번호를 한 번만 남긴다. server 가 `citationsDistinct` 를 거는 여섯 자리(맥락·관계·할 일 담당·프로젝트 관계·할 일 변경·평가 관찰)가 ai 쪽에서 모두 이 함수를 지나는 것을 확인했다. 요약에는 `citations` 가 없다.
+- heymoa-ai [PR #182](https://github.com/team-minswon/heymoa-ai/pull/182), dev `8343e414`. 2026-09-27 22:55 KST 운영 배포(`c6400f18`, deploy run 36324085396)에 다른 이슈와 함께 실렸다. 운영에서 동작을 따로 검증하지는 않았다.
+- 남은 한계: 고치기 전에 보관된 결과(`meeting_result_archive`)를 다시 보내는 경로는 저장된 값을 그대로 싣는다. 이미 중복이 든 보관본을 재전송하면 여전히 거절된다.
+- 이슈에서 뺀 것: 콜백 거절이 화면을 30분간 「분석 중」에 두는 문제는 server 쪽 별건이다.

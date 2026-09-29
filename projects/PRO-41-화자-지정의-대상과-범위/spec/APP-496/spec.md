@@ -55,3 +55,14 @@
 - [ ] 생성된 계약 정본에도 없다
 - [ ] 화면이 참여 기록 식별자만으로 이름과 얼굴을 그린다
 - [ ] `./gradlew spotlessCheck build` 통과
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 한도 정리).
+
+- heymoa-server [PR #184](https://github.com/team-minswon/heymoa-server/pull/184)(`7a32154`). `SpeakerListResponse`·`TranscriptResponse` 에서 `assignedUserId` 를 떼고, 응답만 지우면 죽은 코드가 되는 사슬(`AssignedSpeakerProjection.userId`, Querydsl 의 `user.id` select, 앱 계층 DTO)도 걷어냈다. 계약 재생성은 53 paths · 96 schemas 로 수는 그대로다.
+- `leftJoin(user)` 는 남겼다. 계정 이름 coalesce 에 필요하고, 빼면 임시 참여자가 붙은 화자의 이름이 `null` 이 되어 「이름 안 붙임」과 섞인다.
+- 필드를 빼는 방향이라 배포 순서가 PRO-41 때와 반대다: docs 미러 `51b8185` → web `59051a7`(`pnpm orval` 포함) → server `7a32154`. codex 1회차가 순서를 P1 으로 짚었고 web 을 dev 에 먼저 넣은 뒤 0건이 됐다.
+- 필드를 지키던 테스트는 지우지 않고 옮겼다. 참여자 IT 17곳은 참여 기록 → 계정 되짚기 헬퍼로, 「임시 참여자면 겸용이 빈다」는 `assignedName` 이 나오는지로, `SpeakerControllerApiTest` 의 「한 사람이 두 화자」는 참여 기록이 하나인지로 조였다. 대신 참여자 IT 에서 「참여자가 사라진 경우」와 「지정이 없는 경우」가 둘 다 `null` 이 되어 그만큼 약해졌다.
+- web `lib/mocks/db.ts` 목이 그 필드를 계속 내보내 목과 실제 서버가 다른 채로 테스트가 통과할 수 있던 것을 발견했다.
+- 요청의 `userId` 는 떼지 않았다(위 본문). 댓글 시점에는 server dev 병합까지였고 배포와 web `main` 승격은 남아 있었다.
