@@ -36,7 +36,7 @@ sequenceDiagram
 ## server 스레드
 
 - SSE 구독: `SimpleAsyncTaskExecutor` 가상 스레드, 동시 구독 상한 512(초과 시 503, 기존 동작).
-- STOMP 수신: 기본 풀 대신 가상 스레드 실행기. stop/connect 처럼 무거운 처리는 세마포어(8)로 동시성을 제한한다.
+- STOMP 수신: 기본 풀 대신 가상 스레드 실행기. connect·stop 에 동시성 상한(세마포어)은 걸지 않는다 — 재연결 SLO(≤3초) 경로에 잰 적 없는 상한을 두지 않는다. 필요해지면 후속으로 정한다.
 
 ## SQS 를 다시 볼 조건
 
