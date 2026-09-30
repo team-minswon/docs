@@ -188,6 +188,20 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: |
+            이 태스크의 동시 턴 자리가 찼다 (`code: CAPACITY`). 턴을 시작하지 않았고 스트림에 아무것도 쓰지 않는다.
+            응답 헤더 `Retry-After`(초). 호출자는 다른 태스크로 같은 `turnId` 를 한 번 다시 보낸다.
+            5xx 가 아니라 429 인 까닭: Service Connect 프록시는 한 태스크의 5xx 를 30초에 다섯 번 받으면 그 태스크를 30~300초 뺀다.
+          headers:
+            Retry-After:
+              description: "다시 보내도 되는 때까지 초"
+              schema:
+                type: "integer"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "503":
           description: "종료 중이라 새 턴을 받지 않는다"
           content:
@@ -244,6 +258,20 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "400":
           description: "payload 검증 실패"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: |
+            이 태스크의 동시 턴 자리가 찼다 (`code: CAPACITY`). 턴을 시작하지 않았고 스트림에 아무것도 쓰지 않는다.
+            응답 헤더 `Retry-After`(초). 호출자는 다른 태스크로 같은 `turnId` 를 한 번 다시 보낸다.
+            5xx 가 아니라 429 인 까닭: Service Connect 프록시는 한 태스크의 5xx 를 30초에 다섯 번 받으면 그 태스크를 30~300초 뺀다.
+          headers:
+            Retry-After:
+              description: "다시 보내도 되는 때까지 초"
+              schema:
+                type: "integer"
           content:
             application/json:
               schema:
