@@ -88,7 +88,11 @@ Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 �
 | `transcription.session.active` | Gauge | 이 인스턴스에서 지금 열린 Soniox 연결 수. 인스턴스 합이 동시 스트림 — 동시 한도 50(09-28 상향, D-19). 넘김 동안은 회의당 둘(D-32) |
 | `transcription.final.latency` | Timer | 발화 끝 소리를 실은 조각이 서버에 들어온 시각 → 확정 행 저장. 옛 `transcription.completed.latency`(부착 뒤 경과였다)를 바꿨다. ⚠ 끝점(`<end>`) 기준이라 쉼 없는 발화에서 확정이 빨라진 것(D-28)은 이 값에 안 보인다 — td:46 전후 p50 0.73초 그대로 |
 
-비용 `transcription.audio.estimated_cost_usd` 는 td:44 부터 Soniox 단가(시간당 $0.12)다. 그 전 값은 옛 업체 단가로 약 3.25배 크다.
+비용 `transcription.audio.estimated_cost_usd` 는 td:44 부터 Soniox 단가(시간당 $0.12)다. 받은 바이트를 녹음 시간으로 바꿔 단가를 곱하는데, **APP-779 전까지 그 환산이 초당 48,000 byte(24kHz 시절 값)였다** — 8/18 Soniox 전환부터 녹음은 16kHz·16bit·모노(초당 32,000 byte)라 시간을 1.5배 짧게 쟀다. 그래서 과거 값을 읽을 때 이렇게 고친다.
+
+- td:44 ~ APP-779 배포 전: 실제의 **2/3** 다(1.5 를 곱하면 맞다). 운영 9/28~10/1 실측 비율 0.6667.
+- 8/18 ~ td:44 전: 옛 단가($0.0065/분)와 겹쳐 실제의 **약 2.17배** 다(0.0065 ÷ 0.002 × 2/3). 앞서 적었던 「약 3.25배」는 단가 차이만 본 값이다.
+- APP-779 배포 뒤: 환산을 `CaptureContract` 에서 계산하므로 녹음 형식이 바뀌어도 따라간다.
 
 ⚠ **카운터는 기동 때 알려진 태그 조합마다 0 으로 내보낸다(APP-716)** — 등록만으로는 OTel 이 계열을 안 내보내 `increment(0.0)` 을 한다. 그래서 봉인·중단·유실의 첫 증가도 `increase()` 에 보인다. **타이머(`final.latency`·`session.duration`·`reattach.*`)는 그대로다** — 새 태스크의 첫 기록이 `increase()`/`rate()` 에서 빠지므로 배포 직후에는 `reattach.completed` 카운터나 원값(`histogram_count`·`histogram_sum`)을 본다.
 
