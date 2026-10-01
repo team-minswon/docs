@@ -65,10 +65,7 @@ server 테스트는 391개 파일, 약 2,340 케이스, 합산 약 2분이다. �
 
 운영 코드의 판단 분리는 [APP-798](../APP-798/spec.md)(5곳)과 [APP-800](../APP-800/spec.md)(5곳)로 모두 끝냈다. 테스트 쪽 잔여는 [APP-799](../APP-799/spec.md) 로 처리했다(`OpenApi3Normalizer` 분리, 겹치는 종료 IT 두 건, 컨텍스트 합치기는 근거를 남기고 하지 않기로 확정).
 
-아직 남은 것:
-- `ReadMeetingAnalysisFlowHandlerIT` — `hasUnsealedMeetingEndedSession` 쿼리를 이 IT 만 단언해 단위로 못 내린다
-- `ToolApprovalsIT` 파싱 케이스 — 파서가 아니라 `register`·null 처리를 봐서 옮기면 다른 단언이 된다
-- 속도 — 위 표대로 총 시간만 쟀다. 클래스별 계측이 먼저다
+아직 남은 것: 없다. 보류했던 `ReadMeetingAnalysisFlowHandlerIT`(상태 사다리)와 `ToolApprovalsIT`(승인 등록)는 판단만 빼고 쿼리 단언은 IT 에 남기는 방식으로 [APP-811](../APP-811/spec.md) 에서 풀었다. 속도는 [APP-809](../APP-809/spec.md) 에서 계측해 컨텍스트 기동이 25% 이고 줄일 안전한 대기가 없다고 확인했다.
 
 ## 되돌리는 신호
 
