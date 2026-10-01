@@ -14,7 +14,7 @@ heymoa-web · heymoa-server · heymoa-ai가 분리 작업하기 위한 **스키�
 |---|---|
 | 스키마·필드·enum 값 | **`specs/` 의 yml** (§1) |
 | 인증·오류·식별자·멱등성·시간·SSE 종료 규약 | [common-conventions.md](common-conventions.md) |
-| 경계별 사용법 | [server-web.md](server-web.md) · [server-ai.md](server-ai.md) |
+| 경계별 사용법 | [server-web.md](server-web.md) · [server-ai.md](server-ai.md) · [server-agent.md](server-agent.md)(외부 에이전트 MCP) |
 | 채팅 루프 시퀀스 | [agent-chat-flow.md](agent-chat-flow.md) |
 | **계약을 고치기 전에** | §2 동기화 방향 · §3 무엇이 바뀌면 무엇을 하나 |
 
@@ -24,6 +24,7 @@ contracts/
 ├── common-conventions.md  세 서비스 공통 규약
 ├── server-web.md          web ↔ server 경계
 ├── server-ai.md           server ↔ ai 경계
+├── server-agent.md        외부 에이전트 ↔ server MCP 경계 (원본은 server 코드의 도구 정의)
 ├── agent-chat-flow.md     채팅 루프 시퀀스 (계약 아님, 흐름 서술)
 └── specs/                 ← 기계 판독 계약. 코드가 읽는 것은 여기뿐이다
     ├── openapi3-server.yml
@@ -45,6 +46,7 @@ contracts/
 | [specs/asyncapi-web-server.yml](specs/asyncapi-web-server.yml) | web ↔ server 비동기 (전사·노트 토픽 STOMP + 채팅 SSE) | **합본 — 구간마다 다름** | 전사·노트 토픽 STOMP = `heymoa-server/asyncapi.yml` 미러 / **채팅 SSE = 이 파일이 원본** | 🟢 구현 반영됨 (2026-09-03, APP-541 server · APP-551 web). 채팅 구간이 턴 스트림 `GET …/turns/{turnId}/events` · 11 메시지. 2026-09-26 PRO-51(APP-696·697·699) 전사 구간 미러 — 세션·부착·`epoch`·`durableThroughSeq`, reattach·superseded, connect 선택 header, error `reason` (server `asyncapi.yml` 3.3.1) | 6채널 · 6 operation (STOMP 5 / SSE 1) · noteTopic 메시지 8 · 2서버 · AsyncAPI 3.0.0 · `info.version 5.0.0` |
 | [specs/asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) | ai → server 채팅 프레임 (**Valkey Stream** `heymoa:turn:{turnId}`) | heymoa-ai | **계획 문서** — 이벤트 스키마는 web-server 파일을 `$ref` | 🟢 구현 반영됨 (2026-09-03, APP-550 ai · APP-541 server). SSE 에서 Valkey Stream 으로 | 1채널 · 2 operation (send/receive) · 이벤트 **9종** 전부 `$ref` · AsyncAPI 3.0.0 · `info.version 3.0.0` |
 | [specs/openapi3-ai.yml](specs/openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | heymoa-ai | **수기 기록** — 구현이 먼저, 계약이 따라온다 (2.1절) | 🟢 구현 반영됨 (2026-09-03, APP-550). 채팅 두 경로가 `202`. 2026-09-29 APP-751 회의 분석 HTTP 접수 `POST /internal/v1/meeting-analyses` 제거(큐로 옮김, [server-ai.md](server-ai.md) §7). 2026-10-01 APP-786 프로젝트 분석 HTTP 접수 `POST /internal/v1/project-analyses` 제거(큐로 옮김) | 2경로 · 2 operation · OpenAPI 3.1.0 · `info.version 3.0.0` |
+| [server-agent.md](server-agent.md) | 외부 에이전트 → server `/mcp` (MCP 도구) | heymoa-server | **server 코드의 도구 정의가 원본** — 에이전트는 `tools/list` 를 읽고, 이 문서는 요약이다([ADR-0024](../adr/0024-mcp-stateless-servlet.md)) | 🟢 구현 반영됨 (2026-10-01, APP-803 · APP-805) | 도구 6 · 전부 읽기 전용 |
 | [agent-chat-flow.md](agent-chat-flow.md) | web → server → ai 채팅 루프 | 공동 | **수기 서술** — 계약이 아니라 흐름·경계 규칙 요약 | 🟢 구현 반영됨 | 시퀀스 3종 + 경계 규칙 표 |
 | `heymoa-web/openapi3.yml` (구현 레포) | web이 코드 생성에 쓰는 사본 | heymoa-web | **미러** — `openapi3-server.yml`에서 `/internal/**` 제거 | 🟢 동기화됨 (2026-09-16, APP-639) | 56경로 · 78 schema (internal 경로 13 · schema 25 제거) |
 
@@ -138,6 +140,7 @@ web 사본 복사 + `/internal` 삭제 → `pnpm orval`)은 사람이 한다.
 | ai 내부 REST 요청·응답 | **`specs/openapi3-ai.yml`** (수기 원본) | ai 구현이 따라간다 | 계약과 구현이 갈라진다 |
 | **server가 ai에 주는 응답 필드** | server 코드 → `specs/openapi3-server.yml` | **ai의 `infrastructure/server/schemas/`도 같은 PR에서** | 필드가 조용히 유실된다 — pydantic이 extra를 허용한다 |
 | 채팅 흐름의 경계 규칙 | **`agent-chat-flow.md`** | 필요하면 경계 문서도 | 규칙이 구두 전승으로 남는다 |
+| 외부 에이전트 MCP 도구의 이름·입력·출력 | **server 코드** (도구 정의가 원본) | `server-agent.md` §2·§3 | 에이전트는 코드에서 바로 읽으므로 문서만 낡는다 |
 | `/internal` 경로 추가 | server 코드 | `specs/openapi3-server.yml` 자동 반영 → **web 사본에서 아래 39개소를 전부 제거** | web 생성물에 내부 경로가 섞인다 |
 
 **`/internal` 수기 제거 대상 39개소** — 경로만 지우면 나머지가 남는다.
@@ -216,6 +219,7 @@ print(sorted(set(sch) - closure(seed)))
 | `specs/asyncapi-web-server.yml` 채팅 SSE 구간 | **스펙 문법 검증만.** server가 passthrough라 자기 DTO가 없어 DocsTest로 검증할 수 없다 | ⚠️ 수동 |
 | `specs/asyncapi-server-ai.yml` | 문법 검증 + `$ref` 해석 | ⚠️ 수동 |
 | `specs/openapi3-ai.yml` | 문법 검증만. 수기 원본이라 구현과의 일치는 사람이 지킨다 | ⚠️ 수동 |
+| `server-agent.md` ↔ server 도구 | server 의 `ProjectKnowledgeToolsApiTest`·`McpToolsIT` 가 도구를 실제 포트로 불러 결과 모양을 본다. 문서와의 일치는 사람이 지킨다 | ⚠️ 문서는 수동 |
 | `heymoa-web/openapi3.yml` | `pnpm orval` 통과 + `lib/api/openapi-contract.test.ts` | 로컬 vitest |
 | `specs/*` ↔ heymoa-ai 구현 | `heymoa-ai/tests/`의 계약 대조 | `REQUIRE_CONTRACT_TESTS=1`일 때만. 아니면 skip |
 
