@@ -3472,13 +3472,19 @@ paths:
         schema:
           type: "string"
           description: "이 시각보다 **오래된** 것부터. 직전 응답의 `nextOccurredAt` 을 그대로 싣는다"
+          nullable: false
+          format: "date-time"
+        example: "2026-10-01T12:00:00Z"
       - name: "afterUsageId"
         in: "query"
-        description: "커서의 짝. 같은 시각 안에서 이 id 보다 작은 것부터"
+        description: "커서의 짝. 직전 응답의 `nextUsageId`. 같은 시각 안에서 이 id 보다 작은 것부터"
         required: false
         schema:
           type: "string"
-          description: "커서의 짝. 같은 시각 안에서 이 id 보다 작은 것부터"
+          description: "커서의 짝. 직전 응답의 `nextUsageId`. 같은 시각 안에서 이 id 보다 작은 것부터"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4BF"
       responses:
         "404":
           description: "요청한 리소스를 찾을 수 없음"
