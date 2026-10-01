@@ -48,6 +48,15 @@
 | `AgentChatTurnEventsControllerApiTest` 폴링 | 하트비트 0.2초·poll 0.05초가 이미 테스트 설정에서 줄어 있다. 더 줄여도 수십 ms |
 | `SqsRoundTripIT` 잔여 대기 | `AFTER_VISIBILITY` 2초는 visibility 1초 + 여유 1초. 더 줄이면 재배달 판정이 흔들린다. 나머지는 컨테이너 왕복 |
 
+## 가상 시간으로 처리할 수 있나 — 지금 구조로는 안 된다
+
+- 프로젝트에 kotlinx-coroutines 가 없어 `runTest` 같은 가상 시간 도구를 쓸 수 없다.
+- 대기는 전부 JDK 원시 수단이다: `CountDownLatch.await(timeout)`(`SonioxBranch`, `TranscriptionAttachment`, `HandoverSender`, `DurableAudioWriter`, `ChunkRouter`, `TranscriptionStreamHandler`), `Thread.sleep`(`SonioxBranch`, `HandoverSender`, `HandoverReceiver`, `ChunkRouter`, `TranscriptionSocketRegistry`), 기한은 `System.nanoTime()`.
+- `TranscriptionStreamHandler` 는 `Clock` 을 주입받지만 벽시계(`clock.instant()`)에만 쓰고, 기다리는 쪽은 이 시계를 보지 않는다. 그래서 테스트의 `MutableClock` 을 앞당겨도 실제 대기는 줄지 않는다.
+- 진짜 가상 시간은 운영 코드에 `Waiter`/`Sleeper` 주입이 필요하다(대기 지점 약 15곳). 이득은 약 10초(합산의 10%)인데 `HandoverSender`·`ChunkRouter` 처럼 장애 이력이 있는 동시성 코드의 대기 의미를 바꾼다. 비용과 위험이 이득보다 커서 하지 않는다.
+- 시한 값을 줄이는 쪽(`drainEndpoint`, `finalDrainTimeout`, `originChunkWait`, `waits.poll`)은 가능하지만 "시한을 안 세면 넘기기 전에 돌아온다" 같은 검증이 일부러 잡은 비율이라, 케이스마다 읽고 비율을 지키며 줄여야 한다. 폭은 클래스당 0.1~0.5초.
+- 새 코드에서 대기를 만들 때는 처음부터 주입 지점을 두는 편이 낫다. 시범을 한다면 위험이 가장 낮은 `HandoverReceiver`·`HandoverSender` 한 쌍.
+
 ## 결론
 
 - 속도 목적으로 더 줄일 안전한 곳이 없다. 총 시간의 25%는 컨텍스트 기동이고 나머지 케이스 시간에 안전하게 줄일 고정 대기가 없다.
