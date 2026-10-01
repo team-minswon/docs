@@ -1,6 +1,6 @@
 # 외부 에이전트 ↔ server 인터페이스 (MCP)
 
-> 갱신일 **2026-10-01** (APP-805) · 원본: **heymoa-server 코드의 도구 정의** (`agentdelegation/presentation/mcp/`)
+> 갱신일 **2026-10-02** (APP-805·806 server `dev` 병합, heymoa-server#326) · 원본: **heymoa-server 코드의 도구 정의** (`agentdelegation/presentation/mcp/`)
 > 결정: [ADR-0024](../adr/0024-mcp-stateless-servlet.md) · 제품: [PRO-54 PRD](../projects/PRO-54-외부-에이전트-연결/prd.md)
 
 팀원이 위임한 외부 에이전트(Claude Code·Codex CLI)가 server 의 `/mcp` 에 붙어 위임한 워크스페이스의 프로젝트 기억을
@@ -55,8 +55,8 @@
 
 - 대상은 **위임한 워크스페이스 안**이어야 한다. 같은 사람이 속한 다른 워크스페이스의 회의, 그 회의의 발화가 아닌 ID 는 없는 대상과
   같은 「찾을 수 없습니다」다
-- `NEW_MEETING`·`EVIDENCE` 주소는 web 이 APP-802 로 받기 시작한다. 그 전에는 링크가 목적 화면에 닿지 않으므로 server 의 이 도구는
-  APP-802 가 web 에 들어간 뒤에 배포한다
+- `NEW_MEETING`·`EVIDENCE` 주소는 web 이 APP-802(web `dev` `c2523aa`)부터 받는다. 운영에서는 web 이 이 커밋을 내보낸 뒤라야
+  링크가 목적 화면에 닿는다
 
 ## 3. 결과의 공통 모양 (읽기 도구)
 
