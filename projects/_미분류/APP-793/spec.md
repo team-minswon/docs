@@ -50,17 +50,16 @@ server 테스트는 391개 파일, 약 2,340 케이스, 합산 약 2분이다. �
 
 ## 남은 후보 — 운영 코드를 건드려야 한다
 
-판단(분기·정책·상태 전이)과 DB·외부 호출이 한 클래스에 섞여 IT로만 검증되는 곳이다. 판단만 순수 함수로 빼고 락·DML·flush·이벤트 발행 순서는 서비스에 그대로 둔다. **별도 이슈로 다룬다.**
+판단(분기·정책·상태 전이)과 DB·외부 호출이 한 클래스에 섞여 IT로만 검증되는 곳이다. 판단만 순수 함수로 빼고 락·DML·flush·이벤트 발행 순서는 서비스에 그대로 둔다.
+
+**S 등급 다섯 곳은 [APP-798](../APP-798/spec.md)에서 끝냈다**(`ReplaceNoteParticipantsService`, `CreateWorkspaceInvitationService`, `AssembleDiarizationJobService`, `SettleAgentChatTurnHandler`, `EndMeetingService`). 남은 것은 다음이다. **이슈는 아직 만들지 않았다.**
 
 | 난이도 | 대상 | 뺄 것 | 지킬 순서 |
 |---|---|---|---|
-| S | `ReplaceNoteParticipantsService` | 참여자 집합 계산(added/removed/allowed) | 노트 락 → 비교 |
-| S | `CreateWorkspaceInvitationService` | 속도 제한 비교 | COUNT 호출 순서, warn 로그 |
-| S | `AssembleDiarizationJobService` | 실패 분류 | 인터럽트 표시를 지우고 되살리는 순서 |
-| S | `SettleAgentChatTurnHandler` | outcome 지표 라벨, 종료 프레임 조립 | 조건부 UPDATE → afterCommit |
-| S | `EndMeetingService` | 종료 가드 세 분기 | 락 → 가드 → 이벤트 |
-| M | `StartTranscriptionSessionService`, `FailStaleAgentChatTurnsService` | 인수·정산 판정 | 락 순서, 맵 갱신 순서 |
+| M | `StartTranscriptionSessionService` | 열린 세션 인수 판정(재사용/끊김/이미 녹음 중) | 판정 → `interrupt` → `flush` → `startMeetingBy` → `save`, 노트 락 → 세션 락 |
+| M | `FailStaleAgentChatTurnsService` | 정산·타임아웃·건너뜀 판정(시간 경계 행렬) | 맵 갱신이 판정 전, 읽기 실패 단락 처리 |
 | M | `ToolApprovalResolutionHandler` | 404 → 403 → 멤버십 → 턴 사다리 | **404와 403의 선후가 바뀌면 보안 회귀** — 순서 테스트를 단위에 둔다 |
+| M | `GetAgentChatMessagesService`, `PersistTranscriptSegmentHandler` | 라이브 상태 파생, 늦은 발화 판정 | 단일 스냅샷, 락 안에서 로그 |
 
 `OpenApi3Normalizer.kt`(956줄)는 테스트가 아니라 main 지원 코드라 먼저 나눠야 하고, 그 뒤에야 `OpenApi3NormalizerTest`(731줄)를 쪼갠다.
 
