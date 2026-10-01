@@ -6,7 +6,7 @@
 
 - 닿는 곳: server · web
 - 계약 변경: 있음 — 외부 에이전트가 붙는 MCP 엔드포인트와 위임 관리 public REST(web 이 소비). 2단계에서 OAuth 인가·토큰 엔드포인트와 메타데이터가 더해진다. MCP 와 OAuth 쪽은 [contracts](../../contracts/README.md)의 기존 경계(server↔web·server↔ai)에 없는 바깥 경계라, 어디에 둘지와 경로를 spec 에서 정한다
-- 관련 ADR: 아직 없음 — 접속 프로토콜(MCP)과 연결 방식(1단계 개인 토큰, 2단계 OAuth 2.1)을 고른 결정을 이 프로젝트에서 ADR 로 남긴다. 번호는 작성할 때 정한다
+- 관련 ADR: [ADR-0024](../../adr/0024-mcp-stateless-servlet.md) — 접속 프로토콜(MCP)과 구현(Java SDK 코어의 세션 없는 서블릿 전송). 연결 방식의 단계(1단계 개인 토큰 → 2단계 OAuth 2.1)는 아래 「연결 방식」 절
 - 제품 정의: [외부 에이전트 연결](../../product/definition/domains/외부-연결-실행/외부-에이전트-연결.md) · 결정 [프로젝트 기억은 팀원이 위임한 외부 에이전트에서도 읽는다](../../product/ledger/decisions.md#에이전트-위임) · [에이전트의 행동 요청은 사람을 화면으로 데려오는 데서 멈춘다](../../product/ledger/decisions.md#화면-열기)
 
 ## 왜 지금
