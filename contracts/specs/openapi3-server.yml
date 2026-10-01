@@ -5360,6 +5360,10 @@ paths:
                 value:
                   email: "kim@example.com"
                   role: "MEMBER"
+              createWorkspaceInvitation_InvitationRateLimitedException:
+                value:
+                  email: "kim@example.com"
+                  role: "MEMBER"
               createWorkspaceInvitation_WorkspaceNotFoundException:
                 value:
                   email: "kim@example.com"
@@ -5425,6 +5429,21 @@ paths:
                       role: "MEMBER"
                       status: "PENDING"
                     error: null
+        "429":
+          description: "429"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                INVITATION_RATE_LIMITED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "INVITATION_RATE_LIMITED"
+                      message: "지금은 초대를 보낼 수 없습니다. 잠시 후 다시 시도해 주세요."
+                      details: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
           content:
