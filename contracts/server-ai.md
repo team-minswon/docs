@@ -154,7 +154,7 @@ docs `projects/PRO-33-회의-중-맥락-연결/spec/`의 이슈별 spec에 있�
 
 ### 7. 큐 메시지 — server 아웃박스 → SQS → ai
 
-> 2026-09-29 코드 기준: server `origin/dev` `OutboxMessage`·`DeleteNoteService`·`CaptureMeetingAnalysisRequestHandler`, ai `origin/dev` `queue_consumer.py`·`note_deletion.py`·`meeting_analysis_queue.py`. 이 절은 §1 의 「브로커가 없다」보다 뒤에 생긴 두 경로다. 기계 판독 스키마는 아직 없다.
+> 2026-10-01 코드 기준: server `origin/dev` `OutboxMessage`·`DeleteNoteService`·`CaptureMeetingAnalysisRequestHandler`·`CaptureProjectSummaryRequestHandler`, ai `origin/dev` `queue_consumer.py`·`note_deletion.py`·`meeting_analysis_queue.py`·`project_analysis_queue.py`. 이 절은 §1 의 「브로커가 없다」보다 뒤에 생긴 세 경로다. 기계 판독 스키마는 아직 없다.
 
 server 가 업무 행과 **같은 트랜잭션**에 `outbox_events` 행을 쓰고, 아웃박스 발행기가 SQS Standard 큐로 보낸다. 실패는 백오프 재시도, 10회 ≈ 40분 뒤 `FAILED` 로 격리한다.
 
@@ -171,6 +171,7 @@ server 가 업무 행과 **같은 트랜잭션**에 `outbox_events` 행을 쓰�
 | `eventType` | 큐 (server 논리 이름 → 실제) | `aggregateId` | `payload` | ai 가 하는 일 |
 |---|---|---|---|---|
 | `MEETING_ANALYSIS_REQUESTED` | `analysis` → `heymoa-meeting-analysis` (ai `ANALYSIS_QUEUE_NAME`) | `requestId` | `{requestId, noteId, requestedAt}` | 자리가 날 때 받아 server 내부 `GET /internal/v1/meeting-analyses/{requestId}` 로 본문을 되받아 돌리고, 결과 callback 이 성공한 뒤 지운다 |
+| `PROJECT_ANALYSIS_REQUESTED` | `project-analysis` → `heymoa-project-analysis` (ai `PROJECT_QUEUE_NAME`) | `requestId` | `{requestId, projectId, requestedAt}` | 프로젝트 전용 자리가 날 때 받아 server 내부 `GET /internal/v1/project-analyses/{requestId}` 로 본문을 되받아 개념 요약을 만들고, 결과 callback 이 성공한 뒤 지운다 |
 | `NOTE_DELETED` | `ai` → `heymoa-ai` (ai `SQS_QUEUE_NAME`) | `noteId` | `{noteId, deletedAt, analysisRequestIds, analysisRequestIdsTruncated}` | 그 노트의 ai 쪽 행과 회의 분석 실행을 지운다 |
 
 #### `MEETING_ANALYSIS_REQUESTED`
@@ -187,6 +188,22 @@ server 가 업무 행과 **같은 트랜잭션**에 `outbox_events` 행을 쓰�
 
 - 결과는 큐가 아니라 지금처럼 HTTP callback `POST /internal/v1/callbacks/meeting-analyses/{requestId}` 로 간다.
 - ai 의 옛 HTTP 접수 `POST /internal/v1/meeting-analyses` 는 heymoa-ai PR #193 이 지운다. [openapi3-ai.yml](specs/openapi3-ai.yml) 에서도 뺐다. 본문 스키마는 [openapi3-server.yml](specs/openapi3-server.yml) 의 GET 이 정본이다.
+
+#### `PROJECT_ANALYSIS_REQUESTED`
+
+- `requestedAt` 은 `MEETING_ANALYSIS_REQUESTED` 와 같은 형식이고 ai 는 시간대 없는 값을 거절한다.
+- 프로젝트 지식이 바뀌어 요청 행을 보관하는 자리가 같은 트랜잭션에 쓴다. 같은 요청을 다시 접수해도 행이 이미 있어 이벤트가 늘지 않는다.
+- 되받기 응답:
+
+| 응답 | ai |
+|---|---|
+| 200 본문(봉투 없이, 예전 POST 본문 그대로) | 실행 → callback → 메시지 삭제 |
+| 404 `error.code == PROJECT_ANALYSIS_REQUEST_NOT_FOUND` | **이때만** INFO 후 메시지를 지운다. 요청·프로젝트가 지워졌거나, 같은 프로젝트·같은 목적의 새 요청에 밀렸다(밀린 요청은 LLM 을 쓰지 않는다) |
+| 그 밖의 404(롤링 배포 중 경로 없는 옛 server) | status·code 만 WARN, 메시지를 남긴다 → 다시 받는다 |
+
+- 결과는 큐가 아니라 HTTP callback `POST /internal/v1/callbacks/project-analyses/{requestId}` 로 간다. 실행 식별(`runId`·`inputVersion`)은 접수 응답이 없어져 첫 callback 이 server 에서 처음 묶는다.
+- ai 의 옛 HTTP 접수 `POST /internal/v1/project-analyses` 는 heymoa-ai APP-786 이 지운다. [openapi3-ai.yml](specs/openapi3-ai.yml) 에서도 뺐다. 본문 스키마는 [openapi3-server.yml](specs/openapi3-server.yml) 의 GET 이 정본이다.
+- ai 의 자리 풀은 회의 분석과 프로젝트 분석이 **따로**다(`AnalysisSlots`). 연결 예산 합은 그대로 나눠 회의가 전체−1, 프로젝트가 1 이다.
 
 #### `NOTE_DELETED`
 
