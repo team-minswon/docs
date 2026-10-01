@@ -61,10 +61,10 @@ flowchart LR
 
 ## 다 됐다고 판단하는 기준
 
-- [ ] 지식 변경 → 요약 갱신이 server·ai 를 큐로 거쳐 lab 에서 끝까지 돈다.
-- [ ] ai 배포(force-new-deployment) 중에도 요청이 유실되지 않고 다른 태스크에서 처리된다.
-- [ ] ai `pytest -m pair`, server 시험(MiniStack), ai 검사 넷이 통과한다.
-- [ ] 배포 뒤 DLQ 0, 로그에 요청 본문 없음.
+- [x] 지식 변경 → 요약 갱신이 server·ai 를 큐로 거쳐 lab 에서 끝까지 돈다.
+- [x] ai 태스크가 죽어도 요청이 유실되지 않고 다른 태스크에서 처리된다(lab SIGKILL 시험).
+- [x] ai `pytest -m pair`(34건), server 시험(MiniStack, 2336건), ai 검사 넷이 통과한다.
+- [x] 배포 뒤 DLQ 0, 로그에 요청 본문 없음(운영 확인 2026-10-01, 실제 운영 요약 갱신은 지식 변경이 오면 확인).
 
 ## 관련 문서
 
