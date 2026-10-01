@@ -2,7 +2,7 @@
 
 > 이 문서는 검토할 초안 ID 와 Linear APP 번호의 대응을 관리합니다. 상태·담당·일정은 Linear 에서만 관리합니다.
 
-갱신: 2026-10-01
+갱신: 2026-10-01 — 1단계 APP 번호를 채웠다
 
 ## 구현 순서
 
@@ -43,12 +43,12 @@ I05 는 선행이 없어 언제든 시작할 수 있다. I04 와는 주소 모�
 
 | 초안 | 대상 | 제품 결과 | 선행 | APP |
 |---|---|---|---|---|
-| [`PRO-54-I01`](issues/PRO-54-I01-delegation-and-personal-token.md) | heymoa-server | 워크스페이스 위임과 개인 토큰을 만들고 회수한다 | 없음 | 미정 |
-| [`PRO-54-I02`](issues/PRO-54-I02-mcp-endpoint-and-auth.md) | heymoa-server | MCP 엔드포인트를 열고 요청마다 권한을 다시 판정한다 | I01 | 미정 |
-| [`PRO-54-I03`](issues/PRO-54-I03-read-tools.md) | heymoa-server | 프로젝트 기억을 출처·신뢰 등급과 함께 읽는다 | I02 | 미정 |
-| [`PRO-54-I04`](issues/PRO-54-I04-open-screen-tool.md) | heymoa-server | 화면 열기 요청에 주소만 돌려준다 | I02 | 미정 |
-| [`PRO-54-I05`](issues/PRO-54-I05-web-deep-links.md) | heymoa-web | 근거 발화와 새 회의로 바로 들어온다 | 없음 | 미정 |
-| [`PRO-54-I06`](issues/PRO-54-I06-web-connection-settings.md) | heymoa-web | 연결을 만들고 보고 회수한다 | I01 | 미정 |
+| [`PRO-54-I01`](issues/PRO-54-I01-delegation-and-personal-token.md) | heymoa-server | 워크스페이스 위임과 개인 토큰을 만들고 회수한다 | 없음 | [APP-801](https://linear.app/minswon/issue/APP-801) |
+| [`PRO-54-I02`](issues/PRO-54-I02-mcp-endpoint-and-auth.md) | heymoa-server | MCP 엔드포인트를 열고 요청마다 권한을 다시 판정한다 | I01 | [APP-803](https://linear.app/minswon/issue/APP-803) |
+| [`PRO-54-I03`](issues/PRO-54-I03-read-tools.md) | heymoa-server | 프로젝트 기억을 출처·신뢰 등급과 함께 읽는다 | I02 | [APP-805](https://linear.app/minswon/issue/APP-805) |
+| [`PRO-54-I04`](issues/PRO-54-I04-open-screen-tool.md) | heymoa-server | 화면 열기 요청에 주소만 돌려준다 | I02 | [APP-806](https://linear.app/minswon/issue/APP-806) |
+| [`PRO-54-I05`](issues/PRO-54-I05-web-deep-links.md) | heymoa-web | 근거 발화와 새 회의로 바로 들어온다 | 없음 | [APP-802](https://linear.app/minswon/issue/APP-802) |
+| [`PRO-54-I06`](issues/PRO-54-I06-web-connection-settings.md) | heymoa-web | 연결을 만들고 보고 회수한다 | I01 | [APP-804](https://linear.app/minswon/issue/APP-804) |
 | [`PRO-54-I07`](issues/PRO-54-I07-oauth-authorization-server.md) | heymoa-server | (2단계) 인가 서버가 같은 위임에 묶인 토큰을 발급한다 | I02 · I03 | 미정 |
 | [`PRO-54-I08`](issues/PRO-54-I08-web-consent-screen.md) | heymoa-web | (2단계) 「연결」이 로그인·위임 화면으로 이어진다 | I06 · I07 | 미정 |
 

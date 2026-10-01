@@ -104,4 +104,7 @@
 
 ## 이슈
 
-초안과 구현 순서는 [이슈 지도](docs/issue-map.md)에 있다. APP 번호는 Linear 이슈를 만들 때 채운다.
+초안과 구현 순서는 [이슈 지도](docs/issue-map.md)에 있다.
+
+- 1단계: APP-801 · APP-803 · APP-805 · APP-806 (server) · APP-802 · APP-804 (web)
+- 2단계: 1단계가 끝난 뒤 초안을 다듬어 만든다
