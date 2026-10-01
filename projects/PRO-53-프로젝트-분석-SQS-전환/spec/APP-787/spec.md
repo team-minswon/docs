@@ -68,7 +68,7 @@ sequenceDiagram
 - [x] `./gradlew spotlessCheck build` 통과(2336건), 공용 IT 의 `OutboxDrain` 영향 없음
 - [x] 새 GET 의 404 두 경우와 200 본문 불변 시험, 아웃박스 행 단언 시험
 - [x] 계약 미러 반영(`openapi3-server.yml`, `server-ai.md` §7)
-- [x] 운영 배포(2026-10-01 server `0b60b9c0`, task def 65 → 66, 이미지만 다름) 뒤 ECS 2/2·ERROR 0. 요약 갱신은 운영 지식 변경이 아직 없어 lab 로 갈음
+- [x] 운영 배포(2026-10-01 server `0b60b9c0`, task def 65 → 66, 이미지만 다름) 뒤 ECS 2/2·ERROR 0. 운영 실제 동선도 2026-10-01 14:37 KST 에 확인(큐 발행 → ai callback success, [APP-786](../APP-786/spec.md) 참고)
 
 ## 구현 기록
 
