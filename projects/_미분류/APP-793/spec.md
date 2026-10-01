@@ -44,26 +44,32 @@ server 테스트는 391개 파일, 약 2,340 케이스, 합산 약 2분이다. �
 | 변경된 테이블만 `TRUNCATE`, 템플릿 DB, `postgres:alpine` | 이득이 측정되지 않았고 격리 위험(FK·CASCADE 누락)·locale 차이가 더 크다 |
 | `ApplicationYamlTest`의 값 단언 3건 삭제 | codex 리뷰가 지적해 되살렸다. Redis `2s`는 대기 중 DB 커넥션 점유를, Actuator 포트·노출은 정보 노출 방어를 지킨다 — 설정 복사처럼 보여도 값이 바뀌면 잡는 검사다 |
 
-## 속도는 확인하지 못했다
+## 속도 — 확인하지 못했다
 
-전체 합산이 119.6초와 134.0초로 두 번 잰 값이 서로 달랐다(기준 126.2초). 단일 IT로 잰 컨테이너 튜닝도 차이가 없었다(12.1~12.5초 대 12.6~14.3초). 이 PR의 이득은 읽기·충돌·클래스 단위 재실행이지 실행 시간이 아니다. 시간을 줄이려면 먼저 전체 스위트에서 `TRUNCATE` 총량과 컨텍스트 기동을 실측해야 한다.
+커밋별로 같은 머신에서 `cleanTest test` 를 2회씩 잰 값이다(벽시계 초, 같은 코드의 반복 편차가 약 10초, 측정 중 다른 세션의 테스트가 같이 돌았다).
 
-## 남은 후보 — 운영 코드를 건드려야 한다
+| 상태 | 한 일 | 케이스 | 벽시계 2회 → 평균 | 케이스 합산 | base 대비 |
+|---|---|---|---|---|---|
+| base | 처음 (`2b18278b`) | 2,358 | 134, 144 → 139 | 127.9 | — |
+| del | 중복 11건 삭제, 대기 단축 | 2,345 | 145, 135 → 140 | 127.6 | +1 |
+| split | IT→단위, 파일 분리, 컨테이너 튜닝 | 2,341 | 130, 129 → 129.5 | 117.0 | −9.5 |
+| fixed | 리뷰 반영(IT 되살림) = #314 | 2,345 | 134, 135 → 134.5 | 121.8 | −4.5 |
+| pure | APP-798 = #315 | 2,382 | 129, 129 → 129 | 117.2 | −10 |
+| notuning | fixed 에서 컨테이너 튜닝만 뺌 | 2,345 | 132, 134 → 133 | 120.5 | −6 |
 
-판단(분기·정책·상태 전이)과 DB·외부 호출이 한 클래스에 섞여 IT로만 검증되는 곳이다. 판단만 순수 함수로 빼고 락·DML·flush·이벤트 발행 순서는 서비스에 그대로 둔다.
+- 139초에서 129초로 약 10초(7%)지만 반복 편차와 같은 크기라 줄었다고 말할 근거가 못 된다.
+- 컨테이너 튜닝은 −1.5초(노이즈)라 [APP-799](../APP-799/spec.md) 에서 되돌렸다. 중복 삭제와 대기 단축은 +1초로 변화가 없다.
+- 이 작업의 이득은 속도가 아니라 단위 비중, 파일 크기, 약한 단언을 조인 것이다. **시간을 줄이려면 총 시간이 아니라 클래스별로 어디서 쓰이는지부터 재야 한다**(`TRUNCATE` 총량 — 1회 약 22ms × 케이스 수 —, 컨텍스트 기동, 가장 느린 클래스).
 
-**S 등급 다섯 곳은 [APP-798](../APP-798/spec.md)에서 끝냈다**(`ReplaceNoteParticipantsService`, `CreateWorkspaceInvitationService`, `AssembleDiarizationJobService`, `SettleAgentChatTurnHandler`, `EndMeetingService`). 남은 것은 다음이다. **이슈는 아직 만들지 않았다.**
+## 남은 후보 — 처리 결과
 
-| 난이도 | 대상 | 뺄 것 | 지킬 순서 |
-|---|---|---|---|
-| M | `StartTranscriptionSessionService` | 열린 세션 인수 판정(재사용/끊김/이미 녹음 중) | 판정 → `interrupt` → `flush` → `startMeetingBy` → `save`, 노트 락 → 세션 락 |
-| M | `FailStaleAgentChatTurnsService` | 정산·타임아웃·건너뜀 판정(시간 경계 행렬) | 맵 갱신이 판정 전, 읽기 실패 단락 처리 |
-| M | `ToolApprovalResolutionHandler` | 404 → 403 → 멤버십 → 턴 사다리 | **404와 403의 선후가 바뀌면 보안 회귀** — 순서 테스트를 단위에 둔다 |
-| M | `GetAgentChatMessagesService`, `PersistTranscriptSegmentHandler` | 라이브 상태 파생, 늦은 발화 판정 | 단일 스냅샷, 락 안에서 로그 |
+운영 코드의 판단 분리는 [APP-798](../APP-798/spec.md)(5곳)과 [APP-800](../APP-800/spec.md)(5곳)로 모두 끝냈다. 테스트 쪽 잔여는 [APP-799](../APP-799/spec.md) 로 처리했다(`OpenApi3Normalizer` 분리, 겹치는 종료 IT 두 건, 컨텍스트 합치기는 근거를 남기고 하지 않기로 확정).
 
-`OpenApi3Normalizer.kt`(956줄)는 테스트가 아니라 main 지원 코드라 먼저 나눠야 하고, 그 뒤에야 `OpenApi3NormalizerTest`(731줄)를 쪼갠다.
+아직 남은 것:
+- `ReadMeetingAnalysisFlowHandlerIT` — `hasUnsealedMeetingEndedSession` 쿼리를 이 IT 만 단언해 단위로 못 내린다
+- `ToolApprovalsIT` 파싱 케이스 — 파서가 아니라 `register`·null 처리를 봐서 옮기면 다른 단언이 된다
+- 속도 — 위 표대로 총 시간만 쟀다. 클래스별 계측이 먼저다
 
 ## 되돌리는 신호
 
 - 분리한 `TranscriptionStreamHandler*Test`에서 한 쪽만 플레이크가 나면 Support의 `eventually`·시계 공유를 의심한다.
-- 병렬 기동 뒤 컨테이너 기동 실패가 간헐적으로 나면 `support/TestContainers.kt`를 직렬로 되돌린다.
