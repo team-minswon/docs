@@ -38,7 +38,7 @@
 | `get_project_item` | 항목 하나 + 근거 발화 + 걸린 관계 | `projectId` · `itemId` · `limit` · `relationsCursor` · `evidenceCursor` | `GET /internal/v1/projects/{id}/knowledge/items/{itemId}` |
 | `expand_relations` | 관계를 홉만큼 따라간 관계와 끝점 항목 | `projectId` · `itemIds`(≤20) · `direction` · `kinds` · `hops`(≤3) · `limit` · `includeEnded` · `approvalVersion` | `GET /internal/v1/projects/{id}/knowledge/relations` |
 | `list_open_tasks` | 미완료 할 일. `projectId` 를 비우면 워크스페이스 전체 | `projectId` · `limit` · `cursor` | `GET /v1/workspaces/{id}/tasks` · `…/projects/{id}/tasks` 의 OPEN 항목 |
-| `list_meetings` | 프로젝트의 회의. 시작 시각(없으면 만든 시각) 최근 것부터, 항목이 없는 회의도 나옴 | `projectId` · `limit` · `cursor` | `GET /v1/projects/{id}/notes` 와 같은 순서 |
+| `list_meetings` | 프로젝트의 회의. 시작 시각(없으면 만든 시각) 최근 것부터, 항목이 없는 회의도 나옴. 한 줄은 `meetingId`·`title`·`status`·`createdAt`, 시작했으면 `startedAt`, 끝났으면 `endedAt` | `projectId` · `limit` · `cursor` | `GET /v1/projects/{id}/notes` 와 같은 순서 |
 | `get_meeting_transcript` | 회의 하나의 확정 전사(화자 이름·시각) | `meetingId` · `cursor` | `GET /v1/notes/{id}/transcript` 의 발화와 화자 |
 
 `limit` 은 기본 20, 최대 50 이다. 도구는 오른쪽 열의 경로와 **같은 application 서비스**를 위임한 사람으로 부른다.
