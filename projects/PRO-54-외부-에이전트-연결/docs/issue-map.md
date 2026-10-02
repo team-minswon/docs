@@ -2,7 +2,7 @@
 
 > 이 문서는 검토할 초안 ID 와 Linear APP 번호의 대응을 관리합니다. 상태·담당·일정은 Linear 에서만 관리합니다.
 
-갱신: 2026-10-01 — 1단계 APP 번호를 채웠다
+갱신: 2026-10-02 — 1단계 확장(회의 전사 읽기) 초안 I09·I10 을 더했다
 
 ## 구현 순서
 
@@ -20,6 +20,10 @@ flowchart LR
             I06["I06<br/>연결 화면"]
         end
     end
+    subgraph S15["1단계 확장 — 회의 전사 읽기"]
+        I09["I09<br/>회의 목록 · 전사 도구 (server)"]
+        I10["I10<br/>전사 읽기 안내 (web)"]
+    end
     subgraph S2["2단계 — OAuth 2.1"]
         I07["I07<br/>인가 서버 (server)"]
         I08["I08<br/>위임 화면 (web)"]
@@ -29,6 +33,9 @@ flowchart LR
     I02 --> I04
     I05 -.->|"주소 모양"| I04
     I01 --> I06
+    I03 --> I09
+    I06 --> I10
+    I10 -.->|"운영 배포 전"| I09
     I02 --> I07
     I03 --> I07
     I06 --> I08
@@ -37,7 +44,9 @@ flowchart LR
 
 I05 는 선행이 없어 언제든 시작할 수 있다. I04 와는 주소 모양만 맞추면 된다.
 
-**Linear 이슈는 1단계(I01~I06)만 먼저 만든다.** 2단계(I07·I08) 초안은 계획을 보이려고 함께 두지만, 인가 서버 구현체와 클라이언트 등록 방식은 I02 의 실측과 ADR 뒤에야 정해진다. 1단계가 끝나면 두 초안을 다시 다듬고 그때 Linear 이슈를 만든다.
+**1단계 확장(I09·I10)은 2단계 앞에 한다.** 둘 다 1단계가 끝난 위에서 바로 시작할 수 있다(I03 = APP-805, I06 = APP-804 병합됨). 코드끼리 선행은 없지만 **I10 의 안내가 I09 보다 먼저 운영에 나가야 한다** — 안내 없이 전사가 읽히는 기간을 만들지 않는다. 2단계는 I09 의 도구를 그대로 쓰므로 I09 에 다시 손대지 않는다.
+
+**2단계(I07·I08) Linear 이슈는 아직 만들지 않는다.** 초안은 계획을 보이려고 함께 두지만, 인가 서버 구현체와 클라이언트 등록 방식은 I02 의 실측과 ADR 뒤에야 정해진다. 1단계 확장이 끝나면 두 초안을 다시 다듬고 그때 Linear 이슈를 만든다.
 
 ## 초안 → APP
 
@@ -49,9 +58,19 @@ I05 는 선행이 없어 언제든 시작할 수 있다. I04 와는 주소 모�
 | [`PRO-54-I04`](issues/PRO-54-I04-open-screen-tool.md) | heymoa-server | 화면 열기 요청에 주소만 돌려준다 | I02 | [APP-806](https://linear.app/minswon/issue/APP-806) |
 | [`PRO-54-I05`](issues/PRO-54-I05-web-deep-links.md) | heymoa-web | 근거 발화와 새 회의로 바로 들어온다 | 없음 | [APP-802](https://linear.app/minswon/issue/APP-802) |
 | [`PRO-54-I06`](issues/PRO-54-I06-web-connection-settings.md) | heymoa-web | 연결을 만들고 보고 회수한다 | I01 | [APP-804](https://linear.app/minswon/issue/APP-804) |
+| [`PRO-54-I09`](issues/PRO-54-I09-meeting-transcript-tools.md) | heymoa-server | (1단계 확장) 에이전트가 회의 목록과 회의 하나의 확정 전사를 화자와 함께 읽는다 | I03 | 미발행 |
+| [`PRO-54-I10`](issues/PRO-54-I10-web-transcript-notice.md) | heymoa-web | (1단계 확장) 연결을 만들 때 전사도 읽힌다는 것을 알고 위임한다 | I06 | 미발행 |
 | [`PRO-54-I07`](issues/PRO-54-I07-oauth-authorization-server.md) | heymoa-server | (2단계) 인가 서버가 같은 위임에 묶인 토큰을 발급한다 | I02 · I03 | 미정 |
 | [`PRO-54-I08`](issues/PRO-54-I08-web-consent-screen.md) | heymoa-web | (2단계) 「연결」이 로그인·위임 화면으로 이어진다 | I06 · I07 | 미정 |
 
+1단계 후속으로 초안 없이 바로 만든 이슈: APP-825(server, 사용 내역 조회) · APP-826 · APP-828(web, 사용 내역 · 지난 연결 접기).
+
+## 착수 조건
+
+| 초안 | 먼저 닫아야 할 결정·실측 |
+|---|---|
+| I09 | 한 응답 상한 값 — spec 에서 Claude Code 의 MCP 응답 상한을 실측해 정한다. 착수는 막지 않고 spec 안에서 닫는다 |
+
 ## 묶을 수 있는 것
 
-같은 파일을 만지고 같은 시험으로 검증되는 초안은 Linear 이슈 하나로 묶어도 된다. 후보는 I03·I04(같은 도구 등록 자리, 같은 권한 판정 시험)다. 묶을지는 Linear 이슈를 만들 때 정한다.
+같은 파일을 만지고 같은 시험으로 검증되는 초안은 Linear 이슈 하나로 묶어도 된다. 후보는 I03·I04(같은 도구 등록 자리, 같은 권한 판정 시험)다. 묶을지는 Linear 이슈를 만들 때 정한다. I09·I10 은 레포가 달라 묶지 않는다.
