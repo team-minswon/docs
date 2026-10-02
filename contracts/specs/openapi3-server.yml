@@ -6347,6 +6347,19 @@ paths:
                   - segmentId: "0HZX2K7M9Q4AH"
                     role: "SUPPORTS"
                   topicOrdinal: 1
+              createMeetingReviewItem_MeetingReviewConfirmedException:
+                value:
+                  expectedReviewVersion: 1
+                  kind: "ACTION_ITEM"
+                  content: "검토한 업무"
+                  assignee:
+                    type: "USER"
+                    id: "0HZX2K7M9Q4AC"
+                  due: "2026-09-18"
+                  citations:
+                  - segmentId: "0HZX2K7M9Q4AH"
+                    role: "SUPPORTS"
+                  topicOrdinal: 1
               createMeetingReviewItem_MeetingReviewConflictException:
                 value:
                   expectedReviewVersion: 1
@@ -6449,6 +6462,14 @@ paths:
               schema:
                 $ref: "#/components/schemas/AppErrorResponse"
               examples:
+                MEETING_REVIEW_CONFIRMED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "MEETING_REVIEW_CONFIRMED"
+                      message: "확정된 검토본은 고칠 수 없습니다."
+                      details: null
                 MEETING_REVIEW_CONFLICT:
                   value:
                     success: false
@@ -8234,6 +8255,17 @@ paths:
                   decisions:
                   - targetId: "0K9GVJT2C4Q21"
                     decision: "KEEP"
+              updateMeetingReviewItem_MeetingReviewConfirmedException:
+                value:
+                  expectedReviewVersion: 1
+                  expectedItemRevision: 1
+                  content: "검토한 업무"
+                  included: true
+                  assignee: null
+                  due: "2026-09-18"
+                  decisions:
+                  - targetId: "0K9GVJT2C4Q21"
+                    decision: "KEEP"
       responses:
         "200":
           description: "요청 성공"
@@ -8313,6 +8345,14 @@ paths:
                     error:
                       code: "MEETING_REVIEW_CONFLICT"
                       message: "검토본이 변경되었습니다. 다시 읽은 뒤 저장해 주세요."
+                      details: null
+                MEETING_REVIEW_CONFIRMED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "MEETING_REVIEW_CONFIRMED"
+                      message: "확정된 검토본은 고칠 수 없습니다."
                       details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
