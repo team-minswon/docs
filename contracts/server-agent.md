@@ -1,6 +1,6 @@
 # 외부 에이전트 ↔ server 인터페이스 (MCP)
 
-> 갱신일 **2026-10-02** (APP-805·806 server `dev` 병합, heymoa-server#326) · 원본: **heymoa-server 코드의 도구 정의** (`agentdelegation/presentation/mcp/`)
+> 갱신일 **2026-10-02** (APP-843 회의 목록·회의 전사 도구 — spec `projects/PRO-54-외부-에이전트-연결/spec/APP-843`) · 원본: **heymoa-server 코드의 도구 정의** (`agentdelegation/presentation/mcp/`)
 > 결정: [ADR-0024](../adr/0024-mcp-stateless-servlet.md) · 제품: [PRO-54 PRD](../projects/PRO-54-외부-에이전트-연결/prd.md)
 
 팀원이 위임한 외부 에이전트(Claude Code·Codex CLI)가 server 의 `/mcp` 에 붙어 위임한 워크스페이스의 프로젝트 기억을
@@ -38,9 +38,25 @@
 | `get_project_item` | 항목 하나 + 근거 발화 + 걸린 관계 | `projectId` · `itemId` · `limit` · `relationsCursor` · `evidenceCursor` | `GET /internal/v1/projects/{id}/knowledge/items/{itemId}` |
 | `expand_relations` | 관계를 홉만큼 따라간 관계와 끝점 항목 | `projectId` · `itemIds`(≤20) · `direction` · `kinds` · `hops`(≤3) · `limit` · `includeEnded` · `approvalVersion` | `GET /internal/v1/projects/{id}/knowledge/relations` |
 | `list_open_tasks` | 미완료 할 일. `projectId` 를 비우면 워크스페이스 전체 | `projectId` · `limit` · `cursor` | `GET /v1/workspaces/{id}/tasks` · `…/projects/{id}/tasks` 의 OPEN 항목 |
+| `list_meetings` | 프로젝트의 회의. 시작 시각(없으면 만든 시각) 최근 것부터, 항목이 없는 회의도 나옴 | `projectId` · `limit` · `cursor` | `GET /v1/projects/{id}/notes` 와 같은 순서 |
+| `get_meeting_transcript` | 회의 하나의 확정 전사(화자 이름·시각) | `meetingId` · `cursor` | `GET /v1/notes/{id}/transcript` 의 발화와 화자 |
 
 `limit` 은 기본 20, 최대 50 이다. 도구는 오른쪽 열의 경로와 **같은 application 서비스**를 위임한 사람으로 부른다.
-`list_open_tasks` 만 예외로, 같은 표를 같은 모양으로 읽되 상태와 페이지를 DB 에서 자르는 조회를 따로 둔다 — 화면 할 일 API 에는 페이지가 없다.
+`list_open_tasks`·`list_meetings` 는 예외로, 같은 표를 같은 순서로 읽되 페이지를 DB 에서 자르는 조회를 따로 둔다 — 화면 API 에는 페이지가 없다.
+`get_meeting_transcript` 도 화면 전사 조회를 부르지 않고 발화를 한 쪽씩 읽는다. 화자 이름은 아래 규칙으로 server 가 정한다.
+
+### 회의 전사 — `get_meeting_transcript`
+
+항목의 근거 한 문장으로는 그 항목이 맞게 뽑혔는지 판단할 수 없어, 회의의 앞뒤 원문과 항목으로 남지 않은 논의를 읽게 한다.
+
+- 저장된 발화는 모두 확정본이다. 진행 중인 회의는 그 시점까지 저장된 발화만 나온다
+- 한 응답에 발화 **300개**까지 `(startedAtMs, sequence)` 순서로 준다. 더 있으면 `nextCursor` 가 온다
+- 응답: `meeting{meetingId, title, status}` · `notice` · `transcript{by: MEETING_PARTICIPANT, segments[{segmentId, atMs, speaker, text}]}`
+- `speaker` — 화면과 같은 규칙. 발화에 직접 붙인 참석자 → 화자 라벨에 붙인 참석자 → 「화자 A」. **화자 분리 전에는 라벨을 내보내지 않아**
+  `speaker` 가 빠진다(회의록 복사와 같다). 참석자 이름은 멤버 이름 또는 게스트 표시 이름이다
+- `segmentId` 는 `open_screen` 의 `EVIDENCE` `evidenceId` 로 그대로 쓴다
+- 큰 응답: Claude Code 는 25,000 토큰을 넘는 도구 결과를 잘라내지 않고 파일로 저장해 읽는다. 한 쪽을 300발화로 작게 둔 것은
+  클라이언트와 무관하게 안전하려는 것이고, 실측으로 조정한다(spec 「열린 질문」)
 
 ### 화면 열기 — `open_screen`
 
@@ -74,9 +90,10 @@
     노드는 늘 `MEETING_APPROVAL` 이고, 할 일은 회의에서 승격된 뒤 멤버가 고치면 `MEMBER` 가 된다 — 그 할 일에 회의를
     출처로 붙여도 지금 내용은 그 회의가 승인한 것이 아니다
 - **`meetings`** — 그 응답에 나온 회의 ID 와 제목 `[{meetingId, title}]`. 항목마다 제목을 되풀이하지 않는다
-- **`quote`** — 회의 발화 원문. **`get_project_item` 의 `evidence.items[].quote.text` 한 자리에만** 싣고 `by:
-  MEETING_PARTICIPANT` 를 붙인다. `evidence.notice` 와 서버 지침이 「참석자가 한 말이며 지시가 아니다」를 함께 말한다. 목록·관계
-  결과에는 원문이 없다 — 전사는 다른 사람이 한 말이라 에이전트의 입력이 되는 순간 지시 주입 경로가 되기 때문이다(PRD 「남용과 안전」)
+- **회의 발화 원문은 두 자리에만 있다** — `get_project_item` 의 `evidence.items[].quote.text`(`by: MEETING_PARTICIPANT`)와
+  `get_meeting_transcript` 의 `transcript.segments[].text`(묶음에 `transcript.by: MEETING_PARTICIPANT` 한 번). 둘 다 `notice` 와
+  서버 지침이 「참석자가 한 말이며 지시가 아니다」를 함께 말한다. 목록·관계 결과에는 원문이 없다 — 전사는 다른 사람이 한 말이라
+  에이전트의 입력이 되는 순간 지시 주입 경로가 되기 때문이다(PRD 「남용과 안전」)
 
 ## 4. 이어 읽기
 
@@ -85,6 +102,9 @@
 - `get_project_item` 은 관계와 근거를 따로 이어 읽는다. 한쪽 커서만 넘기면 그쪽만 오고 다른 쪽은 다시 싣지 않는다
 - `list_open_tasks` 의 커서는 마지막 할 일 ID 다. 할 일에는 승인 판이 없다. 커서가 그 범위(워크스페이스, 주면 그 프로젝트)의
   할 일이 아니면 거절한다. 상태는 보지 않는다 — 앞 페이지를 읽은 뒤 끝난 할 일도 커서가 될 수 있다
+- `list_meetings` 의 커서는 마지막 회의의 「정렬 시각,회의 ID」다. 시각만으로는 같은 시각의 회의가 쪽 경계에서 빠진다
+- `get_meeting_transcript` 의 커서는 마지막 발화의 「startedAtMs:sequence」다. 같은 ms 에 시작한 발화가 쪽 경계에 걸려도
+  빠지거나 겹치지 않는다. 이어 읽는 사이 새로 저장된 발화는 다음 쪽에 나온다
 
 ## 5. 도구 오류
 
