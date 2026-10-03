@@ -1,6 +1,6 @@
 # 외부 에이전트 ↔ server 인터페이스 (MCP)
 
-> 갱신일 **2026-10-03** (APP-852 요청 상한 1분 150회) · 원본: **heymoa-server 코드의 도구 정의** (`agentdelegation/presentation/mcp/`)
+> 갱신일 **2026-10-03** (APP-850 회의 목록의 녹음 길이·발화 수) · 원본: **heymoa-server 코드의 도구 정의** (`agentdelegation/presentation/mcp/`)
 > 결정: [ADR-0024](../adr/0024-mcp-stateless-servlet.md) · 제품: [PRO-54 PRD](../projects/PRO-54-외부-에이전트-연결/prd.md)
 
 팀원이 위임한 외부 에이전트(Claude Code·Codex CLI)가 server 의 `/mcp` 에 붙어 위임한 워크스페이스의 프로젝트 기억을
@@ -38,12 +38,19 @@
 | `get_project_item` | 항목 하나 + 근거 발화 + 걸린 관계 | `projectId` · `itemId` · `limit` · `relationsCursor` · `evidenceCursor` | `GET /internal/v1/projects/{id}/knowledge/items/{itemId}` |
 | `expand_relations` | 관계를 홉만큼 따라간 관계와 끝점 항목 | `projectId` · `itemIds`(≤20) · `direction` · `kinds` · `hops`(≤3) · `limit` · `includeEnded` · `approvalVersion` | `GET /internal/v1/projects/{id}/knowledge/relations` |
 | `list_open_tasks` | 미완료 할 일. `projectId` 를 비우면 워크스페이스 전체 | `projectId` · `limit` · `cursor` | `GET /v1/workspaces/{id}/tasks` · `…/projects/{id}/tasks` 의 OPEN 항목 |
-| `list_meetings` | 프로젝트의 회의. 시작 시각(없으면 만든 시각) 최근 것부터, 항목이 없는 회의도 나옴. 한 줄은 `meetingId`·`title`·`status`·`createdAt`, 시작했으면 `startedAt`, 끝났으면 `endedAt` | `projectId` · `limit` · `cursor` | `GET /v1/projects/{id}/notes` 와 같은 순서 |
+| `list_meetings` | 프로젝트의 회의. 시작 시각(없으면 만든 시각) 최근 것부터, 항목이 없는 회의도 나옴. 한 줄은 `meetingId`·`title`·`status`·`createdAt`·`recordedDurationMs`·`segmentCount`, 시작했으면 `startedAt`, 끝났으면 `endedAt` | `projectId` · `limit` · `cursor` | `GET /v1/projects/{id}/notes` 와 같은 순서 |
 | `get_meeting_transcript` | 회의 하나의 확정 전사(화자 이름·시각) | `meetingId` · `cursor` | `GET /v1/notes/{id}/transcript` 의 발화와 화자 |
 
 `limit` 은 기본 20, 최대 50 이다. 도구는 오른쪽 열의 경로와 **같은 application 서비스**를 위임한 사람으로 부른다.
 `list_open_tasks`·`list_meetings` 는 예외로, 같은 표를 같은 순서로 읽되 페이지를 DB 에서 자르는 조회를 따로 둔다 — 화면 API 에는 페이지가 없다.
 `get_meeting_transcript` 도 화면 전사 조회를 부르지 않고 발화를 한 쪽씩 읽는다. 화자 이름은 아래 규칙으로 server 가 정한다.
+
+### 회의 목록 — `list_meetings`
+
+- `recordedDurationMs` — 실제로 녹음한 길이(ms). 화면 노트 목록(`GET /v1/projects/{id}/notes`)의 같은 이름 값과 같다. 끝난 녹음 구간만
+  더해, 진행 중인 회의는 지금 녹음 중인 구간이 빠진다. 녹음하지 않은 회의는 0 이다
+- **회의 길이는 이 값으로 본다.** `endedAt` 은 종료를 누른 시각이라 늦게 누르면 길어 보인다
+- `segmentCount` — 저장된(확정) 발화 수. `get_meeting_transcript` 가 300개씩이라 몇 쪽인지 알 수 있다
 
 ### 회의 전사 — `get_meeting_transcript`
 
