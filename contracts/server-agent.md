@@ -1,6 +1,6 @@
 # 외부 에이전트 ↔ server 인터페이스 (MCP)
 
-> 갱신일 **2026-10-02** (APP-843 회의 목록·회의 전사 도구 — spec `projects/PRO-54-외부-에이전트-연결/spec/APP-843`) · 원본: **heymoa-server 코드의 도구 정의** (`agentdelegation/presentation/mcp/`)
+> 갱신일 **2026-10-03** (APP-852 요청 상한 1분 150회) · 원본: **heymoa-server 코드의 도구 정의** (`agentdelegation/presentation/mcp/`)
 > 결정: [ADR-0024](../adr/0024-mcp-stateless-servlet.md) · 제품: [PRO-54 PRD](../projects/PRO-54-외부-에이전트-연결/prd.md)
 
 팀원이 위임한 외부 에이전트(Claude Code·Codex CLI)가 server 의 `/mcp` 에 붙어 위임한 워크스페이스의 프로젝트 기억을
@@ -20,7 +20,7 @@
 |---|---|---|
 | 요청에 `Origin` 헤더가 있음(브라우저) | 403 | 아니오 |
 | 토큰 없음·틀림·회수·만료·맡긴 사람이 멤버 아님 | 모두 같은 401 + `WWW-Authenticate: Bearer` | 아니오 |
-| 위임당 분당 60회 초과 | 429 + `Retry-After` | 아니오 |
+| 위임당 분당 150회 초과(직전 1분, 받아들인 요청 전부를 센다) | 429 + `Retry-After` | 아니오 |
 
 받아들인 요청은 위임의 유휴 만료(90일)를 미루고, 사용 내역에 도구 이름·결과 건수·소요 ms·성공 여부만 남긴다. 인자와
 결과 본문은 남기지 않는다. 맡긴 사람은 그중 도구 호출을 연결 화면에서 본다(APP-825, REST
