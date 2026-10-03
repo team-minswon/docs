@@ -1,6 +1,6 @@
 # 외부 에이전트 ↔ server 인터페이스 (MCP)
 
-> 갱신일 **2026-10-03** (APP-850 회의 목록의 녹음 길이·발화 수) · 원본: **heymoa-server 코드의 도구 정의** (`agentdelegation/presentation/mcp/`)
+> 갱신일 **2026-10-03** (APP-851 회의 전사를 중간부터 읽는 `fromMs`) · 원본: **heymoa-server 코드의 도구 정의** (`agentdelegation/presentation/mcp/`)
 > 결정: [ADR-0024](../adr/0024-mcp-stateless-servlet.md) · 제품: [PRO-54 PRD](../projects/PRO-54-외부-에이전트-연결/prd.md)
 
 팀원이 위임한 외부 에이전트(Claude Code·Codex CLI)가 server 의 `/mcp` 에 붙어 위임한 워크스페이스의 프로젝트 기억을
@@ -39,7 +39,7 @@
 | `expand_relations` | 관계를 홉만큼 따라간 관계와 끝점 항목 | `projectId` · `itemIds`(≤20) · `direction` · `kinds` · `hops`(≤3) · `limit` · `includeEnded` · `approvalVersion` | `GET /internal/v1/projects/{id}/knowledge/relations` |
 | `list_open_tasks` | 미완료 할 일. `projectId` 를 비우면 워크스페이스 전체 | `projectId` · `limit` · `cursor` | `GET /v1/workspaces/{id}/tasks` · `…/projects/{id}/tasks` 의 OPEN 항목 |
 | `list_meetings` | 프로젝트의 회의. 시작 시각(없으면 만든 시각) 최근 것부터, 항목이 없는 회의도 나옴. 한 줄은 `meetingId`·`title`·`status`·`createdAt`·`recordedDurationMs`·`segmentCount`, 시작했으면 `startedAt`, 끝났으면 `endedAt` | `projectId` · `limit` · `cursor` | `GET /v1/projects/{id}/notes` 와 같은 순서 |
-| `get_meeting_transcript` | 회의 하나의 확정 전사(화자 이름·시각) | `meetingId` · `cursor` | `GET /v1/notes/{id}/transcript` 의 발화와 화자 |
+| `get_meeting_transcript` | 회의 하나의 확정 전사(화자 이름·시각) | `meetingId` · `cursor` · `fromMs` | `GET /v1/notes/{id}/transcript` 의 발화와 화자 |
 
 `limit` 은 기본 20, 최대 50 이다. 도구는 오른쪽 열의 경로와 **같은 application 서비스**를 위임한 사람으로 부른다.
 `list_open_tasks`·`list_meetings` 는 예외로, 같은 표를 같은 순서로 읽되 페이지를 DB 에서 자르는 조회를 따로 둔다 — 화면 API 에는 페이지가 없다.
@@ -58,6 +58,8 @@
 
 - 저장된 발화는 모두 확정본이다. 진행 중인 회의는 그 시점까지 저장된 발화만 나온다
 - 한 응답에 발화 **300개**까지 `(startedAtMs, sequence)` 순서로 준다. 더 있으면 `nextCursor` 가 온다
+- **중간부터** — `fromMs`(회의 시작 기준 ms, `atMs` 와 같은 축, 0 이상)를 주면 그 시각 이후 첫 발화부터 한 쪽을 준다. 같은 ms 에
+  시작한 발화가 여럿이면 그 ms 의 첫 발화부터다. 그 뒤는 `nextCursor` 로 이어 읽는다. `cursor` 와 함께 넘기면 거절한다
 - 응답: `meeting{meetingId, title, status}` · `notice` · `transcript{by: MEETING_PARTICIPANT, segments[{segmentId, atMs, speaker, text}]}`
 - `speaker` — 화면과 같은 규칙. 발화에 직접 붙인 참석자 → 화자 라벨에 붙인 참석자 → 「화자 A」. **화자 분리 전에는 라벨을 내보내지 않아**
   `speaker` 가 빠진다(회의록 복사와 같다). 참석자 이름은 멤버 이름 또는 게스트 표시 이름이다
@@ -114,6 +116,7 @@
 - `get_meeting_transcript` 의 커서는 「회의 ID:마지막 발화의 startedAtMs:sequence」다. 같은 ms 에 시작한 발화가 쪽 경계에
   걸려도 빠지거나 겹치지 않는다. 이어 읽는 사이 새로 저장된 발화는 다음 쪽에 나온다. 다른 회의의 커서는 거절한다 — 받으면
   빈 전사가 성공으로 나가 그 회의가 비었다고 읽힌다
+- 전사를 중간부터 읽을 때는 커서를 만들지 않고 `fromMs` 로 시작한다. 커서 문자열의 모양은 계약이 아니다
 
 ## 5. 도구 오류
 
@@ -123,6 +126,7 @@
 |---|---|
 | 프로젝트·항목·회의·발화가 없음 **또는 남의 워크스페이스·프로젝트·회의 것** | 「찾을 수 없습니다」 — 둘을 가르지 않는다(존재를 떠볼 수 없게) |
 | 커서가 그 조회와 안 맞음 | 처음부터 다시 읽으라 |
+| `get_meeting_transcript` 에 `cursor` 와 `fromMs` 를 함께 넘김 | 둘 중 하나만 넘기라 — 이어 읽기는 `cursor`, 중간부터는 `fromMs` |
 | 그사이 승인 판이 바뀜 | 처음부터 다시 읽으라 |
 | 관계 따라가기 상한 초과 | 홉·시작 항목·결과 수를 줄이라 |
 | 입력이 도구 스키마와 다름 | 검사기의 사유 |
