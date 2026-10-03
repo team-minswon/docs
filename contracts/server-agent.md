@@ -105,7 +105,7 @@
   에이전트의 입력이 되는 순간 지시 주입 경로가 되기 때문이다(PRD 「남용과 안전」)
 - **근거의 위치** — `get_project_item` 의 `evidence.items[]` 는 `{evidenceId, meetingId, atMs, quote}` 다. `atMs` 는 그 발화가 자기
   회의 시작부터 몇 ms 에 나왔는지로, 같은 발화를 `get_meeting_transcript` 로 읽었을 때의 `atMs` 와 같다. 근거 앞뒤 원문은 `atMs` 에서
-  여유를 뺀 값을 `fromMs` 로 넘겨 읽는다
+  여유를 뺀 값을 `fromMs` 로 넘겨 읽는다. `fromMs` 는 0 이상만 받으므로 회의 첫머리의 근거는 0 부터 읽는다
 
 ## 4. 이어 읽기
 
