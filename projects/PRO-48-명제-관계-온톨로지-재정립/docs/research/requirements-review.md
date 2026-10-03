@@ -8,7 +8,7 @@ PRO-48의 목표는 **원문에서 필요한 정보를 보존하고, 압축 과�
 
 현재 가장 큰 공백은 기법의 수보다 평가의 관측 범위다. Live 평가가 이전 명제를 누적하지 않으면 정정과 연결의 품질을 셀 수 없다. 요약에 들어가는 원문이 이미 추출된 명제의 인용으로 제한되면, 명제 단계에서 누락한 내용은 요약 프롬프트를 고쳐도 보이지 않는다. Agent 평가가 정상적인 승인 대기와 필요한 복수 도구 호출을 벌점 주면 orchestrator 개선을 잘못 기각한다. 이 세 경계를 먼저 고쳐야 구조 변경의 효과를 판정할 수 있다.
 
-큰 구조 변경은 허용한다. 다만 `orchestrator`, `CRAG`, `Leiden`, `Guardrail`이라는 이름 자체를 완료 기준으로 삼지 않는다. 각 변경은 관측한 실패, 책임과 입력의 변화, 비교군, 품질·운영 지표, 실패 시 되돌릴 단위를 갖는다. 구체적인 변경안은 [이슈별 제안 묶음](../issue-proposals/README.md)에 있다. 이 문서는 그 문서들이 공유하는 평가 기준의 정본이다.
+큰 구조 변경은 허용한다. 다만 `orchestrator`, `CRAG`, `Leiden`, `Guardrail`이라는 이름 자체를 완료 기준으로 삼지 않는다. 각 변경은 관측한 실패, 책임과 입력의 변화, 비교군, 품질·운영 지표, 실패 시 되돌릴 단위를 갖는다. 구체적인 변경안은 [이슈별 제안 묶음](../issue-map.md)에 있다. 이 문서는 그 문서들이 공유하는 평가 기준의 정본이다.
 
 ## 요구사항을 workflow와 공통 기반으로 정리한다
 
@@ -26,21 +26,21 @@ Retriever는 세 과제로 나눈다. Live에서는 **연결할 과거 명제**,
 
 코드의 주된 조사 대상은 `heymoa-ai/.worktrees/app-595`의 PRO-34 병합·평가 수정본이다. 조사 중 HEAD가 `6273cde2 → ca3054b7 → ddf57725`로 이동했다. 아래 상세 판독은 주로 `ca3054b7` 시점이며, 일부 파일은 이후에도 같음을 다시 읽어 확인했다. 해당 트리에는 수정·추가 중인 평가 파일도 있었다. 따라서 이 문서를 최종 병합본의 검증 결과로 사용하면 안 된다. 실행 전 commit, dirty diff, 입력과 프롬프트를 묶어 별도 동결해야 한다.
 
-비교 대상은 AI `dev`의 `128d0f49`, PRO-34의 `caabd042`, PRO-48 docs의 `c55829f`다. PRO-48 문서 전체를 새 요구에 맞게 승인·확정한 것은 아니다. 기존 PRD·architecture·QA와 아래 제안이 충돌하는 항목은 후속 결정으로 반영한다. 실행 범위는 LIVE·RELATIONS·EVALUATION·SUMMARY·PROJECT·AGENT·SERVER·WEB의 8개 lane, APP-600~APP-607로 묶는다. [이슈 연결](../issue-proposals/README.md)에서 lane별 책임과 상세 참고를 확인한다. 상세 설계 문서는 로컬 검토안이며 커밋·push하지 않았다.
+비교 대상은 AI `dev`의 `128d0f49`, PRO-34의 `caabd042`, PRO-48 docs의 `c55829f`다. PRO-48 문서 전체를 새 요구에 맞게 승인·확정한 것은 아니다. 기존 PRD·architecture·QA와 아래 제안이 충돌하는 항목은 후속 결정으로 반영한다. 실행 범위는 LIVE·RELATIONS·EVALUATION·SUMMARY·PROJECT·AGENT·SERVER·WEB의 8개 lane, APP-600~APP-607로 묶는다. [이슈 연결](../issue-map.md)에서 lane별 책임과 상세 참고를 확인한다. 상세 설계 문서는 로컬 검토안이며 커밋·push하지 않았다.
 
 | 확인한 코드·문서 | 무엇이 부족한가 | 이번 변경의 출발점 |
 |---|---|---|
-| [src/heymoa/infrastructure/agent/live/graph.py](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/src/heymoa/infrastructure/agent/live/graph.py) | `classifier`는 4단계 pipeline 전체이며 단일 LLM 호출이다 | 별도 앞단 분류기의 효용과 생성·연결 분리를 각각 실험 |
-| [src/heymoa/infrastructure/agent/live/inputs/context.py](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/src/heymoa/infrastructure/agent/live/inputs/context.py) | 과거 발화를 작은 token window로 절단한다 | 요약 이전의 입력 손실도 관측 |
-| [src/heymoa/application/services/live/retrieval.py](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/src/heymoa/application/services/live/retrieval.py) | 이미 여러 순위축의 RRF를 쓰지만 shortlist 밖 항목은 연결할 수 없다 | 검색 누락과 모델 연결 실패를 분리 |
-| [src/heymoa/infrastructure/policies/retrieval.py](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/src/heymoa/infrastructure/policies/retrieval.py) | 회의 간 전사 검색 배포 정책은 VECTOR 단독이다 | 구현된 hybrid와 활성 정책을 구분해 비교 |
-| [src/heymoa/infrastructure/rendering/meeting_summary.py](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/src/heymoa/infrastructure/rendering/meeting_summary.py) | cluster 명제의 인용 발화만 요약 입력에 넣는다 | 원문 기반 coverage와 누락 근거 재조회 |
-| [src/heymoa/application/services/meeting_summary_screening.py](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/src/heymoa/application/services/meeting_summary_screening.py) | ID·cluster 배정 등 구조를 검사한다 | 구조적 coverage와 의미 보존을 별도 측정 |
-| [src/heymoa/infrastructure/agent/chatbot/context/retrievers/scoped.py](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/src/heymoa/infrastructure/agent/chatbot/context/retrievers/scoped.py) | 회의 요약·프로젝트 승인 항목 기본 읽기는 이미 있다 | live/review/project의 입력·완결성·권한을 고도화 |
-| [src/heymoa/application/services/context_sufficiency.py](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/src/heymoa/application/services/context_sufficiency.py) | 현재 corrective의 충분성 판단은 낱말 overlap이다 | 의미적 충분성과 잘못된 확신을 비교 |
-| [src/heymoa/infrastructure/tools/knowledge_graph.py](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/src/heymoa/infrastructure/tools/knowledge_graph.py) | 승인 관계 traversal은 존재한다 | 질의 기반 진입점·허용 경로·완결성의 품질을 검증 |
-| [benchmarks/grading/rubrics/live-batch.yaml](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/benchmarks/grading/rubrics/live-batch.yaml) | 누적 원장·참조 명제가 없는 smoke에 누락·정정 기준을 요구한다 | rubric 입력의 관측 가능성부터 복구 |
-| [benchmarks/grading/rubrics/chat-turn.yaml](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/benchmarks/grading/rubrics/chat-turn.yaml) | 한 번의 도구 호출, 승인 앞 중단에 대한 등급 표현이 새 구조와 충돌한다 | 정상 종료 상태와 허용 궤적 집합으로 평가 |
+| src/heymoa/infrastructure/agent/live/graph.py(heymoa-ai `src/heymoa/infrastructure/agent/live/graph.py`, APP-595 당시 경로) | `classifier`는 4단계 pipeline 전체이며 단일 LLM 호출이다 | 별도 앞단 분류기의 효용과 생성·연결 분리를 각각 실험 |
+| src/heymoa/infrastructure/agent/live/inputs/context.py(heymoa-ai `src/heymoa/infrastructure/agent/live/inputs/context.py`, APP-595 당시 경로) | 과거 발화를 작은 token window로 절단한다 | 요약 이전의 입력 손실도 관측 |
+| src/heymoa/application/services/live/retrieval.py(heymoa-ai `src/heymoa/application/services/live/retrieval.py`, APP-595 당시 경로) | 이미 여러 순위축의 RRF를 쓰지만 shortlist 밖 항목은 연결할 수 없다 | 검색 누락과 모델 연결 실패를 분리 |
+| src/heymoa/infrastructure/policies/retrieval.py(heymoa-ai `src/heymoa/infrastructure/policies/retrieval.py`, APP-595 당시 경로) | 회의 간 전사 검색 배포 정책은 VECTOR 단독이다 | 구현된 hybrid와 활성 정책을 구분해 비교 |
+| src/heymoa/infrastructure/rendering/meeting_summary.py(heymoa-ai `src/heymoa/infrastructure/rendering/meeting_summary.py`, APP-595 당시 경로) | cluster 명제의 인용 발화만 요약 입력에 넣는다 | 원문 기반 coverage와 누락 근거 재조회 |
+| src/heymoa/application/services/meeting_summary_screening.py(heymoa-ai `src/heymoa/application/services/meeting_summary_screening.py`, APP-595 당시 경로) | ID·cluster 배정 등 구조를 검사한다 | 구조적 coverage와 의미 보존을 별도 측정 |
+| src/heymoa/infrastructure/agent/chatbot/context/retrievers/scoped.py(heymoa-ai `src/heymoa/infrastructure/agent/chatbot/context/retrievers/scoped.py`, APP-595 당시 경로) | 회의 요약·프로젝트 승인 항목 기본 읽기는 이미 있다 | live/review/project의 입력·완결성·권한을 고도화 |
+| src/heymoa/application/services/context_sufficiency.py(heymoa-ai `src/heymoa/application/services/context_sufficiency.py`, APP-595 당시 경로) | 현재 corrective의 충분성 판단은 낱말 overlap이다 | 의미적 충분성과 잘못된 확신을 비교 |
+| src/heymoa/infrastructure/tools/knowledge_graph.py(heymoa-ai `src/heymoa/infrastructure/tools/knowledge_graph.py`, APP-595 당시 경로) | 승인 관계 traversal은 존재한다 | 질의 기반 진입점·허용 경로·완결성의 품질을 검증 |
+| benchmarks/grading/rubrics/live-batch.yaml(heymoa-ai `benchmarks/grading/rubrics/live-batch.yaml`, APP-595 당시 경로) | 누적 원장·참조 명제가 없는 smoke에 누락·정정 기준을 요구한다 | rubric 입력의 관측 가능성부터 복구 |
+| benchmarks/grading/rubrics/chat-turn.yaml(heymoa-ai `benchmarks/grading/rubrics/chat-turn.yaml`, APP-595 당시 경로) | 한 번의 도구 호출, 승인 앞 중단에 대한 등급 표현이 새 구조와 충돌한다 | 정상 종료 상태와 허용 궤적 집합으로 평가 |
 
 기존 [PRD](../../prd.md)의 검색 현황은 배포 정책과 다시 맞춰야 한다. “이벤트 종류를 늘리지 않는다”, “읽기 agent와 community를 채택한다” 같은 기존 설계 선택도 최신 요구에 맞춰 재검토한다. 기존 도구를 그대로 유지할 의무는 없지만, 이미 해결된 부분까지 신규 도입으로 중복 발행하지 않는다.
 
@@ -115,7 +115,7 @@ LLM이 내린 낮은 점수를 곧바로 삭제·승인·권한 확장의 명령
 
 ## PRO-34·APP-595 벤치마크와 합치는 방식
 
-[docs/issues/APP-595-merge-pro-34-and-evaluation/plan.md](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/docs/issues/APP-595-merge-pro-34-and-evaluation/plan.md)와 [docs/issues/APP-595-merge-pro-34-and-evaluation/docs/judge-prompt-principles.md](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/docs/issues/APP-595-merge-pro-34-and-evaluation/docs/judge-prompt-principles.md)는 실제 builder 재사용, 전체 전사와 정보손실 비교, 원자 주장·시점·결측·판정자 교정을 이미 추진한다. PRO-48이 동일 runner와 judge 체계를 복제하면 안 된다. 계획된 항목은 APP-595 완료 증거를 인수한다. 부족한 공통 모듈은 AGENT(APP-605)가 소유하고, 각 lane은 자신의 criterion·데이터·runtime hook을 해당 lane 이슈 안에서 보탠다.
+docs/issues/APP-595-merge-pro-34-and-evaluation/plan.md(heymoa-ai `docs/issues/APP-595-merge-pro-34-and-evaluation/plan.md`, APP-595 당시 경로)와 docs/issues/APP-595-merge-pro-34-and-evaluation/docs/judge-prompt-principles.md(heymoa-ai `docs/issues/APP-595-merge-pro-34-and-evaluation/docs/judge-prompt-principles.md`, APP-595 당시 경로)는 실제 builder 재사용, 전체 전사와 정보손실 비교, 원자 주장·시점·결측·판정자 교정을 이미 추진한다. PRO-48이 동일 runner와 judge 체계를 복제하면 안 된다. 계획된 항목은 APP-595 완료 증거를 인수한다. 부족한 공통 모듈은 AGENT(APP-605)가 소유하고, 각 lane은 자신의 criterion·데이터·runtime hook을 해당 lane 이슈 안에서 보탠다.
 
 | 조사 시 공백 | 처리 |
 |---|---|
@@ -127,9 +127,9 @@ LLM이 내린 낮은 점수를 곧바로 삭제·승인·권한 확장의 명령
 | policy/prompt hash 일치를 “동작 같음”으로 표시 | 동일 설정의 증거로 한정; tool bundle·scope·state adapter·renderer·적용 결과 비교 추가 |
 | grade와 fix tag에서 환각을 대리 집계 | 실제 주장별 support 지표로 보완; 대리값의 이름과 한계 명시 |
 
-근거: [benchmarks/grading/judge.py](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/benchmarks/grading/judge.py), [benchmarks/grading/rubric.py](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/benchmarks/grading/rubric.py), [benchmarks/grading/verification.py](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/benchmarks/grading/verification.py), [benchmarks/correspondence.py](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/benchmarks/correspondence.py), [benchmarks/report/metrics.py](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/benchmarks/report/metrics.py). 이것은 수정 중인 코드에 대한 인수 체크이며, APP-595가 이미 해결한 항목을 다시 구현하라는 뜻은 아니다.
+근거: benchmarks/grading/judge.py(heymoa-ai `benchmarks/grading/judge.py`, APP-595 당시 경로), benchmarks/grading/rubric.py(heymoa-ai `benchmarks/grading/rubric.py`, APP-595 당시 경로), benchmarks/grading/verification.py(heymoa-ai `benchmarks/grading/verification.py`, APP-595 당시 경로), benchmarks/correspondence.py(heymoa-ai `benchmarks/correspondence.py`, APP-595 당시 경로), benchmarks/report/metrics.py(heymoa-ai `benchmarks/report/metrics.py`, APP-595 당시 경로). 이것은 수정 중인 코드에 대한 인수 체크이며, APP-595가 이미 해결한 항목을 다시 구현하라는 뜻은 아니다.
 
-데이터 선정 문서는 [docs/issues/APP-595-merge-pro-34-and-evaluation/docs/dataset-selection.md](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/docs/issues/APP-595-merge-pro-34-and-evaluation/docs/dataset-selection.md)를 따른다. 실제 한국어 전사, 기존 정정 실험, synthetic, 영어 공개 회의 자료는 역할이 다르다. 기존 튜닝에 사용한 정정 사례를 새 holdout으로 부르지 않는다. 문서에 기재된 자료 규모는 이번 검토에서 parquet 전수 대조하지 않았으므로 표본 확보 완료나 품질 보증으로 쓰지 않는다.
+데이터 선정 문서는 docs/issues/APP-595-merge-pro-34-and-evaluation/docs/dataset-selection.md(heymoa-ai `docs/issues/APP-595-merge-pro-34-and-evaluation/docs/dataset-selection.md`, APP-595 당시 경로)를 따른다. 실제 한국어 전사, 기존 정정 실험, synthetic, 영어 공개 회의 자료는 역할이 다르다. 기존 튜닝에 사용한 정정 사례를 새 holdout으로 부르지 않는다. 문서에 기재된 자료 규모는 이번 검토에서 parquet 전수 대조하지 않았으므로 표본 확보 완료나 품질 보증으로 쓰지 않는다.
 
 ## 실험 순서와 채택 규칙
 

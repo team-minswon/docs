@@ -1,33 +1,78 @@
 # Live 명제 추출·검색·전이와 실험 판정
 
+갱신: 2026-10-03
+
 > 안건과 질의를 명제로 만들지 않고, 회의 안에서 근거 단위를 명제로 정규화한 뒤 검색·전이·누적 원장까지 분리 평가해 입증된 조합만 활성화한다.
+
+> **현재 상태** (기준: heymoa-ai `origin/dev @ 7e88aa35`, 2026-10-03)
+>
+> - **이 문서의 설계는 대부분 운영에 들어가지 않았다.** 명제 정의 레지스트리·적격성 관문·`DraftUnit`/`SemanticTransition` 은 코드에 들어왔지만(#197), 실험용 출력 형식 `candidate` 에서만 쓰인다. 운영 기본은 `changes` 형식이다(`application/policies/classification.py` `output_format = "changes"`).
+> - **그 candidate 경로(S1)는 smoke 에서 떨어졌다.** 합성 셋 smoke 4 에서 기대 4 건 중 2 건만 통과해 `REDESIGN_REQUIRED` 로 멈췄고 holdout A/B 는 열지 않았다(heymoa-ai `docs/issues/APP-600-live-proposition-retrieval/experiment-report.md`).
+> - **APP-600 으로 실제 착륙한 것은 운영 안정화다.** 시도 로그·폴링 재처리·게이트·필터·관계(꺼짐)·DB 연결 예산이며, 설계는 [APP-736 spec](../APP-736/spec.md) 이 진다. Linear APP-600 은 「원안 체크리스트 여섯은 이번 착륙에 없다」로 완료 처리됐다.
+> - **새 출력이 `AGENDA`·`QUESTION` 을 만들지 않는 것은 운영에도 들어갔다**(`infrastructure/agent/live/model_io/output.py` `_KINDS`, `prompts.yml` `live/context`).
+> - 관련 이슈: APP-600(완료) · APP-736 · APP-773 · APP-761 · APP-766 · APP-737(보관) · APP-762(보관) · APP-595 · APP-601 · APP-606.
+
+## 한눈에 — 설계와 지금 코드
+
+| 설계 절 | 지금 코드 | 판정 |
+|---|---|---|
+| 명제 정의 레지스트리 | `domain/value_objects/proposition_definition.py` 에 다섯 종류의 역할·필수 의미·제외·정규화·대조쌍이 있다. `live/candidate` 프롬프트에만 렌더된다(`application/policies/live_propositions.py`). 운영 `live/context` 프롬프트는 손으로 쓴 문장이다 | 일부 들어감 |
+| 레지스트리·프롬프트·schema 불일치 검사 | 단위 테스트로 대조한다(`tests/unit/domain/test_proposition_definition.py` 등). 기동·배포 차단 검사는 미확인 | 일부 들어감 |
+| `AGENDA`·`QUESTION` 새 생성 금지 | 운영 출력 schema 의 종류가 다섯뿐이다. 옛 `QUESTION` 의 `RESOLVE` 는 호환 경로로 남았다(`application/services/live/derive_changes.py`) | 그대로 |
+| 적격성 관문 `ACCEPT`·`ABSTAIN`·`REJECT` | `application/dto/live/candidate_units.py` 와 `live/candidate` 프롬프트에 있다. candidate 형식에서만 돈다 | 실험 경로만 |
+| 전사 군집 `TranscriptCluster` | 같은 파일에 `NOISE`·`CONTEXT_ONLY`·`PROPOSITION_CANDIDATE`·`UNRESOLVED` 로 있다. candidate 형식에서만 돈다 | 실험 경로만 |
+| `DraftUnit`·`SemanticTransition` | 같은 파일. candidate 형식에서만 돈다 | 실험 경로만 |
+| 조건부 재검색·두 번째 canonicalization 호출 | 코드에서 찾지 못했다 | 아직 구현 안 됨 |
+| 검색 레인 분리(lexical·dense·fuzzy·reserve) | 지금도 표면형·식별자(근거 sequence 근접)·의미·되살리기 네 축을 RRF 로 합친다(`application/services/live/retrieval.py`, `policies/live.yml` `retrieval`) | 아직 구현 안 됨 |
+| 임베딩 후보 비교·병렬 vector column | 여전히 `openai/text-embedding-3-small` 하나다(`policies/heymoa.yml`) | 아직 구현 안 됨 |
+| S0~S4 평가 arm | S1 만 합성 smoke 로 돌렸고 `REDESIGN_REQUIRED`. S2~S4 는 미실행. 실제 회의 재생 하네스는 `tests/replay/arms.py` 로 따로 있다 | 일부 실행, 판정 실패 |
+| 정밀 판정(설계 밖) | 추출 뒤 `precision-judge` 노드가 새 결정·할 일·현안을 다시 본다(APP-773 #224) | 설계에 없던 변경 |
+
+지금 운영 경로는 아래와 같다. 이 문서의 설계 그림(「기존 실행 구조와 변경 경계」)은 candidate 실험 경로의 모양이다.
+
+```mermaid
+flowchart LR
+    SNAP["서버 스냅숏<br/>WINDOW · BATCH"] --> CTX["build-context"]
+    CTX --> RET["retrieve<br/>표면 · 식별자 · 의미 · 되살리기 RRF"]
+    RET --> MODEL["invoke-model<br/>live/context 단일 호출"]
+    MODEL --> VAL["validate-resolve<br/>Change 검증"]
+    VAL --> PREC["precision-judge<br/>결정 · 할 일 · 현안 재판정"]
+    PREC --> SCREEN["답변 규칙"]
+    SCREEN --> APPLY["서버 apply"]
+    VAL -.->|"output_format = candidate<br/>실험 경로"| CAND["군집 · 관문 · DraftUnit<br/>· 전이 compile"]
+```
 
 - 이슈: [APP-600](https://linear.app/minswon/issue/APP-600)
 - 프로젝트: [PRO-48 명제·관계 온톨로지와 AI 문답·검색 구조 재정립](../../prd.md)
 - 영향받는 서비스: heymoa-ai
 - 계약 변경: 없음. 기존 실시간 명제 변경 계약을 지키며, 표현할 수 없는 전이를 다른 연산으로 위장하지 않는다. 서버 경계 확장이 필요하면 APP-606에서 heymoa-ai 구현이 확정한 모양을 반영한다
-- 근거 계약·ADR: [`contracts/specs/openapi3-server.yml`](../../../../contracts/specs/openapi3-server.yml)의 실시간 snapshot·apply·증분 feed · [ADR-0013](../../../../adr/0013-pgvector-over-vector-db.md)
+- 근거 계약·ADR: [`contracts/specs/openapi3-server.yml`](../../../../contracts/specs/openapi3-server.yml)의 실시간 snapshot·apply·증분 feed(AI 의 피드 소비 루프는 APP-736 에서 없앴다) · [ADR-0013](../../../../adr/0013-pgvector-over-vector-db.md)
+- 현재 상태 대조: heymoa-ai `origin/dev @ 7e88aa35` · `docs/issues/APP-600-live-proposition-retrieval/`(README·experiment-report·live-architecture) · `docs/issues/APP-773-two-stage-classification/plan.md` · Linear APP-600·APP-737·APP-762
 - 읽은 문서: docs `origin/main @ 71f6504` · PRO-48 checkpoint `origin/docs/pro-48/proposition-relation-ontology @ 3c7c1b1` · APP-601 checkpoint `origin/docs/app-601/meeting-relation-ontology @ bdd47e3` · heymoa-ai APP-595 worktree `feat/app-595/merge-pro-34-and-evaluation @ ddf1cddf`
 
 ## 문제
 
-현재 `ProposalKind`와 live 구조화 출력은 `AGENDA`와 `QUESTION`을 명제 종류로 생성한다. 안건은 회의가 무엇을 다루는지 정하는 범위이고, 질의는 아직 풀리지 않은 이슈를 표현하는 말하기 행위다. 둘을 독립 명제로 두면 같은 이슈가 `QUESTION`과 `ISSUE`로 갈리고, 안건 소속이 명제 내용이나 관계로 다시 추론된다. 종류의 정의·포함 조건·제외 조건·반례도 `proposal.py`, `model_io/output.py`, `prompts.yml`에 나뉘어 있어 코드와 모델 지시가 같은 뜻을 쓴다는 보장이 없다.
+> 이 절은 작성 시점(heymoa-ai `ddf1cddf`)의 진단이다. 2026-10-03 기준으로 바뀐 사실은 각 문단 끝에 「지금」으로 적는다.
+
+작성 당시 `ProposalKind`와 live 구조화 출력은 `AGENDA`와 `QUESTION`을 명제 종류로 생성했다. **지금:** 새 출력 schema 의 종류는 다섯뿐이고 `AGENDA`·`QUESTION` 은 domain enum 과 입력 decode 에만 남는다(`infrastructure/agent/live/model_io/output.py`). 종류 정의는 `proposition_definition.py` 에 모였지만 운영 프롬프트 `live/context` 는 아직 따로 쓴 문장이다. 안건은 회의가 무엇을 다루는지 정하는 범위이고, 질의는 아직 풀리지 않은 이슈를 표현하는 말하기 행위다. 둘을 독립 명제로 두면 같은 이슈가 `QUESTION`과 `ISSUE`로 갈리고, 안건 소속이 명제 내용이나 관계로 다시 추론된다. 종류의 정의·포함 조건·제외 조건·반례도 `proposal.py`, `model_io/output.py`, `prompts.yml`에 나뉘어 있어 코드와 모델 지시가 같은 뜻을 쓴다는 보장이 없다.
 
 일반적인 명제는 참이나 거짓을 판단할 수 있고 서로 다른 문장과 화자가 공유할 수 있는 의미 내용이다. 그러나 이 정의만 적용하면 예시, 가정, 인용, 미채택 제안도 선언문으로 바꿔 명제로 만들 수 있다. HeyMoa의 목적은 회의 내용을 많이 저장하는 것이 아니라 팀의 합의를 프로젝트 상태와 실행으로 이어 다음 회의에서 복원하는 것이다. 현재 prompt와 출력에는 이 제품 목적을 명제의 자격 조건으로 바꾸는 공통 판정 단계가 없다.
 
 종류별 지시만으로는 말하기 행위와 프로젝트 사실도 구분하기 어렵다. “로그를 확인해야 한다”는 필요 진술을 `ACTION_ITEM`으로, “Redis를 쓰는 것도 방법이다”라는 후보를 `DECISION`으로, “DB가 느린 것 같다”는 추측을 `INSIGHT`로 만들 수 있다. 예시·가정처럼 문법적으로 완전하고 구체적인 발화는 모델의 자기 확신도 높을 수 있으므로 단일 유효도 점수와 임의 threshold만으로는 이 체계적 오분류를 막지 못한다.
 
-`graph.py`의 live 경로는 `build-context → retrieve → invoke-model → validate-resolve`이고 모델을 한 번 부른다. 모델은 원문에서 의미 단위를 나누는 일, shortlist의 기존 명제와 같은지 판단하는 일, 생성·수정·종료를 고르는 일을 한 출력에서 처리한다. `derive_changes.py`는 출력 하나를 원장 변경 하나로 투영하고, 같은 질문에 대한 여러 답만 예외적으로 원자 묶음으로 다룬다. 여러 근거 단위가 한 명제로 수렴하거나 한 발화가 독립 명제 여러 개로 분배되는 과정을 표현하고 검증하는 중간 단위가 없다.
+`graph.py`의 live 경로는 `build-context → retrieve → invoke-model → validate-resolve`이고 모델을 한 번 부른다. 모델은 원문에서 의미 단위를 나누는 일, shortlist의 기존 명제와 같은지 판단하는 일, 생성·수정·종료를 고르는 일을 한 출력에서 처리한다. `derive_changes.py`는 출력 하나를 원장 변경 하나로 투영하고, 같은 질문에 대한 여러 답만 예외적으로 원자 묶음으로 다룬다. 여러 근거 단위가 한 명제로 수렴하거나 한 발화가 독립 명제 여러 개로 분배되는 과정을 표현하고 검증하는 중간 단위가 없다. **지금:** 운영 경로는 `build-context → retrieve → invoke-model → validate-resolve → precision-judge` 다(`infrastructure/agent/live/graph.py`, APP-773). 추출 호출 하나 뒤에 정밀 판정 호출 하나가 붙는다. 중간 단위는 candidate 실험 경로에만 있다.
 
-shortlist의 `surface`는 `proposal_index.py`에서 PostgreSQL `similarity`로 잰 trigram 유사도다. BM25나 형태소 기반 ranker와 구조가 다르지만 이것만으로 한국어 성능이 부족하다고 결론낼 수 없다. 현재 live target에 대한 `pg_trgm` 단독 품질, 긴 발화, 조사와 띄어쓰기 변형의 성능은 고정 판정 셋으로 확인하지 않았다. 과거 다른 ontology 실험의 유불리는 입력·질의·target이 달라 이번 교체 근거로 승계하지 않는다. `retrieval.py`는 surface, dense semantic, 근거 sequence 근접성, semantic 검색에 의존하는 revival을 같은 RRF 합에 넣는다. 최근성은 relevance ranker가 아니라 안전 prior이고 revival은 semantic과 독립된 축이 아니므로, 각 축이 실제 target recall에 얼마나 기여하는지 현재 합산 점수만으로 알 수 없다.
+shortlist의 `surface`는 `proposal_index.py`에서 PostgreSQL `similarity`로 잰 trigram 유사도다. BM25나 형태소 기반 ranker와 구조가 다르지만 이것만으로 한국어 성능이 부족하다고 결론낼 수 없다. 현재 live target에 대한 `pg_trgm` 단독 품질, 긴 발화, 조사와 띄어쓰기 변형의 성능은 고정 판정 셋으로 확인하지 않았다. 과거 다른 ontology 실험의 유불리는 입력·질의·target이 달라 이번 교체 근거로 승계하지 않는다. `retrieval.py`는 surface, dense semantic, 근거 sequence 근접성, semantic 검색에 의존하는 revival을 같은 RRF 합에 넣는다. 최근성은 relevance ranker가 아니라 안전 prior이고 revival은 semantic과 독립된 축이 아니므로, 각 축이 실제 target recall에 얼마나 기여하는지 현재 합산 점수만으로 알 수 없다. **지금:** 축 이름은 표면형·식별자·의미·되살리기이고 가중치는 모두 1.0, RRF 상수 60, shortlist 12 개·1,500 토큰이다(`policies/live.yml` `retrieval`). 구조는 작성 당시와 같다.
 
-임베딩은 `heymoa.yml`의 `openai/text-embedding-3-small`과 `embeddings.py`의 차원에 고정돼 있다. 질의와 문서가 다른 역할이어도 같은 호출 형태를 쓰며, 현재 OpenRouter 호환 클라이언트는 provider route만 전달하고 경로별 query/document 지시를 표현하지 않는다. 모델 이름만 바꾸면 기존 벡터와 새 벡터를 섞을 수 없고 차원 변경은 ADR-0013에 따라 마이그레이션과 함께 움직여야 한다. 후보 모델이나 구조 변경이 실제 한국어 회의에서 유의미한 개선을 만드는지는 미확인이다.
+임베딩은 `heymoa.yml`의 `openai/text-embedding-3-small`과 `embeddings.py`의 차원에 고정돼 있다. 질의와 문서가 다른 역할이어도 같은 호출 형태를 쓰며, 현재 OpenRouter 호환 클라이언트는 provider route만 전달하고 경로별 query/document 지시를 표현하지 않는다. 모델 이름만 바꾸면 기존 벡터와 새 벡터를 섞을 수 없고 차원 변경은 ADR-0013에 따라 마이그레이션과 함께 움직여야 한다. 후보 모델이나 구조 변경이 실제 한국어 회의에서 유의미한 개선을 만드는지는 미확인이다. **지금:** 임베딩 모델은 그대로다. 분류 모델은 `openai/gpt-6-luna`(강도 `minimal`)로 바뀌었다(`policies/live.yml` `context`, APP-814).
 
 현재 cycle 기록은 모델에게 보인 후보와 최종 change·drop을 남기지만, 의미 단위 추출 실패, 검색 탈락, 예산 탈락, canonicalization 오판을 분리하지 못한다. APP-595의 누적 replay와 평가 기반은 출발점이지만, APP-600의 구조·prompt·retrieval·embedding 조합을 채택할 gold와 요인 실험, 최종 workflow 승격 조건은 이 lane이 정해야 한다. 취소된 APP-602의 독립 EVALUATION 호출을 되살리면 변경과 평가의 소유권이 다시 갈라진다.
 
 ## 설계
 
 ### 명제 정의와 생성 경계
+
+> **상태: 일부 들어감.** 레지스트리와 다섯 종류 정의는 `domain/value_objects/proposition_definition.py` 에 있다. 아래 표의 역할·필수 의미·제외 경계와 거의 같은 문장이다. 다만 레지스트리를 렌더하는 곳은 실험용 `live/candidate` 프롬프트뿐이다. 운영 `live/context` 는 레지스트리에서 만들지 않는다. APP-601 이 이 형식을 재사용하는지는 미확인이다.
 
 철학·논리학의 일반 정의와 HeyMoa의 운영 정의를 구분한다. 일반 정의는 [Stanford Encyclopedia of Philosophy의 proposition 정의](https://plato.stanford.edu/entries/propositions/)처럼 명제를 진릿값과 명제 태도의 대상으로 본다. HeyMoa에서는 여기에 제품 자격을 더한다.
 
@@ -59,6 +104,8 @@ APP-600은 이 명제 정의 형식과 compiler의 첫 구현을 소유한다. A
 
 ### 적격성 관문과 프롬프트 계약
 
+> **상태: 실험 경로만.** `ACCEPT`·`ABSTAIN`·`REJECT` 와 제외·보류 사유 코드(`EXAMPLE`·`HYPOTHETICAL`·`UNADOPTED_PROPOSAL`·`AMBIGUOUS_ACCEPTANCE` 등)는 `application/dto/live/candidate_units.py` 와 `prompts.yml` `live/candidate` 에 들어갔다. 운영 경로에서 이 관문을 대신하는 것은 정밀 판정(`live/precision`, 유지·종류 변경·버림)과 답변 규칙이다(APP-773, APP-736).
+
 명제 후보마다 `ACCEPT`, `ABSTAIN`, `REJECT` 중 하나를 판정한다. 단일 가중 점수로 admission을 결정하지 않고 다음 필수 관문을 각각 통과시킨다.
 
 1. 실제성: 화자나 팀이 내용을 실제로 주장·채택·약속·보고했는가.
@@ -86,11 +133,13 @@ prompt compiler는 긴 철학 설명을 호출마다 그대로 넣지 않고 다
 
 ### 기존 실행 구조와 변경 경계
 
-APP-600은 `live_dispatch`가 소유한 snapshot 조회, retry·timeout, prepared payload 영속화, server apply와 recovery를 바꾸지 않는다. `LiveContextClassifier.classify()`도 한 cycle의 단일 application 경계로 유지한다. 전사와 명제 원장은 server가 정본이고, AI의 `candidate_index`, `transcript_units`, `transcript_unit_segments`는 feed와 전사에서 다시 만들 수 있는 검색용 파생 상태다. 별도 queue·원장·재시도 체계를 만들지 않는다.
+> **상태: 전제가 바뀜.** 이 절은 `live_dispatch` 를 손대지 않는다고 전제했다. 그러나 같은 APP-600 착륙(#197, APP-736 흡수)이 `live_dispatch` 를 다시 세웠다. prepared payload 영속화와 피드 루프는 지워졌다. 시도는 `STARTED`·`PROCESSED`·`FAILED` 로그가 되었고, 재시도는 폴링 재처리가 맡는다. 자세한 것은 [APP-736 spec](../APP-736/spec.md). 아래 그림은 candidate 실험 경로의 설계이고 운영 경로가 아니다.
+
+APP-600은 `live_dispatch`가 소유한 snapshot 조회, retry·timeout, ~~prepared payload 영속화~~(폐기 — APP-736 이 payload 열을 지웠다), server apply와 recovery를 바꾸지 않는다. `LiveContextClassifier.classify()`도 한 cycle의 단일 application 경계로 유지한다. 전사와 명제 원장은 server가 정본이고, AI의 `candidate_index`, `transcript_units`, `transcript_unit_segments`는 서버 스냅숏과 전사에서 다시 만들 수 있는 검색용 파생 상태다(피드 루프는 APP-736 에서 없앴다. 지금은 cycle 머리의 스냅숏과 cycle 밖 색인 작업이 채운다). 별도 queue·원장·재시도 체계를 만들지 않는다.
 
 `DraftUnit`, `TranscriptCluster`, `SemanticTransition`은 classifier graph 안의 비영속 단위다. 정의와 판정 정책은 application policy가 소유하고 prompt compiler와 평가가 이를 소비한다. infrastructure agent는 prompt·schema·provider 호출만 맡고, application service가 근거·target·묶음 불변식을 검증해 `Change[]`로 compile한다. 구체 필드, 상한과 정책값은 코드가 정본이다.
 
-production 기준선은 현재의 query embedding 한 번, 같은 `note_id`를 대상으로 한 DB 측정 한 번, 구조화 LLM 호출 한 번을 보존한다. 논리적 단계를 분리한다는 이유로 모델·embedding·DB 왕복을 단계마다 하나씩 추가하지 않는다. 다중 query, 별도 classifier 호출과 완전 분리형 canonicalizer는 기준선보다 품질 또는 효율에서 사전등록한 개선을 입증해야 활성화할 수 있는 평가 후보다.
+production 기준선은 현재의 query embedding 한 번, 같은 `note_id`를 대상으로 한 DB 측정 한 번, 구조화 LLM 호출 한 번을 보존한다. **지금:** 운영은 정밀 판정 호출이 하나 더 붙어 productive cycle 에 LLM 호출 둘이다(APP-773). 이 결정은 이 문서의 S1~S3 비교를 거치지 않았고, 근거는 APP-773 의 v1~v6 실험이다. 논리적 단계를 분리한다는 이유로 모델·embedding·DB 왕복을 단계마다 하나씩 추가하지 않는다. 다중 query, 별도 classifier 호출과 완전 분리형 canonicalizer는 기준선보다 품질 또는 효율에서 사전등록한 개선을 입증해야 활성화할 수 있는 평가 후보다.
 
 ```mermaid
 flowchart LR
@@ -112,6 +161,8 @@ flowchart LR
 
 ### 전사 군집과 생성 전 필터
 
+> **상태: 실험 경로만.** 군집 역할 넷은 `TranscriptClusterRole` 로 들어갔다. 별도 빠른 classifier(S2·S3)는 코드에서 찾지 못했다 — 아직 구현 안 됨.
+
 현재 `BATCH`는 처리 시점으로 묶인 실행 단위이지 하나의 의미 단위가 아니다. classifier 후보는 `WINDOW`와 `BATCH`에서 같은 주장·제안, 그에 대한 수락·거절·정정, 같은 조건과 결과, 같은 실행 약속 또는 같은 미해결 상태를 이루는 발화를 `TranscriptCluster`로 묶는다. 주제나 어휘가 비슷하다는 이유만으로 서로 독립적으로 승인할 결정·액션·이슈를 합치지 않는다.
 
 군집은 생성 시점의 역할에 따라 잡음, 문맥 전용, 명제 후보, 판단 불가로 가른다. 맞장구·회의 진행·중복 같은 잡음은 후속 의미 처리에서 제외할 수 있다. 미채택 제안·예시·가정·질문은 지금 명제를 만들지 않는 문맥 전용 군집으로 남겨 같은 회의의 후속 발화가 채택·수락·해결할 때 다시 찾는다. 명제 후보만 `DraftUnit`으로 정규화한다. 불명확한 군집은 원장을 바꾸지 않되 recall을 훼손할 수 있는 사전 hard drop으로 처리하지 않는다.
@@ -121,6 +172,8 @@ flowchart LR
 별도 classifier cascade는 확정 구조가 아니라 평가 후보다. 빠른 classifier가 잡음·문맥 전용 cycle에서 비싼 생성 호출을 생략할 수 있지만 productive cycle에는 직렬 왕복을 더한다. 단일 호출 안에서 군집·적격성·명제·전이를 구조화하는 안, classifier와 current retrieval을 병렬 실행하는 안, 별도 classifier 뒤 통과 군집만 생성하는 안을 같은 replay에서 비교한다. classifier가 더해진 것만으로 구조 개선으로 보지 않는다.
 
 ### 근거 전사와 의미 전이
+
+> **상태: 실험 경로만.** `DraftUnit`·`SemanticTransition` 은 `application/dto/live/candidate_units.py` 에 있고 `infrastructure/agent/live/candidate_resolve.py` 가 `Change[]` 로 바꾼다. 운영 `changes` 경로에서는 쓰지 않는다.
 
 모델 출력과 원장 `Change` 사이에 영속하지 않는 `DraftUnit`과 `SemanticTransition`을 둔다. `DraftUnit`은 원문의 최소 독립 주장과 종류 후보, 주어·대상, 조건·시점·범위·상태 같은 qualifier, 실제 발화 근거와 앞 문맥 참조를 가진다. 전사 본문은 cycle 기록에 복제하지 않고 segment 식별자와 판정 provenance를 남긴다.
 
@@ -136,6 +189,8 @@ transition compiler는 전체 묶음의 target revision, 중복 target, evidence
 
 ### 조건부 생성·검색 체이닝
 
+> **상태: 아직 구현 안 됨.** 조건부 재검색과 두 번째 canonicalization 호출은 코드에서 찾지 못했다. 운영의 두 번째 호출은 정밀 판정(APP-773)이며, 이 절의 canonicalization 과 역할이 다르다. 정밀 판정은 target 대응을 고치지 않고 새 명제의 유지·종류 변경·버림만 정한다.
+
 기본 경로는 retrieval 결과와 전사를 한 번의 구조화 LLM 호출에 넣고, 출력 안에서 군집·적격성·`DraftUnit`·잠정 transition을 분리한다. 자유로운 장문 분석 대신 제한된 판정 사유와 구조화 단위를 받아 output token을 통제한다. 후보가 추출 판단에 미치는 편향은 완전 분리형 평가 arm과 gold shortlist 교체 실험으로 측정한다.
 
 기존 target과 명확한 `1→1` 대응은 그대로 compile한다. 하나의 draft가 유사한 target 여러 개를 가리키거나, 모델이 새 명제를 제안했지만 강한 기존 후보가 있거나, 수렴·분배 target이 겹치거나, 정정과 새 명제가 구분되지 않을 때만 조건부 재검색과 두 번째 canonicalization 호출을 허용한다. 전사 자체가 부족한 `ABSTAIN`, schema·scope·revision 위반, 검색 레인 전체 실패를 같은 정보로 다시 모델에 묻지 않는다.
@@ -143,6 +198,8 @@ transition compiler는 전체 묶음의 target revision, 중복 target, evidence
 두 번째 호출은 새 의미 단위를 만들지 않고 첫 결과의 draft·근거와 확장된 후보 사이 대응만 고친다. 두 호출이 다른 의미 단위 집합을 내면 첫 결과를 유지하지 않고 해당 묶음을 판단 불가로 끝낸다. 조건부 호출의 진입 사유, 후보 증분, 판정 수정 여부와 호출별 지연·비용을 cycle provenance에 남긴다. 모델 호출 상한과 timeout은 live 정책 코드가 소유한다.
 
 ### 검색 레인과 융합
+
+> **상태: 아직 구현 안 됨.** 지금 검색은 표면형(trigram)·식별자(근거 sequence 근접)·의미(cosine)·되살리기 네 축을 같은 가중치 1.0 으로 RRF 에 넣는다(`application/services/live/retrieval.py`). lexical 레인 추가, relevance 와 reserve 분리, hydration 은 없다. 검색 pilot 결과는 heymoa-ai `docs/issues/APP-600-live-proposition-retrieval/retrieval-pilot-report.md` 에 따로 있고 운영 정책을 바꾸지 않았다. 「`note_id` 하나로 고정」은 그대로다.
 
 검색 범위는 현재처럼 `note_id` 하나로 고정한다. live Retriever는 회의 안의 현재 명제와 원문 단위만 다루며, 회의가 끝난 뒤 프로젝트 기억과의 충돌·관계 분석을 수행하지 않는다.
 
@@ -157,6 +214,8 @@ lexical 구현, dense 모델, 질의 형태, RRF 참여 레인과 reserve 배분
 OpenRouter 임베딩 후보는 현행 모델을 기준선으로 두고 한국어·질의 지시·차원·비용 조건이 다른 후보를 같은 판정 셋에서 비교한다. 모델만 바꾼 결과와 구조를 바꾼 결과를 분리한다. provider allowlist, zero-data-retention과 data collection 정책을 통과하지 못한 route는 실제 회의 후보에서 제외한다. 차원이나 모델이 달라지면 ADR-0013과 프로젝트 migration 문서에 따라 새 vector column·index를 병렬로 만들고 새 공간의 벡터만 서로 비교한다.
 
 ### APP-600 평가안
+
+> **상태: 일부 실행, 판정 실패.** S1 후보만 합성 데이터 `synthetic-live-power-226` 으로 smoke 1 → 2 → 4 를 돌렸다(2026-09-15). 실행 7/7 성공, 기대 5/7 통과, smoke 4 에서 2/4 로 recall 관문을 못 넘어 `REDESIGN_REQUIRED` 로 멈췄다. holdout A/B·pair·제품 통합 benchmark 는 미실행이고 운영 기본 `live.s0` 은 바뀌지 않았다(heymoa-ai `docs/issues/APP-600-live-proposition-retrieval/experiment-report.md`). S0·S2~S4 비교, group split, 사전등록 gate 는 아직 구현 안 됨. 실제 운영 변경(게이트·필터·정밀 판정)은 이 평가안이 아니라 `tests/replay` 의 실제 회의 12 세션 재생과 부호 검정으로 정했다(APP-736·APP-773·APP-761).
 
 APP-600은 취소된 APP-602의 별도 EVALUATION lane을 다시 만들지 않는다. 대신 이 이슈가 바꾸는 명제 정의, prompt, 구조, retrieval, embedding, transition의 기준선·gold·대조 실험·채택 판단을 같은 spec과 구현 브랜치에서 완결한다. APP-595의 실행기·누적 replay·manifest·결과 보관 형식을 사용하고, APP-605가 소유할 공통 criterion schema·집계·shadow hook·LLM 판정자 교정을 중복 구현하지 않는다.
 
@@ -204,6 +263,8 @@ embedding은 선택한 구조를 고정한 뒤 current와 후보 모델을 비�
 코드 검사는 source·proposal ID, note scope, revision, cutoff, evidence와 group atomicity를 판정한다. LLM 의미 rubric은 원문이 의미 단위·종류·transition을 뒷받침하는지만 판정한다. 코드가 거절할 수 있는 위반을 의미 점수로 상쇄하지 않고, 판단 불가와 실행 실패를 통과로 바꾸지 않는다. 사람 gold와 일치하도록 보정되지 않은 LLM 판정 결과는 활성화 근거로 사용하지 않는다.
 
 ### 호환성과 활성화
+
+> **상태: 활성화 안 됨.** 레지스트리·중간 단위는 배포됐지만 기존 출력과 shortlist 정책을 유지한다는 첫 단계까지만 왔다. S1 은 smoke 에서 멈춰 shadow 로도 돌지 않는다. kill switch 자리인 `src/heymoa/infrastructure/policies/` 는 그대로이고, 출력 형식 전환은 `output_format`(`changes`·`candidate`) 정책 값이다.
 
 APP-595가 병합되고 current 구조의 누적 replay 기준선이 고정된 뒤 구현을 시작한다. 명제 레지스트리와 compiler, 중간 단위, 단계별 trace와 레인별 진단을 먼저 배포하되 기존 output과 shortlist 정책을 유지한다. 이어 S1을 shadow로 실행하고, 전사 군집의 사전 필터 가치가 확인될 때만 S2·S3를 비교한다. S4는 production apply를 하지 않는 oracle로 유지한다.
 
@@ -291,27 +352,29 @@ embedding 후보는 기존 column·index를 유지한 채 새 공간을 백필�
 
 ## 성공 기준
 
-- [ ] 명제 정의 레지스트리에서 live prompt 종류 절과 구조화 출력의 허용 종류를 만들거나 전수 대조하고, 불일치 검사가 배포를 막는다.
+> 2026-10-03 대조: 체크한 항목은 운영 경로에서 확인한 것이다. 「(실험 경로만)」은 candidate 형식에만 들어간 것이다. 나머지는 아직 구현 안 됨 또는 미확인이다.
+
+- [ ] 명제 정의 레지스트리에서 live prompt 종류 절과 구조화 출력의 허용 종류를 만들거나 전수 대조하고, 불일치 검사가 배포를 막는다. (일부: candidate 프롬프트·schema 만 레지스트리에서 만들고 단위 테스트로 대조. 운영 프롬프트와 배포 차단은 미확인)
 - [ ] 일반 명제와 HeyMoa 명제를 구분하고, 프로젝트 상태·실행 약속·미해결 문제·진행 변화·판단 근거라는 제품 효용이 없는 대화 이벤트는 명제 원장에 들어가지 않는다.
-- [ ] 각 의미 단위가 실제성·근거 충실성·프로젝트 효용·독립 검토 가능성·종류 적합성을 거쳐 `ACCEPT`·`ABSTAIN`·`REJECT`로 판정되고, 필수 관문 실패를 보조 점수가 상쇄하지 않는다.
+- [ ] 각 의미 단위가 실제성·근거 충실성·프로젝트 효용·독립 검토 가능성·종류 적합성을 거쳐 `ACCEPT`·`ABSTAIN`·`REJECT`로 판정되고, 필수 관문 실패를 보조 점수가 상쇄하지 않는다. (실험 경로만)
 - [ ] 예시·가정·미채택 제안·인용·회의 메타 등 hard rejection과 모호한 생략·수락·위험의 `ABSTAIN`이 원인 코드로 구분되며 둘 다 retrieval과 원장 변경을 일으키지 않는다.
 - [ ] `DECISION`·`ACTION_ITEM`·`ISSUE`·`STATUS_REPORT`·`INSIGHT`의 제품 역할, 필수 의미, 제외 경계와 대조쌍이 같은 레지스트리에서 prompt로 compile된다.
-- [ ] 새 live 출력은 `AGENDA`와 `QUESTION`을 생성하지 않으며, 추적할 질문형 발화는 근거 있는 `ISSUE`로 정규화한다. 단순 정보 요청과 안건 전환은 명제를 만들지 않는다.
-- [ ] 기존 `AGENDA`·`QUESTION` 원장과 `RESOLVE` 기록을 decode·render·replay할 수 있고, 기존 데이터를 새 종류로 자동 재작성하지 않는다.
+- [x] 새 live 출력은 `AGENDA`와 `QUESTION`을 생성하지 않으며, 추적할 질문형 발화는 근거 있는 `ISSUE`로 정규화한다. 단순 정보 요청과 안건 전환은 명제를 만들지 않는다. (출력 schema·`live/context` 프롬프트로 확인. 정규화 품질은 미확인)
+- [x] 기존 `AGENDA`·`QUESTION` 원장과 `RESOLVE` 기록을 decode·render·replay할 수 있고, 기존 데이터를 새 종류로 자동 재작성하지 않는다. (`derive_changes.py` 의 legacy `QUESTION` RESOLVE 경로. replay 확인은 미확인)
 - [ ] APP-601이 APP-600의 명제 정의 compiler 계약을 재사용하며 관계·담당·기한·assignment 추출은 APP-600 코드에 중복 구현되지 않는다.
-- [ ] `DraftUnit`과 `SemanticTransition`을 거쳐 수렴·분배·재구성 묶음의 target revision·evidence·예산·원자성을 검증한 뒤 기존 `Change[]`로 compile한다.
-- [ ] `live_dispatch`의 snapshot·retry·prepared apply·recovery와 `LiveContextClassifier.classify()` 경계를 유지하고, `TranscriptCluster`·`DraftUnit`·`SemanticTransition`을 별도 원장이 아닌 classifier 내부 비영속 단위로 다룬다.
+- [ ] `DraftUnit`과 `SemanticTransition`을 거쳐 수렴·분배·재구성 묶음의 target revision·evidence·예산·원자성을 검증한 뒤 기존 `Change[]`로 compile한다. (실험 경로만)
+- [ ] `live_dispatch`의 snapshot·retry·~~prepared apply~~(폐기 — APP-736)·recovery와 `LiveContextClassifier.classify()` 경계를 유지하고, `TranscriptCluster`·`DraftUnit`·`SemanticTransition`을 별도 원장이 아닌 classifier 내부 비영속 단위로 다룬다.
 - [ ] 전사 군집이 제안→수락, 요청→수락, 질문→지속 이슈, 가정→조건부 규칙, 보고→결론, 주장→정정·철회를 연결하면서 독립 명제를 주제 유사성만으로 합치지 않는다.
 - [ ] 잡음·문맥 전용·명제 후보·판단 불가 군집이 구분되고, 문맥 전용 군집은 현재 명제를 만들지 않으면서 후속 cycle의 chaining에서 회수된다.
 - [ ] 모든 accepted 명제와 transition에서 직접 근거와 내용 완성에 필요한 앞 문맥을 segment까지 추적할 수 있고, citation만 읽어 내용·종류·변경 이유를 검토할 수 있다.
 - [ ] 필수 citation이 예산 때문에 조용히 잘리지 않고, 표현할 수 없는 묶음은 원장을 바꾸지 않은 채 보류·분리·계약 한계로 구분된다.
 - [ ] 현재 계약으로 의미를 보존할 수 없는 전이는 원장을 바꾸지 않고 별도 사유로 관측되며 `RETRACT`·`CORRECT`로 위장되지 않는다.
 - [ ] production 기준선은 query embedding·같은 note DB 측정·구조화 LLM 호출을 각각 한 번으로 유지하고, 별도 classifier·다중 query·후보 전사 hydration·두 번째 canonicalization은 측정된 진입 사유와 호출 비용을 남긴다.
-- [ ] live 검색의 모든 DB 조회와 후보가 같은 `note_id`에 묶이고 프로젝트 기억이나 다른 회의 명제가 shortlist에 들어오지 않는다.
+- [ ] live 검색의 모든 DB 조회와 후보가 같은 `note_id`에 묶이고 프로젝트 기억이나 다른 회의 명제가 shortlist에 들어오지 않는다. (설계 의도는 유지. 검증 기록은 미확인)
 - [ ] lexical·dense·fuzzy relevance 결과와 recency·미색인·revival reserve가 별도 trace에 남으며, RRF는 평가에서 독립 relevance로 확인된 레인만 결합한다.
 - [ ] relevance 레인 하나의 실패는 다른 레인과 reserve로 저하 처리하고, 모든 relevance 레인 실패는 빈 성공이 아니라 실패로 남아 원장을 바꾸지 않는다.
 - [ ] current embedding과 후보 embedding을 서로 다른 column·index에서 비교하고, model·dimension이 다른 벡터를 한 순위 계산에 섞지 않는다.
-- [ ] S0~S4와 compiler·prompt·군집·필터·citation hydration·lexical·fusion ablation이 같은 원본·prior state·예산으로 실행되고 구조 효과, 모델 효과와 상호작용을 따로 설명하는 보고서가 남는다.
+- [ ] (S1 smoke 만 실행, `REDESIGN_REQUIRED`) S0~S4와 compiler·prompt·군집·필터·citation hydration·lexical·fusion ablation이 같은 원본·prior state·예산으로 실행되고 구조 효과, 모델 효과와 상호작용을 따로 설명하는 보고서가 남는다.
 - [ ] 교정 전사, 전체 WINDOW, gold 군집·draft·query·shortlist·transition을 차례로 교체하는 실행이 최초 정보 손실 단계를 전사·문맥·군집·추출·검색·canonicalization·apply로 구분한다.
 - [ ] 전체 cycle과 productive cycle의 호출·token·비용·p50·p95가 분리되고, 선택한 구조가 품질 또는 효율의 최소 개선폭을 넘으면서 다른 핵심 축과 필수 전사 근거에서 비열등하다.
 - [ ] 회의·프로젝트 group split과 잠근 holdout을 사용하고, 최소 유의 개선폭·비열등·지연·비용 gate가 결과를 보기 전에 실험 정의에 기록된다.

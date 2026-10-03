@@ -134,11 +134,11 @@ agent의 도구 전이와 ontology 관계, scope 권한은 원문이 구체적�
 
 ## APP-595의 현재 평가와 대조
 
-[현재 판정 형식](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/benchmarks/grading/rubric.py) 69~76행의 Judgment는 grade·단일 fix_tag·reason을 받는다.
-[현재 judge 지시](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/benchmarks/grading/judge.py) 63~76행은 등급과 태그를 프롬프트에 넣지만 rubric.missing 목록은 렌더하지 않는다.
-[현재 live rubric](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/benchmarks/grading/rubrics/live-batch.yaml) 2~3행은 참조 명제·배치 간 누적이 없어 놓침·안 이음·안 고침을 셀 수 없다고 적는다.
+현재 판정 형식(heymoa-ai `benchmarks/grading/rubric.py`, APP-595 당시 경로) 69~76행의 Judgment는 grade·단일 fix_tag·reason을 받는다.
+현재 judge 지시(heymoa-ai `benchmarks/grading/judge.py`, APP-595 당시 경로) 63~76행은 등급과 태그를 프롬프트에 넣지만 rubric.missing 목록은 렌더하지 않는다.
+현재 live rubric(heymoa-ai `benchmarks/grading/rubrics/live-batch.yaml`, APP-595 당시 경로) 2~3행은 참조 명제·배치 간 누적이 없어 놓침·안 이음·안 고침을 셀 수 없다고 적는다.
 같은 파일의 7~11행 등급은 그 항목을 요구하므로 입력 계약부터 보완해야 한다.
-[현재 품질 집계](../../../../../../../../Projects/HeyMoa/heymoa-ai/.worktrees/app-595/benchmarks/report/metrics.py) 228~253행은 grade≥4를 채택률, grade=1을 폐기율, grade=1이면서 근거 태그를 헛것률로 센다.
+현재 품질 집계(heymoa-ai `benchmarks/report/metrics.py`, APP-595 당시 경로) 228~253행은 grade≥4를 채택률, grade=1을 폐기율, grade=1이면서 근거 태그를 헛것률로 센다.
 이는 claim 단위 hallucination rate나 실제 사용자 채택률과 같지 않다.
 한 출력에서 종류·근거 오류가 같이 나도 단일 태그 때문에 다른 오류가 집계에서 사라진다.
 
