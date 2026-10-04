@@ -59,4 +59,4 @@
 - 브랜치: heymoa-web `feature/app-864-summary-four-sections` (dev `d37e8a7` 기준)
 - 화면: `components/notes/review/review-board.tsx`, `review-overview.tsx`, `review-section.tsx`, `review-row.tsx`
 - 판정: `lib/notes/review/sections.ts` 의 `isSummarySection` · `isSummaryKind`, `lib/notes/review/topics.ts` 의 `topicChips(…, shown)`
-- 리뷰: codex. 처음엔 감추기만 했다가 감춘 항목을 고칠 길이 없다는 지적에 「그 밖의 항목」으로 접었고, 사용자 결정으로 다시 감추고 위 세 군데를 맞췄다. 이어 관련 항목을 자른 뒤 거르던 순서와, 반영 뒤 선택 저장 실패를 고쳤다
+- 리뷰: codex. 처음엔 감추기만 했다가 감춘 항목을 고칠 길이 없다는 지적에 「그 밖의 항목」으로 접었고, 사용자 결정으로 다시 감추고 위 세 군데를 맞췄다. 이어 관련 항목을 자른 뒤 거르던 순서, 반영 뒤 선택 저장 실패(제안 단위로 기억), 할 일 저장과 선택 저장 사이에 확정이 열리던 틈(재조회를 할 일 저장의 `onSuccess` 로)을 고쳤다. 11회차는 지적 없음
