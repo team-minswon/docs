@@ -82,7 +82,9 @@
 
 ## 구현 기록
 
-- 브랜치: heymoa-web `feature/app-863-note-timeline-tab` (dev `56e5deb` 기준)
+- 브랜치: heymoa-web `feature/app-863-note-timeline-tab` (dev `56e5deb` 기준) → dev squash `d37e8a7`
+- 리뷰: codex 7회차. P2 를 6회 고쳤다 — 골라 본 상태의 관계 점프, 답변 중 반응형 레일 숨김, 철회된 질문 분류, 끝 따라가기, 놓친 변경 안내, 접었다 펼 때 쓰던 질문 유실, 안건 근거 경로, 항목 사이 공백 표시(뺐다)
+- 탭 이름 옆 항목 수는 사용자 요청으로 뺐다
 - 화면: `components/notes/note-timeline.tsx`, `components/notes/note-agent-rail.tsx`, `components/notes/note-panel.tsx`
 - 순수 함수: `lib/notes/proposals/timeline.ts`
 - 지운 것: `components/notes/proposal-rail.tsx`, `components/notes/proposal-card.tsx`
