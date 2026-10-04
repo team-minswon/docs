@@ -64,3 +64,7 @@ APP-864 는 섹션을 넷으로 줄이기만 했다. 화면은 여전히 왼쪽 
 ## 구현 기록
 
 - 브랜치: heymoa-web `feature/app-865-summary-document` (dev `fdbe92e` 기준)
+- 화면: `components/notes/review/` 의 `review-head` · `meeting-map` · `topic-index` · `evidence-quotes`(새로), `review-board` · `review-row` · `review-section` · `section-block` · `confirm-bar`, `components/heymoa/due-cell`(칩 모양), `components/notes/copy-markdown-button`(아이콘만)
+- 계산: `lib/notes/review/moments.ts`(인용 → 때 · 근거 발언 · 지도 눈금 · 길이 표기), `lib/notes/review/topics.ts` 의 `topicDigests`
+- 지도 표시: 바로 앞 표시와 막대 길이의 1.2% 안이면 한 묶음이고 누를 때마다 다음 항목으로 간다. 누를 자리는 옆으로 넓히지 않는다. 그 줄로 가는 스크롤은 `Collapse` 높이 전환이 끝난 뒤(240ms)다
+- 리뷰: codex 5회차. 접힌 줄로 가는 「제안으로 가기」, 포개지는 지도 표시(같은 때 · 칸 경계 · 넓힌 누를 자리), 펼침 중 스크롤을 고쳤고 5회차는 지적 없음
