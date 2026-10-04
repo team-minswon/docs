@@ -61,3 +61,8 @@
 ## 구현 기록
 
 - 브랜치: heymoa-web `feature/app-866-landing-catch-up` (dev `c019327` 기준)
+- 화면: `components/heymoa/landing/` 의 `product-shot` · `use-demo` · `steps` · `mocks` · `flow` · `features` · `feature-mocks` · `faq` · `shell`, `landing-client.tsx`, `app/globals.css` 랜딩 움직임
+- 공용: `components/notes/timeline-tone-icon.tsx`(타임라인 유형 아이콘을 뗐다), `lib/people/avatar-key.ts`(얼굴 열쇠 함수 — `"use client"` 모듈 밖으로 옮겨 서버 컴포넌트인 랜딩 목업과 `lib` 가 부를 수 있다), `--lp-role-*` · `--lp-success` 토큰
+- 띠 사이 같은 회의: 히어로 · 작동 방식 · 기능 소개가 「3차 스프린트 킥오프」(9월 1일 화요일, 김민서 · 박지훈 · 이서연 · 정우재 = 화자 A–D) 하나를 그린다. 얼굴 열쇠는 `shell.tsx` 의 `FACE_KEY` 하나다
+- 설계와 달라진 것: 자동 반복 시연에 「일시정지 / 재생」 버튼을 더했다(WCAG 2.2.2). 스크린 리더는 방문자가 보낸 질문의 답만 다 흐른 뒤 한 번 읽는다. 00:44 대사는 이유가 있는 에이전트를 가리킨다(이유는 2차 회의록에 있다)
+- 리뷰: 반박 검증 리뷰(관점 넷, 확인 18 · 반박 4) → 수정 → codex. 남긴 것: 「사실 대조판」 시안 동기화, 약관 · 처리방침 문구, 앱 온보딩 문구
