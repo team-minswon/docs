@@ -30,6 +30,7 @@
 | 서버 | dev `01c0f579`, [PR #347](https://github.com/team-minswon/heymoa-server/pull/347), [Deploy 37290569536](https://github.com/team-minswon/heymoa-server/actions/runs/37290569536) 성공 | ECS revision 77 rollout `COMPLETED`, healthy task 2개, migration 1604 및 startup 성공 |
 | 웹 최초 호환 배포 | main·dev `232ec5c`, tree `9164980` | Vercel production `5sfFPBEYm`와 preview `FZoBppeF` 모두 `READY`, production에 `heymoa.app` alias 연결 |
 | 아이콘 변경 후 웹 배포 | main·dev `c592dabd103012cef4b9b8c56cb7c4cfb67eeded`, tree `81d520d` | Vercel production `dpl_71yjbqc3JWU66MyKJ1wdMmG4W9mR`와 preview `dpl_65ee399rvrBtTRB72F1qBbQ9bR5m` 모두 도구로 `READY` 확인 |
+| APP-894 시작 전 종료 개선 | local PRO `0eb0b01` → main·dev `9c0d1ac808f6abf2123ef1d0cd166ee40d3f13b2`, tree `6ef1e8d85c229c200801722e60553671d9d310cf` | 정상 push와 검증 source `bbcfc53` 대비 tree 일치 확인. Vercel production `dpl_GHE9DqsKEmhjuSPq8nPo5oawfJrc` 및 dev preview `dpl_8nUj2RynjLMLUTNxPFABttENCYPR` 모두 MCP로 `READY` 확인 |
 
 웹은 검증한 로컬 후보를 main·dev에 일반 Git push하여 기존 Vercel 자동 배포로 반영했습니다. 원격 작업 브랜치와 PR은 만들지 않았습니다. dev에 main을 일반 merge하여 두 브랜치의 SHA와 이력을 연결했고 이후 dev→main fast-forward 승격이 가능하도록 했습니다. 데스크톱 Actions는 수동 패키징만 담당합니다.
 
@@ -50,6 +51,8 @@ Apple은 새 macOS에서 기존 둥근 사각형 Mac 아이콘을 template에 �
 이 source는 local PRO `7bc6cd6`을 거쳐 main·dev `c592dabd`에 반영됐으며 source와 배포 commit의 tree가 정확히 일치했습니다. 검증 후 main·dev를 atomic push했고 원격 작업 브랜치와 PR은 만들지 않았습니다. 브라우저에서 확인한 `minswon-official` 계정으로 dev `c592dabd`의 [Desktop Actions 두 번째 실행](https://github.com/team-minswon/heymoa-web/actions/runs/37294440492)을 수동 요청했습니다. source-policy와 Mac ARM·Intel·Windows 패키징이 모두 성공했습니다. 두 Mac 아키텍처의 DMG·ZIP 및 Windows x64 NSIS 설치 파일 총 5개의 SHA-256을 검증했고, ASAR allowlist·compiled 모듈·ICNS·Windows ICO도 검증했습니다. 안전한 전체 hash와 파일별 검증 근거는 `/Users/kms/.cache/heymoa-harness/app895-actions-37294440492/verification-manifest.json`에 있습니다. 이 파일 생성 결과는 실제 설치 앱의 작동이나 공개 Release 게시를 뜻하지 않습니다.
 
 ## 빌드 경계
+
+APP-894 후속 source `9c0d1ac`의 [Desktop Actions 세 번째 실행](https://github.com/team-minswon/heymoa-web/actions/runs/37296653557)은 브라우저의 `minswon-official` 계정을 확인한 뒤 dev 대상으로 수동 시작했습니다. 기록 시점에는 `in_progress`이며 아직 CI 설치 파일 완료로 판단하지 않습니다. 로컬 Mac ARM `package:dir`는 새 source로 검증했으며 `/Applications/HeyMoa.app`도 같은 패키지로 갱신하고 ASAR·ICNS hash 일치를 확인했습니다. 이 복사 검증은 앱 실행 수용을 포함하지 않습니다. 실제 로그인은 사용자 Google 법적 동의 확인을 기다리며 Release·cask는 게시하지 않았습니다.
 
 Electron은 desktop workspace의 dev dependency로 둡니다. 패키징 files allowlist에는 compiled main/preload·아이콘·라이선스만 넣고 `.next`·웹 source·웹 node_modules는 제외합니다. 웹 Vercel install에서는 Electron binary 다운로드를 피하고 기존 root/build command를 유지합니다. CI는 OS·아키텍처별 산출물과 압축/설치 후 크기를 기록합니다. 서명 비밀은 repo에 넣지 않습니다.
 
