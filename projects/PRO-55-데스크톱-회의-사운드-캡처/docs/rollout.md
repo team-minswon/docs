@@ -21,6 +21,23 @@
 
 현재 확인한 개발 Mac에는 유효한 배포 서명 identity가 없습니다. 사용자가 Apple Developer 계정을 준비하기 전에는 unsigned preview로 명시합니다. macOS 자동 업데이트는 서명 요구를 충족한 뒤 활성화하고 그 전에는 새 버전 다운로드로 안내합니다. Homebrew는 동일 파일을 받는 자체 tap 선택지이며 Gatekeeper 우회 옵션을 제공하지 않습니다.
 
+## 운영 배포 확인 — 2026-10-05
+
+서버와 웹의 호환 배포를 확인했습니다. 설치 앱의 로그인·녹음 수용과 공개 배포는 아직 완료하지 않았습니다.
+
+| 대상 | 배포 근거 | 확인한 범위 |
+|---|---|---|
+| 서버 | dev `01c0f579`, [PR #347](https://github.com/team-minswon/heymoa-server/pull/347), [Deploy 37290569536](https://github.com/team-minswon/heymoa-server/actions/runs/37290569536) 성공 | ECS revision 77 rollout `COMPLETED`, healthy task 2개, migration 1604 및 startup 성공 |
+| 웹 | main·dev `232ec5c`, tree `9164980` | Vercel production `5sfFPBEYm`와 preview `FZoBppeF` 모두 `READY`, production에 `heymoa.app` alias 연결 |
+
+웹은 검증한 로컬 후보를 main·dev에 일반 Git push하여 기존 Vercel 자동 배포로 반영했습니다. 원격 작업 브랜치와 PR은 만들지 않았습니다. dev에 main을 일반 merge하여 두 브랜치의 SHA와 이력을 연결했고 이후 dev→main fast-forward 승격이 가능하도록 했습니다. 데스크톱 Actions는 수동 패키징만 담당합니다.
+
+운영 API에서 쿠키 없는 `GET /v1/auth/session`은 `200 anonymous`, `Cache-Control: no-store`, `Set-Cookie` 없음으로 응답했습니다. 인증이 필요한 `/v1/auth/me`는 `401`을 유지했습니다. desktop start는 `200`, authorize는 `302`, Google 인증 화면 이동도 `302`였으며 Google redirect URI는 기존 HTTPS `/v1/auth/oauth2/callback/google`을 사용했습니다. 이 확인은 Google 계정 인증 완료와 native callback 복귀·쿠키 교환 성공을 포함하지 않습니다.
+
+안전한 상태·경로만 남긴 로컬 증거는 `/Users/kms/.cache/heymoa-harness/pro-55-final-native-qa/operating-session-probe.json`과 `operating-desktop-authorize.json`입니다. 문서에는 token·code·ticket·cookie 원문이나 인증 로그 본문을 옮기지 않습니다.
+
+공개 GitHub Release와 Homebrew cask는 게시하지 않았습니다. 실제 사용자 Google 로그인 후 앱 복귀, 녹음·종료 보호, 최종 full-bleed 아이콘을 포함한 패키지 검증 및 Composer EULA 승인이 남아 있습니다. 각 수용 결과는 [qa.md](qa.md)에 구분하여 기록합니다.
+
 ## 빌드 경계
 
 Electron은 desktop workspace의 dev dependency로 둡니다. 패키징 files allowlist에는 compiled main/preload·아이콘·라이선스만 넣고 `.next`·웹 source·웹 node_modules는 제외합니다. 웹 Vercel install에서는 Electron binary 다운로드를 피하고 기존 root/build command를 유지합니다. CI는 OS·아키텍처별 산출물과 압축/설치 후 크기를 기록합니다. 서명 비밀은 repo에 넣지 않습니다.
