@@ -51,11 +51,11 @@ Apple은 새 macOS에서 기존 둥근 사각형 Mac 아이콘을 template에 �
 
 이 source는 local PRO `7bc6cd6`을 거쳐 main·dev `c592dabd`에 반영됐으며 source와 배포 commit의 tree가 정확히 일치했습니다. 검증 후 main·dev를 atomic push했고 원격 작업 브랜치와 PR은 만들지 않았습니다. 브라우저에서 확인한 `minswon-official` 계정으로 dev `c592dabd`의 [Desktop Actions 두 번째 실행](https://github.com/team-minswon/heymoa-web/actions/runs/37294440492)을 수동 요청했습니다. source-policy와 Mac ARM·Intel·Windows 패키징이 모두 성공했습니다. 두 Mac 아키텍처의 DMG·ZIP 및 Windows x64 NSIS 설치 파일 총 5개의 SHA-256을 검증했고, ASAR allowlist·compiled 모듈·ICNS·Windows ICO도 검증했습니다. 안전한 전체 hash와 파일별 검증 근거는 `/Users/kms/.cache/heymoa-harness/app895-actions-37294440492/verification-manifest.json`에 있습니다. 이 파일 생성 결과는 실제 설치 앱의 작동이나 공개 Release 게시를 뜻하지 않습니다.
 
-### 아이콘 여백 후속 조정 — 로컬 반영
+### 아이콘 여백 후속 조정 — 검증·통합 완료
 
 사용자 요청으로 새 Mac 원본의 rounded alpha를 제거하고 coral 정사각형 네 모서리를 불투명하게 채웠으며 새·마이크를 약 8% 확대했습니다. 메뉴바도 18→20px padding 대신 20px·40px 직접 resize로 바꿨습니다. 이전 `8be01ed`의 rounded-alpha 결정은 해당 source의 이력이며 새 로컬 후보에는 이 후속 결정을 적용합니다.
 
-후보는 base `edcdf26` 위 `fix/app895/tight-icon-padding`의 9개 변경 파일이며 관문 검증 중입니다. 새 로컬 Mac ARM 패키지의 Applications 재설치·재실행 후 세션 유지·워크스페이스 표시와 설치 hash를 확인했습니다. 수치·hash·파일 시안 비교의 한계는 [qa.md](qa.md)의 후속 확인에 기록합니다. Actions #4는 이전 `edcdf26` 산출물이고 새 아이콘의 Actions·원격 배포는 아직 하지 않았습니다. 실제 Dock pixel, 새 패키지의 인증·종료 재검증, 회의 캡처와 Intel·Windows 수용은 별도로 남으며 Release·cask는 미게시입니다.
+source `8dc8d5f1`은 웹 2071개 테스트·lint·typecheck·build·E2E 84개, native 75개·desktop typecheck·icon 검사와 codex 리뷰를 통과했습니다. 검증한 9개 변경 파일을 main·dev `df660d231d0adb5c4cd6d4a9241a4c81fece8f66`로 통합했고 tree `e3101cf523b8907b583ce350aec465e53aef61fc`가 source와 같습니다. 새 로컬 Mac ARM 패키지의 Applications 재설치·재실행 후 세션 유지·워크스페이스 표시와 설치 hash를 확인했습니다. 사용자 요청에 따른 Dock·SystemUIServer 종료 후 자동 재실행도 PID 변경으로 확인했습니다. 수치·hash·파일 시안 비교와 OS 재실행의 한계는 [qa.md](qa.md)의 후속 확인에 기록합니다. Actions #4는 이전 `edcdf26` 산출물이며 새 아이콘의 Actions 설치 파일은 아직 만들지 않았습니다. 실제 Dock pixel, 새 패키지의 인증·종료 재검증, 회의 캡처와 Intel·Windows 수용은 별도로 남으며 Release·cask는 미게시입니다.
 
 ## 빌드 경계
 
