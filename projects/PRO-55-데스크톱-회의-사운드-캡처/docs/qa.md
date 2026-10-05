@@ -62,3 +62,11 @@ APP-895의 Composer EULA 대기는 출시 필수 조건에서 제거했습니다
 당시 검증한 Mac ARM 패키지를 `/Applications/HeyMoa.app`에 복사한 뒤 ICNS와 ASAR hash가 원본과 같은 것을 확인했습니다. 설치 ICNS의 SHA-256은 `6a40558df8518913236f524c656b5117043427615295663cbce4205e1861b047`이며 근거는 `/Users/kms/.cache/heymoa-harness/pro-55-icons/followup/installed-8be01ed-proof.json`입니다. 당시 실행 앱은 별도 `pro-55-release-web/release/mac-arm64/HeyMoa.app`의 이전 QA 버전이었으며 이후 사용자 승인으로 종료했습니다. 그 이전 앱 화면을 최신 패키지의 수용 증거로 쓰지 않습니다. 최신 설치 앱의 별도 로그인·종료 확인에도 실제 Windows·Intel GUI 수용 및 Release·Homebrew 게시는 미완료입니다.
 
 APP-897 공통 타입 소비자 통합은 fresh 검증에서 웹 2071개, native 70개, E2E 84개 통과와 웹 tracing에 desktop 파일이 포함되지 않음을 확인하여 `Done`으로 정리했습니다. 이는 프로젝트 전체나 실제 OS 수용 완료를 뜻하지 않습니다. 운영 로그 확인에서는 2026-10-05 18:53:28.511 KST에 의도적으로 수행한 쿠키 없는 synthetic `POST /v1/auth/refresh`의 `INFO MISSING_TOKEN` 1건이 Grafana에 도착했습니다. 새 session probe가 refresh를 호출했다는 증거나 과거 모든 refresh 실패 원인의 분류로 사용하지 않습니다. 토큰·쿠키·사용자 식별자 및 로그 본문은 기록하지 않습니다.
+
+## 아이콘 여백 후속 확인 — 2026-10-05
+
+사용자가 요청한 여백 축소를 위해 built-in imagegen으로 새 Mac `source-mac.png`를 만들었습니다. 기존 rounded alpha 모서리를 제거하고 coral 정사각형의 네 모서리까지 불투명하게 채웠으며 새·마이크 그림을 약 8% 확대했습니다. 메뉴바 자산은 18px 그림을 20px canvas에 padding하던 단계를 없애고 20px·40px로 직접 resize합니다. alpha 16 기준 실제 그림 높이는 17→20px, Retina는 34→40px로 늘었습니다.
+
+현재 `fix/app895/tight-icon-padding`은 base `edcdf26` 위 로컬 변경 9개 파일이며 관문 검증 중입니다. 새 Mac ARM 패키지를 `/Applications/HeyMoa.app`에 재설치·재실행한 뒤 로그인 세션 유지와 워크스페이스 표시를 확인했습니다. 설치 ASAR는 91005 bytes·SHA-256 `e21f2960405bfa1bb871691a411a3d266b39ad0723a84b53e89544d9853b6801`, ICNS는 `db4cbf81020fddc3210a5af56bc902a65b1f12440e9fbe1ba5829b6ed5b491d4`로 직접 확인했습니다. `/Users/kms/.cache/heymoa-harness/app895-tight-icons-preview/comparison.png`는 파일 시안 비교이며 실제 Dock pixel 실측이 아닙니다.
+
+Actions #4는 이전 source `edcdf26`의 설치 파일 검증입니다. 새 아이콘으로 Actions를 추가 실행하지 않았고 현재 반영은 로컬 패키지에 한정됩니다. 이번 재실행은 새 Google/native 인증 왕복이나 정상 Quit 재검증을 포함하지 않습니다. 기존 인증·종료의 확인 범위와 남은 실제 캡처·Windows/Intel 수용 및 Release·cask 미게시 상태를 유지합니다.
