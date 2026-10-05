@@ -2,7 +2,7 @@
 draftId: PRO-54-I12
 title: (2단계) 연결 화면의 OAuth 연결 목록과 안내 전환
 repository: heymoa-web
-dependsOn: [PRO-54-I08, PRO-54-I11]
+dependsOn: [PRO-54-I08, PRO-54-I11, PRO-54-I14]
 ---
 
 # PRO-54-I12 — (2단계) 연결 화면의 OAuth 연결 목록과 안내 전환
@@ -17,14 +17,14 @@ dependsOn: [PRO-54-I08, PRO-54-I11]
 
 ## 하는 것
 
-- [ ] **목록** — 자격 종류(개인 토큰 / OAuth)와 에이전트 이름을 함께 보이고, 회수는 지금과 같은 버튼으로 한다
+- [ ] **목록** — 자격 종류(개인 토큰 / OAuth)와 에이전트 이름을 함께 보이고, 회수는 지금과 같은 버튼으로 한다. 지난 연결에는 refresh 토큰 재사용으로 끊긴 것([I14](PRO-54-I14-oauth-refresh-rotation.md))을 따로 표시한다
 - [ ] **OAuth 안내를 기본으로** — 에이전트별로 주소만 등록하는 방법을 보인다
   - Claude Code: `claude mcp add --transport http heymoa <MCP 주소>` — 헤더 없이. 명령을 실행한 폴더에만 등록되는 지금 동작은 그대로 둔다(APP-869)
   - Codex CLI: `codex mcp add heymoa --url <MCP 주소>`
   - claude.ai·Claude 앱: 사용자 지정 커넥터에 주소 입력
   - ChatGPT: 커스텀 연결을 쓸 수 있는 요금제 조건을 확인한 뒤 넣는다
 - [ ] **개인 토큰은 다른 자리로** — 「브라우저 없는 환경(CI·서버에서 도는 에이전트)」용으로 보이고, 발급 방법은 지금 그대로다
-- [ ] **운영 순서** — 이 안내는 I07·I11·I08 이 운영에 나간 뒤 운영에 나간다
+- [ ] **운영 순서** — 이 안내는 I07·I11·I14·I08 이 운영에 나가고 I07 의 OAuth 설정을 켠 뒤 운영에 나간다. refresh(I14) 전에 안내가 나가면 사용자가 토큰 만료마다 다시 허락해야 한다
 
 ## 안 하는 것
 
