@@ -71,7 +71,7 @@ I01 작업 전 같은 조건의 웹 production build를 크기 기준선으로 �
 
 ## APP-896 후보 수정 확인 — 운영 반영 전
 
-main·dev `df660d2`와 production Vercel `READY`, 설치 Mac의 빈 워크스페이스 화면 이동 및 운영 익명 session probe는 확인했습니다. 운영 코드 QA의 screen 권한 `denied` 뒤 acquire·UI 대기 장애는 tree `9229de086c8c8948425bcd2cb1977c1ce83bd979` 후보에서 수정했습니다. 같은 권한의 실제 검증에서 `getSources` 거절→dispose→`AUDIO_CAPTURE_FAILED` 완료와 UI 오류 표시, 두 번째 재시도의 완료도 확인했습니다. 후보 패키지 allowlist와 native 80개 테스트는 통과했으며 전체 관문·리뷰·commit·통합은 대기 중입니다. 운영에 아직 적용하지 않아 전체 해결·배포 완료로 판정하지 않습니다. 실제 PCM은 권한 거부로 확인하지 못했고 Zoom·Webex 입력별 PCM·통합 전사와 Windows 수용도 남아 있으므로 공개 Release로 확대하지 않습니다. 수정 전·후의 실제 증거와 한계는 [qa.md](qa.md)의 APP-896 실제 검증 표에 기록합니다.
+main·dev `df660d2`와 production Vercel `READY`, 설치 Mac의 빈 워크스페이스 화면 이동 및 운영 익명 session probe는 확인했습니다. 운영 코드 QA의 screen 권한 `denied` 뒤 acquire·UI 대기 장애는 clean 로컬 후보 `be60a3c7c4e1580b18a19c6cc288a6494614ac69`(tree `9229de086c8c8948425bcd2cb1977c1ce83bd979`)에서 수정했습니다. 같은 권한의 실제 검증에서 `getSources` 거절→dispose→`AUDIO_CAPTURE_FAILED` 완료와 UI 오류 표시, 두 번째 재시도의 완료도 확인했습니다. 후보 패키지 allowlist·native 80개·desktop typecheck·수정 TypeScript eslint, 웹 155 files·2071 tests·lint·typecheck·build·E2E 84개 및 `codex exec review --base dev`를 통과했습니다. 통합·push·설치는 아직 하지 않아 운영·설치 앱은 `df660d2`이며 전체 해결·배포 완료로 판정하지 않습니다. 실제 PCM은 권한 거부로 확인하지 못했고 QA 화면·마이크 권한의 사용자 승인도 대기 중입니다. Zoom·Webex 입력별 PCM·통합 전사와 Windows 수용이 남아 있으므로 공개 Release로 확대하지 않습니다. 수정 전·후의 실제 증거와 한계는 [qa.md](qa.md)의 APP-896 실제 검증 표에 기록합니다.
 
 ## 되돌리기
 
