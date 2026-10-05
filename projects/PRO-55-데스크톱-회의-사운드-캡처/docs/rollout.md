@@ -69,6 +69,10 @@ Electron은 desktop workspace의 dev dependency로 둡니다. 패키징 files al
 
 I01 작업 전 같은 조건의 웹 production build를 크기 기준선으로 측정합니다. 데스크톱 추가만으로 웹 tracing에 Electron 또는 앱 산출물이 들어가면 실패입니다. 웹 client bundle·서버 tracing 증가 항목은 diff로 조사하고 실제 추가 UI/bridge 코드만 설명 가능한 증가로 인정합니다. 전체 .next cache 용량은 배포 크기로 쓰지 않습니다. app.asar 목록에 허용 목록 밖의 웹 파일이 한 개라도 있으면 실패하며, Chromium 런타임을 제외한 앱 코드 크기와 라이브러리 증가를 분리해서 기록합니다. 임의 MB 한계 대신 실제 포함 파일과 전후 측정으로 판정합니다.
 
+## APP-896 출시 차단 — 캡처 시작 실패
+
+main·dev `df660d2`와 production Vercel `READY`, 설치 Mac의 빈 워크스페이스 화면 이동 및 운영 익명 session probe는 확인했습니다. 그러나 production과 hash가 일치하는 캡처 모듈 10개의 native QA에서 screen 권한 `denied`와 microphone `not-determined`를 관측했고, `getSources` 거절 뒤 dispose가 실행되어도 acquire가 완료되지 않아 시작 UI가 대기 상태에 머물렀습니다. 이 장애는 현재 로컬 수정 중이며 해결·배포 완료로 판정하지 않습니다. 수정 통합 후 권한 실패의 완료·오류 안내·재시도를 실제로 확인하고, Zoom·Webex 입력별 PCM·통합 전사와 Windows 수용을 수행하기 전에는 공개 Release로 확대하지 않습니다. 기존 QA 자료와 최신 실패의 적용 범위는 [qa.md](qa.md)의 APP-896 실제 검증 표에 기록합니다.
+
 ## 되돌리기
 
 웹 optional bridge 변경은 기존 브라우저 동작으로 되돌릴 수 있습니다. 앱은 이전 검증 버전 다운로드를 제공하고 호환하지 않는 캡처는 차단합니다. 인증 교환이 추가되면 구 웹 로그인과 병행해 별도 rollback 가능합니다. 기존 미전송 메모리는 프로세스를 강제 종료하면 잃을 수 있으므로 배포·재시작은 녹음이 끝난 뒤 진행합니다.

@@ -44,7 +44,7 @@ APP-894 cleanup source `4a3c4c0`는 웹 155 files·2071 tests, lint·typecheck·
 | 수용 대상 | 현재 판정 | 남은 확인 |
 |---|---|---|
 | Q2 운영 로그인 | Mac ARM Applications 앱의 브라우저 로그인 후 native 워크스페이스·계정 표시 및 재설치 후 세션 유지 확인 | 프로젝트·채팅·기록·설정 전체 기능, Intel·Windows 로그인 수용 |
-| Q3~Q6 운영 캡처·종료 | 미검증 | 실제 입력별 PCM·전사, 권한 오류, 녹음 중 창 닫기와 앱 종료 보호 |
+| Q3~Q6 운영 캡처·종료 | 최신 Mac 캡처 시작 실패 재현, 오디오 수용 미검증 | 권한 거부 뒤 acquire 미완료 수정·재검증, 실제 입력별 PCM·전사, 녹음 중 창 닫기와 앱 종료 보호 |
 | Q8 운영 앱 수명주기 | cleanup 수정 후 Mac ARM 앱의 정상 native Quit과 재실행 확인 | reload·시작 취소·녹음 중 종료와 미전송 보호의 실제 수용 |
 | Q10 최종 패키지·아이콘 | CI #3 및 새 cleanup 로컬 패키지 검증, Mac ARM 설치 앱 실행·로그인·정상 종료 확인 | 새 runtime CI 설치 파일, Dock·메뉴 여백 pixel 확인, 캡처 및 Intel·Windows GUI 수용 |
 | Q10 공개 다운로드·Homebrew | 미게시 | 최종 검증 파일·checksum·배포 안내를 확인한 뒤 Release와 cask 게시 |
@@ -72,3 +72,18 @@ source `8dc8d5f1`의 9개 변경 파일은 웹 2071개 테스트·lint·typechec
 사용자의 Dock·메뉴바 재실행 요청에 따라 Activity Monitor에서 Dock과 SystemUIServer를 종료하고 launchd의 자동 재실행을 확인했습니다. 읽기 전용 `ps`에서 PID는 Dock 2004→19999, SystemUIServer 2005→20039였고 앱은 로그인된 워크스페이스를 계속 표시했습니다. 통합 tree와 OS 재실행 근거는 `/Users/kms/.cache/heymoa-harness/app895-tight-icons-installed-proof.json`에 추가했습니다. 이 확인은 실제 Dock·메뉴바 glyph pixel 관찰을 포함하지 않습니다.
 
 Actions #4는 이전 source `edcdf26`의 설치 파일 검증입니다. 새 아이콘 source는 main·dev에 통합했으나 추가 Actions 설치 파일은 만들지 않았습니다. 이번 재실행은 새 Google/native 인증 왕복이나 정상 Quit 재검증을 포함하지 않습니다. 기존 인증·종료의 확인 범위와 남은 실제 캡처·Windows/Intel 수용 및 Release·cask 미게시 상태를 유지합니다.
+
+## APP-896 실제 검증 표 — 2026-10-05
+
+현재 검증 기준은 main·dev `df660d2`와 production Vercel `READY`입니다. 설치 Mac 앱의 사용 화면과 실제 캡처 모듈의 QA를 구분합니다. `/Users/kms/.cache/heymoa-harness/app896-full-native-v2/module-hashes.json`에서 production ASAR와 QA의 캡처·preload 관련 모듈 10개 hash가 일치함을 확인했습니다. 이 일치는 QA 전용 shell·프로필까지 shipping 앱과 같다는 뜻은 아닙니다.
+
+| 대상 | 실제 관측 | 판정·남은 확인 |
+|---|---|---|
+| 운영 익명 인증 | 쿠키 없는 `GET /v1/auth/session`은 `200 anonymous`, `no-store`, `Set-Cookie` 없음. `https://heymoa.app` origin의 CORS credentials 확인 | 익명 탐침 확인. 모든 실제 인증 왕복의 완료를 대신하지 않음 |
+| 설치 Mac 화면 이동 | 할 일→모든 노트 이동 성공, 빈 워크스페이스와 개인 agent 패널의 초기 빈 상태 표시 | 해당 화면 흐름 확인. 데이터가 많은 워크스페이스의 소요 시간은 측정하지 않음 |
+| 최신 캡처 모듈 | production과 일치하는 10개 모듈로 native QA 실행 | 현재 코드의 실패 재현 근거. 실제 PCM·전사 성공 근거는 아님 |
+| Mac 권한·캡처 시작 | QA 이름이 표시된 OS 권한 UI는 ON이었지만 native screen 권한은 `denied`, microphone은 `not-determined`. `getSources` reject 뒤 dispose가 실행되고 acquire가 resolve/reject하지 않아 UI가 시작 대기 상태에 머묾 | **출시 차단 장애, 미해결**. 로컬 수정 진행 중이며 수정 통합·실제 재검증 전에는 해결로 판정하지 않음 |
+| 실제 Zoom·Webex 회의 | 입력별 오디오·통합 전사 검증 미완료 | 시스템·마이크 nonzero PCM, 전사·중복 발화·권한 실패 복구를 확인해야 함 |
+| Windows 실제 수용 | 실제 Windows 환경 없음 | 설치·로그인·캡처·종료 수용 미검증. CI 빌드를 실제 수용으로 확대하지 않음 |
+
+이전 QA와 PID `72288`의 관측 자료는 보존합니다. 이전 QA에는 현재 production과 다른 모듈 5개가 있어 그 결과를 최신 코드의 수용으로 사용하지 않습니다. 새 QA의 실패 재현도 실제 회의 캡처 성공으로 바꾸어 기록하지 않습니다. 새 캡처 시작 장애의 수정·재검증과 기존 실제 OS 수용이 끝나기 전에는 APP-896의 전체 수용이나 Release 준비 완료를 선언하지 않습니다.
