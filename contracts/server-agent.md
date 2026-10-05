@@ -1,7 +1,7 @@
 # 외부 에이전트 ↔ server 인터페이스 (MCP)
 
-> 갱신일 **2026-10-03** (APP-853 근거 발화의 회의 안 시각 `atMs`) · 원본: **heymoa-server 코드의 도구 정의** (`agentdelegation/presentation/mcp/`)
-> 결정: [ADR-0024](../adr/0024-mcp-stateless-servlet.md) · 제품: [PRO-54 PRD](../projects/PRO-54-외부-에이전트-연결/prd.md)
+> 갱신일 **2026-10-05** (APP-885 OAuth 인가 서버 골격·자체 등록, 설정으로 켬) · 원본: **heymoa-server 코드의 도구 정의** (`agentdelegation/presentation/mcp/`)·**인가 서버 설정** (`agentdelegation/presentation/oauth/`)
+> 결정: [ADR-0024](../adr/0024-mcp-stateless-servlet.md) · [ADR-0025](../adr/0025-agent-oauth-spring-authorization-server.md) · 제품: [PRO-54 PRD](../projects/PRO-54-외부-에이전트-연결/prd.md)
 
 팀원이 위임한 외부 에이전트(Claude Code·Codex CLI)가 server 의 `/mcp` 에 붙어 위임한 워크스페이스의 프로젝트 기억을
 **읽는** 경계다. 기존 두 경계(server↔web·server↔ai)와 달리 상대가 우리 코드가 아니다 — 에이전트는 이 문서가 아니라
@@ -13,18 +13,57 @@
 ## 1. 붙는 법
 
 - **전송**: MCP Streamable HTTP 의 세션 없는 형태. `POST /mcp` 에 JSON-RPC 하나, 응답 하나. 프로토콜 `2025-11-25`
-- **인증**: `Authorization: Bearer <개인 토큰>` (1단계). 토큰은 APP-801 의 위임에 묶인다. 쿠키는 보지 않는다
+- **인증**: `Authorization: Bearer <개인 토큰>` (1단계). 토큰은 APP-801 의 위임에 묶인다. 쿠키는 보지 않는다.
+  OAuth 2.1(2단계)은 [§1.1](#11-oauth-21-2단계-설정으로-켬) — 아직 토큰을 발급하지 않는다
 - **거절**
 
 | 상황 | 응답 | 사용으로 세나 |
 |---|---|---|
 | 요청에 `Origin` 헤더가 있음(브라우저) | 403 | 아니오 |
-| 토큰 없음·틀림·회수·만료·맡긴 사람이 멤버 아님 | 모두 같은 401 + `WWW-Authenticate: Bearer` | 아니오 |
+| 토큰 없음·틀림·회수·만료·맡긴 사람이 멤버 아님 | 모두 같은 401 + `WWW-Authenticate: Bearer`. OAuth 가 켜져 있으면 `Bearer resource_metadata="{api}/.well-known/oauth-protected-resource/mcp"` | 아니오 |
 | 위임당 분당 150회 초과(직전 1분, 받아들인 요청 전부를 센다) | 429 + `Retry-After` | 아니오 |
 
 받아들인 요청은 위임의 유휴 만료(90일)를 미루고, 사용 내역에 도구 이름·결과 건수·소요 ms·성공 여부만 남긴다. 인자와
 결과 본문은 남기지 않는다. 맡긴 사람은 그중 도구 호출을 연결 화면에서 본다(APP-825, REST
 `GET /v1/agent-delegations/{delegationId}/usages`).
+
+### 1.1 OAuth 2.1 (2단계, 설정으로 켬)
+
+`agent-oauth.enabled` 로 켠다. **기본은 꺼짐**이고 운영은 동의 화면·토큰 발급·갱신(APP-886·887·888)이 나간 뒤 켠다.
+꺼져 있으면 아래 경로가 없고 `/mcp` 401 은 `Bearer` 만이다. 구현 선택은 [ADR-0025](../adr/0025-agent-oauth-spring-authorization-server.md).
+`{api}` 는 `app.api.base-url`(운영 `https://api.heymoa.app`), `{web}` 은 `app.web.base-url` 이다 — 메타데이터 주소는 요청이
+아니라 이 설정에서 만든다.
+
+**찾기 정보**
+
+| 경로 | 내용 |
+|---|---|
+| `GET /.well-known/oauth-protected-resource/mcp` (와 `/.well-known/oauth-protected-resource`) | `resource={api}/mcp` · `authorization_servers=[{api}]` · `scopes_supported=["mcp:read"]` · `bearer_methods_supported=["header"]` |
+| `GET /.well-known/oauth-authorization-server` | `issuer={api}` · `authorization_endpoint` · `token_endpoint` · `registration_endpoint={api}/oauth2/register` · `code_challenge_methods_supported=["S256"]` · `grant_types_supported=["authorization_code","refresh_token"]` · `token_endpoint_auth_methods_supported=["none","client_secret_basic","client_secret_post"]`. 토큰 조회·철회·JWKS 는 없다 |
+
+**클라이언트 자체 등록** — `POST /oauth2/register`(RFC 7591), 인증 없음
+
+| 항목 | 받는 것 | 아니면 |
+|---|---|---|
+| `redirect_uris` | loopback(`127.0.0.1`·`localhost`·`[::1]`)의 http 는 포트·경로 무관, https 는 허용 호스트(`agent-oauth.allowed-redirect-hosts`, 기본 `claude.ai`·`chatgpt.com`)만. 쉼표·사용자 정보·fragment 가 든 주소는 거절 | 400 `invalid_redirect_uri` |
+| `scope` | `mcp:read` 또는 비움(서버가 `mcp:read` 를 준다) | 400 `invalid_client_metadata` |
+| `grant_types` | `authorization_code`·`refresh_token` | 400 `invalid_client_metadata` |
+| `token_endpoint_auth_method` | `none`·`client_secret_basic`·`client_secret_post`. `jwks_uri` 는 받지 않는다 | 400 `invalid_client_metadata` |
+| 길이 | `client_name` 200자, 쉼표로 이은 `redirect_uris` 1,000자 | 400 `invalid_client_metadata` |
+| 상한 | 같은 IP 1시간 60회, 전체 1일 1,000회(통과한 시도를 센다) | 429 + `Retry-After` |
+
+등록한 클라이언트는 scope `mcp:read`, PKCE 필수, 동의 필수다. 24시간이 지나도록 인가 기록이 없는 등록은 지워진다 —
+클라이언트는 다시 등록하면 된다.
+
+**인가 요청** — `GET /oauth2/authorize`
+
+- `response_type=code` 와 PKCE S256 만 받는다. 없거나 `plain` 이면 돌아갈 주소로 `error=invalid_request`
+- 돌아갈 주소는 등록한 값과 정확히 같아야 한다. loopback 은 포트만 달라도 받는다. 믿을 수 없는 주소면 그 주소로 보내지 않고 400 OAuth 오류
+- `scope` 가 없으면 `mcp:read`. `resource` 는 받아 두기만 한다(검사는 APP-886)
+- 사람 확인은 로그인 쿠키(`access_token`)로 한다. 서버 세션은 쓰지 않는다
+  - 쿠키가 없거나 무효 → `302 {web}/oauth/authorize?<받은 쿼리 그대로>` — web 이 로그인을 확인한 뒤 같은 쿼리로 server 인가 요청에 돌려보낸다(APP-888)
+  - 로그인됨 → `302 {web}/oauth/consent?client_id=…&scope=…&state=…` — 동의 화면(APP-888)
+- **아직 닫혀 있음**: 동의 제출(`POST /oauth2/authorize`)·`/oauth2/token`·토큰 조회·철회는 403. 위임에 묶인 발급은 APP-886 이 연다
 
 ## 2. 도구
 
@@ -145,3 +184,4 @@
 | 도구 이름·입력·출력 | server 코드(원본) | 이 문서 §2·§3 |
 | 신뢰 등급 값이 늘어남 | server 코드 | 이 문서 §3, 제품 정의와 대조 |
 | 인증·상한·거절 규칙 | server 코드 + ADR-0024 | 이 문서 §1 |
+| OAuth 엔드포인트·등록 규칙·web 경로 | server 코드 + ADR-0025 | 이 문서 §1.1, web 동의 화면(APP-888) |
