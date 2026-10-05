@@ -11620,6 +11620,10 @@ components:
       - "OPERATION_INVARIANT"
       - "SEMANTIC_UNIT_LIMIT"
       - "AGENDA_OUT_OF_WINDOW"
+      - "SCREENED_ANSWER"
+      - "SCREENED_JUDGE"
+      - "SCREENED_PRECISION"
+      - "UNKNOWN"
     ErrorResponse:
       title: "ErrorResponse"
       required:
