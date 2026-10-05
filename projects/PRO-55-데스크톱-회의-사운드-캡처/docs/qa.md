@@ -107,3 +107,18 @@ main·dev `497c8d9e596801550e793b81030207b0aaa8ee2f`는 local squash 후 main fa
 설치 앱 ASAR SHA-256은 `66d06e56c5e1160019d686589195b8e3c5bef376b6fbd5f39b3655e813457ab2`다. 정상 종료·복구 가능한 백업 후 교체해 실제 첫 실행 소리 설정 화면과 현재 OS 마이크 상태 표시를 확인했다. 시작 버튼은 기존 쿠키 세션을 보존한 운영 웹으로 이동했다. 자동 권한 요청이나 녹음은 시작하지 않았다. 사용자 동작으로 시작된 회의의 실제 메뉴바에 시간·녹음 중 상태·타임라인 항목이 표시되는 것을 관측했다. 이후 녹음 중 상태를 확인하여 종료·재시작 검증은 중단하고 녹음을 유지했다. 재실행 생략 분기 및 권한 거부·저장 실패는 회귀 테스트 증거이며 실제 Windows OS 승인 증거는 아니다.
 
 [Desktop Actions #5](https://github.com/team-minswon/heymoa-web/actions/runs/37338127947)는 minswon-official이 같은 source로 실행했다. 최종 결과 및 공개 Release·Homebrew 검증은 별도 갱신하며 CI 패키징을 실제 Windows 로그인·캡처 수용으로 간주하지 않는다.
+
+## APP-894 종료 보호 자동 검증 재대조 — 2026-10-06
+
+`497c8d9` 기준으로 APP-894 spec과 실제 main·tray·lifecycle·preload·웹 행동 수신 경계를 다시 대조했다. 관련 기존 테스트 43개를 통과했고, 실제 main entry와 CaptureHost·tray를 함께 실행하는 통합 회귀를 보강했다. 캡처 요청이 대기 중일 때 종료를 기다리도록 선택한 뒤 native host 해제와 비활성·미전송 없음 웹 보고가 어느 순서로 도착하든 첫 신호만으로 종료하지 않고 둘째 신호 후 한 번만 종료되는 것을 검증한다. Electron OS 경계는 테스트 더블이며 실제 녹음이나 앱 조작은 하지 않았다. 보강 후 native 108개와 desktop typecheck가 통과했다. runtime·권한·인증·공유 계약은 수정하지 않았으며 웹 전체 관문은 위 `497c8d9` 통합 결과를 따른다.
+
+| 종료 보호 기준 | 자동 검증 근거 | 실제 수용 상태 |
+|---|---|---|
+| 최초 landing의 무녹음 종료, host가 있으면 stale idle로 종료 금지 | main-lifecycle·recording-lifecycle의 시작 전/획득 중 회귀 | 이전 설치 앱의 idle Quit 확인. 현재 진행 중 녹음을 대상으로 재시작하지 않음 |
+| 활성·failed/stopped 미전송·완료 상태 구분 | lifecycle 상태와 tray 경과 시간·입력 장애·미전송 표시 회귀 | 최신 설치 앱의 녹음 시간·상태·타임라인 수신 관측. 실제 미전송 장애 상황은 미검증 |
+| 창 X는 숨김, 현재 회의 열기는 복귀, stop은 백그라운드에서 전달 | tray close·고정 행동·background throttling·웹 stop phase guard 회귀 | 실제 녹음 중 숨김 전후 입력·전사 지속과 복귀 확인이 남음 |
+| 종료 대기·취소·늦은 완료·renderer 소실·강제 손실 별도 확인 | main 통합의 두 신호 순서 회귀와 lifecycle의 wait/cancel/discard/unknown 회귀 | 실제 미전송 상태에서 기다림·취소·완료 후 정상 종료 수용이 남음. 사용 중 녹음을 멈추거나 폐기하지 않음 |
+| 종료 취소 시 OAuth 보존, 실제 종료 시 정리 | 실제 main·broker·jar·tray 연결 회귀 | 기존 로그인 왕복·세션 유지 증거와 구분. 실제 OAuth 진행 중 Quit 취소는 미검증 |
+| destroyed 창의 listener/timer cleanup과 beforeunload 보호 | destroyed getter·반복 dispose·명시 discard 전후 회귀 | 이전 cleanup 수정 설치 앱에서 예외 없는 정상 Quit 확인. Windows 실측은 없음 |
+
+현재 자동 검증에서 새 확정 종료 보호 결함이나 메뉴바 UX 결함을 발견하지 않았다. 실제 Mac의 미전송 Quit·숨김 중 녹음 지속, Intel·Windows 실제 메뉴/창/로그인/캡처 수용은 자동 테스트로 완료 처리하지 않는다. APP-894는 이 실장비 수용이 남아 In Progress를 유지한다.
