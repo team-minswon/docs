@@ -76,7 +76,7 @@ I05 는 선행이 없어 언제든 시작할 수 있다. I04 와는 주소 모�
 | [`PRO-54-I10`](issues/PRO-54-I10-web-transcript-notice.md) | heymoa-web | (1단계 확장) 연결을 만들 때 전사도 읽힌다는 것을 알고 위임한다 | I06 | [APP-844](https://linear.app/minswon/issue/APP-844) |
 | [`PRO-54-I07`](issues/PRO-54-I07-oauth-authorization-server.md) | heymoa-server | (2단계) 주소만 등록한 에이전트가 스스로 등록하고 사람을 로그인·동의 화면 앞까지 데려온다 | I02 | 미발행 |
 | [`PRO-54-I11`](issues/PRO-54-I11-oauth-token-and-delegation.md) | heymoa-server | (2단계) 허락하면 위임이 하나 생기고 그 위임에 묶인 access 토큰으로 도구를 쓴다 | I07 | 미발행 |
-| [`PRO-54-I14`](issues/PRO-54-I14-oauth-refresh-rotation.md) | heymoa-server | (2단계) 만료 뒤 다시 로그인하지 않고 이어 쓰고, 빼낸 refresh 토큰을 쓰면 연결이 끊긴다 | I11 | 미발행 |
+| [`PRO-54-I14`](issues/PRO-54-I14-oauth-refresh-rotation.md) | heymoa-server | (2단계) 만료 뒤 다시 로그인하지 않고 이어 쓰고, 이미 교체된 refresh 토큰이 다시 쓰이면 연결이 끊긴다 | I11 | 미발행 |
 | [`PRO-54-I08`](issues/PRO-54-I08-web-consent-screen.md) | heymoa-web | (2단계) 로그인 뒤 동의 화면에서 워크스페이스를 골라 허락·거절한다 | I06 · I11 | 미발행 |
 | [`PRO-54-I12`](issues/PRO-54-I12-web-oauth-connection-guide.md) | heymoa-web | (2단계) 연결 목록에 OAuth 연결이 보이고 안내가 OAuth 기본으로 바뀐다 | I08 · I11 · I14 | 미발행 |
 | [`PRO-54-I13`](issues/PRO-54-I13-oauth-cimd.md) | heymoa-server | (2단계 이후) 클라이언트 정보 문서(CIMD)로 등록 없이 붙는다 | I07 | 발행 보류 |
@@ -89,7 +89,7 @@ I05 는 선행이 없어 언제든 시작할 수 있다. I04 와는 주소 모�
 
 | 초안 | 먼저 닫아야 할 결정·실측 |
 |---|---|
-| I13 | 발행 조건 — 연결 대상 클라이언트 중 하나가 DCR 을 받지 않거나, 동의 화면의 에이전트 이름 사칭·쓰지 않는 등록 누적이 실제 문제가 될 때. 착수 때 AWS 에서 `claude.ai` 클라이언트 문서를 가져올 수 있는지 실측한다 |
+| I13 | 발행 조건 — 연결 대상 클라이언트 중 하나가 DCR 을 받지 않거나, 동의 화면의 에이전트 이름 사칭·쓰지 않는 등록 누적이 실제 문제가 될 때. 발행할 때 동의 화면에 `client_id` 도메인을 보이는 web 초안을 함께 만든다. 착수 때 AWS 에서 `claude.ai` 클라이언트 문서를 가져올 수 있는지 실측한다 |
 | I09 | ~~한 응답 상한 값~~ 닫음(2026-10-03 운영 실측) — Claude Code 2.1.285 에서 300발화 쪽 셋(32,137·40,905·44,118자)이 모두 파일로 넘어가지 않고 그대로 들어왔다. 300 을 유지한다. 가장 큰 쪽은 25,000 토큰 한도 근처라 발화가 잘게 끊긴 회의에서는 넘을 수 있다 — 넘어도 잘리지 않고 파일로 저장된다 |
 
 ## 묶을 수 있는 것
