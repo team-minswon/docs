@@ -62,6 +62,18 @@ Apple Developer 계정 구매·인증서 발급, 자동 업데이트, APP-893 �
 
 ## 공식 근거
 
+## 2026-10-05 사용자 후속: Dock 배경과 메뉴 막대 점유율
+
+Dock 스크린샷에서 타일 주변 여백이 크고 메뉴 막대 심볼이 작다는 사용자 제보를 반영합니다. 임의의 96% inset을 기준으로 삼지 않고 코럴 배경을 square canvas 전체와 네 모서리까지 채운 불투명 image_gen 원본을 사용합니다. 기존 새·마이크 정체성은 유지하며 PNG→ICNS/ICO에는 기술 축소만 적용합니다. 실제 OS가 적용하는 Dock 외곽판·마스크와 Mac14/15 표시는 새 패키지 설치 후 확인합니다.
+
+메뉴 막대 template은 기존 16px에서 20px logical canvas로 바꾸고, 확대된 monochrome 원본을 18px로 기술 축소해 가운데 배치합니다. 최소 1px 보호 여백을 남겨 crest 끝부분의 clipping을 피합니다. @2x는 40px canvas/36px 심볼입니다. OS 메뉴 막대 높이·입력 권한·IPC·종료 보호는 변경하지 않습니다.
+
+원본/96% 폐기시안/full-bleed 및 기존16px/수정20px을 같은 배경의 실제크기로 비교하고 format 검증을 수행합니다. 실행 중인 사용자 앱은 자동 교체·종료하지 않습니다. 운영 인증 복귀 문제 검증과 부모 조율 전에는 새 패키지·Release로 반영하지 않습니다. 읽은 docs 정본은 origin/docs/pro-55/specs@f993635입니다.
+
+최신 macOS의 공식 Icon Composer `.icon`은 electron-builder26.15.3이 `Assets.car`·`CFBundleIconName`과 legacy ICNS를 함께 포함하는 경로로 확인했습니다. 현재 opaque source·포맷 검증만 준비된 상태이며 pre26 fallback과 실제 Dock 모서리 검증을 완료로 처리하지 않습니다. Icon Composer 첫 실행 EULA는 사용자 action-time 동의가 필요해 Agree를 누르지 않고 GUI 생성 작업을 보류했습니다. CLI로 이 동의 단계를 우회하지 않습니다.
+
+실제 패키지의 About/Hide/Quit 메뉴가 npm 패키지 이름 `@heymoa/desktop`을 노출한 P3도 같은 후속에서 고칩니다. Electron 초기화가 최상위 package name을 내부 앱명으로 사용하고 build.productName은 번들 OS명만 바꿉니다. main 진입점에서 단일 인스턴스 lock과 ready 이전에 기존 userData/sessionData 경로를 읽고, 내부 표시명을 HeyMoa로 설정한 뒤 두 경로를 그대로 재지정합니다. 최상위 package.productName을 추가하거나 사용자 프로필을 이동하지 않습니다. 실제 main 모듈 회귀는 별도로 override된 사용자·쿠키 경로, lock이 사용하는 프로필과 persist:heymoa 세션 저장소가 보존되는지 확인합니다. 기존 사용자 앱을 재실행하거나 로그인 쿠키를 읽지 않습니다.
+
 - [Apple 앱별 승인](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac)
 - [electron-builder 플랫폼 빌드](https://www.electron.build/v26/docs/features/multi-platform-build/)
 - [Homebrew cask URL·SHA 계약](https://docs.brew.sh/Cask-Cookbook)
