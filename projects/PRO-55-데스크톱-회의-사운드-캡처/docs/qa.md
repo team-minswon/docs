@@ -31,7 +31,11 @@ APP-894 시작 전 종료 개선은 source `bbcfc53`에서 전체 관문(웹 155
 
 CI #3 설치 파일 5개의 실제 바이트 SHA-256 검증과 shipping ASAR allowlist 검사를 완료했습니다. 두 Mac ASAR는 91838 bytes·`4f0768de17fa09973d1ca90eb648417941700dd1a2347d70b511ca2892eb9a20`로 로컬 최신 패키지와 같았고 ICNS도 승인 원본과 같았습니다. Windows ASAR는 91900 bytes·`1108d4d2cb146532d1121e9de406f2b84f302823fe198ddd1827b79638c8252b`이며 compiled TypeScript·PNG는 Mac과 동일하고 copied worklet·HTML·license 세 파일만 CRLF 차이가 있었습니다. Windows ICO 일곱 frame도 원본과 일치했습니다. 안전한 hash와 한계는 `/Users/kms/.cache/heymoa-harness/app895-actions-37296653557/verification-manifest.json`, 같은 폴더의 `installer-checksums.json`·`icon-parity.json`·`inspect/asar-parity.json`에 보존했습니다. artifact ZIP archive digest 자체는 독립 재해시하지 않았으며 이 검증에서 앱을 실행하지 않았습니다.
 
-로컬 Mac ARM `package:dir`는 새 종료 개선을 포함한 패키지의 allowlist·compiled/assets parity 검증을 통과했습니다. ASAR는 91838 bytes·SHA-256 `4f0768de17fa09973d1ca90eb648417941700dd1a2347d70b511ca2892eb9a20`이고 ICNS는 승인 원본과 동일했습니다. 같은 패키지로 `/Applications/HeyMoa.app`을 갱신하고 두 hash 일치를 확인했습니다. 근거는 `/Users/kms/.cache/heymoa-harness/app895-package-bbcfc53/package-proof.json`과 `installed-proof.json`입니다. 아래 이전 source의 검증 기록과 이 최신 패키지를 구분합니다. 현재 실행 중인 것은 이전 QA 앱과 별도 AudioQA fixture이며 새 Applications 앱은 실행 수용을 완료하지 않았습니다. Google 버튼의 서비스 이용약관 동의는 사용자가 승인했으며, 실제 로그인·녹음·종료 및 Dock·Windows GUI 검증은 남아 있습니다. Release·cask는 미게시입니다.
+source `9c0d1ac`의 로컬 Mac ARM `package:dir`는 allowlist·compiled/assets parity 검증을 통과했습니다. ASAR는 91838 bytes·SHA-256 `4f0768de17fa09973d1ca90eb648417941700dd1a2347d70b511ca2892eb9a20`이고 ICNS는 승인 원본과 동일했습니다. 같은 패키지로 `/Applications/HeyMoa.app`을 갱신하고 두 hash 일치를 확인했습니다. 근거는 `/Users/kms/.cache/heymoa-harness/app895-package-bbcfc53/package-proof.json`과 `installed-proof.json`입니다. 이 패키지와 아래 종료 cleanup 수정 후 패키지를 구분합니다.
+
+사용자 승인으로 이전 QA 앱의 소리 폐기 종료를 완료했으며 별도 AudioQA fixture는 유지했습니다. 이후 source `9c0d1ac`의 Applications 앱에서 실제 브라우저 Google 버튼을 통한 로그인 후 desktop 워크스페이스와 로그인 계정 표시를 확인했습니다. 근거는 `/Users/kms/.cache/heymoa-harness/pro-55-final-native-qa/installed-native-login-success.png`입니다. Google 중간 계정 선택 UI는 빠르게 완료되어 관찰하지 못했습니다. 이전 spinner의 원인은 확정하지 않습니다. 이 앱의 정상 Quit에서도 파괴된 BrowserWindow의 `webContents` getter를 재조회하는 종료 cleanup 오류를 재현했습니다.
+
+APP-894 cleanup source `4a3c4c0`는 웹 155 files·2071 tests, lint·typecheck·build, E2E 84개, native 75개·desktop typecheck와 최종 codex 리뷰를 통과했습니다. PRO를 거쳐 main·dev `edcdf26ebdd01b3f3dbeeb14cdd34a2711d63583`에 반영됐고 tree `22e65dff04b6830356347b28bddcfb872694356e`가 source와 같았습니다. 로컬 Mac ARM 디렉터리 패키지 ASAR는 91860 bytes·SHA-256 `16342848fc20ff9b7322c0c77226de92b40c5d32fe5002e7b590d5ae5cc3dff1`로 검증했습니다. 최신 Applications 앱으로 재설치한 뒤 로그인 세션 유지·워크스페이스 표시와 native Quit의 예외 창 없는 프로세스 종료를 확인했고 다시 실행했습니다. ICNS SHA-256은 승인 원본 `6a40558df8518913236f524c656b5117043427615295663cbce4205e1861b047`과 같았습니다. 실제 Dock·메뉴 여백의 pixel 모양은 아직 직접 확인하지 못했습니다. 재실행 후 워크스페이스 화면 근거는 `/Users/kms/.cache/heymoa-harness/pro-55-final-native-qa/installed-cleanup-fixed-workspace.png`입니다. 브라우저 `minswon-official` 계정으로 20:32 KST에 source `edcdf26`의 [Desktop Actions #4](https://github.com/team-minswon/heymoa-web/actions/runs/37303611133)를 dev에서 수동 실행했으며 현재 빌드 중입니다. 성공·설치 파일 검증은 아직 확인하지 않았고 CI #3은 이전 source `9c0d1ac`의 증거입니다. 실제 회의 캡처·Intel 및 Windows 환경 수용과 Release·cask는 미완료입니다.
 
 [rollout.md](rollout.md)의 서버·웹 배포는 완료했습니다. 운영 익명 session probe, 보호 API의 `401`, desktop start→authorize→Google 인증 화면의 HTTP 이동을 확인했습니다. 실제 Google 로그인 및 앱 복귀를 대신하는 결과로 판정하지 않습니다.
 
@@ -39,15 +43,15 @@ CI #3 설치 파일 5개의 실제 바이트 SHA-256 검증과 shipping ASAR all
 
 | 수용 대상 | 현재 판정 | 남은 확인 |
 |---|---|---|
-| Q2 운영 로그인 | 미검증 | 사용자의 Google 인증 완료, native 복귀, 앱 session 확인 및 웹 기능 사용 |
+| Q2 운영 로그인 | Mac ARM Applications 앱의 브라우저 로그인 후 native 워크스페이스·계정 표시 및 재설치 후 세션 유지 확인 | 프로젝트·채팅·기록·설정 전체 기능, Intel·Windows 로그인 수용 |
 | Q3~Q6 운영 캡처·종료 | 미검증 | 실제 입력별 PCM·전사, 권한 오류, 녹음 중 창 닫기와 앱 종료 보호 |
-| Q8 운영 앱 수명주기 | 미검증 | 최종 설치 앱의 reload·시작 취소·종료 정리 |
-| Q10 최종 패키지·아이콘 | 최신 CI #3 설치 파일 checksum·ASAR·아이콘 검사 및 Mac ARM Applications 복사 검증 통과, 실행 수용 미검증 | 새 설치 앱 실행·Dock 표시·로그인·캡처·종료와 Intel·Windows GUI 확인 |
+| Q8 운영 앱 수명주기 | cleanup 수정 후 Mac ARM 앱의 정상 native Quit과 재실행 확인 | reload·시작 취소·녹음 중 종료와 미전송 보호의 실제 수용 |
+| Q10 최종 패키지·아이콘 | CI #3 및 새 cleanup 로컬 패키지 검증, Mac ARM 설치 앱 실행·로그인·정상 종료 확인 | 새 runtime CI 설치 파일, Dock·메뉴 여백 pixel 확인, 캡처 및 Intel·Windows GUI 수용 |
 | Q10 공개 다운로드·Homebrew | 미게시 | 최종 검증 파일·checksum·배포 안내를 확인한 뒤 Release와 cask 게시 |
 
 컴퓨터 도구로 로그인 창과 종료/취소 조작을 확인했고, 사용자 승인 후 Google 버튼을 실행했습니다. 이전 QA 앱에서는 버튼의 disabled·spinner가 5분 넘게 지속됐으며 로그인 창을 닫고 다시 실행해도 같은 상태였습니다. Chrome의 모든 확인 가능한 프로필·창에서 새 OAuth 창은 관찰하지 못했습니다. 운영 `POST /v1/auth/desktop/start`는 별도 HTTP 요청에서 121ms·`200`, Electron 44.5.1의 격리 프로필 `session.fetch`에서는 254ms·`200`과 유효한 authorize URL을 확인했습니다. 이 결과를 기존 앱 프로필이나 실제 로그인 성공으로 확대하지 않습니다.
 
-spinner 상태의 main 프로세스를 1초 샘플링한 `/Users/kms/.cache/heymoa-harness/pro-55-final-native-qa/main-auth-pending.sample.txt`에서는 정상 `NSApplication`·`CFRunLoop` idle 스택을 관찰했고, `NSWorkspace`·`openURL`·LaunchServices 차단 스택은 관찰하지 못했습니다. 그 시점의 샘플만으로 이전 구간의 정체나 원인을 확정하지 않습니다. 디스크 ASAR의 인증 모듈 일치는 실행 중 메모리에 로드된 코드까지 증명하지 않습니다. 이전 앱의 안전한 ‘녹음 종료 후 앱 종료’를 선택했으나 프로세스는 계속 실행 중이며 데이터를 폐기하거나 강제 종료하지 않았습니다. 로그인 완료·native 복귀·최신 설치 앱 GUI·캡처 수용은 미검증입니다. 실제 Windows 환경도 제공되지 않았으므로 기존 CI 설치 파일 생성 결과를 Windows 로그인·실행·캡처 수용으로 확대하지 않습니다. 실제 수용 검증이 남은 Linear 이슈는 `In Progress`를 유지합니다.
+spinner 상태의 main 프로세스를 1초 샘플링한 `/Users/kms/.cache/heymoa-harness/pro-55-final-native-qa/main-auth-pending.sample.txt`에서는 정상 `NSApplication`·`CFRunLoop` idle 스택을 관찰했고, `NSWorkspace`·`openURL`·LaunchServices 차단 스택은 관찰하지 못했습니다. 그 시점의 샘플만으로 이전 구간의 정체나 원인을 확정하지 않습니다. 디스크 ASAR의 인증 모듈 일치는 실행 중 메모리에 로드된 코드까지 증명하지 않습니다. 이전 앱의 안전한 종료 요청은 대기했으나 이후 사용자 승인에 따른 별도 폐기 확인으로 종료했습니다. 최신 설치 앱의 로그인·정상 종료 결과는 위에 별도로 기록하며 실제 캡처 수용은 미검증입니다. 실제 Windows 환경도 제공되지 않았으므로 기존 CI 설치 파일 생성 결과를 Windows 로그인·실행·캡처 수용으로 확대하지 않습니다. 실제 수용 검증이 남은 Linear 이슈는 `In Progress`를 유지합니다.
 
 APP-895의 Composer EULA 대기는 출시 필수 조건에서 제거했습니다. [rollout.md](rollout.md)의 legacy ICNS 결정에 따라 Mac 전용 rounded-alpha 자산 반영과 ICNS 변환·검사를 완료했습니다. Windows ICO와 트레이 PNG는 유지했습니다. 최종 Dock·설치 수용은 아직 미검증입니다.
 
@@ -55,6 +59,6 @@ APP-895의 Composer EULA 대기는 출시 필수 조건에서 제거했습니다
 
 [Desktop Actions 37294440492](https://github.com/team-minswon/heymoa-web/actions/runs/37294440492)은 실제 배포 source `c592dabd`로 완료됐으며 source-policy와 세 패키징 job 모두 성공했습니다. actor와 triggering actor는 `minswon-official`입니다. 두 Mac 아키텍처의 DMG·ZIP과 Windows NSIS 총 5개 설치 파일의 checksum을 독립 검증했고 모든 ASAR가 shipping allowlist를 통과했습니다. 두 Mac ASAR는 로컬 검증본과 byte 단위로 같았고 Windows의 compiled TypeScript 모듈도 같았습니다. Windows 복사 파일인 worklet·HTML·license 세 파일의 차이는 CRLF뿐입니다. 두 Mac ICNS 및 Windows ICO의 일곱 PNG frame도 각각 원본과 byte 단위로 일치했습니다. 파일별 SHA-256과 한계는 `/Users/kms/.cache/heymoa-harness/app895-actions-37294440492/verification-manifest.json`에서 확인합니다. 이 실행에는 후속 APP-894 시작 전 종료 개선이 포함되지 않으며 artifact ZIP archive digest 자체는 독립 재해시하지 않았습니다.
 
-검증한 Mac ARM 패키지를 `/Applications/HeyMoa.app`에 복사한 뒤 ICNS와 ASAR hash가 원본과 같은 것을 확인했습니다. 설치 ICNS의 SHA-256은 `6a40558df8518913236f524c656b5117043427615295663cbce4205e1861b047`이며 근거는 `/Users/kms/.cache/heymoa-harness/pro-55-icons/followup/installed-8be01ed-proof.json`입니다. 현재 실행 중인 앱은 별도 `pro-55-release-web/release/mac-arm64/HeyMoa.app`의 이전 QA 버전입니다. Applications에 복사한 새 앱은 실행 수용을 완료하지 않았으므로 기존 앱 화면을 새 패키지의 Dock·로그인·캡처·종료 증거로 쓰지 않습니다. 실제 Windows·Intel GUI 수용 및 Release·Homebrew 게시도 미완료입니다.
+당시 검증한 Mac ARM 패키지를 `/Applications/HeyMoa.app`에 복사한 뒤 ICNS와 ASAR hash가 원본과 같은 것을 확인했습니다. 설치 ICNS의 SHA-256은 `6a40558df8518913236f524c656b5117043427615295663cbce4205e1861b047`이며 근거는 `/Users/kms/.cache/heymoa-harness/pro-55-icons/followup/installed-8be01ed-proof.json`입니다. 당시 실행 앱은 별도 `pro-55-release-web/release/mac-arm64/HeyMoa.app`의 이전 QA 버전이었으며 이후 사용자 승인으로 종료했습니다. 그 이전 앱 화면을 최신 패키지의 수용 증거로 쓰지 않습니다. 최신 설치 앱의 별도 로그인·종료 확인에도 실제 Windows·Intel GUI 수용 및 Release·Homebrew 게시는 미완료입니다.
 
 APP-897 공통 타입 소비자 통합은 fresh 검증에서 웹 2071개, native 70개, E2E 84개 통과와 웹 tracing에 desktop 파일이 포함되지 않음을 확인하여 `Done`으로 정리했습니다. 이는 프로젝트 전체나 실제 OS 수용 완료를 뜻하지 않습니다. 운영 로그 확인에서는 2026-10-05 18:53:28.511 KST에 의도적으로 수행한 쿠키 없는 synthetic `POST /v1/auth/refresh`의 `INFO MISSING_TOKEN` 1건이 Grafana에 도착했습니다. 새 session probe가 refresh를 호출했다는 증거나 과거 모든 refresh 실패 원인의 분류로 사용하지 않습니다. 토큰·쿠키·사용자 식별자 및 로그 본문은 기록하지 않습니다.

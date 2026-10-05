@@ -23,7 +23,7 @@
 
 ## 운영 배포 확인 — 2026-10-05
 
-서버와 웹의 호환 배포를 확인했습니다. 설치 앱의 로그인·녹음 수용과 공개 배포는 아직 완료하지 않았습니다.
+서버와 웹의 호환 배포를 확인했습니다. Mac ARM 설치 앱의 브라우저 로그인 후 native 워크스페이스·계정 표시, 재설치 후 세션 유지와 cleanup 수정 후 정상 종료를 확인했습니다. 실제 회의 캡처·Intel/Windows 수용과 공개 배포는 아직 완료하지 않았습니다.
 
 | 대상 | 배포 근거 | 확인한 범위 |
 |---|---|---|
@@ -31,6 +31,7 @@
 | 웹 최초 호환 배포 | main·dev `232ec5c`, tree `9164980` | Vercel production `5sfFPBEYm`와 preview `FZoBppeF` 모두 `READY`, production에 `heymoa.app` alias 연결 |
 | 아이콘 변경 후 웹 배포 | main·dev `c592dabd103012cef4b9b8c56cb7c4cfb67eeded`, tree `81d520d` | Vercel production `dpl_71yjbqc3JWU66MyKJ1wdMmG4W9mR`와 preview `dpl_65ee399rvrBtTRB72F1qBbQ9bR5m` 모두 도구로 `READY` 확인 |
 | APP-894 시작 전 종료 개선 | local PRO `0eb0b01` → main·dev `9c0d1ac808f6abf2123ef1d0cd166ee40d3f13b2`, tree `6ef1e8d85c229c200801722e60553671d9d310cf` | 정상 push와 검증 source `bbcfc53` 대비 tree 일치 확인. Vercel production `dpl_GHE9DqsKEmhjuSPq8nPo5oawfJrc` 및 dev preview `dpl_8nUj2RynjLMLUTNxPFABttENCYPR` 모두 MCP로 `READY` 확인 |
+| APP-894 파괴된 창 cleanup | source `4a3c4c0` → PRO·main·dev `edcdf26ebdd01b3f3dbeeb14cdd34a2711d63583`, tree `22e65dff04b6830356347b28bddcfb872694356e` | source와 tree 일치 및 push 확인. 로컬 Mac ARM 패키지를 설치해 로그인 세션 유지·워크스페이스와 예외 없는 native Quit·재실행 확인. 이 source의 Vercel 최종 상태는 별도 확인 필요 |
 
 웹은 검증한 로컬 후보를 main·dev에 일반 Git push하여 기존 Vercel 자동 배포로 반영했습니다. 원격 작업 브랜치와 PR은 만들지 않았습니다. dev에 main을 일반 merge하여 두 브랜치의 SHA와 이력을 연결했고 이후 dev→main fast-forward 승격이 가능하도록 했습니다. 데스크톱 Actions는 수동 패키징만 담당합니다.
 
@@ -38,7 +39,7 @@
 
 안전한 상태·경로만 남긴 로컬 증거는 `/Users/kms/.cache/heymoa-harness/pro-55-final-native-qa/operating-session-probe.json`과 `operating-desktop-authorize.json`입니다. 문서에는 token·code·ticket·cookie 원문이나 인증 로그 본문을 옮기지 않습니다.
 
-공개 GitHub Release와 Homebrew cask는 게시하지 않았습니다. 실제 사용자 Google 로그인 후 앱 복귀, 녹음·종료 보호, 최종 설치와 Dock 표시 검증이 남아 있습니다. 각 수용 결과는 [qa.md](qa.md)에 구분하여 기록합니다.
+공개 GitHub Release와 Homebrew cask는 게시하지 않았습니다. Mac ARM의 로그인 복귀·정상 종료 확인과 별도로 실제 회의 녹음·미전송 종료 보호, Dock·메뉴 여백 pixel 모양 및 Intel·Windows 수용 검증이 남아 있습니다. 각 수용 결과는 [qa.md](qa.md)에 구분하여 기록합니다.
 
 ## Mac 아이콘 제공 결정 — APP-895
 
@@ -52,7 +53,11 @@ Apple은 새 macOS에서 기존 둥근 사각형 Mac 아이콘을 template에 �
 
 ## 빌드 경계
 
-APP-894 후속 source `9c0d1ac`의 [Desktop Actions 세 번째 실행](https://github.com/team-minswon/heymoa-web/actions/runs/37296653557)은 `SUCCESS`로 완료했습니다. actor와 triggering actor는 브라우저에서 확인한 `minswon-official`이며 source-policy와 Mac ARM·Intel·Windows 패키징 네 job 모두 성공했습니다. 각 패키징 job의 native 75개 테스트도 통과했습니다. 다운로드한 설치 파일 5개의 실제 SHA-256과 ASAR·ICNS·ICO parity 검증을 완료했으며 근거는 `/Users/kms/.cache/heymoa-harness/app895-actions-37296653557/verification-manifest.json`입니다. 로컬 Mac ARM `package:dir` 및 `/Applications/HeyMoa.app`과 두 Mac CI ASAR가 byte 단위로 일치했습니다. 파일 생성·복사 검증은 앱 실행 수용을 포함하지 않습니다. 사용자는 Google 버튼의 서비스 이용약관 동의를 승인했습니다. 이전 QA 앱에서는 로그인 버튼이 5분 넘게 spinner 상태이고 새 OAuth 창을 관찰하지 못해 실제 로그인·native 복귀는 아직 확인하지 못했습니다. 운영 HTTP 요청과 독립 Electron 격리 프로필의 desktop start는 각각 121ms·254ms에 `200`으로 응답했지만 기존 앱의 성공을 증명하지 않습니다. 이전 앱은 데이터 폐기 없는 안전 종료를 기다리고 있으며 최신 설치 앱 GUI·캡처 수용과 실제 Windows 환경 검증도 남았습니다. 자세한 진단 한계는 [qa.md](qa.md)에 기록합니다. Release·cask는 게시하지 않았습니다.
+APP-894 후속 source `9c0d1ac`의 [Desktop Actions 세 번째 실행](https://github.com/team-minswon/heymoa-web/actions/runs/37296653557)은 `SUCCESS`로 완료했습니다. actor와 triggering actor는 브라우저에서 확인한 `minswon-official`이며 source-policy와 Mac ARM·Intel·Windows 패키징 네 job 모두 성공했습니다. 각 패키징 job의 native 75개 테스트도 통과했습니다. 다운로드한 설치 파일 5개의 실제 SHA-256과 ASAR·ICNS·ICO parity 검증을 완료했으며 근거는 `/Users/kms/.cache/heymoa-harness/app895-actions-37296653557/verification-manifest.json`입니다. 같은 source의 로컬 Mac ARM 패키지 및 Applications 앱과 두 Mac CI ASAR가 byte 단위로 일치했습니다. 이 CI에는 아래 cleanup 수정이 포함되지 않습니다.
+
+사용자 승인 후 이전 QA 앱의 소리 폐기 종료를 완료하고 Applications 앱에서 실제 Google 로그인 후 native 워크스페이스와 계정 표시를 확인했습니다. Google 중간 선택 UI는 관찰하지 못했고 이전 spinner 원인은 단정하지 않습니다. source `9c0d1ac` 앱의 정상 Quit에서 파괴된 창 getter 오류를 재현하여 cleanup source `4a3c4c0`로 수정했습니다. 새 로컬 Mac ARM 패키지는 ASAR 91860 bytes·SHA-256 `16342848fc20ff9b7322c0c77226de92b40c5d32fe5002e7b590d5ae5cc3dff1`이며 ICNS는 승인 원본과 같습니다. 재설치 후 로그인 세션 유지·워크스페이스 표시, 예외 창 없는 native Quit과 재실행을 확인했습니다. 증거와 이전 앱 진단 한계는 [qa.md](qa.md)에 기록합니다.
+
+20:32 KST에 브라우저 `minswon-official` 계정으로 통합 dev source `edcdf26`의 [Desktop Actions #4](https://github.com/team-minswon/heymoa-web/actions/runs/37303611133)를 수동 실행했습니다. 현재 빌드 중이며 성공 및 설치 파일 검증은 아직 확인하지 않았습니다. 실제 회의 캡처, Dock·메뉴 여백 pixel 모양과 Intel·Windows 수용도 남았습니다. Release·cask는 게시하지 않았습니다.
 
 Electron은 desktop workspace의 dev dependency로 둡니다. 패키징 files allowlist에는 compiled main/preload·아이콘·라이선스만 넣고 `.next`·웹 source·웹 node_modules는 제외합니다. 웹 Vercel install에서는 Electron binary 다운로드를 피하고 기존 root/build command를 유지합니다. CI는 OS·아키텍처별 산출물과 압축/설치 후 크기를 기록합니다. 서명 비밀은 repo에 넣지 않습니다.
 
