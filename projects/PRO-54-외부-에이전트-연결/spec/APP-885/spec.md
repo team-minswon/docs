@@ -2,7 +2,7 @@
 
 - 이슈: [APP-885](https://linear.app/minswon/issue/APP-885) — 후속 [APP-886](https://linear.app/minswon/issue/APP-886)(동의로 만든 위임·access 토큰) · [APP-887](https://linear.app/minswon/issue/APP-887)(refresh) · [APP-888](https://linear.app/minswon/issue/APP-888)(web 동의 화면)
 - 프로젝트: [PRO-54 외부 에이전트 연결](../../prd.md) — 「연결 방식」, 「하는 것 · 2단계」, 「정한 것」 6
-- 영향받는 서비스: heymoa-server (이 spec 이 정하는 web 경로 둘은 APP-888 이 만든다)
+- 영향받는 서비스: heymoa-server — 로그인 성공 리다이렉트의 `returnTo` 인코딩도 고친다. 이 spec 이 정하는 web 경로 둘은 APP-888 이 만든다
 - 계약 변경: REST 는 바뀌지 않는다. 바깥 경계가 새로 생긴다 — 인가 서버 메타데이터, 보호 리소스 메타데이터, `/oauth2/register`, `/oauth2/authorize`, `/mcp` 401 의 `WWW-Authenticate`. 요약은 구현 PR 과 함께 [`contracts/server-agent.md`](../../../../contracts/server-agent.md) 에 더한다
 - 읽은 문서: docs `origin/main @ e8fe6a3` · heymoa-server `dev @ 103d08b9` · 2026-10-05 실측(레포 밖 실험 프로젝트)
 
@@ -22,6 +22,7 @@
 
 - server `/v1/auth/oauth2/authorize/google?returnTo=` 로 로그인하고, 성공하면 web `/auth/callback?returnTo=` 로 돌아간다.
 - server 와 web 모두 `returnTo` 를 상대 경로만 받는다. web 은 거기에 더해 허용 경로 목록에 있는 것만 받는다(`lib/auth/paths.ts` `normalizeReturnTo`).
+- 로그인 성공 리다이렉트(`OAuth2AuthenticationSuccessHandler`)는 `returnTo` 를 인코딩하지 않고 콜백 쿼리에 붙인다. 그래서 `returnTo` 안에 `&` 가 있으면 web 콜백에서 첫 파라미터 뒤가 잘린다 — 예를 들어 `/oauth/authorize?response_type=code&client_id=…` 는 `/oauth/authorize?response_type=code` 가 된다. 지금 쓰는 복귀 주소(`/invite?token=…`, `/w/{id}/notes/new?projectId=…`)는 파라미터가 하나라 드러나지 않았다.
 - 인가 서버 기본 경로 `/oauth2/*` 는 기존 Google 로그인 경로 `/v1/auth/oauth2/*` 와 겹치지 않는다.
 
 **운영 환경은 이렇다.**
@@ -121,6 +122,8 @@ sequenceDiagram
 - **로그인 됨**: SAS 가 진행 중인 인가 기록(state)을 저장하고 web `{app.web.base-url}/oauth/consent?client_id=…&scope=…&state=…` 로 302 한다.
 - **동의 제출과 토큰 엔드포인트는 이 이슈에서 열지 않는다(APP-886).** 열어 두면 위임에 묶이지 않은 토큰이 발급된다.
 
+**로그인 복귀 때 쿼리를 보존한다.** 로그인 성공 리다이렉트가 `returnTo` 를 쿼리 값으로 인코딩해 붙이도록 고친다. 그래야 여러 파라미터가 담긴 web `/oauth/authorize?<인가 요청 쿼리>` 가 web 콜백에 원문 그대로 도착한다. 파라미터가 하나인 기존 복귀 주소는 web 이 디코딩하면 지금과 같은 값이 된다.
+
 **web 이 받을 경로 — APP-888 이 만든다.**
 
 | 경로 | 무엇을 하나 |
@@ -177,6 +180,7 @@ sequenceDiagram
 | 켠 뒤 메타데이터 주소가 틀려 클라이언트가 인가 서버를 못 찾음 | 시험: 요청 호스트가 내부 주소여도 메타데이터에 설정의 공개 주소가 적힌다. 켜는 날 운영 `curl` | 설정을 고쳐 다시 배포한다 |
 | 등록 상한이 claude.ai·ChatGPT 사용자를 막음 | 거절마다 `WARN` 로그(`reason`, 개수). 사용자는 연결이 안 된다고 알린다 | 설정 값을 올린다 |
 | SAS 패치가 바꾼 검증기·필터 순서와 어긋남 | 시험: 등록 scope, loopback 포트, 로그인한 인가 요청이 동의 화면으로 가는지 | 버전을 고정하고 패치를 따로 올린다 |
+| 로그인 복귀 인코딩을 바꿔 기존 복귀 주소(초대·새 회의)가 달라짐 | 시험: 파라미터 하나인 기존 복귀 주소와 여러 개인 인가 요청 주소가 모두 web 콜백에서 원문으로 디코딩된다 | 코드 수정. 데이터 변경 없음 |
 | 쿠키 인증 필터와 쿠키 체인의 판정이 갈림 | 같은 `JwtDecoder` 를 쓴다. 시험: 만료 쿠키는 로그인 안 됨으로 판정한다 | 코드 수정 |
 | 정리 스케줄러가 아직 쓸 등록을 지움(24시간 안에 로그인하지 않은 클라이언트) | 클라이언트가 `invalid_client` 를 받는다 | 클라이언트를 다시 등록하면 된다(Codex 는 `codex mcp login` 을 다시 실행). 기간은 설정으로 늘린다 |
 | web 과 server 를 무한 왕복(web 은 로그인됐다고 보는데 server 인가 요청에 쿠키가 실리지 않음) | APP-888 이 왕복 횟수 표시로 끊는다. 이 이슈는 쿼리를 그대로 넘기기만 한다 | — |
@@ -194,6 +198,7 @@ sequenceDiagram
 - [ ] 시험: 요청 호스트가 달라도 두 메타데이터에 설정의 공개 주소(issuer, resource)와 `authorization_servers`·`scopes_supported`·`S256` 이 적힌다
 - [ ] 시험: 공개 등록이 성공하고, 다른 scope·원격 http·`javascript:`·허용 목록 밖 https 주소는 거절되며, IP 상한과 전체 상한을 넘으면 429 다
 - [ ] 시험: 로그인 쿠키 없는 인가 요청은 web `/oauth/authorize?<같은 쿼리>` 로, 쿠키 있는 요청은 web `/oauth/consent?client_id&scope&state` 로 간다. 어느 응답에도 `JSESSIONID` 가 없다
+- [ ] 시험: 로그인 성공 리다이렉트의 `returnTo` 가 여러 파라미터를 가진 주소(`/oauth/authorize?response_type=code&client_id=…&code_challenge=…`)를 잘리지 않게 싣고, 기존 복귀 주소(`/invite?token=…`)도 디코딩하면 같은 값이다
 - [ ] 시험: 돌아갈 주소 불일치, PKCE 없음·`plain` 은 거절되고, `127.0.0.1`·`localhost` 의 다른 포트는 받는다
 - [ ] 시험: 같은 DB 를 쓰는 인스턴스 둘에서 인가 요청을 시작한 쪽과 다른 쪽이 같은 인가 기록을 읽는다
 - [ ] 시험: 24시간 넘게 인가 기록이 없는 등록은 정리되고, 인가 기록이 있는 등록은 남는다
