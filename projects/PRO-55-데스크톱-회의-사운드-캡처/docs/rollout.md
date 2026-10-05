@@ -28,7 +28,8 @@
 | 대상 | 배포 근거 | 확인한 범위 |
 |---|---|---|
 | 서버 | dev `01c0f579`, [PR #347](https://github.com/team-minswon/heymoa-server/pull/347), [Deploy 37290569536](https://github.com/team-minswon/heymoa-server/actions/runs/37290569536) 성공 | ECS revision 77 rollout `COMPLETED`, healthy task 2개, migration 1604 및 startup 성공 |
-| 웹 | main·dev `232ec5c`, tree `9164980` | Vercel production `5sfFPBEYm`와 preview `FZoBppeF` 모두 `READY`, production에 `heymoa.app` alias 연결 |
+| 웹 최초 호환 배포 | main·dev `232ec5c`, tree `9164980` | Vercel production `5sfFPBEYm`와 preview `FZoBppeF` 모두 `READY`, production에 `heymoa.app` alias 연결 |
+| 아이콘 변경 후 웹 배포 | main·dev `c592dabd103012cef4b9b8c56cb7c4cfb67eeded`, tree `81d520d` | Vercel production `dpl_71yjbqc3JWU66MyKJ1wdMmG4W9mR`와 preview `dpl_65ee399rvrBtTRB72F1qBbQ9bR5m` 모두 도구로 `READY` 확인 |
 
 웹은 검증한 로컬 후보를 main·dev에 일반 Git push하여 기존 Vercel 자동 배포로 반영했습니다. 원격 작업 브랜치와 PR은 만들지 않았습니다. dev에 main을 일반 merge하여 두 브랜치의 SHA와 이력을 연결했고 이후 dev→main fast-forward 승격이 가능하도록 했습니다. 데스크톱 Actions는 수동 패키징만 담당합니다.
 
@@ -36,7 +37,7 @@
 
 안전한 상태·경로만 남긴 로컬 증거는 `/Users/kms/.cache/heymoa-harness/pro-55-final-native-qa/operating-session-probe.json`과 `operating-desktop-authorize.json`입니다. 문서에는 token·code·ticket·cookie 원문이나 인증 로그 본문을 옮기지 않습니다.
 
-공개 GitHub Release와 Homebrew cask는 게시하지 않았습니다. 실제 사용자 Google 로그인 후 앱 복귀, 녹음·종료 보호 및 최종 아이콘을 포함한 패키지 검증이 남아 있습니다. 각 수용 결과는 [qa.md](qa.md)에 구분하여 기록합니다.
+공개 GitHub Release와 Homebrew cask는 게시하지 않았습니다. 실제 사용자 Google 로그인 후 앱 복귀, 녹음·종료 보호, 최종 설치와 Dock 표시 검증이 남아 있습니다. 각 수용 결과는 [qa.md](qa.md)에 구분하여 기록합니다.
 
 ## Mac 아이콘 제공 결정 — APP-895
 
@@ -44,7 +45,9 @@ Icon Composer는 구현 중 검토한 도구이며 사용자 요구나 출시 �
 
 Apple은 새 macOS에서 기존 둥근 사각형 Mac 아이콘을 template에 맞게 mask 또는 확장한다고 설명합니다. 이 OS 동작과 별도로 최종 패키지의 Dock 표시를 실제로 확인합니다. [Apple WWDC25 세션 220](https://developer.apple.com/videos/play/wwdc2025/220/)
 
-기존 full-bleed master의 새·마이크 그림을 유지하고 Mac legacy용 원본에만 둥근 모서리 alpha를 적용하는 이미지를 생성 중입니다. 96% inset은 사용하지 않습니다. Windows의 불투명 ICO와 트레이 20px PNG는 별도 자산으로 유지합니다. 원본 생성·ICNS 변환·패키징·실제 Dock 확인이 아직 끝나지 않았으므로 최종 아이콘 완료로 기록하지 않습니다.
+기존 full-bleed master의 새·마이크 그림을 유지하고 Mac legacy용 원본에만 둥근 모서리 alpha를 적용한 자산을 source `8be01ed`에 반영했습니다. 96% inset은 사용하지 않았습니다. Windows의 불투명 ICO와 트레이 20px PNG는 별도 자산으로 유지했습니다. ICNS 검사와 Mac ARM 디렉터리 패키징은 통과했으나 실제 설치·Dock 표시 수용은 아직 완료하지 않았습니다.
+
+이 source는 local PRO `7bc6cd6`을 거쳐 main·dev `c592dabd`에 반영됐으며 source와 배포 commit의 tree가 정확히 일치했습니다. 검증 후 main·dev를 atomic push했고 원격 작업 브랜치와 PR은 만들지 않았습니다. 브라우저에서 확인한 `minswon-official` 계정으로 dev `c592dabd`의 [Desktop Actions 두 번째 실행](https://github.com/team-minswon/heymoa-web/actions/runs/37294440492)을 수동 요청했습니다. 기록 시점에는 source-policy가 성공했고 Mac ARM·Intel·Windows 패키징 세 job은 실행 중이므로 설치 파일 완료로 판정하지 않습니다.
 
 ## 빌드 경계
 
