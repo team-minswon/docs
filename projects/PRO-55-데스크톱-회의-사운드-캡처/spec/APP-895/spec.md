@@ -21,13 +21,13 @@ desktop package의 build 설정과 스크립트가 OS·아키텍처·설치 형�
 
 수동 빌드 source는 trusted 웹 저장소의 dev/main ref만 허용한다. 임의 commit·fork·feature ref와 서명 비밀·publication 입력은 받지 않으며 source policy 실패 시 package job도 실행하지 않는다. checkout은 dispatch의 commit을 사용하고 자격 증명을 저장하지 않는다. dev/main에서의 artifact 생성과 production release 출시는 별도 판정한다. 실제 workflow가 기본 브랜치에 게시되기 전에는 GitHub dispatch가 불가능하다.
 
-다운로드와 Homebrew의 공개 저장소는 확인된 `team-minswon/homebrew-tap`이다. 기존 브랜치·cask·릴리즈가 없는 빈 public 저장소이며 초기 배포는 Mac 중심 beta다. 앱 package version이 beta 버전과 산출물 이름을 소유한다. Windows 산출물은 별도 실제 수용 뒤 다운로드 manifest에 명시적으로 포함한다.
+다운로드와 Homebrew의 공개 저장소는 확인된 `team-minswon/homebrew-tap`이다. README와 공개 자산 검증 스크립트가 게시된 public 저장소이며 초기 배포는 Mac 중심 beta다. cask·릴리즈 공개 여부는 게시 시점에 다시 확인한다. 앱 package version이 beta 버전과 산출물 이름을 소유한다. Windows 산출물은 별도 실제 수용 뒤 다운로드 manifest에 명시적으로 포함한다.
 
 웹의 manifest 준비 도구는 이미 공개된 GitHub Release의 실제 asset URL과 다운로드 바이트를 확인한다. tap의 `scripts/update-cask.mjs`는 공개된 두 Mac ZIP과 SHA256SUMS를 다시 검증한 뒤 단일 Casks/heymoa.rb를 원자적으로 생성한다. beta와 stable을 별도 token으로 동시에 설치해 같은 앱 ID·protocol이 충돌하지 않게 한다. 미게시 draft·빈 릴리즈·architecture 누락·hash 불일치는 실패하고 기존 cask를 변경하지 않는다. cask는 버전별 실제 URL·architecture별 SHA를 사용하며 Gatekeeper 우회나 quarantine 제거를 포함하지 않는다. minor OS 기준은 앱의 native policy·번들 최소 버전과 cask의 실제 full-version 승인 조건으로 강제한다.
 
 실제 파일·checksum·최종 QA가 준비되면 사용자에게 Release 필요성과 구체 내용을 먼저 알린다. 사용자가 브라우저 게시를 승인했고 실제 브라우저 GitHub 메뉴에서 확인한 login은 minswon-official이다. 게시 직전 같은 브라우저 login을 다시 확인하며 CLI alstn113 게시·기능 QA 전 게시는 차단한다. 계정 자동 전환이나 fallback은 하지 않는다. tap 직접 반영은 사용자가 허용했지만 Release 생성·발행에는 이 별도 조건을 적용한다.
 
-공개 게시 전에는 APP-893 runtime·인증과 APP-894 종료 보호가 통합되고 운영 웹·서버 호환 배포를 실제 앱으로 검증해야 한다. 현재 준비 결과를 사용자 다운로드 버튼이나 새 버전 알림으로 노출하지 않는다. 실제 릴리즈가 준비된 뒤 웹 다운로드 연결은 해당 immutable manifest를 입력으로 별도 연결한다. 개발자 계정 없는 beta는 Developer ID 서명·공증 없는 상태를 표시하고 Apple의 앱별 수동 승인 절차를 안내한다. Homebrew로 설치해도 동일한 OS 승인 제약이 남는다.
+공개 게시 전에는 APP-893 runtime·인증과 APP-894 종료 보호가 통합되고 운영 웹·서버 호환 배포를 실제 앱으로 검증해야 한다. 웹 `/download`는 OS별 설치·권한·수동 업데이트를 안내하는 공개 정적 페이지다. footer와 구형 앱의 로그인·연동 업데이트 오류에서 접근하며, 공식 `team-minswon/homebrew-tap/releases` 목록으로 연결한다. 특정 버전의 미게시 asset URL이나 설치 가능 상태를 만들지 않는다. 파일 URL·hash의 검증은 공개 Release 기반 manifest·cask 도구가 소유한다. 개발자 계정 없는 beta는 Developer ID 서명·공증 없는 상태를 표시하고 Apple의 앱별 수동 승인 절차를 안내한다. Homebrew로 설치해도 동일한 OS 승인 제약이 남는다.
 
 ## 검토한 다른 안
 
@@ -40,7 +40,7 @@ desktop package의 build 설정과 스크립트가 OS·아키텍처·설치 형�
 
 ## 범위 밖
 
-Apple Developer 계정 구매·인증서 발급, 자동 업데이트, APP-893 제품 runtime·APP-894 메뉴 막대 구현은 이 준비 작업에 포함하지 않는다. tap 직접 반영과 실제 설치는 범위에 포함하되 Release 생성은 최종 QA·minswon-official 브라우저 확인·사용자 alert 관문 뒤 수행한다. 웹 다운로드 UI는 실제 릴리즈 후 검증된 manifest로 연결한다. 실제 Windows·Intel Mac 수용은 APP-896에서 별도 확인한다.
+Apple Developer 계정 구매·인증서 발급, 자동 업데이트, APP-893 제품 runtime·APP-894 메뉴 막대 구현은 이 준비 작업에 포함하지 않는다. tap 직접 반영과 실제 설치는 범위에 포함하되 Release 생성은 최종 QA·minswon-official 브라우저 확인·사용자 alert 관문 뒤 수행한다. 웹 다운로드 UI는 공식 Release 목록으로 연결하며 자동 버전 조회·다운로드·업데이트는 추가하지 않는다. 실제 Windows·Intel Mac 수용은 APP-896에서 별도 확인한다.
 
 ## 실패와 되돌리기
 
@@ -77,3 +77,12 @@ Dock 스크린샷에서 타일 주변 여백이 크고 메뉴 막대 심볼이 �
 - [Apple 앱별 승인](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac)
 - [electron-builder 플랫폼 빌드](https://www.electron.build/v26/docs/features/multi-platform-build/)
 - [Homebrew cask URL·SHA 계약](https://docs.brew.sh/Cask-Cookbook)
+
+
+## 2026-10-06 다운로드 진입과 베타 배포 자산 검증
+
+웹 `/download`는 `force-static` 서버 페이지이며 API 요청이나 버전 polling을 추가하지 않는다. 기존 글꼴·색상과 footer 서비스 링크를 사용한다. 구형 앱의 OAuth 차단 오류에는 공식 Release 페이지를 외부 브라우저로 여는 “새 버전 보기” 행동을 추가하며, 내장 Google 인증으로 우회하지 않는다. 첫 실행의 마이크 설정과 녹음 시 컴퓨터 오디오 권한 확인을 구분하고, 자동 업데이트가 없으므로 녹음 중지·앱 종료 후 수동 설치를 안내한다. Windows 실기 검증은 APP-896에 남겨 둔다.
+
+웹 구현 commit `4bad88cb4390afcf507bfed0fa9bcdc253af8122`는 native source와 구분한다. 웹 unit 2090개·lint·typecheck·production build, 기존 E2E 87개와 익명 footer→다운로드 진입/OAuth 미시작 회귀 1개가 통과했다. 독립 코드 리뷰에서 수정 필요 결함은 없었다.
+
+Desktop Actions `37338127947`은 `minswon-official`이 dev `497c8d9e596801550e793b81030207b0aaa8ee2f`에서 실행했고 Mac arm64/x64·Windows x64 패키징이 모두 성공했다. 설치 파일 5개의 실제 바이트 수·각 SHA256과 통합 SHA256SUMS를 확인했다. 이는 실제 Windows 설치·권한·PCM 수용을 대신하지 않는다. 이 checkpoint 시점에는 공개 Release/cask 게시 전이며, 공개 후 실제 URL·hash 재검증과 사용자 설치 경로 확인이 남아 있다.
