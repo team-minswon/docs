@@ -3623,6 +3623,14 @@ paths:
             schema:
               $ref: "#/components/schemas/DesktopLoginStartRequest"
             examples:
+              startDesktopLogin_DesktopLoginAdmissionUnavailableException:
+                value:
+                  state: "sssssssssssssssssssssssssssssssssssssssssss"
+                  codeChallenge: "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+              startDesktopLogin_DesktopLoginRateLimitedException:
+                value:
+                  state: "sssssssssssssssssssssssssssssssssssssssssss"
+                  codeChallenge: "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
               startDesktopLogin_Success:
                 value:
                   state: "sssssssssssssssssssssssssssssssssssssssssss"
@@ -3632,6 +3640,41 @@ paths:
                   state: "https://evil.test"
                   codeChallenge: "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
       responses:
+        "503":
+          description: "503"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "SERVICE_UNAVAILABLE"
+                      message: "잠시 후 다시 시도해 주세요."
+                      details: null
+        "429":
+          description: "429"
+          headers:
+            Retry-After:
+              description: "다시 시도하기 전 기다릴 초"
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                DESKTOP_LOGIN_RATE_LIMITED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "DESKTOP_LOGIN_RATE_LIMITED"
+                      message: "로그인 요청이 많습니다. 잠시 후 다시 시도해 주세요."
+                      details: null
         "200":
           description: "요청 성공"
           content:
