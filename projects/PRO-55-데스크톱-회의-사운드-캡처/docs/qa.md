@@ -22,3 +22,5 @@
 ## 회귀와 운영 확인
 
 웹 AGENTS/CLAUDE의 필수 검증과 실제 browser 경로를 수행합니다. bridge 보안·캡처 수명주기는 독립 리뷰와 적대적 리뷰를 받습니다. Windows 실제 머신이 없으면 빌드 검증만 기록하고 Q3~Q6의 Windows 실측은 미검증으로 남깁니다. force quit/crash 후 메모리 복구는 지원한다고 주장하지 않습니다.
+
+실제 Windows 환경이 없으면 Q2 로그인, Q8 수명주기, Q10 설치·실행도 Windows 미검증입니다. CI의 compilation·unit test·installer 생성은 그 범위의 증거만 제공합니다. 수용 검증은 architecture.md의 OS·아키텍처 지원 기준별로 구분합니다.

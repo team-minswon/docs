@@ -25,6 +25,8 @@
 
 Electron은 desktop workspace의 dev dependency로 둡니다. 패키징 files allowlist에는 compiled main/preload·아이콘·라이선스만 넣고 `.next`·웹 source·웹 node_modules는 제외합니다. 웹 Vercel install에서는 Electron binary 다운로드를 피하고 기존 root/build command를 유지합니다. CI는 OS·아키텍처별 산출물과 압축/설치 후 크기를 기록합니다. 서명 비밀은 repo에 넣지 않습니다.
 
+I01 작업 전 같은 조건의 웹 production build를 크기 기준선으로 측정합니다. 데스크톱 추가만으로 웹 tracing에 Electron 또는 앱 산출물이 들어가면 실패입니다. 웹 client bundle·서버 tracing 증가 항목은 diff로 조사하고 실제 추가 UI/bridge 코드만 설명 가능한 증가로 인정합니다. 전체 .next cache 용량은 배포 크기로 쓰지 않습니다. app.asar 목록에 허용 목록 밖의 웹 파일이 한 개라도 있으면 실패하며, Chromium 런타임을 제외한 앱 코드 크기와 라이브러리 증가를 분리해서 기록합니다. 임의 MB 한계 대신 실제 포함 파일과 전후 측정으로 판정합니다.
+
 ## 되돌리기
 
 웹 optional bridge 변경은 기존 브라우저 동작으로 되돌릴 수 있습니다. 앱은 이전 검증 버전 다운로드를 제공하고 호환하지 않는 캡처는 차단합니다. 인증 교환이 추가되면 구 웹 로그인과 병행해 별도 rollback 가능합니다. 기존 미전송 메모리는 프로세스를 강제 종료하면 잃을 수 있으므로 배포·재시작은 녹음이 끝난 뒤 진행합니다.
