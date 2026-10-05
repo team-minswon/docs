@@ -27,7 +27,9 @@
 
 ## 운영 배포 후 수용 현황 — 2026-10-05
 
-APP-894 시작 전 종료 개선은 source `bbcfc53`에서 전체 관문(웹 155 files·2071 tests, lint·typecheck·build, E2E 84개), native 75개·desktop typecheck 및 독립 적대적·최종 codex 리뷰를 통과했습니다. local PRO `0eb0b01`을 거쳐 main·dev `9c0d1ac`에 반영됐으며 tree가 정확히 일치했습니다. 이 source의 Vercel production·dev preview는 모두 `READY`로 확인했고 [Desktop Actions #3](https://github.com/team-minswon/heymoa-web/actions/runs/37296653557)은 기록 시점 `in_progress`입니다.
+APP-894 시작 전 종료 개선은 source `bbcfc53`에서 전체 관문(웹 155 files·2071 tests, lint·typecheck·build, E2E 84개), native 75개·desktop typecheck 및 독립 적대적·최종 codex 리뷰를 통과했습니다. local PRO `0eb0b01`을 거쳐 main·dev `9c0d1ac`에 반영됐으며 tree가 정확히 일치했습니다. 이 source의 Vercel production·dev preview는 모두 `READY`로 확인했고 [Desktop Actions #3](https://github.com/team-minswon/heymoa-web/actions/runs/37296653557)은 `SUCCESS`로 완료했습니다. source-policy와 세 패키징 job 모두 성공했으며 각 패키징 job에서 native 75개 테스트가 통과했습니다.
+
+CI #3 설치 파일 5개의 실제 바이트 SHA-256 검증과 shipping ASAR allowlist 검사를 완료했습니다. 두 Mac ASAR는 91838 bytes·`4f0768de17fa09973d1ca90eb648417941700dd1a2347d70b511ca2892eb9a20`로 로컬 최신 패키지와 같았고 ICNS도 승인 원본과 같았습니다. Windows ASAR는 91900 bytes·`1108d4d2cb146532d1121e9de406f2b84f302823fe198ddd1827b79638c8252b`이며 compiled TypeScript·PNG는 Mac과 동일하고 copied worklet·HTML·license 세 파일만 CRLF 차이가 있었습니다. Windows ICO 일곱 frame도 원본과 일치했습니다. 안전한 hash와 한계는 `/Users/kms/.cache/heymoa-harness/app895-actions-37296653557/verification-manifest.json`, 같은 폴더의 `installer-checksums.json`·`icon-parity.json`·`inspect/asar-parity.json`에 보존했습니다. artifact ZIP archive digest 자체는 독립 재해시하지 않았으며 이 검증에서 앱을 실행하지 않았습니다.
 
 로컬 Mac ARM `package:dir`는 새 종료 개선을 포함한 패키지의 allowlist·compiled/assets parity 검증을 통과했습니다. ASAR는 91838 bytes·SHA-256 `4f0768de17fa09973d1ca90eb648417941700dd1a2347d70b511ca2892eb9a20`이고 ICNS는 승인 원본과 동일했습니다. 같은 패키지로 `/Applications/HeyMoa.app`을 갱신하고 두 hash 일치를 확인했습니다. 근거는 `/Users/kms/.cache/heymoa-harness/app895-package-bbcfc53/package-proof.json`과 `installed-proof.json`입니다. 아래 이전 source의 검증 기록과 이 최신 패키지를 구분합니다. 현재 실행 중인 것은 이전 QA 앱과 별도 AudioQA fixture이며 새 Applications 앱은 실행 수용을 완료하지 않았습니다. Google 법적 동의 확인 후 실제 로그인·녹음·종료 및 Dock·Windows GUI 검증이 남아 있고 Release·cask는 미게시입니다.
 
@@ -40,7 +42,7 @@ APP-894 시작 전 종료 개선은 source `bbcfc53`에서 전체 관문(웹 155
 | Q2 운영 로그인 | 미검증 | 사용자의 Google 인증 완료, native 복귀, 앱 session 확인 및 웹 기능 사용 |
 | Q3~Q6 운영 캡처·종료 | 미검증 | 실제 입력별 PCM·전사, 권한 오류, 녹음 중 창 닫기와 앱 종료 보호 |
 | Q8 운영 앱 수명주기 | 미검증 | 최종 설치 앱의 reload·시작 취소·종료 정리 |
-| Q10 최종 패키지·아이콘 | CI #2 설치 파일 검증 완료. 최신 APP-894 source의 Mac ARM 디렉터리 패키지·Applications 복사 검증 통과, CI #3 진행 중·실행 수용 미검증 | CI #3 산출물 확인, 새 설치 앱 실행·Dock 표시·로그인·캡처·종료와 Windows GUI 확인 |
+| Q10 최종 패키지·아이콘 | 최신 CI #3 설치 파일 checksum·ASAR·아이콘 검사 및 Mac ARM Applications 복사 검증 통과, 실행 수용 미검증 | 새 설치 앱 실행·Dock 표시·로그인·캡처·종료와 Intel·Windows GUI 확인 |
 | Q10 공개 다운로드·Homebrew | 미게시 | 최종 검증 파일·checksum·배포 안내를 확인한 뒤 Release와 cask 게시 |
 
 현재 컴퓨터 도구는 앱을 읽는 데까지만 사용할 수 있어 직접 사용자 로그인 결과를 기다립니다. 실제 Windows 환경도 제공되지 않았으므로 기존 CI 설치 파일 생성 결과를 Windows 로그인·실행·캡처 수용으로 확대하지 않습니다. 실제 수용 검증이 남은 Linear 이슈는 `In Progress`를 유지합니다.
