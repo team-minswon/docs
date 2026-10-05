@@ -99,3 +99,5 @@ Desktop Actions `37338127947`은 `minswon-official`이 dev `497c8d9e596801550e79
 
 
 Homebrew 후속: tap `main@e8442d90766cdf1852b86d39253551167af35e2c`에서 폐기 예정 `verified:`와 Ruby `preflight`를 지원되는 declarative `preflight_steps run`으로 교체했다. OS 버전 조회 실패와 14.0/14.1은 거부하고 14.2/14.10/후속 major는 허용하는 실행 회귀를 포함한 node 테스트 3개·Ruby syntax·독립 리뷰가 통과했다. 실제 설치된 tap을 fast-forward한 뒤 brew info/fetch도 deprecation 경고 없이 성공했다. macOS 14.2 경계를 유지하며 권한·quarantine·기존 앱은 변경하지 않았다.
+
+설치 앱의 읽기 전용 자원 관찰: 40초/2초 간격 20표본에서 HeyMoa 프로세스 합산 RSS450.59~456.73MiB, ps OS평균 CPU 합산 최대16.5%였다. 녹음을 시작·중지하거나 전사/오디오를 수집하지 않았다. 이 표본은 통제된 캡처 benchmark·구간별 CPU·전송 지연을 측정하지 않으므로 최적화 완료의 근거로 사용하지 않는다.
