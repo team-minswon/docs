@@ -2,7 +2,7 @@
 
 > 이 문서는 검토할 초안 ID 와 Linear APP 번호의 대응을 관리합니다. 상태·담당·일정은 Linear 에서만 관리합니다.
 
-갱신: 2026-10-05 — 2단계를 실측 결과로 다시 나눴다(I07·I08 고침, I11~I14 더함)
+갱신: 2026-10-05 — 2단계 초안 다섯을 Linear 에 발행했다(I13 은 보류)
 
 ## 구현 순서
 
@@ -74,11 +74,11 @@ I05 는 선행이 없어 언제든 시작할 수 있다. I04 와는 주소 모�
 | [`PRO-54-I06`](issues/PRO-54-I06-web-connection-settings.md) | heymoa-web | 연결을 만들고 보고 회수한다 | I01 | [APP-804](https://linear.app/minswon/issue/APP-804) |
 | [`PRO-54-I09`](issues/PRO-54-I09-meeting-transcript-tools.md) | heymoa-server | (1단계 확장) 에이전트가 회의 목록과 회의 하나의 확정 전사를 화자와 함께 읽는다 | I03 | [APP-843](https://linear.app/minswon/issue/APP-843) |
 | [`PRO-54-I10`](issues/PRO-54-I10-web-transcript-notice.md) | heymoa-web | (1단계 확장) 연결을 만들 때 전사도 읽힌다는 것을 알고 위임한다 | I06 | [APP-844](https://linear.app/minswon/issue/APP-844) |
-| [`PRO-54-I07`](issues/PRO-54-I07-oauth-authorization-server.md) | heymoa-server | (2단계) 주소만 등록한 에이전트가 스스로 등록하고 사람을 로그인·동의 화면 앞까지 데려온다 | I02 | 미발행 |
-| [`PRO-54-I11`](issues/PRO-54-I11-oauth-token-and-delegation.md) | heymoa-server | (2단계) 허락하면 위임이 하나 생기고 그 위임에 묶인 access 토큰으로 도구를 쓴다 | I07 | 미발행 |
-| [`PRO-54-I14`](issues/PRO-54-I14-oauth-refresh-rotation.md) | heymoa-server | (2단계) 만료 뒤 다시 로그인하지 않고 이어 쓰고, 이미 교체된 refresh 토큰이 다시 쓰이면 연결이 끊긴다 | I11 | 미발행 |
-| [`PRO-54-I08`](issues/PRO-54-I08-web-consent-screen.md) | heymoa-web | (2단계) 로그인 뒤 동의 화면에서 워크스페이스를 골라 허락·거절한다 | I06 · I11 | 미발행 |
-| [`PRO-54-I12`](issues/PRO-54-I12-web-oauth-connection-guide.md) | heymoa-web | (2단계) 연결 목록에 OAuth 연결이 보이고 안내가 OAuth 기본으로 바뀐다 | I08 · I11 · I14 | 미발행 |
+| [`PRO-54-I07`](issues/PRO-54-I07-oauth-authorization-server.md) | heymoa-server | (2단계) 주소만 등록한 에이전트가 스스로 등록하고 사람을 로그인·동의 화면 앞까지 데려온다 | I02 | [APP-885](https://linear.app/minswon/issue/APP-885) |
+| [`PRO-54-I11`](issues/PRO-54-I11-oauth-token-and-delegation.md) | heymoa-server | (2단계) 허락하면 위임이 하나 생기고 그 위임에 묶인 access 토큰으로 도구를 쓴다 | I07 | [APP-886](https://linear.app/minswon/issue/APP-886) |
+| [`PRO-54-I14`](issues/PRO-54-I14-oauth-refresh-rotation.md) | heymoa-server | (2단계) 만료 뒤 다시 로그인하지 않고 이어 쓰고, 이미 교체된 refresh 토큰이 다시 쓰이면 연결이 끊긴다 | I11 | [APP-887](https://linear.app/minswon/issue/APP-887) |
+| [`PRO-54-I08`](issues/PRO-54-I08-web-consent-screen.md) | heymoa-web | (2단계) 로그인 뒤 동의 화면에서 워크스페이스를 골라 허락·거절한다 | I06 · I11 | [APP-888](https://linear.app/minswon/issue/APP-888) |
+| [`PRO-54-I12`](issues/PRO-54-I12-web-oauth-connection-guide.md) | heymoa-web | (2단계) 연결 목록에 OAuth 연결이 보이고 안내가 OAuth 기본으로 바뀐다 | I08 · I11 · I14 | [APP-889](https://linear.app/minswon/issue/APP-889) |
 | [`PRO-54-I13`](issues/PRO-54-I13-oauth-cimd.md) | heymoa-server | (2단계 이후) 클라이언트 정보 문서(CIMD)로 등록 없이 붙는다 | I07 | 발행 보류 |
 
 1단계 후속으로 초안 없이 바로 만든 이슈: APP-825(server, 사용 내역 조회) · APP-826 · APP-828(web, 사용 내역 · 지난 연결 접기).
