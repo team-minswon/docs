@@ -1,0 +1,39 @@
+# 전사 조회 비용 측정·검토 절차
+
+이 문서는 [APP-910 spec](../spec.md)의 관측 순서다. API 구현 계획이 아니며 운영 API나 데이터는 변경하지 않는다. 기준 문서는 docs `docs/pro-55/specs @ 24e90b1`, 조사 코드 기준은 웹 `366e80b`·서버 `6bb2958a`다.
+
+## 현재 확인 범위
+
+| 구간 | 확인한 코드·증거 | 아직 알 수 없는 것 |
+| --- | --- | --- |
+| 전체 서버 조회 | `GetNoteTranscriptService`, `TranscriptQueryDaoImpl.findAllByNoteId`, `DiarizationViewHandler.of` | 운영 요청별 DB·조립·직렬화 비용과 p95 |
+| 종료 회의 재조회 | `components/notes/note-archive.tsx`의 마운트 재조회와 화자 처리 상태 한정 폴링, 기존 회귀 테스트 | 실제 긴 회의에서 처리 중 재조회량·응답 바이트 |
+| 실시간 목록 렌더 | [APP-909](../../APP-909/spec.md)의 실제 행 계측 회귀 | 운영 첫 JSON 처리·DOM commit·스크롤 체감 지연 |
+| 운영 관측 | Grafana의 synthetic refresh 관측은 [QA](../../../docs/qa.md)에 있음 | 이것은 전사 API 성능 표본이 아니다. 인증된 전사 HTTP 측정·DB trace 표본은 이 작업에서 아직 확보하지 못함 |
+
+## 순서
+
+1. 사용자 권한으로 읽을 수 있는 짧은 회의와 긴 회의를 선정한다. 발화 수·응답량만 기록하고 제목·본문·화자 이름·계정·노트 ID는 공개 문서에 옮기지 않는다. 같은 브라우저/앱, 네트워크, source, cold/warm 조건을 구분한다. 기존 캐시를 일반화하려고 전체 프로필을 지우거나 다시 로그인하지 않는다.
+2. 개발자 도구 Network에서 기존 전사 GET 한 건의 상태, 대기/TTFB, 다운로드 시간, 전송·decoded byte를 기록한다. 별도 집계에는 최초 mount와 화자 처리 중 폴링을 구분한다. 쿠키·Authorization·본문이 포함되는 raw HAR는 보존하지 않는다. 표본 개수와 관측 조건을 명시하고 몇 건의 측정으로 운영 p95를 주장하지 않는다.
+3. 같은 경로의 브라우저 Performance 또는 React Profiler로 응답 후 JSON 처리와 목록 commit 구간을 확인한다. API 지연을 연장하는 합성 fixture는 로딩·스크롤 회귀에는 사용할 수 있지만 DB/운영 속도의 증거로 쓰지 않는다. 기록에 전사 텍스트나 화면 내용이 포함되면 안전한 시간 집계만 남긴다.
+4. Grafana에서 기존 HTTP route의 latency·요청량·실패 지표와 기존 trace의 조회 span을 읽는다. 연결 도구·datasource·권한이 없거나 span 분리가 안 되면 그 제약을 기록한다. 민감 로그 본문을 수집하거나 요청 URL의 노트 식별자를 지표 label로 추가하지 않는다.
+5. DB 구간이 후보로 남으면 권한 있는 비운영 fixture에서 기존 QueryDSL 조회와 인덱스의 실행 계획을 확인한다. 발화 수·화자 지정·오디오 객체·세션 수를 분리한 조건을 쓴다. 운영 DB 직접 삭제·부하 시험·SQL 계측 활성화는 이 문서의 승인 범위가 아니다.
+6. 비용이 큰 구간의 최소 수정 후보를 선택한다. 부분 조회가 필요하면 spec의 경계 표를 소비자별로 검토하고 서버/웹 후속 이슈를 만든다. 조회보다 DOM 비용이 크다면 인용·검색·선택·복사 회귀를 먼저 정의한 뒤 렌더 변경을 검토한다.
+
+## 판정과 검증
+
+결과에는 환경, source, 표본 수, cold/warm, 발화 수, HTTP 상태, TTFB·다운로드·byte, JSON/commit과 확인 가능한 DB span을 기록한다. 확보하지 못한 값은 비워 두고 이유를 적는다. 절대 시간 임계나 개선율은 현재 표본 없이 정하지 않는다.
+
+페이지 검토는 같은 시작 시각, 경계 바로 전후, 빈 마지막 페이지, 이미 읽은 행의 교정·화자 재할당, 아직 안 받은 인용, 실시간 추가와 지연 저장, 다세션 공백, 전체 복사·검색을 각각 누락/중복과 수렴으로 판정한다. 새 계약 구현 전에는 해당 필드나 endpoint를 계약 미러에 추가하지 않는다.
+
+문서 단계는 상대 링크·앵커와 `git diff --check`로 검증한다. 실제 구현이 생기면 해당 레포의 전체 관문은 기능 통합 단계에서 수행하고, 단순 문서 정리에 웹·서버 전체 테스트를 반복하지 않는다. 관측 접근이 없는 상태에서 APP-910을 완료하거나 초기 조회 개선을 주장하지 않는다.
+
+## 사이드·전체 화면 전환 조사
+
+웹 `497c8d9`에서 `NoteView`의 view/tab 변경은 Next router 왕복 대신 History API를 사용한다. `NoteRouteSurface`는 같은 Sheet 포털·본문을 유지하고 기하만 바꾼다. `NotePanel`의 `NoteArchive` key는 noteId이며 view 값이 바뀌어도 같은 전사 컴포넌트가 유지된다. 전사 query key도 noteId만 포함하고 view/tab은 포함하지 않는다. 따라서 view 전환 자체가 긴 전사 전체 HTTP 요청이나 종료 회의 마운트 재조회를 새로 시작하는 구조는 아니다.
+
+같은 source의 기존 `note-route-surface.test.tsx`, `note-view.test.tsx`, `transcript-rendering.test.tsx` 집중 검증은 24개 모두 통과했다. 실제 React Query 구독을 쓰는 side→full→side 회귀에서 read 호출 한 번, 동일 편집 DOM·스크롤 유지가 확인됐다. APP-909 잠정 갱신의 확정 행 렌더 회귀도 유지된다. 실행 로그는 `/Users/kms/.cache/heymoa-harness/app910-transition-focused.log`다. 테스트의 합성 응답은 운영 TTFB나 긴 회의의 레이아웃·페인트 소요 시간을 측정한 것이 아니다.
+
+`DiarizationViewHandler.of`의 MAPPED 조회는 turn·라벨 발화·화자 지정 projection을 한 번씩 읽고 메모리에서 묶는다. 화자 label 루프마다 DB를 조회하는 N+1은 이 경로에 없다. 여러 컴포넌트의 동일 `useGetNoteTranscript`는 같은 QueryClient/key를 사용한다. 종료 후 최종 마운트 조회와 처리 중 폴링, 진행 회의의 stale/focus 재조회는 서로 다른 수렴 의도이므로 단순 중복 제거 대상으로 보지 않는다.
+
+이번 조사에서는 새로 확정한 성능 결함이 없어 API·TTL·폴링·포털을 변경하지 않았다. 인증된 운영 전사 HTTP 표본이나 해당 요청의 DB trace를 확보하지 못했고, 현재 세션의 호출 가능한 도구 목록에는 Grafana 조회 도구가 없었다. 기존 refresh 관측 기록을 전사 속도 근거로 대체하지 않는다. 이후에는 위 측정 순서로 최초 전체 조회, 종료 처리 중 재조회, 화면 전환의 레이아웃 비용을 각각 확인한다. 실제 병목을 확인하기 전 APP-910을 완료하지 않는다.
