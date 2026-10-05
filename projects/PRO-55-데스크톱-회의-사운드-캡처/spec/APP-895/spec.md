@@ -48,17 +48,17 @@ Apple Developer 계정 구매·인증서 발급, 자동 업데이트, APP-893 �
 
 ## 열린 질문
 
-- [ ] 최종 공개 앱 소스 commit·운영 웹 배포·기능 QA와 minswon-official 브라우저 게시 계정 재확인이 남아 있다. Release 내용을 사용자에게 먼저 알린다.
+- [X] 공개 베타 소스·운영 웹 READY·가능한 Mac 기능 QA·minswon-official 게시 계정 확인과 사전 알림을 완료했다. 실제 Windows/Intel Mac 수용과 캡처 성능 측정은 별도 미완료 항목으로 유지한다.
 - [ ] Developer ID·Windows 서명 도입은 사용자의 배포 정책 결정이 필요하다.
 - [ ] Intel Mac·Windows 실물 설치와 OS 입력 수용 환경은 APP-896에서 확보해야 한다.
 
 ## 성공 기준
 
-- [ ] 로컬 Mac 패키지에 승인된 앱 아이콘이 포함되고 실제 Dock에서 확인된다.
-- [ ] ICNS·ICO에 필요한 크기와 PNG alpha가 보존되고 재생성 절차가 있다.
-- [ ] 수동 CI 정의가 OS별 설치 파일과 checksum을 만들며 ASAR allowlist를 검사한다.
-- [ ] 실제 공개 asset이 없으면 다운로드 manifest·cask 생성이 실패한다.
-- [ ] unsigned 설치 안내와 출시 전 운영 웹·인증·종료 보호 검증 조건이 명시된다.
+- [X] 로컬 Mac 패키지에 승인된 앱 아이콘이 포함되고 실제 Dock에서 확인된다.
+- [X] ICNS·ICO에 필요한 크기와 PNG alpha가 보존되고 재생성 절차가 있다.
+- [X] 수동 CI 정의가 OS별 설치 파일과 checksum을 만들며 ASAR allowlist를 검사한다.
+- [X] 실제 공개 asset이 없으면 다운로드 manifest·cask 생성이 실패한다.
+- [X] unsigned 설치 안내와 출시 전 운영 웹·인증·종료 보호 검증 조건이 명시된다.
 
 ## 공식 근거
 
@@ -96,3 +96,6 @@ Desktop Actions `37338127947`은 `minswon-official`이 dev `497c8d9e596801550e79
 - 설치된 `/Applications/HeyMoa.app`과 공개 Mac ARM·Intel ZIP의 app.asar SHA256은 모두 `66d06e56c5e1160019d686589195b8e3c5bef376b6fbd5f39b3655e813457ab2`이다. 첫 실행 온보딩·기존 세션 유지·실제 Mac 메뉴바 타임라인을 확인했다. Spotlight 앱 중복은 정리되어 설치본 한 개만 남았다.
 - 통합 gate: web unit 2090개/157파일, lint·typecheck·production build, E2E 88개, desktop typecheck·native 108개가 통과했다. 최종 독립 코드 리뷰에서 수정 필요 결함은 없었다. 패키지 생성과 실제 Windows/Intel Mac 사용 검증은 구분한다.
 - Developer ID 서명·Apple 공증·Windows 서명·자동 업데이트는 제공하지 않는다. Windows/Intel Mac 실기 수용, 두 입력의 독립 PCM 검증과 캡처 CPU·메모리·전송 지연의 지속 측정은 남아 있다. 순간 프로세스 샘플을 캡처 성능 검증으로 간주하지 않는다.
+
+
+Homebrew 후속: tap `main@e8442d90766cdf1852b86d39253551167af35e2c`에서 폐기 예정 `verified:`와 Ruby `preflight`를 지원되는 declarative `preflight_steps run`으로 교체했다. OS 버전 조회 실패와 14.0/14.1은 거부하고 14.2/14.10/후속 major는 허용하는 실행 회귀를 포함한 node 테스트 3개·Ruby syntax·독립 리뷰가 통과했다. 실제 설치된 tap을 fast-forward한 뒤 brew info/fetch도 deprecation 경고 없이 성공했다. macOS 14.2 경계를 유지하며 권한·quarantine·기존 앱은 변경하지 않았다.
