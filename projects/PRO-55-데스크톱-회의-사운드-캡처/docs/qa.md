@@ -99,3 +99,11 @@ Actions #4는 이전 source `edcdf26`의 설치 파일 검증입니다. 새 아�
 `/Applications/HeyMoa.app` 설치 ASAR SHA-256은 `1ac154f4db27acdebbaef4b8cf4e15bf37e1f0133fab5eebe77cfdb2f5907b3e`다. 사용자 승인으로 녹음을 중지한 뒤 종료·재실행했고 실제 CUA에서 워크스페이스·계정 표시와 idle 상태를 확인했다. 증거는 `/Users/kms/.cache/heymoa-harness/installed-layout-login-retained.png`다. 이는 세션 유지의 증거이며 새로운 Google consent 왕복·마이크 캡처·전사 수용의 증거로 확대하지 않는다. Mac 최초 실제 로그인 왕복은 위 `installed-native-login-success.png`가 별도 증거다.
 
 별도 QA 앱에서는 시스템 테스트 음원의 nonzero PCM과 중지 뒤 tail drain·PCM count 고정을 확인했다. 마이크 말소리, 최신 shipping 앱의 마이크+시스템 통합 전사, Zoom/Webex 상대방 소리, Bluetooth·절전 복귀·미전송 Quit, Intel·Windows 실제 설치·로그인·캡처는 아직 미검증이다. 공개 Release·다운로드 manifest·Homebrew cask와 brew 설치도 미완료다. 최신 source 배포나 앱 세션 유지만으로 이 수용 항목을 완료 처리하지 않는다.
+
+## 첫 실행 안내·메뉴 상태 통합 — 2026-10-06
+
+main·dev `497c8d9e596801550e793b81030207b0aaa8ee2f`는 local squash 후 main fast-forward로 반영했다. 웹 2,090개·E2E 87개, lint·typecheck·build, native 105개·desktop typecheck·Mac ARM 패키지 allowlist를 통과했고 통합 codex 리뷰에서 새 확정 결함이 없었다. Vercel production `dpl_ESYBB6xnEfauXvgWyKjseRPkfNKK`는 같은 SHA로 READY이며 heymoa.app에 연결됐다.
+
+설치 앱 ASAR SHA-256은 `66d06e56c5e1160019d686589195b8e3c5bef376b6fbd5f39b3655e813457ab2`다. 정상 종료·복구 가능한 백업 후 교체해 실제 첫 실행 소리 설정 화면과 현재 OS 마이크 상태 표시를 확인했다. 시작 버튼은 기존 쿠키 세션을 보존한 운영 웹으로 이동했다. 자동 권한 요청이나 녹음은 시작하지 않았다. 사용자 동작으로 시작된 회의의 실제 메뉴바에 시간·녹음 중 상태·타임라인 항목이 표시되는 것을 관측했다. 이후 녹음 중 상태를 확인하여 종료·재시작 검증은 중단하고 녹음을 유지했다. 재실행 생략 분기 및 권한 거부·저장 실패는 회귀 테스트 증거이며 실제 Windows OS 승인 증거는 아니다.
+
+[Desktop Actions #5](https://github.com/team-minswon/heymoa-web/actions/runs/37338127947)는 minswon-official이 같은 source로 실행했다. 최종 결과 및 공개 Release·Homebrew 검증은 별도 갱신하며 CI 패키징을 실제 Windows 로그인·캡처 수용으로 간주하지 않는다.
