@@ -45,7 +45,7 @@ CI #3 설치 파일 5개의 실제 바이트 SHA-256 검증과 shipping ASAR all
 | Q10 최종 패키지·아이콘 | 최신 CI #3 설치 파일 checksum·ASAR·아이콘 검사 및 Mac ARM Applications 복사 검증 통과, 실행 수용 미검증 | 새 설치 앱 실행·Dock 표시·로그인·캡처·종료와 Intel·Windows GUI 확인 |
 | Q10 공개 다운로드·Homebrew | 미게시 | 최종 검증 파일·checksum·배포 안내를 확인한 뒤 Release와 cask 게시 |
 
-현재 컴퓨터 도구는 앱을 읽는 데까지만 사용할 수 있어 직접 사용자 로그인 결과를 기다립니다. 실제 Windows 환경도 제공되지 않았으므로 기존 CI 설치 파일 생성 결과를 Windows 로그인·실행·캡처 수용으로 확대하지 않습니다. 실제 수용 검증이 남은 Linear 이슈는 `In Progress`를 유지합니다.
+컴퓨터 도구로 로그인 창과 종료/취소 조작을 확인했으나, Google 버튼의 서비스 이용약관 동의에 대한 사용자 확인을 기다립니다. 로그인 완료·native 복귀·캡처 수용은 미검증입니다. 실제 Windows 환경도 제공되지 않았으므로 기존 CI 설치 파일 생성 결과를 Windows 로그인·실행·캡처 수용으로 확대하지 않습니다. 실제 수용 검증이 남은 Linear 이슈는 `In Progress`를 유지합니다.
 
 APP-895의 Composer EULA 대기는 출시 필수 조건에서 제거했습니다. [rollout.md](rollout.md)의 legacy ICNS 결정에 따라 Mac 전용 rounded-alpha 자산 반영과 ICNS 변환·검사를 완료했습니다. Windows ICO와 트레이 PNG는 유지했습니다. 최종 Dock·설치 수용은 아직 미검증입니다.
 
