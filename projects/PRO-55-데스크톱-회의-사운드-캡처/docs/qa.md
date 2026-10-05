@@ -44,7 +44,7 @@ APP-894 cleanup source `4a3c4c0`는 웹 155 files·2071 tests, lint·typecheck·
 | 수용 대상 | 현재 판정 | 남은 확인 |
 |---|---|---|
 | Q2 운영 로그인 | Mac ARM Applications 앱의 브라우저 로그인 후 native 워크스페이스·계정 표시 및 재설치 후 세션 유지 확인 | 프로젝트·채팅·기록·설정 전체 기능, Intel·Windows 로그인 수용 |
-| Q3~Q6 운영 캡처·종료 | 최신 Mac 캡처 시작 실패 재현, 오디오 수용 미검증 | 권한 거부 뒤 acquire 미완료 수정·재검증, 실제 입력별 PCM·전사, 녹음 중 창 닫기와 앱 종료 보호 |
+| Q3~Q6 운영 캡처·종료 | 운영 코드의 시작 실패 재현, 수정 후보의 권한 거부·재시도 완료 확인. 오디오 수용 미검증 | 후보 전체 관문·통합·운영 반영, 실제 입력별 PCM·전사, 녹음 중 창 닫기와 앱 종료 보호 |
 | Q8 운영 앱 수명주기 | cleanup 수정 후 Mac ARM 앱의 정상 native Quit과 재실행 확인 | reload·시작 취소·녹음 중 종료와 미전송 보호의 실제 수용 |
 | Q10 최종 패키지·아이콘 | CI #3 및 새 cleanup 로컬 패키지 검증, Mac ARM 설치 앱 실행·로그인·정상 종료 확인 | 새 runtime CI 설치 파일, Dock·메뉴 여백 pixel 확인, 캡처 및 Intel·Windows GUI 수용 |
 | Q10 공개 다운로드·Homebrew | 미게시 | 최종 검증 파일·checksum·배포 안내를 확인한 뒤 Release와 cask 게시 |
@@ -82,8 +82,12 @@ Actions #4는 이전 source `edcdf26`의 설치 파일 검증입니다. 새 아�
 | 운영 익명 인증 | 쿠키 없는 `GET /v1/auth/session`은 `200 anonymous`, `no-store`, `Set-Cookie` 없음. `https://heymoa.app` origin의 CORS credentials 확인 | 익명 탐침 확인. 모든 실제 인증 왕복의 완료를 대신하지 않음 |
 | 설치 Mac 화면 이동 | 할 일→모든 노트 이동 성공, 빈 워크스페이스와 개인 agent 패널의 초기 빈 상태 표시 | 해당 화면 흐름 확인. 데이터가 많은 워크스페이스의 소요 시간은 측정하지 않음 |
 | 최신 캡처 모듈 | production과 일치하는 10개 모듈로 native QA 실행 | 현재 코드의 실패 재현 근거. 실제 PCM·전사 성공 근거는 아님 |
-| Mac 권한·캡처 시작 | QA 이름이 표시된 OS 권한 UI는 ON이었지만 native screen 권한은 `denied`, microphone은 `not-determined`. `getSources` reject 뒤 dispose가 실행되고 acquire가 resolve/reject하지 않아 UI가 시작 대기 상태에 머묾 | **출시 차단 장애, 미해결**. 로컬 수정 진행 중이며 수정 통합·실제 재검증 전에는 해결로 판정하지 않음 |
+| Mac 권한·캡처 시작 | 운영 코드 QA에서는 native screen `denied`·microphone `not-determined` 상태에서 `getSources` reject→dispose 뒤 acquire·UI가 대기했다. 같은 권한의 수정 후보에서는 `AUDIO_CAPTURE_FAILED`와 UI 오류 표시로 첫 시도·재시도가 완료됨 | **후보 수정의 실제 실패·재시도 검증 완료, 운영 미반영**. 전체 관문·리뷰와 통합이 남고 실제 PCM은 권한에 막혀 미검증 |
 | 실제 Zoom·Webex 회의 | 입력별 오디오·통합 전사 검증 미완료 | 시스템·마이크 nonzero PCM, 전사·중복 발화·권한 실패 복구를 확인해야 함 |
 | Windows 실제 수용 | 실제 Windows 환경 없음 | 설치·로그인·캡처·종료 수용 미검증. CI 빌드를 실제 수용으로 확대하지 않음 |
 
-이전 QA와 PID `72288`의 관측 자료는 보존합니다. 이전 QA에는 현재 production과 다른 모듈 5개가 있어 그 결과를 최신 코드의 수용으로 사용하지 않습니다. 새 QA의 실패 재현도 실제 회의 캡처 성공으로 바꾸어 기록하지 않습니다. 새 캡처 시작 장애의 수정·재검증과 기존 실제 OS 수용이 끝나기 전에는 APP-896의 전체 수용이나 Release 준비 완료를 선언하지 않습니다.
+수정 후보는 tree `9229de086c8c8948425bcd2cb1977c1ce83bd979`이며 commit·전체 관문·독립 리뷰·소스 통합은 아직 대기 중입니다. Mac 패키지 allowlist 검사는 통과했고 ASAR는 91925 bytes·SHA-256 `b746fbf71ee61d9ff5bd5f2dd38049fc87831a657af87fec745fa9adb9f1ebba`입니다. `/Users/kms/.cache/heymoa-harness/app896-full-native-v2/candidate-module-hashes.json`에서 QA 모듈 10개가 이 후보와 같음을 확인했습니다. native 테스트는 기존 75개에 회귀 5개를 더한 80개가 통과했습니다.
+
+실제 권한 `denied`를 유지한 검증에서 `native-getSources` reject→`local-host-disposed`→`acquire-failed AUDIO_CAPTURE_FAILED`가 첫 시도 13ms, 두 번째 재시도 8ms에 완료됐고 UI는 오류를 표시하며 대기를 끝냈습니다. 이는 이 두 시도의 관측값이며 일반 시작 시간의 보장값이 아닙니다. 수정 전 증거는 `/Users/kms/.cache/heymoa-harness/app896-full-native-v2/before-fix-evidence.json`, 수정 후보 UI 근거는 `/Users/kms/.cache/heymoa-harness/app896-permission-failure-fixed.png`에 보존했습니다. 운영에는 아직 적용하지 않았고 실제 PCM은 권한 거부로 검증하지 못했습니다.
+
+이전 QA와 PID `72288`의 관측 자료는 보존합니다. 이전 QA에는 현재 production과 다른 모듈 5개가 있어 그 결과를 최신 코드의 수용으로 사용하지 않습니다. 새 QA의 실패·재시도 검증도 실제 회의 캡처 성공으로 바꾸어 기록하지 않습니다. 후보의 전체 관문·통합·운영 반영과 기존 실제 OS 수용이 끝나기 전에는 APP-896의 전체 수용이나 Release 준비 완료를 선언하지 않습니다.

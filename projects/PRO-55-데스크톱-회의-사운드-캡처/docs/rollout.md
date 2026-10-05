@@ -69,9 +69,9 @@ Electron은 desktop workspace의 dev dependency로 둡니다. 패키징 files al
 
 I01 작업 전 같은 조건의 웹 production build를 크기 기준선으로 측정합니다. 데스크톱 추가만으로 웹 tracing에 Electron 또는 앱 산출물이 들어가면 실패입니다. 웹 client bundle·서버 tracing 증가 항목은 diff로 조사하고 실제 추가 UI/bridge 코드만 설명 가능한 증가로 인정합니다. 전체 .next cache 용량은 배포 크기로 쓰지 않습니다. app.asar 목록에 허용 목록 밖의 웹 파일이 한 개라도 있으면 실패하며, Chromium 런타임을 제외한 앱 코드 크기와 라이브러리 증가를 분리해서 기록합니다. 임의 MB 한계 대신 실제 포함 파일과 전후 측정으로 판정합니다.
 
-## APP-896 출시 차단 — 캡처 시작 실패
+## APP-896 후보 수정 확인 — 운영 반영 전
 
-main·dev `df660d2`와 production Vercel `READY`, 설치 Mac의 빈 워크스페이스 화면 이동 및 운영 익명 session probe는 확인했습니다. 그러나 production과 hash가 일치하는 캡처 모듈 10개의 native QA에서 screen 권한 `denied`와 microphone `not-determined`를 관측했고, `getSources` 거절 뒤 dispose가 실행되어도 acquire가 완료되지 않아 시작 UI가 대기 상태에 머물렀습니다. 이 장애는 현재 로컬 수정 중이며 해결·배포 완료로 판정하지 않습니다. 수정 통합 후 권한 실패의 완료·오류 안내·재시도를 실제로 확인하고, Zoom·Webex 입력별 PCM·통합 전사와 Windows 수용을 수행하기 전에는 공개 Release로 확대하지 않습니다. 기존 QA 자료와 최신 실패의 적용 범위는 [qa.md](qa.md)의 APP-896 실제 검증 표에 기록합니다.
+main·dev `df660d2`와 production Vercel `READY`, 설치 Mac의 빈 워크스페이스 화면 이동 및 운영 익명 session probe는 확인했습니다. 운영 코드 QA의 screen 권한 `denied` 뒤 acquire·UI 대기 장애는 tree `9229de086c8c8948425bcd2cb1977c1ce83bd979` 후보에서 수정했습니다. 같은 권한의 실제 검증에서 `getSources` 거절→dispose→`AUDIO_CAPTURE_FAILED` 완료와 UI 오류 표시, 두 번째 재시도의 완료도 확인했습니다. 후보 패키지 allowlist와 native 80개 테스트는 통과했으며 전체 관문·리뷰·commit·통합은 대기 중입니다. 운영에 아직 적용하지 않아 전체 해결·배포 완료로 판정하지 않습니다. 실제 PCM은 권한 거부로 확인하지 못했고 Zoom·Webex 입력별 PCM·통합 전사와 Windows 수용도 남아 있으므로 공개 Release로 확대하지 않습니다. 수정 전·후의 실제 증거와 한계는 [qa.md](qa.md)의 APP-896 실제 검증 표에 기록합니다.
 
 ## 되돌리기
 
