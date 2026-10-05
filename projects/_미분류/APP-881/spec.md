@@ -53,4 +53,4 @@ DB 조회가 실패하면 기존 예외를 전파하고 마지막 관측값을 �
 - [x] 실제 업체 연결 실패와 종료를 거친 테스트에서 DEGRADED 게이지가 증가하고 제거된다.
 - [x] 저장소 필수 검증을 통과한다.
 
-검증 근거: server `0ad7dea0`, 전체 2,760개·집중 39개 테스트 통과 및 독립 리뷰 지적 없음. 통합은 [서버 PR #350](https://github.com/team-minswon/heymoa-server/pull/350)에서 진행한다. 운영 지표 도착은 배포 후 확인하며 로컬 테스트로 대체하지 않는다.
+검증 근거: server `0ad7dea0`, 전체 2,760개·집중 39개 테스트 통과 및 독립 리뷰 지적 없음. [서버 PR #350](https://github.com/team-minswon/heymoa-server/pull/350)을 dev `4125c2f7`에 병합했다. Linear 이슈는 Done이다. 운영 지표 도착은 배포 후 확인하며 로컬 테스트로 대체하지 않는다.

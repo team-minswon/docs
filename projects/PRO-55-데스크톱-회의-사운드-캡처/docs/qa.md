@@ -92,13 +92,13 @@ Actions #4는 이전 source `edcdf26`의 설치 파일 검증입니다. 새 아�
 
 이전 QA와 PID `72288`의 관측 자료는 보존한다. 이전 QA와 당시 production 사이에 다른 모듈 5개가 있어 그 결과를 최신 코드의 수용으로 사용하지 않는다. 실패·재시도 검증도 실제 회의 캡처 성공으로 바꾸어 기록하지 않는다. 이 절의 통합·설치 대기는 당시 상태이고 아래 후속 결과로 구분한다. 실제 마이크·운영 전사와 Windows 수용이 끝나기 전에는 APP-896 전체 수용이나 Release 준비 완료를 선언하지 않는다.
 
-## 최신 통합·설치 수용 기준
+## 이전 통합·설치 후보 확인
 
 웹 dev/main `366e80ba1e549e1ebfdbc3763cfc2ee597f9000a`의 production `dpl_AaG8qw5shkKmJ2RvMFva7SLbjNYa`가 READY이고 `heymoa.app`·`www.heymoa.app` 별칭이 연결된 것을 확인했다. 이 source에는 전사 렌더 경계, 타임라인 초기 최신 위치와 빈 snapshot 읽기 위치 보존, 입력 경고 줄바꿈 및 팝오버 개선이 포함된다. 이전 절의 후보 미반영 설명은 현재 배포 상태가 아니다. 테스트·리뷰 근거는 각 [spec](../spec/APP-912/spec.md)과 Linear의 해당 source 기록을 따른다.
 
 `/Applications/HeyMoa.app` 설치 ASAR SHA-256은 `1ac154f4db27acdebbaef4b8cf4e15bf37e1f0133fab5eebe77cfdb2f5907b3e`다. 사용자 승인으로 녹음을 중지한 뒤 종료·재실행했고 실제 CUA에서 워크스페이스·계정 표시와 idle 상태를 확인했다. 증거는 `/Users/kms/.cache/heymoa-harness/installed-layout-login-retained.png`다. 이는 세션 유지의 증거이며 새로운 Google consent 왕복·마이크 캡처·전사 수용의 증거로 확대하지 않는다. Mac 최초 실제 로그인 왕복은 위 `installed-native-login-success.png`가 별도 증거다.
 
-별도 QA 앱에서는 시스템 테스트 음원의 nonzero PCM과 중지 뒤 tail drain·PCM count 고정을 확인했다. 마이크 말소리, 최신 shipping 앱의 마이크+시스템 통합 전사, Zoom/Webex 상대방 소리, Bluetooth·절전 복귀·미전송 Quit, Intel·Windows 실제 설치·로그인·캡처는 아직 미검증이다. 공개 Release·다운로드 manifest·Homebrew cask와 brew 설치도 미완료다. 최신 source 배포나 앱 세션 유지만으로 이 수용 항목을 완료 처리하지 않는다.
+별도 QA 앱에서는 시스템 테스트 음원의 nonzero PCM과 중지 뒤 tail drain·PCM count 고정을 확인했다. 마이크 말소리, 최신 shipping 앱의 마이크+시스템 통합 전사, Zoom/Webex 상대방 소리, Bluetooth·절전 복귀·미전송 Quit, Intel·Windows 실제 설치·로그인·캡처는 아직 미검증이다. 이 후보를 확인한 시점에는 공개 Release·다운로드 manifest·Homebrew cask와 brew 설치도 미완료였다. 최신 공개·배포 상태는 아래 2026-10-06 확인 절을 따른다. 앱 세션 유지만으로 실제 캡처·종료 수용을 완료 처리하지 않는다.
 
 ## 첫 실행 안내·메뉴 상태 통합 — 2026-10-06
 
@@ -127,3 +127,5 @@ main·dev `497c8d9e596801550e793b81030207b0aaa8ee2f`는 local squash 후 main fa
 ## 2026-10-06 공개 베타와 운영 배포 확인
 
 최신 운영 웹 `2e14edb`·설치 native `497c8d9`의 web2090/E2E88/desktop108 gate와 실제 Mac 관찰, 공개 5파일 checksum·ASAR 일치·brew info/fetch 결과는 [배포 checkpoint](../spec/APP-895/spec.md#2026-10-06-공개-베타와-운영-배포-확인)에 기록한다. 실제 Windows/Intel Mac·독립 두 입력 PCM·캡처 지속 성능은 미검증이다.
+
+메뉴바 적대적 재검토는 `dev/main@2e14edb`에서 새로 조치할 확정 결함을 찾지 못했다. 무회의 헤더, 중지할 때 메인 창을 앞으로 띄우지 않는 경계, 목록 추종·중앙 아래 화살표, 긴 제목·근거 영역, 키보드·접근성·reduced motion, 오류·권한·녹음 상태와 입력 크기 제한을 현재 코드 및 기존 회귀와 대조했다. 이는 소스·자동 검증의 결론이며 실제 다중 모니터·OS 접근성 수용을 대신하지 않는다. 사용자 녹음과 설치 앱은 변경하지 않았다.
