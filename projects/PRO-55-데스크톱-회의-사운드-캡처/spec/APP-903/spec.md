@@ -17,7 +17,7 @@
 
 컨트롤러는 검증된 요청을 저장하기 전에 DesktopLoginAdmission을 호출한다. 신뢰할 프록시 처리를 거친 clientIpOf의 주소를 해시한 키와 전역 키를 기존 Valkey에서 하나의 Lua 실행으로 확인한다. 두 키는 같은 hash slot에 둔다. 한도를 넘으면 두 카운터 모두 증가시키지 않고 남은 창의 재시도 시간을 반환한다. Valkey 장애는 503으로 닫고 DB 저장으로 우회하지 않는다. 제한 창과 한도는 DesktopAuthProperties가 소유한다. 공개 로그인 시작에만 적용하며 인증된 외부 도구 연결은 기존 경로를 유지한다.
 
-만료 삭제 쿼리는 PostgreSQL FOR UPDATE SKIP LOCKED로 선택하고 삭제한다. DesktopAuthHandler의 트랜잭션은 한 배치에서 끝난다. 별도 정리 서비스는 실행 시간과 배치 수 상한 내에서 배치를 반복한다. 정리 성공·실패·삭제량·시간과 만료 backlog·최장 지연을 Micrometer로 기록한다. 개별 IP·ticket·code를 로그나 metric label에 넣지 않는다.
+만료 삭제 쿼리는 PostgreSQL FOR UPDATE SKIP LOCKED로 선택하고 삭제한다. DesktopAuthHandler의 트랜잭션은 한 배치에서 끝난다. 별도 정리 서비스는 배치 수와 새 배치를 시작할 수 있는 시간 예산을 제한한다. 이미 실행 중인 SQL을 시간 예산 도달 시 취소하는 상한은 아니다. 정리 성공·실패·삭제량·시간과 만료 backlog·최장 지연을 Micrometer로 기록한다. 개별 IP·ticket·code를 로그나 metric label에 넣지 않는다.
 
 ## 검토한 다른 안
 
@@ -45,5 +45,5 @@ Valkey 장애 시 데스크톱 신규 로그인만 503이 된다. 기존 세션�
 - [ ] 여러 제한기 인스턴스의 동시 요청 합계가 전역 한도를 넘지 않는다.
 - [ ] 제한 초과·Valkey 장애 요청은 flow 행을 생성하지 않는다.
 - [ ] 잠긴 만료 행을 기다리지 않고 다른 만료 행을 지우며 활성 flow는 보존한다.
-- [ ] 정리 실행은 배치 수·실행 시간 상한을 지키고 지표를 남긴다.
+- [ ] 정리 실행은 배치 수 상한과 새 배치 시작 시간 예산을 지키고 지표를 남긴다.
 - [ ] 기존 PKCE 일회성 교환과 웹·MCP 회귀가 통과한다.
