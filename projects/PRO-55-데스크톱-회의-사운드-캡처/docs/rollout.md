@@ -47,7 +47,7 @@ Apple은 새 macOS에서 기존 둥근 사각형 Mac 아이콘을 template에 �
 
 기존 full-bleed master의 새·마이크 그림을 유지하고 Mac legacy용 원본에만 둥근 모서리 alpha를 적용한 자산을 source `8be01ed`에 반영했습니다. 96% inset은 사용하지 않았습니다. Windows의 불투명 ICO와 트레이 20px PNG는 별도 자산으로 유지했습니다. ICNS 검사와 Mac ARM 디렉터리 패키징은 통과했으나 실제 설치·Dock 표시 수용은 아직 완료하지 않았습니다.
 
-이 source는 local PRO `7bc6cd6`을 거쳐 main·dev `c592dabd`에 반영됐으며 source와 배포 commit의 tree가 정확히 일치했습니다. 검증 후 main·dev를 atomic push했고 원격 작업 브랜치와 PR은 만들지 않았습니다. 브라우저에서 확인한 `minswon-official` 계정으로 dev `c592dabd`의 [Desktop Actions 두 번째 실행](https://github.com/team-minswon/heymoa-web/actions/runs/37294440492)을 수동 요청했습니다. 기록 시점에는 source-policy가 성공했고 Mac ARM·Intel·Windows 패키징 세 job은 실행 중이므로 설치 파일 완료로 판정하지 않습니다.
+이 source는 local PRO `7bc6cd6`을 거쳐 main·dev `c592dabd`에 반영됐으며 source와 배포 commit의 tree가 정확히 일치했습니다. 검증 후 main·dev를 atomic push했고 원격 작업 브랜치와 PR은 만들지 않았습니다. 브라우저에서 확인한 `minswon-official` 계정으로 dev `c592dabd`의 [Desktop Actions 두 번째 실행](https://github.com/team-minswon/heymoa-web/actions/runs/37294440492)을 수동 요청했습니다. source-policy와 Mac ARM·Intel·Windows 패키징이 모두 성공했습니다. 두 Mac 아키텍처의 DMG·ZIP 및 Windows x64 NSIS 설치 파일 총 5개의 SHA-256을 검증했고, ASAR allowlist·compiled 모듈·ICNS·Windows ICO도 검증했습니다. 안전한 전체 hash와 파일별 검증 근거는 `/Users/kms/.cache/heymoa-harness/app895-actions-37294440492/verification-manifest.json`에 있습니다. 이 파일 생성 결과는 실제 설치 앱의 작동이나 공개 Release 게시를 뜻하지 않습니다.
 
 ## 빌드 경계
 

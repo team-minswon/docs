@@ -24,6 +24,10 @@
 
 renderer가 중단되거나 문서가 교체되면 이전 녹음 상태를 완료로 접지 않는다. 새로운 신뢰된 보고가 오기 전 상태 불명 및 손실 가능성을 표시한다. 행동 수신자가 사라져도 녹음 종료 성공으로 판단하지 않는다. timer, 메뉴, 창 및 앱 event listener는 종료 때 정리한다.
 
+단, 이 앱 프로세스에서 캡처 요청·활성 단계·미전송 보고가 한 번도 없고 host/acquisition도 없는 시작 전 상태는 native가 녹음 대기로 확인할 수 있다. 이 경우 웹 로드 실패나 초기 summary 부재 때문에 소리 폐기 확인을 요구하지 않는다. 근거는 desktop `createRecordingSession`이 native capture만 사용하고 미지원 bridge에서 browser microphone으로 fallback하지 않으며, 원격 웹 session의 미디어 권한을 `secureContents`가 모두 거부한다는 것이다. 권한은 별도 local capture host에만 주어진다.
+
+`RecordingLifecycle.captureRequested()`는 main의 검증된 capture IPC에서 host 생성 및 첫 await 전에 시작 이력을 남긴다. host/acquisition이 살아 있으면 idle 보고만으로 종료하지 않는다. `captureDisposed()`는 host의 존재만 해제하고 시작 이력은 지우지 않는다. unsafe 또는 pending 보고 이력도 문서 교체·crash에서 보존하여 시작 전 상태로 되돌아가지 않는다. 캡처 시작 이후 상태가 불명이라면 기존 보호를 유지하고 새 비활성·미전송 없음 보고를 기다린다. host 해제와 PCM bridge ACK는 서버의 저장 완료로 판단하지 않는다.
+
 앱의 `before-quit`은 녹음 보호가 취소할 수 있는 요청 단계다. 이 단계에서 진행 중인 인증을 취소하지 않는다. 인증 정리는 창이 실제 닫히거나 `will-quit`에 도달했을 때 수행한다. 종료 확인 취소 후 기존 OAuth callback이 성공하는 경로와 안전한 종료에서 인증 요청이 취소되는 경로를 실제 main entry·broker·tray 연결을 실행하는 회귀 테스트로 검증한다.
 
 native 상태·종료 모듈은 웹 controller의 행동 구독과 상태 보고에 연결한다. 실제 패키지에서 창 숨김·복귀·메뉴 종료를 확인하기 전 완료하지 않는다.
@@ -55,6 +59,7 @@ native 상태·종료 모듈은 웹 controller의 행동 구독과 상태 보고
 - [ ] 창을 닫아 숨겨도 녹음이 계속되고 현재 회의 열기로 복귀한다.
 - [ ] 종료 후 앱 종료는 controller 종료 요청과 미전송 해소를 기다리며 늦은 응답이나 renderer 중단이 종료 허용으로 바뀌지 않는다.
 - [ ] 손실 종료는 별도의 명시 확인으로만 가능하고 취소하면 앱이 유지된다.
+- [ ] 캡처·unsafe·pending 이력이 없는 landing은 summary가 없어도 소리 폐기 확인 없이 종료되고, 시작 이후 acquisition·renderer loss·pending은 같은 예외로 종료되지 않는다.
 - [ ] 종료 확인 취소는 진행 중인 인증을 중단하지 않으며 실제 종료에서는 인증 자원이 정리된다.
 - [ ] listener와 timer 정리가 검증되고 실제 패키지 메뉴 종료가 웹 controller와 연결된다.
 - [ ] 브라우저 기존 녹음 회귀 검증 및 Mac·Windows 실측 여부를 구분해 기록한다.
