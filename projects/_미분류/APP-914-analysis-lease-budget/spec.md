@@ -14,7 +14,7 @@ DB 단절과 복구 대기가 겹치면 갱신 확인 불가 경계에 접근할
 
 ## 설계
 
-공통 정책 정본은 heymoa-ai `src/heymoa/infrastructure/policies/heymoa.yml`의 `analysis_queue.lease_ttl_seconds`와 `lease_renewal_every_seconds`입니다. 임대를 늘리고 갱신 주기를 줄이며 `infra/policies/pair.yml`도 같은 값으로 맞춥니다. 두 분석 lane이 같은 정책을 사용합니다.
+공통 정책 정본은 heymoa-ai `src/heymoa/infrastructure/policies/heymoa.yml`의 `analysis_queue.lease_renewal.ttl_seconds`와 `analysis_queue.lease_renewal.every_seconds`입니다. 임대를 늘리고 갱신 주기를 줄이며 `infra/policies/pair.yml`도 같은 값으로 맞춥니다. 두 분석 lane이 같은 정책을 사용합니다.
 
 갱신 확인 불가 중단 경계는 TTL에서 갱신 주기를 뺀 값입니다. TTL은 SQS 최초 visibility에서 생성 후처리 여유를 뺀 값보다 작게 유지합니다. owner 확인과 늦은 결과 처리 알고리즘은 유지합니다.
 
