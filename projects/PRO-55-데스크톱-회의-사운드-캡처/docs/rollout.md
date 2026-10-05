@@ -69,9 +69,17 @@ Electron은 desktop workspace의 dev dependency로 둡니다. 패키징 files al
 
 I01 작업 전 같은 조건의 웹 production build를 크기 기준선으로 측정합니다. 데스크톱 추가만으로 웹 tracing에 Electron 또는 앱 산출물이 들어가면 실패입니다. 웹 client bundle·서버 tracing 증가 항목은 diff로 조사하고 실제 추가 UI/bridge 코드만 설명 가능한 증가로 인정합니다. 전체 .next cache 용량은 배포 크기로 쓰지 않습니다. app.asar 목록에 허용 목록 밖의 웹 파일이 한 개라도 있으면 실패하며, Chromium 런타임을 제외한 앱 코드 크기와 라이브러리 증가를 분리해서 기록합니다. 임의 MB 한계 대신 실제 포함 파일과 전후 측정으로 판정합니다.
 
-## APP-896 후보 수정 확인 — 운영 반영 전
+## APP-896 후보 수정 확인 — 당시 운영 반영 전
 
 main·dev `df660d2`와 production Vercel `READY`, 설치 Mac의 빈 워크스페이스 화면 이동 및 운영 익명 session probe는 확인했습니다. 운영 코드 QA의 screen 권한 `denied` 뒤 acquire·UI 대기 장애는 clean 로컬 후보 `be60a3c7c4e1580b18a19c6cc288a6494614ac69`(tree `9229de086c8c8948425bcd2cb1977c1ce83bd979`)에서 수정했습니다. 같은 권한의 실제 검증에서 `getSources` 거절→dispose→`AUDIO_CAPTURE_FAILED` 완료와 UI 오류 표시, 두 번째 재시도의 완료도 확인했습니다. 후보 패키지 allowlist·native 80개·desktop typecheck·수정 TypeScript eslint, 웹 155 files·2071 tests·lint·typecheck·build·E2E 84개 및 `codex exec review --base dev`를 통과했습니다. 통합·push·설치는 아직 하지 않아 운영·설치 앱은 `df660d2`이며 전체 해결·배포 완료로 판정하지 않습니다. 실제 PCM은 권한 거부로 확인하지 못했고 QA 화면·마이크 권한의 사용자 승인도 대기 중입니다. Zoom·Webex 입력별 PCM·통합 전사와 Windows 수용이 남아 있으므로 공개 Release로 확대하지 않습니다. 수정 전·후의 실제 증거와 한계는 [qa.md](qa.md)의 APP-896 실제 검증 표에 기록합니다.
+
+## 최신 배포 기준
+
+웹 dev/main `366e80b`의 production Vercel READY와 운영 별칭을 확인했다. Mac Applications 앱은 녹음 중지 후 재설치·재실행하여 세션 유지·워크스페이스·idle 상태를 확인했다. source 전체 SHA, 설치 ASAR hash와 실제 화면 증거는 [QA 최신 통합 절](qa.md#최신-통합설치-수용-기준)이 소유한다. 앞선 `df660d2` 후보의 미반영 설명은 당시 기록이며 현재 미배포 blocker로 사용하지 않는다.
+
+최초 Mac Google 로그인 성공과 세션 유지가 확인된 범위에도 실제 마이크·운영 회의 전사, 미전송 종료 보호, Intel·Windows 수용은 남아 있다. 데스크톱 workflow는 설치 파일 artifact만 생성하고 웹은 dev/main push 뒤 기존 Vercel 자동 배포를 사용한다. 최신 native 코드에 대한 새 CI 산출물·공개 Release·다운로드 manifest·Homebrew cask는 각각 실제 게시·바이트 검증 후 판정한다. 게시 전 알림과 minswon-official 브라우저 계정 조건을 유지한다.
+
+APP-903 서버 유입 제한은 별도 서버 PR·배포와 계약 미러 통합이 필요하다. 웹 배포 완료를 서버 admission 배포 완료로 해석하지 않는다. 현재 배포·외부 수용의 작업 상태는 Linear에서 관리한다.
 
 ## 되돌리기
 

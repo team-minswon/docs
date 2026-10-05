@@ -73,9 +73,9 @@ source `8dc8d5f1`의 9개 변경 파일은 웹 2071개 테스트·lint·typechec
 
 Actions #4는 이전 source `edcdf26`의 설치 파일 검증입니다. 새 아이콘 source는 main·dev에 통합했으나 추가 Actions 설치 파일은 만들지 않았습니다. 이번 재실행은 새 Google/native 인증 왕복이나 정상 Quit 재검증을 포함하지 않습니다. 기존 인증·종료의 확인 범위와 남은 실제 캡처·Windows/Intel 수용 및 Release·cask 미게시 상태를 유지합니다.
 
-## APP-896 실제 검증 표 — 2026-10-05
+## APP-896 초기 실제 검증 표 — source df660d2
 
-현재 검증 기준은 main·dev `df660d2`와 production Vercel `READY`입니다. 설치 Mac 앱의 사용 화면과 실제 캡처 모듈의 QA를 구분합니다. `/Users/kms/.cache/heymoa-harness/app896-full-native-v2/module-hashes.json`에서 production ASAR와 QA의 캡처·preload 관련 모듈 10개 hash가 일치함을 확인했습니다. 이 일치는 QA 전용 shell·프로필까지 shipping 앱과 같다는 뜻은 아닙니다.
+이 절은 main·dev `df660d2` 당시의 실패 재현과 후보 검증이다. 후속 통합 상태는 아래 최신 통합 절을 따른다. 설치 Mac 앱의 사용 화면과 실제 캡처 모듈의 QA를 구분한다. `/Users/kms/.cache/heymoa-harness/app896-full-native-v2/module-hashes.json`에서 당시 production ASAR와 QA의 캡처·preload 관련 모듈 10개 hash가 일치함을 확인했다. 이 일치는 QA 전용 shell·프로필까지 shipping 앱과 같다는 뜻은 아니다.
 
 | 대상 | 실제 관측 | 판정·남은 확인 |
 |---|---|---|
@@ -90,4 +90,12 @@ Actions #4는 이전 source `edcdf26`의 설치 파일 검증입니다. 새 아�
 
 실제 권한 `denied`를 유지한 검증에서 `native-getSources` reject→`local-host-disposed`→`acquire-failed AUDIO_CAPTURE_FAILED`가 첫 시도 13ms, 두 번째 재시도 8ms에 완료됐고 UI는 오류를 표시하며 대기를 끝냈습니다. 이는 이 두 시도의 관측값이며 일반 시작 시간의 보장값이 아닙니다. 수정 전 증거는 `/Users/kms/.cache/heymoa-harness/app896-full-native-v2/before-fix-evidence.json`, 수정 후보 UI 근거는 `/Users/kms/.cache/heymoa-harness/app896-permission-failure-fixed.png`에 보존했습니다. 운영에는 아직 적용하지 않았고 실제 PCM은 권한 거부로 검증하지 못했습니다.
 
-이전 QA와 PID `72288`의 관측 자료는 보존합니다. 이전 QA에는 현재 production과 다른 모듈 5개가 있어 그 결과를 최신 코드의 수용으로 사용하지 않습니다. 새 QA의 실패·재시도 검증도 실제 회의 캡처 성공으로 바꾸어 기록하지 않습니다. 실제 PCM 성공 검증에는 QA 앱의 화면·마이크 권한 사용에 관한 사용자 승인과 native 권한 허용 확인이 필요하며 현재 승인은 대기 중입니다. 후보 통합·운영 반영과 기존 실제 OS 수용이 끝나기 전에는 APP-896의 전체 수용이나 Release 준비 완료를 선언하지 않습니다.
+이전 QA와 PID `72288`의 관측 자료는 보존한다. 이전 QA와 당시 production 사이에 다른 모듈 5개가 있어 그 결과를 최신 코드의 수용으로 사용하지 않는다. 실패·재시도 검증도 실제 회의 캡처 성공으로 바꾸어 기록하지 않는다. 이 절의 통합·설치 대기는 당시 상태이고 아래 후속 결과로 구분한다. 실제 마이크·운영 전사와 Windows 수용이 끝나기 전에는 APP-896 전체 수용이나 Release 준비 완료를 선언하지 않는다.
+
+## 최신 통합·설치 수용 기준
+
+웹 dev/main `366e80ba1e549e1ebfdbc3763cfc2ee597f9000a`의 production `dpl_AaG8qw5shkKmJ2RvMFva7SLbjNYa`가 READY이고 `heymoa.app`·`www.heymoa.app` 별칭이 연결된 것을 확인했다. 이 source에는 전사 렌더 경계, 타임라인 초기 최신 위치와 빈 snapshot 읽기 위치 보존, 입력 경고 줄바꿈 및 팝오버 개선이 포함된다. 이전 절의 후보 미반영 설명은 현재 배포 상태가 아니다. 테스트·리뷰 근거는 각 [spec](../spec/APP-912/spec.md)과 Linear의 해당 source 기록을 따른다.
+
+`/Applications/HeyMoa.app` 설치 ASAR SHA-256은 `1ac154f4db27acdebbaef4b8cf4e15bf37e1f0133fab5eebe77cfdb2f5907b3e`다. 사용자 승인으로 녹음을 중지한 뒤 종료·재실행했고 실제 CUA에서 워크스페이스·계정 표시와 idle 상태를 확인했다. 증거는 `/Users/kms/.cache/heymoa-harness/installed-layout-login-retained.png`다. 이는 세션 유지의 증거이며 새로운 Google consent 왕복·마이크 캡처·전사 수용의 증거로 확대하지 않는다. Mac 최초 실제 로그인 왕복은 위 `installed-native-login-success.png`가 별도 증거다.
+
+별도 QA 앱에서는 시스템 테스트 음원의 nonzero PCM과 중지 뒤 tail drain·PCM count 고정을 확인했다. 마이크 말소리, 최신 shipping 앱의 마이크+시스템 통합 전사, Zoom/Webex 상대방 소리, Bluetooth·절전 복귀·미전송 Quit, Intel·Windows 실제 설치·로그인·캡처는 아직 미검증이다. 공개 Release·다운로드 manifest·Homebrew cask와 brew 설치도 미완료다. 최신 source 배포나 앱 세션 유지만으로 이 수용 항목을 완료 처리하지 않는다.
