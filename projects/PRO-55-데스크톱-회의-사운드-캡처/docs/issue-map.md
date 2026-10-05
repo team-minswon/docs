@@ -29,13 +29,13 @@ flowchart LR
 
 | 초안 | 제품 결과 | 대상 레포 | 선행 초안 | Linear |
 |---|---|---|---|---|
-| [PRO-55-I01](issues/PRO-55-I01-desktop-workspace.md) | 웹 루트를 유지하는 Electron workspace와 보안 경계 구축 | heymoa-web | 없음 | 미발행 |
-| [PRO-55-I02](issues/PRO-55-I02-desktop-auth-exchange.md) | 시스템 브라우저 로그인과 데스크톱 일회용 세션 교환 구현 | heymoa-server | 없음 | 미발행 |
-| [PRO-55-I03](issues/PRO-55-I03-dual-audio-capture.md) | 마이크와 시스템 소리 캡처 및 기존 PCM 전사 연결 | heymoa-web | PRO-55-I01 | 미발행 |
-| [PRO-55-I04](issues/PRO-55-I04-desktop-web-integration.md) | 데스크톱 로그인과 기존 웹 기록 runtime 통합 | heymoa-web | PRO-55-I01, PRO-55-I02, PRO-55-I03 | 미발행 |
-| [PRO-55-I05](issues/PRO-55-I05-recording-tray.md) | 메뉴 막대 녹음 상태와 창 종료 보호 구현 | heymoa-web | PRO-55-I04 | 미발행 |
-| [PRO-55-I06](issues/PRO-55-I06-desktop-release.md) | Mac Windows 설치 파일과 GitHub 다운로드 배포 구축 | heymoa-web | PRO-55-I04, PRO-55-I05 | 미발행 |
-| [PRO-55-I07](issues/PRO-55-I07-desktop-acceptance.md) | 실제 회의 캡처와 배포 수용 검증 및 적대적 리뷰 | heymoa-web | PRO-55-I06 | 미발행 |
+| [PRO-55-I01](issues/PRO-55-I01-desktop-workspace.md) | 웹 루트를 유지하는 Electron workspace와 보안 경계 구축 | heymoa-web | 없음 | [APP-890](https://linear.app/minswon/issue/APP-890/웹-루트를-유지하는-electron-workspace와-보안-경계-구축) |
+| [PRO-55-I02](issues/PRO-55-I02-desktop-auth-exchange.md) | 시스템 브라우저 로그인과 데스크톱 일회용 세션 교환 구현 | heymoa-server | 없음 | [APP-891](https://linear.app/minswon/issue/APP-891/시스템-브라우저-로그인과-데스크톱-일회용-세션-교환-구현) |
+| [PRO-55-I03](issues/PRO-55-I03-dual-audio-capture.md) | 마이크와 시스템 소리 캡처 및 기존 PCM 전사 연결 | heymoa-web | PRO-55-I01 | [APP-892](https://linear.app/minswon/issue/APP-892/마이크와-시스템-소리-캡처-및-기존-pcm-전사-연결) |
+| [PRO-55-I04](issues/PRO-55-I04-desktop-web-integration.md) | 데스크톱 로그인과 기존 웹 기록 runtime 통합 | heymoa-web | PRO-55-I01, PRO-55-I02, PRO-55-I03 | [APP-893](https://linear.app/minswon/issue/APP-893/데스크톱-로그인과-기존-웹-기록-runtime-통합) |
+| [PRO-55-I05](issues/PRO-55-I05-recording-tray.md) | 메뉴 막대 녹음 상태와 창 종료 보호 구현 | heymoa-web | PRO-55-I04 | [APP-894](https://linear.app/minswon/issue/APP-894/메뉴-막대-녹음-상태와-창-종료-보호-구현) |
+| [PRO-55-I06](issues/PRO-55-I06-desktop-release.md) | Mac Windows 설치 파일과 GitHub 다운로드 배포 구축 | heymoa-web | PRO-55-I04, PRO-55-I05 | [APP-895](https://linear.app/minswon/issue/APP-895/mac-windows-설치-파일과-github-다운로드-배포-구축) |
+| [PRO-55-I07](issues/PRO-55-I07-desktop-acceptance.md) | 실제 회의 캡처와 배포 수용 검증 및 적대적 리뷰 | heymoa-web | PRO-55-I06 | [APP-896](https://linear.app/minswon/issue/APP-896/실제-회의-캡처와-배포-수용-검증-및-적대적-리뷰) |
 
 ## 우선순위
 
