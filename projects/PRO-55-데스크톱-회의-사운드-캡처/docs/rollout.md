@@ -36,7 +36,15 @@
 
 안전한 상태·경로만 남긴 로컬 증거는 `/Users/kms/.cache/heymoa-harness/pro-55-final-native-qa/operating-session-probe.json`과 `operating-desktop-authorize.json`입니다. 문서에는 token·code·ticket·cookie 원문이나 인증 로그 본문을 옮기지 않습니다.
 
-공개 GitHub Release와 Homebrew cask는 게시하지 않았습니다. 실제 사용자 Google 로그인 후 앱 복귀, 녹음·종료 보호, 최종 full-bleed 아이콘을 포함한 패키지 검증 및 Composer EULA 승인이 남아 있습니다. 각 수용 결과는 [qa.md](qa.md)에 구분하여 기록합니다.
+공개 GitHub Release와 Homebrew cask는 게시하지 않았습니다. 실제 사용자 Google 로그인 후 앱 복귀, 녹음·종료 보호 및 최종 아이콘을 포함한 패키지 검증이 남아 있습니다. 각 수용 결과는 [qa.md](qa.md)에 구분하여 기록합니다.
+
+## Mac 아이콘 제공 결정 — APP-895
+
+Icon Composer는 구현 중 검토한 도구이며 사용자 요구나 출시 필수 조건이 아닙니다. Composer EULA 승인을 기다리거나 CLI로 우회하지 않습니다. 이번 범위에서는 legacy `.icns`로 사용자가 요청한 Mac 앱 아이콘 형태를 제공합니다. electron-builder 26의 `mac.icon`은 `.icns`를 지원하며 현재 `apps/desktop/scripts/build-icons.mjs`의 `sips`·`iconutil` 경로를 사용합니다. 이 경로는 Icon Composer나 Xcode를 추가로 요구하지 않습니다. modern `.icon` 제작은 필수 범위에서 제외합니다. [electron-builder 26 macOS 설정](https://www.electron.build/v26/docs/mac/#icon)
+
+Apple은 새 macOS에서 기존 둥근 사각형 Mac 아이콘을 template에 맞게 mask 또는 확장한다고 설명합니다. 이 OS 동작과 별도로 최종 패키지의 Dock 표시를 실제로 확인합니다. [Apple WWDC25 세션 220](https://developer.apple.com/videos/play/wwdc2025/220/)
+
+기존 full-bleed master의 새·마이크 그림을 유지하고 Mac legacy용 원본에만 둥근 모서리 alpha를 적용하는 이미지를 생성 중입니다. 96% inset은 사용하지 않습니다. Windows의 불투명 ICO와 트레이 20px PNG는 별도 자산으로 유지합니다. 원본 생성·ICNS 변환·패키징·실제 Dock 확인이 아직 끝나지 않았으므로 최종 아이콘 완료로 기록하지 않습니다.
 
 ## 빌드 경계
 

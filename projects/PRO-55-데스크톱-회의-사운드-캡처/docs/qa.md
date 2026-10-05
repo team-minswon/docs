@@ -36,7 +36,11 @@
 | Q2 운영 로그인 | 미검증 | 사용자의 Google 인증 완료, native 복귀, 앱 session 확인 및 웹 기능 사용 |
 | Q3~Q6 운영 캡처·종료 | 미검증 | 실제 입력별 PCM·전사, 권한 오류, 녹음 중 창 닫기와 앱 종료 보호 |
 | Q8 운영 앱 수명주기 | 미검증 | 최종 설치 앱의 reload·시작 취소·종료 정리 |
-| Q10 최종 패키지·아이콘 | 미검증 | full-bleed 앱 아이콘과 설치 파일·Dock·설치 실행, Composer EULA 승인 |
+| Q10 최종 패키지·아이콘 | 미검증 | Mac legacy rounded-alpha 원본·ICNS와 설치 파일·Dock·설치 실행, Windows opaque ICO 확인 |
 | Q10 공개 다운로드·Homebrew | 미게시 | 최종 검증 파일·checksum·배포 안내를 확인한 뒤 Release와 cask 게시 |
 
-현재 컴퓨터 도구는 앱을 읽는 데까지만 사용할 수 있어 직접 사용자 로그인 결과를 기다립니다. 실제 Windows 환경도 제공되지 않았으므로 기존 CI 설치 파일 생성 결과를 Windows 로그인·실행·캡처 수용으로 확대하지 않습니다. Linear 이슈는 `In Progress`를 유지합니다.
+현재 컴퓨터 도구는 앱을 읽는 데까지만 사용할 수 있어 직접 사용자 로그인 결과를 기다립니다. 실제 Windows 환경도 제공되지 않았으므로 기존 CI 설치 파일 생성 결과를 Windows 로그인·실행·캡처 수용으로 확대하지 않습니다. 실제 수용 검증이 남은 Linear 이슈는 `In Progress`를 유지합니다.
+
+APP-895의 Composer EULA 대기는 출시 필수 조건에서 제거했습니다. [rollout.md](rollout.md)의 legacy ICNS 결정에 따라 Mac 전용 rounded-alpha 이미지를 생성 중이며 최종 Dock·설치 수용은 아직 미검증입니다. Windows ICO와 트레이 PNG를 Mac 앱 아이콘 변경과 함께 바꾸지 않습니다.
+
+APP-897 공통 타입 소비자 통합은 fresh 검증에서 웹 2071개, native 70개, E2E 84개 통과와 웹 tracing에 desktop 파일이 포함되지 않음을 확인하여 `Done`으로 정리했습니다. 이는 프로젝트 전체나 실제 OS 수용 완료를 뜻하지 않습니다. 운영 로그 확인에서는 2026-10-05 18:53:28.511 KST에 의도적으로 수행한 쿠키 없는 synthetic `POST /v1/auth/refresh`의 `INFO MISSING_TOKEN` 1건이 Grafana에 도착했습니다. 새 session probe가 refresh를 호출했다는 증거나 과거 모든 refresh 실패 원인의 분류로 사용하지 않습니다. 토큰·쿠키·사용자 식별자 및 로그 본문은 기록하지 않습니다.
