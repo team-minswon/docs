@@ -31,7 +31,7 @@ APP-894 시작 전 종료 개선은 source `bbcfc53`에서 전체 관문(웹 155
 
 CI #3 설치 파일 5개의 실제 바이트 SHA-256 검증과 shipping ASAR allowlist 검사를 완료했습니다. 두 Mac ASAR는 91838 bytes·`4f0768de17fa09973d1ca90eb648417941700dd1a2347d70b511ca2892eb9a20`로 로컬 최신 패키지와 같았고 ICNS도 승인 원본과 같았습니다. Windows ASAR는 91900 bytes·`1108d4d2cb146532d1121e9de406f2b84f302823fe198ddd1827b79638c8252b`이며 compiled TypeScript·PNG는 Mac과 동일하고 copied worklet·HTML·license 세 파일만 CRLF 차이가 있었습니다. Windows ICO 일곱 frame도 원본과 일치했습니다. 안전한 hash와 한계는 `/Users/kms/.cache/heymoa-harness/app895-actions-37296653557/verification-manifest.json`, 같은 폴더의 `installer-checksums.json`·`icon-parity.json`·`inspect/asar-parity.json`에 보존했습니다. artifact ZIP archive digest 자체는 독립 재해시하지 않았으며 이 검증에서 앱을 실행하지 않았습니다.
 
-로컬 Mac ARM `package:dir`는 새 종료 개선을 포함한 패키지의 allowlist·compiled/assets parity 검증을 통과했습니다. ASAR는 91838 bytes·SHA-256 `4f0768de17fa09973d1ca90eb648417941700dd1a2347d70b511ca2892eb9a20`이고 ICNS는 승인 원본과 동일했습니다. 같은 패키지로 `/Applications/HeyMoa.app`을 갱신하고 두 hash 일치를 확인했습니다. 근거는 `/Users/kms/.cache/heymoa-harness/app895-package-bbcfc53/package-proof.json`과 `installed-proof.json`입니다. 아래 이전 source의 검증 기록과 이 최신 패키지를 구분합니다. 현재 실행 중인 것은 이전 QA 앱과 별도 AudioQA fixture이며 새 Applications 앱은 실행 수용을 완료하지 않았습니다. Google 법적 동의 확인 후 실제 로그인·녹음·종료 및 Dock·Windows GUI 검증이 남아 있고 Release·cask는 미게시입니다.
+로컬 Mac ARM `package:dir`는 새 종료 개선을 포함한 패키지의 allowlist·compiled/assets parity 검증을 통과했습니다. ASAR는 91838 bytes·SHA-256 `4f0768de17fa09973d1ca90eb648417941700dd1a2347d70b511ca2892eb9a20`이고 ICNS는 승인 원본과 동일했습니다. 같은 패키지로 `/Applications/HeyMoa.app`을 갱신하고 두 hash 일치를 확인했습니다. 근거는 `/Users/kms/.cache/heymoa-harness/app895-package-bbcfc53/package-proof.json`과 `installed-proof.json`입니다. 아래 이전 source의 검증 기록과 이 최신 패키지를 구분합니다. 현재 실행 중인 것은 이전 QA 앱과 별도 AudioQA fixture이며 새 Applications 앱은 실행 수용을 완료하지 않았습니다. Google 버튼의 서비스 이용약관 동의는 사용자가 승인했으며, 실제 로그인·녹음·종료 및 Dock·Windows GUI 검증은 남아 있습니다. Release·cask는 미게시입니다.
 
 [rollout.md](rollout.md)의 서버·웹 배포는 완료했습니다. 운영 익명 session probe, 보호 API의 `401`, desktop start→authorize→Google 인증 화면의 HTTP 이동을 확인했습니다. 실제 Google 로그인 및 앱 복귀를 대신하는 결과로 판정하지 않습니다.
 
@@ -45,7 +45,9 @@ CI #3 설치 파일 5개의 실제 바이트 SHA-256 검증과 shipping ASAR all
 | Q10 최종 패키지·아이콘 | 최신 CI #3 설치 파일 checksum·ASAR·아이콘 검사 및 Mac ARM Applications 복사 검증 통과, 실행 수용 미검증 | 새 설치 앱 실행·Dock 표시·로그인·캡처·종료와 Intel·Windows GUI 확인 |
 | Q10 공개 다운로드·Homebrew | 미게시 | 최종 검증 파일·checksum·배포 안내를 확인한 뒤 Release와 cask 게시 |
 
-컴퓨터 도구로 로그인 창과 종료/취소 조작을 확인했으나, Google 버튼의 서비스 이용약관 동의에 대한 사용자 확인을 기다립니다. 로그인 완료·native 복귀·캡처 수용은 미검증입니다. 실제 Windows 환경도 제공되지 않았으므로 기존 CI 설치 파일 생성 결과를 Windows 로그인·실행·캡처 수용으로 확대하지 않습니다. 실제 수용 검증이 남은 Linear 이슈는 `In Progress`를 유지합니다.
+컴퓨터 도구로 로그인 창과 종료/취소 조작을 확인했고, 사용자 승인 후 Google 버튼을 실행했습니다. 이전 QA 앱에서는 버튼의 disabled·spinner가 5분 넘게 지속됐으며 로그인 창을 닫고 다시 실행해도 같은 상태였습니다. Chrome의 모든 확인 가능한 프로필·창에서 새 OAuth 창은 관찰하지 못했습니다. 운영 `POST /v1/auth/desktop/start`는 별도 HTTP 요청에서 121ms·`200`, Electron 44.5.1의 격리 프로필 `session.fetch`에서는 254ms·`200`과 유효한 authorize URL을 확인했습니다. 이 결과를 기존 앱 프로필이나 실제 로그인 성공으로 확대하지 않습니다.
+
+spinner 상태의 main 프로세스를 1초 샘플링한 `/Users/kms/.cache/heymoa-harness/pro-55-final-native-qa/main-auth-pending.sample.txt`에서는 정상 `NSApplication`·`CFRunLoop` idle 스택을 관찰했고, `NSWorkspace`·`openURL`·LaunchServices 차단 스택은 관찰하지 못했습니다. 그 시점의 샘플만으로 이전 구간의 정체나 원인을 확정하지 않습니다. 디스크 ASAR의 인증 모듈 일치는 실행 중 메모리에 로드된 코드까지 증명하지 않습니다. 이전 앱의 안전한 ‘녹음 종료 후 앱 종료’를 선택했으나 프로세스는 계속 실행 중이며 데이터를 폐기하거나 강제 종료하지 않았습니다. 로그인 완료·native 복귀·최신 설치 앱 GUI·캡처 수용은 미검증입니다. 실제 Windows 환경도 제공되지 않았으므로 기존 CI 설치 파일 생성 결과를 Windows 로그인·실행·캡처 수용으로 확대하지 않습니다. 실제 수용 검증이 남은 Linear 이슈는 `In Progress`를 유지합니다.
 
 APP-895의 Composer EULA 대기는 출시 필수 조건에서 제거했습니다. [rollout.md](rollout.md)의 legacy ICNS 결정에 따라 Mac 전용 rounded-alpha 자산 반영과 ICNS 변환·검사를 완료했습니다. Windows ICO와 트레이 PNG는 유지했습니다. 최종 Dock·설치 수용은 아직 미검증입니다.
 
