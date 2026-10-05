@@ -21,6 +21,10 @@ Desktop 로그인 시작은 랜덤 state와 PKCE challenge를 받아 만료되�
 
 OAuth request의 직렬화 attributes에 Desktop ticket을 저장하고 Google state가 일치할 때만 context를 읽는다. Spring이 요청 쿠키를 제거한 뒤에도 같은 요청 attribute로 context를 보존한다. 별도의 전역 Desktop ticket 쿠키는 사용하지 않는다. 웹과 Desktop OAuth authorization request는 각각 기존 `oauth2_auth_request`와 신규 `oauth2_desktop_auth_request` HttpOnly 쿠키에 저장해 서로 덮어쓰지 않는다. callback state와 일치하는 요청만 선택·제거하며, 위조·이전 state는 활성 요청을 지우지 않는다. 웹 returnTo 쿠키는 웹 OAuth 시작·완료에서만 다룬다. 따라서 웹과 Desktop 인증이 겹쳐도 각 callback이 독립적으로 완료된다. 웹↔웹 또는 Desktop↔Desktop의 같은 채널 안에서는 기존대로 최신 요청 하나가 유효하다. provider signed nonce에 Desktop namespace를 넣어 DB flow가 만료·소비·cleanup으로 사라져도 일반 웹 연결로 넘어가지 않는다. DB cleanup은 만료 인덱스를 사용하며 한 번에 500행을 처리한다. OAuth success handler가 기존 웹 flow와 Desktop flow를 구분한다. Desktop 인증은 session 발급 Handler를 공유하고 기존 웹 로그인·refresh 정책을 유지한다. 임의 redirect 입력은 받지 않는다. 사용자 입력 오류는 BaseException으로 매핑하고 code·verifier·ticket·token은 로그에 남기지 않는다. 서버 배포 뒤 앱이 경로를 사용한다.
 
+공개 provider callback은 브라우저의 access 쿠키를 인증 근거로 삼지 않는다. CookieBearerTokenResolver는 실제로 지원하는 provider의 정확한 GET callback만 우회하며, controller가 서명 state·채널 nonce·code와 ADMIN 권한을 계속 검증한다. 다른 메서드·알 수 없는 provider·제품 보호 API·MCP Bearer 경계는 늘리지 않는다. 깨지거나 서명이 유효하지 않은 웹 access 쿠키가 남았을 때도 별도로 인증한 Desktop 연동이 JWT 필터의 선행 401로 막히지 않는다. 정상 브라우저가 만료 쿠키를 지우는 경우까지 같은 원인으로 단정하지 않는다.
+
+Desktop provider flow를 조회·소비하는 단계에서 예상하지 못한 DB·인프라 실패는 고정 operation, 알려진 provider와 예외 클래스만 WARN으로 기록한다. 예상된 state·nonce·flow 거절은 WARN을 늘리지 않는다. 실패 응답은 계속 연결을 저장하지 않으며 원문 state·code·nonce·provider error·예외 메시지와 stack을 로그에 남기지 않는다.
+
 ## 검토한 다른 안
 
 | 대안 | 왜 안 골랐나 |
@@ -29,6 +33,7 @@ OAuth request의 직렬화 attributes에 Desktop ticket을 저장하고 Google s
 | 브라우저 쿠키 복사 또는 URL JWT 전달 | 장기 인증 정보를 노출하고 서로 다른 HTTP 세션을 결합한다 |
 | 메모리 ticket 저장 | 서버 재시작과 다중 인스턴스에서 일회성 보장이 없다 |
 | 기존 서명 state만 재사용 | 기존 구현은 TTL·nonce만 검증해 서버 원자적 소비가 없다 |
+| provider callback에서 access 쿠키까지 검증 | 외부 브라우저 쿠키가 독립적인 Desktop 인증 결과를 선행 차단한다. callback은 이미 서명·nonce를 검증한다 |
 
 ## 범위 밖
 
@@ -44,6 +49,8 @@ Electron callback 수신·bridge 로그인 진입·실제 운영 로그인 UI �
 
 ## 성공 기준
 
+- [ ] 실제 HTTP callback은 불량 access 쿠키와 무관하게 서명·nonce 검증을 수행하며, 불량 state·nonce는 연결을 저장하지 않는다.
+- [ ] 다른 메서드·provider·보호 API·MCP 경계가 유지되고 예상하지 못한 preclaim 실패는 비밀 없는 로그로 감지된다.
 - [ ] 기존 웹 로그인과 refresh·logout 회귀 테스트가 통과한다.
 - [ ] 동시 교환·재사용·잘못된 verifier/state·만료·임의 redirect가 세션을 발급하지 않는다.
 - [ ] 같은 계정의 연결만 기존 ADMIN 검증 경로로 저장되고 브라우저 계정 불일치를 거부한다.
