@@ -25,6 +25,9 @@
 
 비동기 입력 확보와 worklet 초기화는 세대 식별자로 보호한다. start 도중 stop이나 navigation이 발생하면 늦은 track·AudioContext를 정리하고 이전 세대 chunk를 보내지 않는다. 동시 start는 하나의 초기화만 공유한다. stop은 meter·track listener·worklet·source·context·grant를 해제하며 기존 배처의 마지막 조각 flush 의미를 유지한다. 반복 stop과 시작 실패 cleanup은 안전해야 한다.
 
+마이크·컴퓨터 소리·연결 경고는 RecordingConnectionNotice에서 각각 별도 줄로 표시한다.
+알림 너비를 화면에 맞게 제한하고 긴 문장은 자연스럽게 줄바꿈하여 좁은 화면에서도 각 입력의 누락 안내를 읽을 수 있게 한다.
+
 브라우저는 기존 마이크 입력을 그대로 사용한다. 이번 이슈는 데스크톱 캡처 factory와 typed bridge를 제공하며 provider의 제품 선택·입력 안내 UI·로그인 왕복은 APP-893이 연결한다. optional bridge 확장을 지원하지 않는 앱에서는 시스템 캡처를 시작하지 않고 업데이트가 필요함을 알린다.
 
 데이터 선언은 APP-897의 `@heymoa/desktop-contracts`가 소유한다. 원격 bridge·native packet·입력 상태·capability의 소비자는 type-only로 공유 선언을 사용하며 sandbox preload에 runtime dependency를 추가하지 않는다. runtime schema 검사와 상한·수명주기는 각 trust boundary에 남긴다.
