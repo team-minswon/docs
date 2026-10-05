@@ -84,3 +84,13 @@ APP-903 서버 유입 제한은 별도 서버 PR·배포와 계약 미러 통합
 ## 되돌리기
 
 웹 optional bridge 변경은 기존 브라우저 동작으로 되돌릴 수 있습니다. 앱은 이전 검증 버전 다운로드를 제공하고 호환하지 않는 캡처는 차단합니다. 인증 교환이 추가되면 구 웹 로그인과 병행해 별도 rollback 가능합니다. 기존 미전송 메모리는 프로세스를 강제 종료하면 잃을 수 있으므로 배포·재시작은 녹음이 끝난 뒤 진행합니다.
+
+
+## 2026-10-06 공개 베타와 운영 배포 확인
+
+- 웹 `dev`·`main`과 원격 두 브랜치는 `2e14edb19a133e71e4df3bb71f54684c991e6520`으로 일치한다. 로컬 squash→main fast-forward→일반 push로 반영했고 웹 원격 PR·feature branch는 생성하지 않았다. Vercel `dpl_D296MYoPn6oVJfiwyctK67Aq21z3`은 production READY이며 `heymoa.app`·`www.heymoa.app` alias를 확인했다. `/download`가 이 운영 버전에 포함된다.
+- [공개 베타](https://github.com/team-minswon/homebrew-tap/releases/tag/desktop-v0.1.0-beta.1)는 브라우저에서 `minswon-official` 계정으로 게시했다. native source는 `497c8d9e596801550e793b81030207b0aaa8ee2f`, Mac arm64/x64 ZIP·DMG와 Windows x64 EXE 및 SHA256SUMS를 제공한다. 공개 다운로드 5개 모두 실제 바이트 수·SHA256이 CI 산출물과 일치했다.
+- [tap README](https://github.com/team-minswon/homebrew-tap)는 설치·업데이트 명령과 권한/서명 상태를 간단히 안내한다. 공개 Mac ZIP 두 개의 checksum 검증 후 cask를 생성·게시했으며 실제 `brew tap`, `brew info`, `brew fetch`가 성공했다. 실행 중 사용자의 녹음을 보존하기 위해 `brew install`로 앱을 교체하지는 않았다.
+- 설치된 `/Applications/HeyMoa.app`과 공개 Mac ARM·Intel ZIP의 app.asar SHA256은 모두 `66d06e56c5e1160019d686589195b8e3c5bef376b6fbd5f39b3655e813457ab2`이다. 첫 실행 온보딩·기존 세션 유지·실제 Mac 메뉴바 타임라인을 확인했다. Spotlight 앱 중복은 정리되어 설치본 한 개만 남았다.
+- 통합 gate: web unit 2090개/157파일, lint·typecheck·production build, E2E 88개, desktop typecheck·native 108개가 통과했다. 최종 독립 코드 리뷰에서 수정 필요 결함은 없었다. 패키지 생성과 실제 Windows/Intel Mac 사용 검증은 구분한다.
+- Developer ID 서명·Apple 공증·Windows 서명·자동 업데이트는 제공하지 않는다. Windows/Intel Mac 실기 수용, 두 입력의 독립 PCM 검증과 캡처 CPU·메모리·전송 지연의 지속 측정은 남아 있다. 순간 프로세스 샘플을 캡처 성능 검증으로 간주하지 않는다.

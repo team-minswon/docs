@@ -53,3 +53,6 @@ Valkey 장애 시 데스크톱 신규 로그인만 503이 된다. 기존 세션�
 [서버 PR349](https://github.com/team-minswon/heymoa-server/pull/349)를 minswon-official 계정으로 squash 병합해 `98870112a7ecb5e915973a8f537d31055a327a53`을 반영했다. canonical REST 계약은 [docs PR169](https://github.com/team-minswon/docs/pull/169)로 main `8d0a37f`에 병합했다. 로컬 spotlessCheck·build와 전체 2,755개 서버 검사, 실제 Valkey·Postgres 동시성 회귀 및 codex 리뷰 증거를 보존했다. merge SHA의 CI·이미지 빌드와 [운영 Deploy #77](https://github.com/team-minswon/heymoa-server/actions/runs/37338475386)이 성공했고 ECS `heymoa-server:79`는 desired/running 2, pending 0, rollout COMPLETED였다. 이전 이미지 `6bb2958a98f3bb3a8cea321fc72bf28af567b81e`는 되돌리기 기준이다.
 
 쿠키 없이 authorize를 따라가지 않는 11회 요청에서 200 10회·429 1회, Retry-After 59초를 확인했다. 공개 session 조회는 200 anonymous였다. 생성된 정상 한도 내 행의 만료 정리는 기존 스케줄러 책임이며 운영 행을 직접 삭제하지 않았다. 서울 리전 REGIONAL WAF ACL 목록은 비어 있었다. 다른 edge/WAF 구성과 전체 운영 DB 증가량·지표의 현재값은 이 확인으로 입증하지 않는다. Grafana MCP 호출은 현재 세션에서 노출되지 않았으며 RDS 비밀·사용자 토큰·인증 URL을 출력하지 않았다.
+
+
+운영 후속 확인: 2026-10-06 CloudWatch 정리 로그에서 제한 검증 때 만든 10개 flow 삭제(`count=10`), 해당 cleanup backlog0을 확인했다. 같은 조회 범위에서 cleanup 실패0이었다. 원문 로그·인증 값은 문서에 포함하지 않는다.

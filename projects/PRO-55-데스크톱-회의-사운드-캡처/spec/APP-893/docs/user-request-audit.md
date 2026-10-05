@@ -53,3 +53,8 @@
 기록과 구현을 구분한다. 실제 Mac·Windows 설치·로그인·회의 소리 캡처, 메뉴 종료 보호, Releases 다운로드·checksum·brew 수용과 운영 배포 검증이 모두 확보되기 전 PRO-55 전체 완료로 처리하지 않는다. 사용자의 질문은 위 표와 연결하고, 새로운 결정이 생기면 해당 spec과 Linear 관계를 함께 갱신한다.
 
 외부 초안 대조 보고서 `pro-55-linear-preview-audit.md`의 초기 미배포·미로그인 설명은 당시 source에 대한 기록이다. 현재 배포·설치 기준은 [QA](../../../docs/qa.md)의 최신 통합 절이 소유한다. 초기 초안의 미체크 항목이나 CI 성공만으로 Linear 완료 여부를 결정하지 않는다.
+
+
+## 2026-10-06 최종 공개·운영 확인
+
+공개 베타와 tap 설치 경로는 [APP-895 checkpoint](../../APP-895/spec.md)에 갱신했다. 운영 웹은 `2e14edb`, 배포된 native 앱은 `497c8d9`이다. 서버 PR349/contract PR169와 운영 task revision79 배포가 완료됐다. 저장 전 제한 검증에서 start 10회 성공·11번째 429/Retry-After를 확인했고, 이후 운영 정리 로그에서 생성된 10행 삭제·backlog0·실패0을 관찰했다. 이 제한된 관찰을 전체 운영 DB 규모나 다른 WAF의 부재 증거로 확대하지 않는다. 실제 미검증 OS·입력·성능 항목은 Linear In Progress에 남긴다.
