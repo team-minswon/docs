@@ -1,0 +1,67 @@
+# 앱 아이콘과 Mac·Windows 설치 파일 및 배포 준비
+
+> 승인된 앱 아이콘으로 OS별 설치 파일을 만들고, 검증된 실제 릴리즈만 다운로드와 Homebrew 안내에 연결한다.
+
+- 이슈: [APP-895](https://linear.app/minswon/issue/APP-895)
+- 프로젝트: [PRO-55](../../prd.md)
+- 영향받는 서비스: heymoa-web · Electron
+- 계약 변경: 없음
+- 근거 계약·ADR: [출시 조건](../../docs/rollout.md) · [검증 범위](../../docs/qa.md)
+- 읽은 문서: docs `origin/docs/pro-55/specs @ 8d0c6f7`
+
+## 문제
+
+현재 앱의 패키지 설정에는 브랜드 아이콘과 OS별 배포 산출물 절차가 없다. Mac 디렉터리 패키지 검사는 있지만 Windows 설치 파일과 실제 다운로드 연결 검사는 없다. 운영 웹의 데스크톱 runtime은 아직 배포되지 않았고 유효한 Mac 배포 서명 identity도 없다. 빌드 성공만으로 설치·로그인·회의 녹음이 동작한다고 판정할 수 없다.
+
+## 설계
+
+사용자가 승인한 squircle 원본과 기술 변환용 PNG를 desktop build 자산으로 보존한다. 원본 provenance와 변환 명령을 함께 두며 macOS ICNS와 Windows ICO에 같은 앱 그림을 사용한다. APP-894 메뉴 막대 template 자산은 별도다. 앱 아이콘은 패키지 외부 OS 리소스로 배치하며 ASAR 코드 allowlist에 웹 소스나 원본 이미지를 추가하지 않는다.
+
+desktop package의 build 설정과 스크립트가 OS·아키텍처·설치 형식·산출물 이름을 소유한다. Mac은 각 아키텍처의 DMG·ZIP, Windows는 x64 NSIS를 만들고 모든 unpacked ASAR를 검사한다. 수동 GitHub Actions workflow는 테스트·패키지·checksum 산출물을 artifact로 보존하며 Release를 자동 생성하거나 게시하지 않는다. 원격 PR·feature/PRO 브랜치 push는 하지 않는다. 사용자 승인에 따라 검증·로컬 병합 뒤 main/dev push로 기존 Vercel 자동 배포를 사용하며 Actions는 desktop 수동 빌드에만 사용한다. workflow_dispatch는 파일이 기본 main에 등록된 뒤 가능하다.
+
+수동 빌드 source는 trusted 웹 저장소의 dev/main ref만 허용한다. 임의 commit·fork·feature ref와 서명 비밀·publication 입력은 받지 않으며 source policy 실패 시 package job도 실행하지 않는다. checkout은 dispatch의 commit을 사용하고 자격 증명을 저장하지 않는다. dev/main에서의 artifact 생성과 production release 출시는 별도 판정한다. 실제 workflow가 기본 브랜치에 게시되기 전에는 GitHub dispatch가 불가능하다.
+
+다운로드와 Homebrew의 공개 저장소는 확인된 `team-minswon/homebrew-tap`이다. 기존 브랜치·cask·릴리즈가 없는 빈 public 저장소이며 초기 배포는 Mac 중심 beta다. 앱 package version이 beta 버전과 산출물 이름을 소유한다. Windows 산출물은 별도 실제 수용 뒤 다운로드 manifest에 명시적으로 포함한다.
+
+웹의 manifest 준비 도구는 이미 공개된 GitHub Release의 실제 asset URL과 다운로드 바이트를 확인한다. tap의 `scripts/update-cask.mjs`는 공개된 두 Mac ZIP과 SHA256SUMS를 다시 검증한 뒤 단일 Casks/heymoa.rb를 원자적으로 생성한다. beta와 stable을 별도 token으로 동시에 설치해 같은 앱 ID·protocol이 충돌하지 않게 한다. 미게시 draft·빈 릴리즈·architecture 누락·hash 불일치는 실패하고 기존 cask를 변경하지 않는다. cask는 버전별 실제 URL·architecture별 SHA를 사용하며 Gatekeeper 우회나 quarantine 제거를 포함하지 않는다. minor OS 기준은 앱의 native policy·번들 최소 버전과 cask의 실제 full-version 승인 조건으로 강제한다.
+
+실제 파일·checksum·최종 QA가 준비되면 사용자에게 Release 필요성과 구체 내용을 먼저 알린다. 사용자가 브라우저 게시를 승인했고 실제 브라우저 GitHub 메뉴에서 확인한 login은 minswon-official이다. 게시 직전 같은 브라우저 login을 다시 확인하며 CLI alstn113 게시·기능 QA 전 게시는 차단한다. 계정 자동 전환이나 fallback은 하지 않는다. tap 직접 반영은 사용자가 허용했지만 Release 생성·발행에는 이 별도 조건을 적용한다.
+
+공개 게시 전에는 APP-893 runtime·인증과 APP-894 종료 보호가 통합되고 운영 웹·서버 호환 배포를 실제 앱으로 검증해야 한다. 현재 준비 결과를 사용자 다운로드 버튼이나 새 버전 알림으로 노출하지 않는다. 실제 릴리즈가 준비된 뒤 웹 다운로드 연결은 해당 immutable manifest를 입력으로 별도 연결한다. 개발자 계정 없는 beta는 Developer ID 서명·공증 없는 상태를 표시하고 Apple의 앱별 수동 승인 절차를 안내한다. Homebrew로 설치해도 동일한 OS 승인 제약이 남는다.
+
+## 검토한 다른 안
+
+| 대안 | 제외 이유 |
+|---|---|
+| 태그 push 즉시 공개 릴리즈 | 운영 웹 호환과 실제 OS 수용 확인 전에 사용자가 불완전 앱을 받게 된다 |
+| 미리 고정한 다운로드 URL과 cask | 배포 저장소·asset·hash가 없는 상태에서 작동하는 다운로드처럼 보인다 |
+| Mac에서 Windows 빌드만으로 지원 완료 | 설치·권한·loopback은 실제 Windows 검증이 필요하다. CI는 Windows runner로 구성한다 |
+| brew quarantine 제거 | 설치 경로가 코드 서명·공증을 대체하지 않으며 앱별 사용자 승인 경계를 훼손한다 |
+
+## 범위 밖
+
+Apple Developer 계정 구매·인증서 발급, 자동 업데이트, APP-893 제품 runtime·APP-894 메뉴 막대 구현은 이 준비 작업에 포함하지 않는다. tap 직접 반영과 실제 설치는 범위에 포함하되 Release 생성은 최종 QA·minswon-official 브라우저 확인·사용자 alert 관문 뒤 수행한다. 웹 다운로드 UI는 실제 릴리즈 후 검증된 manifest로 연결한다. 실제 Windows·Intel Mac 수용은 APP-896에서 별도 확인한다.
+
+## 실패와 되돌리기
+
+패키지 allowlist·아이콘 컨테이너·checksum 실패는 프로세스 오류로 처리하고 산출물 제공을 중단한다. 준비 workflow는 artifacts만 생성하므로 실패 시 다시 빌드하면 된다. 잘못 게시된 릴리즈의 교체는 immutable URL과 hash를 바꾸므로 새 버전으로 재게시하고 이전 링크를 철회한다. beta를 signed로 표시하지 않으며 서명 전환은 실제 codesign·공증·Gatekeeper와 Windows 서명 검사 증거가 있어야 한다.
+
+## 열린 질문
+
+- [ ] 최종 공개 앱 소스 commit·운영 웹 배포·기능 QA와 minswon-official 브라우저 게시 계정 재확인이 남아 있다. Release 내용을 사용자에게 먼저 알린다.
+- [ ] Developer ID·Windows 서명 도입은 사용자의 배포 정책 결정이 필요하다.
+- [ ] Intel Mac·Windows 실물 설치와 OS 입력 수용 환경은 APP-896에서 확보해야 한다.
+
+## 성공 기준
+
+- [ ] 로컬 Mac 패키지에 승인된 앱 아이콘이 포함되고 실제 Dock에서 확인된다.
+- [ ] ICNS·ICO에 필요한 크기와 PNG alpha가 보존되고 재생성 절차가 있다.
+- [ ] 수동 CI 정의가 OS별 설치 파일과 checksum을 만들며 ASAR allowlist를 검사한다.
+- [ ] 실제 공개 asset이 없으면 다운로드 manifest·cask 생성이 실패한다.
+- [ ] unsigned 설치 안내와 출시 전 운영 웹·인증·종료 보호 검증 조건이 명시된다.
+
+## 공식 근거
+
+- [Apple 앱별 승인](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac)
+- [electron-builder 플랫폼 빌드](https://www.electron.build/v26/docs/features/multi-platform-build/)
+- [Homebrew cask URL·SHA 계약](https://docs.brew.sh/Cask-Cookbook)
