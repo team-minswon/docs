@@ -27,3 +27,13 @@
 페이지 검토는 같은 시작 시각, 경계 바로 전후, 빈 마지막 페이지, 이미 읽은 행의 교정·화자 재할당, 아직 안 받은 인용, 실시간 추가와 지연 저장, 다세션 공백, 전체 복사·검색을 각각 누락/중복과 수렴으로 판정한다. 새 계약 구현 전에는 해당 필드나 endpoint를 계약 미러에 추가하지 않는다.
 
 문서 단계는 상대 링크·앵커와 `git diff --check`로 검증한다. 실제 구현이 생기면 해당 레포의 전체 관문은 기능 통합 단계에서 수행하고, 단순 문서 정리에 웹·서버 전체 테스트를 반복하지 않는다. 관측 접근이 없는 상태에서 APP-910을 완료하거나 초기 조회 개선을 주장하지 않는다.
+
+## 사이드·전체 화면 전환 조사
+
+웹 `497c8d9`에서 `NoteView`의 view/tab 변경은 Next router 왕복 대신 History API를 사용한다. `NoteRouteSurface`는 같은 Sheet 포털·본문을 유지하고 기하만 바꾼다. `NotePanel`의 `NoteArchive` key는 noteId이며 view 값이 바뀌어도 같은 전사 컴포넌트가 유지된다. 전사 query key도 noteId만 포함하고 view/tab은 포함하지 않는다. 따라서 view 전환 자체가 긴 전사 전체 HTTP 요청이나 종료 회의 마운트 재조회를 새로 시작하는 구조는 아니다.
+
+같은 source의 기존 `note-route-surface.test.tsx`, `note-view.test.tsx`, `transcript-rendering.test.tsx` 집중 검증은 24개 모두 통과했다. 실제 React Query 구독을 쓰는 side→full→side 회귀에서 read 호출 한 번, 동일 편집 DOM·스크롤 유지가 확인됐다. APP-909 잠정 갱신의 확정 행 렌더 회귀도 유지된다. 실행 로그는 `/Users/kms/.cache/heymoa-harness/app910-transition-focused.log`다. 테스트의 합성 응답은 운영 TTFB나 긴 회의의 레이아웃·페인트 소요 시간을 측정한 것이 아니다.
+
+`DiarizationViewHandler.of`의 MAPPED 조회는 turn·라벨 발화·화자 지정 projection을 한 번씩 읽고 메모리에서 묶는다. 화자 label 루프마다 DB를 조회하는 N+1은 이 경로에 없다. 여러 컴포넌트의 동일 `useGetNoteTranscript`는 같은 QueryClient/key를 사용한다. 종료 후 최종 마운트 조회와 처리 중 폴링, 진행 회의의 stale/focus 재조회는 서로 다른 수렴 의도이므로 단순 중복 제거 대상으로 보지 않는다.
+
+이번 조사에서는 새로 확정한 성능 결함이 없어 API·TTL·폴링·포털을 변경하지 않았다. 인증된 운영 전사 HTTP 표본이나 해당 요청의 DB trace를 확보하지 못했고, 현재 세션의 호출 가능한 도구 목록에는 Grafana 조회 도구가 없었다. 기존 refresh 관측 기록을 전사 속도 근거로 대체하지 않는다. 이후에는 위 측정 순서로 최초 전체 조회, 종료 처리 중 재조회, 화면 전환의 레이아웃 비용을 각각 확인한다. 실제 병목을 확인하기 전 APP-910을 완료하지 않는다.
