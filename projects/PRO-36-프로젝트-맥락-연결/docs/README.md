@@ -1,11 +1,11 @@
 # PRO-36 문서 안내
 
-갱신: 2026-08-19
+갱신: 2026-10-06
 
-이 폴더는 승인된 프로젝트 기억 사이 연결, 제한된 hop 질의, 챗봇 근거 표시를 다룬다.
+이 폴더는 같은 프로젝트의 회의 사이 연결을 다룬다.
 
 - 제품 경계와 완료 기준: [PRD](../prd.md)
 - 구현 초안과 의존 관계: [이슈 지도](issue-map.md)
-- 이전 회의 지식 검토안: [`experiments/previous-review-proposal/`](../experiments/previous-review-proposal/prd.md)
+- 이전 회의 지식 검토안(08-19 판의 실험 자료, 고치지 않음): [`experiments/`](../experiments/README.md)
 
-PRO-33의 전사 후보와 PRO-34의 판정 결과는 승인된 뒤에만 이 프로젝트의 입력이 된다. PRO-35 첨부 근거는 연결 근거 종류를 확장한다.
+회의 안 관계는 PRO-48 의 실시간 흐름이 server 원장(`relation_events`)에 쌓는다. 이 프로젝트는 노트 경계를 넘는 연결만 맡는다.
