@@ -84,7 +84,12 @@ sequenceDiagram
     Note over W,S: 안내가 OAuth 기본으로 바뀜
 ```
 
-이 순서와 운영 확인은 새 이슈 「운영에서 OAuth 켜기」가 맡는다. 그 이슈는 server·web PRO 브랜치의 dev 반영, 운영 배포, 설정 둘의 전환, 운영 확인, 설정값 정리(안내 한 갈래로 합치기)를 묶는다. 발행은 이 spec PR 과 함께 문안을 확인받은 뒤에 한다.
+이 순서와 운영 확인은 레포별로 나눈 두 이슈가 맡는다. 이슈 하나는 레포 하나만 바꾸기 때문이다.
+
+- [APP-932](https://linear.app/minswon/issue/APP-932)(server): server PRO 브랜치의 dev 반영과 운영 배포, `agent-oauth.enabled` 켜기, 에이전트별 운영 확인, 회수 뒤 401
+- [APP-933](https://linear.app/minswon/issue/APP-933)(web): 운영 안내 설정 켜기와 재배포, 안정된 뒤 설정값과 꺼짐 갈래 정리
+
+순서는 APP-889 → APP-932 → APP-933 이다. web PRO 브랜치의 dev 반영과 운영 배포(설정 꺼짐)는 APP-932 의 전제다.
 
 ### 시험
 
@@ -120,7 +125,7 @@ sequenceDiagram
 - 동의 화면 — APP-888
 - 개인 토큰 발급 방식 변경 — PRD 「정한 것」 6
 - 연결 이름 바꾸기
-- 운영 배포, OAuth 켜기, 운영 확인, 설정값 정리 — 새 이슈 「운영에서 OAuth 켜기」
+- 운영 배포, OAuth 켜기, 운영 확인 — [APP-932](https://linear.app/minswon/issue/APP-932). 운영 안내 켜기와 설정값 정리 — [APP-933](https://linear.app/minswon/issue/APP-933)
 - 요청 종류 고르기 — PRD 「정한 것」 4
 
 ## 어떻게 실패하나
@@ -137,7 +142,7 @@ sequenceDiagram
 
 ## 열린 질문
 
-- [ ] ChatGPT 의 현재 요금제 조건과 실제 연결 — 운영에서 OAuth 를 켜는 날(새 운영 이슈)에 확인한다
+- [ ] ChatGPT 의 현재 요금제 조건과 실제 연결 — 운영에서 OAuth 를 켜는 날 APP-932 에서 확인한다
 - [ ] claude.ai 연결 — 공개 HTTPS 주소에서만 되므로 운영에서 확인한다
 
 ## 다 됐다고 판단하는 기준
@@ -147,4 +152,4 @@ sequenceDiagram
 - [ ] 설정값이 꺼져 있으면 「새 연결」이 지금 폼이고, 켜져 있으면 OAuth 안내 카드가 열리며 개인 토큰 폼으로 갈 수 있다 (컴포넌트 시험)
 - [ ] 로컬에서 켜진 안내의 Claude Code·Codex 명령을 그대로 실행해 동의 화면 허락까지 연결되고, 연결 하나를 회수하면 그 에이전트의 다음 호출이 401 이다
 - [ ] `pnpm test:run && pnpm verify` 와 `pnpm test:e2e` 가 통과한다
-- [ ] 새 이슈 「운영에서 OAuth 켜기」가 발행돼 있다
+- [ ] 운영 전환 이슈 APP-932(server)·APP-933(web)이 발행돼 APP-889 뒤에 걸려 있다
