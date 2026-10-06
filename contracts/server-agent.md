@@ -1,6 +1,6 @@
 # 외부 에이전트 ↔ server 인터페이스 (MCP)
 
-> 갱신일 **2026-10-06** (APP-886 동의로 만든 위임·OAuth access 토큰, 설정으로 켬) · 원본: **heymoa-server 코드의 도구 정의** (`agentdelegation/presentation/mcp/`)·**인가 서버 설정** (`agentdelegation/presentation/oauth/`)
+> 갱신일 **2026-10-06** (APP-887 OAuth refresh 토큰 교체·재사용 감지, 설정으로 켬) · 원본: **heymoa-server 코드의 도구 정의** (`agentdelegation/presentation/mcp/`)·**인가 서버 설정** (`agentdelegation/presentation/oauth/`)
 > 결정: [ADR-0024](../adr/0024-mcp-stateless-servlet.md) · [ADR-0025](../adr/0025-agent-oauth-spring-authorization-server.md) · 제품: [PRO-54 PRD](../projects/PRO-54-외부-에이전트-연결/prd.md)
 
 팀원이 위임한 외부 에이전트(Claude Code·Codex CLI)가 server 의 `/mcp` 에 붙어 위임한 워크스페이스의 프로젝트 기억을
@@ -22,7 +22,7 @@
 | 상황 | 응답 | 사용으로 세나 |
 |---|---|---|
 | 요청에 `Origin` 헤더가 있음(브라우저) | 403 | 아니오 |
-| 토큰 없음·틀림·회수·만료·맡긴 사람이 멤버 아님, OAuth 토큰이 만료(1시간)·무효(코드 재사용) | 모두 같은 401 + `WWW-Authenticate: Bearer`. OAuth 가 켜져 있으면 `Bearer resource_metadata="{api}/.well-known/oauth-protected-resource/mcp"` | 아니오 |
+| 토큰 없음·틀림·회수(재사용 감지 회수 포함)·만료·맡긴 사람이 멤버 아님, OAuth 토큰이 만료(1시간)·무효(코드 재사용)·갱신으로 바뀜 | 모두 같은 401 + `WWW-Authenticate: Bearer`. OAuth 가 켜져 있으면 `Bearer resource_metadata="{api}/.well-known/oauth-protected-resource/mcp"` | 아니오 |
 | 위임당 분당 150회 초과(직전 1분, 받아들인 요청 전부를 센다) | 429 + `Retry-After` | 아니오 |
 
 받아들인 요청은 위임의 유휴 만료(90일)를 미루고, 사용 내역에 도구 이름·결과 건수·소요 ms·성공 여부만 남긴다. 인자와
@@ -84,11 +84,25 @@
 **토큰** — `POST /oauth2/token`
 
 - `grant_type=authorization_code` + `code_verifier`(PKCE). 인가 코드는 5분, 한 번만 쓴다
-- 응답: `access_token`(`hmo_…`, 불투명 값), `token_type=Bearer`, `expires_in`(1시간), `scope=mcp:read`. **refresh 토큰은 아직
-  없다**(APP-887) — 그동안 refresh 요청은 `invalid_grant`
+- 응답: `access_token`(`hmo_…`, 불투명 값), `token_type=Bearer`, `expires_in`(1시간), `scope=mcp:read`, `refresh_token`
+  (`hmr_…`, 90일 — 위임의 유휴 만료와 같다). 등록 때 `grant_types` 에 `refresh_token` 이 있어야 refresh 가 나온다
 - `resource` 는 인가 요청과 같은 규칙이고, 다르면 400 `invalid_target`
 - 같은 코드를 다시 쓰면 400 `invalid_grant` 이고, 그 코드로 앞서 받은 토큰도 무효가 된다(`/mcp` 401)
 - 코드와 토큰은 server 에 digest 로만 남는다
+
+**갱신** — `POST /oauth2/token`, `grant_type=refresh_token`
+
+- 공개 클라이언트(`none` 으로 등록)는 `client_id` 와 `refresh_token` 만 싣는다. 기밀 클라이언트는 등록한 방식으로 인증한다 —
+  기밀 클라이언트의 `client_id` 만, 등록되지 않은 `client_id` 는 401 `invalid_client`
+- **refresh 는 쓸 때마다 바뀐다.** 응답에 새 `access_token`·`refresh_token` 이 오고, 이전 access 토큰은 `/mcp` 401 이 된다.
+  등록 때의 토큰 설정과 상관없다
+- 위임 판정이 먼저다 — 회수·유휴 만료·멤버십 종료된 위임의 refresh 는 400 `invalid_grant`
+- **이미 바뀐 refresh 가 다시 오면** 400 `invalid_grant` 이고, 바뀐 지 10초가 지났으면 재사용으로 보고 그 위임을 회수한다
+  (회수 사유 `REFRESH_TOKEN_REUSED`). 그 위임의 access·refresh 는 모두 막힌다. 10초 안이면 재시도·동시 요청으로 보고 거절만 한다.
+  그 refresh 를 받은 클라이언트가 아닌 다른 클라이언트가 보내면 거절만 한다 — 남의 연결을 끊을 수 없게
+- `resource` 는 코드 교환과 같다 — 없으면 받고, MCP 주소가 아니면 400 `invalid_target` 이며 refresh 는 바뀌지 않는다
+- 같은 refresh 를 동시에 두 번 보내면 하나만 새 토큰을 받는다
+- refresh 도 server 에 digest 로만 남는다
 
 **아직 닫혀 있음**: 동의 제출(`POST /oauth2/authorize`)·토큰 조회·철회는 403
 
