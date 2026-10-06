@@ -6,10 +6,10 @@
 
 | 구간 | 확인한 코드·증거 | 아직 알 수 없는 것 |
 | --- | --- | --- |
-| 전체 서버 조회 | `GetNoteTranscriptService`, `TranscriptQueryDaoImpl.findAllByNoteId`, `DiarizationViewHandler.of` | 운영 요청별 DB·조립·직렬화 비용과 p95 |
+| 전체 서버 조회 | `GetNoteTranscriptService`, `TranscriptQueryDaoImpl.findAllByNoteId`, `DiarizationViewHandler.of`와 아래 운영 SQL 단독 표본 | 운영 요청별 DB·조립·직렬화 비용과 p95 |
 | 종료 회의 재조회 | `components/notes/note-archive.tsx`의 마운트 재조회와 화자 처리 상태 한정 폴링, 기존 회귀 테스트 | 실제 긴 회의에서 처리 중 재조회량·응답 바이트 |
 | 실시간 목록 렌더 | [APP-909](../../APP-909/spec.md)의 실제 행 계측 회귀 | 운영 첫 JSON 처리·DOM commit·스크롤 체감 지연 |
-| 운영 관측 | Grafana의 synthetic refresh 관측은 [QA](../../../docs/qa.md)에 있음 | 이것은 전사 API 성능 표본이 아니다. 인증된 전사 HTTP 측정·DB trace 표본은 이 작업에서 아직 확보하지 못함 |
+| 운영 관측 | Grafana의 synthetic refresh 관측은 [QA](../../../docs/qa.md)에 있음. 아래에 RDS SQL·CloudWatch 및 사용자 제공 Network 단일 표본을 기록함 | 인증된 전사 HTTP 직접 계측·요청별 DB trace는 미확보. synthetic refresh는 전사 API 성능 표본이 아님 |
 
 ## 순서
 
@@ -26,7 +26,31 @@
 
 페이지 검토는 같은 시작 시각, 경계 바로 전후, 빈 마지막 페이지, 이미 읽은 행의 교정·화자 재할당, 아직 안 받은 인용, 실시간 추가와 지연 저장, 다세션 공백, 전체 복사·검색을 각각 누락/중복과 수렴으로 판정한다. 새 계약 구현 전에는 해당 필드나 endpoint를 계약 미러에 추가하지 않는다.
 
-문서 단계는 상대 링크·앵커와 `git diff --check`로 검증한다. 실제 구현이 생기면 해당 레포의 전체 관문은 기능 통합 단계에서 수행하고, 단순 문서 정리에 웹·서버 전체 테스트를 반복하지 않는다. 관측 접근이 없는 상태에서 APP-910을 완료하거나 초기 조회 개선을 주장하지 않는다.
+문서 단계는 상대 링크·앵커와 `git diff --check`로 검증한다. 실제 구현이 생기면 해당 레포의 전체 관문은 기능 통합 단계에서 수행하고, 단순 문서 정리에 웹·서버 전체 테스트를 반복하지 않는다. APP-910의 계약·측정 절차 정리는 사용자 결정에 따라 완료했으며, 미확보한 런타임 측정을 완료 증거에 포함하거나 초기 조회 개선을 주장하지 않는다.
+
+## 운영 DB 단독 표본
+
+사용자가 지정한 긴 회의를 AWS SSO로 읽기 전용 조사했다. 운영 ECS `heymoa-server:79`의 이미지 `98870112…`와 조사한 전사 조회·화자 조립 함수가 동일함을 확인했다. PostgreSQL 18.4, `db.t4g.small`, gp3 20GB, MultiAZ였다. 본인 생성 연결 터널은 종료했으며 데이터·DDL·배포를 바꾸지 않았다.
+
+전사 8,114행, 세션 3개, 마지막 전사 좌표 약 157분이다. 본문은 합계 139,900bytes, 길이 평균 7.42자·중앙값 2자, 구간 평균 570ms·중앙값 60ms로 행이 잘게 나뉘어 있다. 화자 turn 5,448행과 라벨 전사 7,727행은 통계 조립용이며 원시 목록이 응답에 별도로 실리지 않는다. 오디오 메타데이터는 1,818행, gap·개별 화자 지정은 0행이다. 저장 token JSONB 약 5.32MB는 public 전사 projection에서 읽거나 응답하지 않는다. `TranscriptQueryDaoImpl`은 ID·세션·순번·본문·시각·화자·참여자만 선택하며 `DiarizationViewQueryDaoImpl`도 경량 projection을 쓴다. 엔티티 전체 조회로 tokens나 job raw_result를 가져오는 경로가 아니다.
+
+| note 범위 SQL | 실행 시간 | 실행 계획 |
+| --- | ---: | --- |
+| 전사 전체·화자 지정 left join·정렬 | 27.460ms | 순차 읽기·hash join·메모리 quicksort |
+| 화자 통계용 라벨 전사 | 17.724ms | 순차 읽기 |
+| 오디오 메타데이터 | 1.939ms | 인덱스 조회·메모리 정렬 |
+| 화자 turns | 1.293ms | job 인덱스 조회 |
+| cursor·LIMIT 200 비교 SQL | 0.423ms | 기존 전사 cursor 복합 인덱스 |
+
+준비 조회 후 warm cache에서 각 SQL의 `EXPLAIN ANALYZE`를 한 번 측정했다. 전사 전체는 전체 52,721행 중 15.4%를 읽으며 정렬 메모리 993KB, 디스크 임시 정렬·shared read는 0이었다. `note_id, started_at_ms, sequence` 복합 인덱스와 화자 지정의 `segment_id` UNIQUE가 이미 있다. 순차 읽기를 선택한 사실만으로 인덱스 추가를 정당화하지 않는다. 주요 테이블의 dead tuple 추정·크기에서도 큰 누적 증거는 없었다(전사 dead 추정 0, 전체 크기 약 65.91MiB).
+
+운영 public `/transcript/segments`의 `after`는 현재 `findAfter(limit=null)`로 뒤쪽 전부를 읽는다. LIMIT 200은 비교 SQL이며 운영 페이지 크기가 아니다. segments JSON의 SQL 모사 크기는 약 1.49MB지만 실제 HTTP wire 크기·JDBC 전송·JVM 조립/직렬화·브라우저 파싱/렌더는 미측정이다. 행별 DB N+1은 조사한 조회 경로에서 확인되지 않았다.
+
+CloudWatch 2026-10-06 09:47:29–10:17:29 KST의 300초 Average 6개 표본에서 CPU 평균 5.82%·최대 6.07%, CPU credit 576, FreeableMemory 최소 약 494MiB, ReadLatency 표본 최대 2ms, ReadIOPS 최대 0.27, DiskQueueDepth 최대 0.0106이었다. 이 시간창의 credit 부족·디스크 포화나 DB가 초 단위 지연을 지배한다는 증거는 없다. cold cache·피크 시점·운영 p95를 설명하는 표본은 아니다.
+
+사용자가 제공한 동일 노트의 브라우저 Network Timing 한 표본에서 전사 요청 총 265.28ms, 응답 대기 145.61ms, 다운로드 118.84ms였다. 대기에는 네트워크 왕복·서버 처리 등이 섞이며 DB 시간으로 읽지 않는다. 화면의 3.57초는 기록 시작 후 요청이 시작된 좌표이고 이 요청의 소요 시간이 아니다. source·cache 조건·HTTP 상태·전송 bytes·응답 후 파싱/commit은 캡처만으로 확인되지 않는다.
+
+다음 판정은 HTTP 전체 시간, DB/JVM 조립, JSON/DOM 비용을 분리한다. 초기 조회 제한이 필요하면 기존 cursor 인덱스를 이용한 bounded 페이지 계약과 화자 정정·인용·전체 복사 수렴을 함께 구현한다. 원본 전사행을 임의로 합치거나 저장 데이터를 변경하지 않는다. 화면 전환의 렌더 개선과 로컬 재현은 [APP-908 spec](../../APP-908/spec.md)에 기록했다.
 
 ## 사이드·전체 화면 전환 조사
 
@@ -36,4 +60,4 @@
 
 `DiarizationViewHandler.of`의 MAPPED 조회는 turn·라벨 발화·화자 지정 projection을 한 번씩 읽고 메모리에서 묶는다. 화자 label 루프마다 DB를 조회하는 N+1은 이 경로에 없다. 여러 컴포넌트의 동일 `useGetNoteTranscript`는 같은 QueryClient/key를 사용한다. 종료 후 최종 마운트 조회와 처리 중 폴링, 진행 회의의 stale/focus 재조회는 서로 다른 수렴 의도이므로 단순 중복 제거 대상으로 보지 않는다.
 
-이번 조사에서는 새로 확정한 성능 결함이 없어 API·TTL·폴링·포털을 변경하지 않았다. 인증된 운영 전사 HTTP 표본이나 해당 요청의 DB trace를 확보하지 못했고, 현재 세션의 호출 가능한 도구 목록에는 Grafana 조회 도구가 없었다. 기존 refresh 관측 기록을 전사 속도 근거로 대체하지 않는다. 이후에는 위 측정 순서로 최초 전체 조회, 종료 처리 중 재조회, 화면 전환의 레이아웃 비용을 각각 확인한다. 실제 병목을 확인하기 전 APP-910을 완료하지 않는다.
+초기 조사에서는 확정한 성능 결함이 없어 API·TTL·폴링·포털을 변경하지 않았다. 이후 APP-908에서 화면 전환의 전체 전사 재렌더를 재현하고 개선했다. 인증된 운영 전사 HTTP·요청별 DB trace는 아직 미확보이며 Grafana 도구도 현재 세션에서 호출할 수 없다. 기존 refresh 관측을 전사 속도 근거로 대체하지 않는다. 위 SQL 단독 표본과 화면 전환의 로컬 재현을 구분하며, 초기 전체 조회·종료 처리 중 재조회·운영 화면의 레이아웃 비용은 별도로 측정한다.
