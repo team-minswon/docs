@@ -23,10 +23,10 @@ I01과 I02는 나란히 시작한다. 승인 카드를 여러 건 묶기로 정�
 
 | 초안 | 제품 결과 | 대상 레포 | 선행 초안 | Linear |
 |---|---|---|---|---|
-| [`PRO-56-I01`](issues/PRO-56-I01-server-internal-writes-and-note-states.md) | ai가 승인받은 쓰기를 요청자 이름으로 server에 보내고, 턴에 노트 상태가 실린다 | heymoa-server | 없음 | 미발행 |
-| [`PRO-56-I02`](issues/PRO-56-I02-ai-state-context-layers.md) | 에이전트가 노트 상태에 맞는 자료와 안내로 답하고, 도구 목록은 상태와 무관하게 같다 | heymoa-ai | 없음 | 미발행 |
-| [`PRO-56-I04`](issues/PRO-56-I04-ai-heymoa-write-provider.md) | 에이전트가 대화에서 요청받은 변경을 승인 뒤 반영하고, 거절되면 이유를 알린다 | heymoa-ai | PRO-56-I01, PRO-56-I02 | 미발행 |
-| [`PRO-56-I03`](issues/PRO-56-I03-web-refresh-after-approved-writes.md) | 승인한 변경이 열려 있는 화면에 새로고침 없이 보이고, 승인 카드가 무엇이 바뀌는지 보여 준다 | heymoa-web | PRO-56-I04 | 미발행 |
+| [`PRO-56-I01`](issues/PRO-56-I01-server-internal-writes-and-note-states.md) | ai가 승인받은 쓰기를 요청자 이름으로 server에 보내고, 턴에 노트 상태가 실린다 | heymoa-server | 없음 | [APP-927](https://linear.app/minswon/issue/APP-927) |
+| [`PRO-56-I02`](issues/PRO-56-I02-ai-state-context-layers.md) | 에이전트가 노트 상태에 맞는 자료와 안내로 답하고, 도구 목록은 상태와 무관하게 같다 | heymoa-ai | 없음 | [APP-928](https://linear.app/minswon/issue/APP-928) |
+| [`PRO-56-I04`](issues/PRO-56-I04-ai-heymoa-write-provider.md) | 에이전트가 대화에서 요청받은 변경을 승인 뒤 반영하고, 거절되면 이유를 알린다 | heymoa-ai | PRO-56-I01, PRO-56-I02 | [APP-929](https://linear.app/minswon/issue/APP-929) |
+| [`PRO-56-I03`](issues/PRO-56-I03-web-refresh-after-approved-writes.md) | 승인한 변경이 열려 있는 화면에 새로고침 없이 보이고, 승인 카드가 무엇이 바뀌는지 보여 준다 | heymoa-web | PRO-56-I04 | [APP-930](https://linear.app/minswon/issue/APP-930) |
 
 ## 착수 조건
 
