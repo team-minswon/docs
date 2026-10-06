@@ -47,7 +47,7 @@
 
 | 항목 | 받는 것 | 아니면 |
 |---|---|---|
-| `redirect_uris` | loopback(`127.0.0.1`·`localhost`·`[::1]`)의 http 는 포트·경로 무관, https 는 허용 호스트(`agent-oauth.allowed-redirect-hosts`, 기본 `claude.ai`·`chatgpt.com`)만. 쉼표·사용자 정보·fragment 가 든 주소는 거절 | 400 `invalid_redirect_uri` |
+| `redirect_uris` | loopback(`127.0.0.1`·`localhost`·`[::1]`)의 http 는 포트·경로 무관, https 는 허용 호스트(`agent-oauth.allowed-redirect-hosts`, 기본 `claude.ai`·`claude.com`·`chatgpt.com`)만. 쉼표·사용자 정보·fragment 가 든 주소는 거절 | 400 `invalid_redirect_uri` |
 | `scope` | `mcp:read` 또는 비움(서버가 `mcp:read` 를 준다) | 400 `invalid_client_metadata` |
 | `grant_types` | `authorization_code`·`refresh_token` | 400 `invalid_client_metadata` |
 | `token_endpoint_auth_method` | `none`·`client_secret_basic`·`client_secret_post`. `jwks_uri` 는 받지 않는다 | 400 `invalid_client_metadata` |
