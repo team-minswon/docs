@@ -10,7 +10,7 @@
 | [`contract.md`](contract.md) | server · ai · web 사이의 어떤 약속이 바뀌고, 어떤 순서로 배포하나 |
 | [`security.md`](security.md) | 누가 변경을 허락하고, 무엇이 변경을 꾀어낼 수 있나 |
 | [`observability.md`](observability.md) | 완료 기준을 무엇으로 재고, 이상하면 누가 무엇을 하나 |
-| [`issue-map.md`](issue-map.md) | 이슈 초안 셋과 구현 순서 |
+| [`issue-map.md`](issue-map.md) | 이슈 초안 넷과 구현 순서 |
 
 ## 관계
 
@@ -22,7 +22,7 @@ flowchart LR
     CON --> SEC
     CON --> OBS["observability<br/>지표 · 식별자 · 대응"]
     SEC --> OBS
-    CON --> ISSUES["issue-map<br/>초안 셋 · 구현 순서"]
+    CON --> ISSUES["issue-map<br/>초안 넷 · 구현 순서"]
     SEC --> ISSUES
     OBS --> ISSUES
 ```
