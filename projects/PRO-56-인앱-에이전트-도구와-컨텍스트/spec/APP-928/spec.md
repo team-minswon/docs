@@ -5,7 +5,7 @@
 - 이슈: [APP-928](https://linear.app/minswon/issue/APP-928)
 - 프로젝트: [PRO-56 인앱 에이전트 도구와 컨텍스트](../../prd.md)
 - 영향받는 서비스: heymoa-ai
-- 계약 변경: `contracts/specs/openapi3-ai.yml`의 `POST /internal/v1/agent-chats/{chatId}/messages`와 `POST /internal/v1/agent-chats/{chatId}/approvals/{approvalId}/resolve` 요청에 선택 필드 `noteStates`를 더한다. 검토용 제안은 [docs/openapi.yaml](docs/openapi.yaml)에 있다
+- 계약 변경: `contracts/specs/openapi3-ai.yml`의 `POST /internal/v1/agent-chats/{chatId}/messages`와 `POST /internal/v1/agent-chats/{chatId}/approvals/{approvalId}/resolve` 요청에 선택 필드 `noteStates`와 `requestedAt`을 더한다. 검토용 제안은 [docs/openapi.yaml](docs/openapi.yaml)에 있다
 - 근거 계약·ADR: `contracts/specs/openapi3-server.yml`(노트 응답의 `meetingStatus`, `MeetingAnalysisFlowResponse`의 `status`, `GET /internal/v1/notes/{noteId}/context`) · `contracts/agent-chat-flow.md` · 프로젝트 문서 [architecture.md](../../docs/architecture.md) · [contract.md](../../docs/contract.md) · [observability.md](../../docs/observability.md)
 - 읽은 문서: docs `origin/main @ 001d160`, heymoa-ai `origin/dev @ 9559bdf`
 
@@ -39,6 +39,8 @@
 ### 입력: 노트 상태
 
 턴 요청과 재개 요청에 선택 필드 `noteStates`를 더한다. 항목 하나는 `noteId`, `meetingStatus`, `analysisFlowStatus`다. 두 상태의 값은 server가 공개 계약에 이미 쓰는 이름을 그대로 받는다. 값 목록은 `openapi3-server.yml`의 노트 응답 `meetingStatus`와 `MeetingAnalysisFlowResponse.status`가 정본이고, ai는 enum으로 묶지 않고 문자열로 받는다. 그래야 server가 값을 더해도 ai가 요청을 거절하지 않는다.
+
+같은 두 요청에 선택 필드 `requestedAt`을 더한다. 턴을 시작한 시각을 표시용 현지 시각으로, 오프셋을 붙인 ISO-8601 문자열로 보낸다. server는 그 턴의 USER 메시지 행 생성 시각을 server가 정한 시간대로 바꿔 싣는다. 재개 요청도 같은 행에서 읽으므로 승인을 오래 기다려도 그 턴의 「오늘」이 바뀌지 않는다. server에는 지금 사용자·워크스페이스 시간대가 없어 Asia/Seoul을 쓴다. 시간대를 정하는 것은 server이고, ai는 받은 오프셋 그대로 상황 블록에 싣고 환산하지 않는다. 필드가 없으면 상황 블록에서 시각을 뺀다. 공개 계약의 다른 시각 필드는 UTC(`Instant`)이고, 이 필드만 표시용이라 오프셋을 붙인다는 뜻을 계약 description에 적는다.
 
 `ChatTurn`에 노트별 상태를 더한다. 규칙은 다음과 같다.
 
@@ -117,7 +119,7 @@ flowchart LR
 
 | 블록 | 무엇 | 자리 |
 |---|---|---|
-| 상황 블록 | 요청자, 지금 시각, 범위 노트별 지도 번호와 회의 진행 상태·분석 흐름 상태 | 이력 뒤, 이번 질문 바로 앞 |
+| 상황 블록 | 요청자, 턴 시작 시각(`requestedAt`), 범위 노트별 지도 번호와 회의 진행 상태·분석 흐름 상태 | 이력 뒤, 이번 질문 바로 앞 |
 | 보조 블록 | profile이 이름으로 고른 컨텍스트 소스 | 상황 블록 바로 뒤 |
 | 지도 | 지금 그대로 | 지금 자리(지시문 뒤, 이력 앞) |
 
@@ -159,6 +161,7 @@ profile마다 `orchestrator`의 모델과 강도를 둔다. `meeting`은 처음�
 | 오케스트레이터 노드 대신 profile마다 서브그래프를 둔다 | 도구가 같아서 나눌 것이 지시문·블록·모델뿐이다. 서브그래프는 같은 노드를 다섯 벌 만든다 |
 | `knowledge` 탐색을 프로젝트가 없어도 늘 보인다 | 도구 목록이 범위와도 무관해져 캐시는 더 맞는다. 대신 프로젝트 없는 턴에서 모델이 부르고 거절당하는 왕복이 생긴다. 지금 숨기는 규칙은 상태가 아니라 범위 규칙이라 PRD의 「상태와 무관」을 깨지 않는다 |
 | 상황 블록을 지도 자리(이력 앞)에 둔다 | 시각과 최근 전사가 턴마다 바뀌어 매 턴 이력 전체가 캐시에서 빠진다 |
+| ai가 시각을 직접 찍는다 | 시간대를 ai가 따로 정하게 되어 server의 Asia/Seoul 표시(분석 요청 날짜, 초대 메일)와 갈릴 수 있다. 재개 때 시각이 바뀌어 같은 턴의 「오늘」이 달라진다 |
 | 상황 블록에서 시각을 빼고 지도 자리에 둔다 | 시각 없이는 「오늘」·「방금」을 풀지 못한다. 최근 전사는 여전히 턴마다 바뀐다 |
 | 검토 블록을 server 읽기 경로(검토 요약, 할 일 목록)가 생긴 뒤에 붙인다 | APP-927이 그 경로를 열기로 했지만, 기다리면 이 작업이 server 배포에 묶인다. 지금 읽을 수 있는 자료로도 검토 상태의 안내는 할 수 있다. 경로가 생기면 소스의 자료만 바꾸면 된다 |
 | ai가 profile을 고르기 전에 server에 노트 상태를 묻는다 | 턴마다 왕복이 하나 늘고, 재개 때 값이 바뀌는 문제가 남는다(프로젝트 문서 architecture.md에서 이미 버린 안) |
@@ -168,7 +171,7 @@ profile마다 `orchestrator`의 모델과 강도를 둔다. `meeting`은 처음�
 
 - 쓰기 도구와 `heymoa` provider: APP-929
 - server가 `noteStates`를 찍어 보내는 일: APP-927. 이 작업은 필드가 없을 때도 지금과 같이 동작하므로 server를 기다리지 않는다
-- 검토 요약(검토 상태, 남은 검토 항목)과 할 일의 담당·기한을 server 구조화 값으로 싣는 일: APP-927이 내부 읽기 경로(검토와 검토 요약, 할 일 목록)를 연다. 이 작업은 그 경로를 기다리지 않고 지금 읽을 수 있는 자료로 검토 소스를 만든다. 경로가 배포되면 검토 소스의 자료만 바꾼다. 정책의 소스 이름과 블록 자리는 그대로라 그래프와 지시문은 고치지 않는다. 경로 이름이 확정되면 후속 이슈로 연다
+- 검토 요약(검토 상태, 남은 검토 항목)과 할 일의 담당·기한을 server 구조화 값으로 싣는 일: APP-927이 노트 하나의 정리 현황(이름 없는 화자 수, 담당·기한이 빈 검토 항목, 남은 검토 항목 수)을 한 번에 읽는 내부 경로를 연다. 그 경로가 검토 소스의 정식 자료다. 이 작업은 그 경로를 기다리지 않고 지금 읽을 수 있는 자료로 검토 소스를 만든다. 경로가 배포되면 검토 소스의 자료만 그쪽으로 바꾼다. 정책의 소스 이름과 블록 자리는 그대로라 그래프와 지시문은 고치지 않는다. 경로 이름이 확정되면 후속 이슈로 연다
 - 화면 식별 값(`surface`): PRD에서 뺐다
 - 관계 조회 재귀 쿼리와 여러 단계 한 번에 읽기: 이번 측정 결과를 보고 따로 정한다
 - 실시간 회의 lane(`live_client.py`)의 컨텍스트: 채팅 lane만 바꾼다
@@ -183,12 +186,11 @@ profile마다 `orchestrator`의 모델과 강도를 둔다. `meeting`은 처음�
 | 이름 없는 화자 수를 잘못 센다 | 검토 profile 턴의 상황 블록을 Langfuse에서 확인 | 검토 안내 문장만 틀린다 | 소스를 정책에서 빼면 된다 |
 | server가 엉뚱한 상태를 보내 profile을 잘못 고른다 | 턴 계측의 profile 키 분포 | 안내 절과 보조 블록이 상황과 다르다. 도구는 같으므로 할 수 있는 일은 줄지 않는다 | server가 필드를 빼면 범위로 고르는 지금 동작으로 돌아간다 |
 
-**ai를 server보다 먼저 배포한다.** 요청 스키마의 기반 `presentation/schemas/base.py`의 `Wire`가 모르는 필드를 거절한다(`extra="forbid"`). 그래서 server(APP-927)가 먼저 `noteStates`를 보내면 지금 ai는 모든 채팅 턴을 422로 거절한다. 반대로 ai가 먼저 나가면 `noteStates`가 없어 범위로 고르므로 지금과 같다. 이 순서는 프로젝트 문서 contract.md의 「발행자 먼저」와 반대다. 그 문서는 「옛 ai는 새 필드를 무시한다」고 가정했는데, 이 경로에서는 사실이 아니다. 그래서 이 필드에 한해 소비자를 먼저 배포한다. server 담당과 합의했고, APP-927 spec에도 같은 예외를 적는다. 같은 프로젝트의 내부 쓰기 경로(ai → server)는 원래대로 server를 먼저 배포한다.
+**ai를 server보다 먼저 배포한다.** 요청 스키마의 기반 `presentation/schemas/base.py`의 `Wire`가 모르는 필드를 거절한다(`extra="forbid"`). 그래서 server(APP-927)가 먼저 `noteStates`나 `requestedAt`을 보내면 지금 ai는 모든 채팅 턴을 422로 거절한다. 반대로 ai가 먼저 나가면 `noteStates`가 없어 범위로 고르므로 지금과 같다. 이 순서는 프로젝트 문서 contract.md의 「발행자 먼저」와 반대다. 그 문서는 「옛 ai는 새 필드를 무시한다」고 가정했는데, 이 경로에서는 사실이 아니다. 그래서 이 필드에 한해 소비자를 먼저 배포한다. server 담당과 합의했고, APP-927 spec에도 같은 예외를 적는다. 같은 프로젝트의 내부 쓰기 경로(ai → server)는 원래대로 server를 먼저 배포한다.
 
 ## 열린 질문
 
 - [ ] `meeting`·`review` 상태의 측정 표본을 어디서 얻나. 기존 셋의 노트 케이스에 상태를 붙여 복제할지, 새 케이스를 만들지 측정 착수 때 표본을 열어 보고 정한다
-- [ ] 상황 블록의 시각을 어느 시간대로 쓰나. 지도가 날짜를 쓰는 기존 규칙을 따르되, 워크스페이스 시간대가 계약에 없으면 그 사실을 보고서에 남긴다
 
 ## 성공 기준
 
