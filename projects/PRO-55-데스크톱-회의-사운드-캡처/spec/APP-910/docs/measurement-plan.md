@@ -50,7 +50,19 @@ CloudWatch 2026-10-06 09:47:29–10:17:29 KST의 300초 Average 6개 표본에�
 
 사용자가 제공한 동일 노트의 브라우저 Network Timing 한 표본에서 전사 요청 총 265.28ms, 응답 대기 145.61ms, 다운로드 118.84ms였다. 대기에는 네트워크 왕복·서버 처리 등이 섞이며 DB 시간으로 읽지 않는다. 화면의 3.57초는 기록 시작 후 요청이 시작된 좌표이고 이 요청의 소요 시간이 아니다. source·cache 조건·HTTP 상태·전송 bytes·응답 후 파싱/commit은 캡처만으로 확인되지 않는다.
 
-다음 판정은 HTTP 전체 시간, DB/JVM 조립, JSON/DOM 비용을 분리한다. 초기 조회 제한이 필요하면 기존 cursor 인덱스를 이용한 bounded 페이지 계약과 화자 정정·인용·전체 복사 수렴을 함께 구현한다. 원본 전사행을 임의로 합치거나 저장 데이터를 변경하지 않는다. 화면 전환의 렌더 개선과 로컬 재현은 [APP-908 spec](../../APP-908/spec.md)에 기록했다.
+## 서버·응답·Electron의 추가 확인
+
+2026-10-06 09:54:47–10:24:47 KST의 운영 ALB 액세스 로그에서 지정 노트의 전체 전사 GET 6건을 확인했다. 모두 HTTP 200, target 처리 95·102·112·115·127·129ms, 송신 1,324,862–1,324,871bytes였다. 이는 응답 헤더가 준비되기까지와 헤더·본문 송신량이며 본문 다운로드 완료 시간은 아니다([AWS 필드 정의](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-access-logs.html)). request 처리 0–4ms, response 처리 0ms를 전체 다운로드 지연으로 해석하지 않는다. ALB 로그는 best-effort이므로 6건을 전체 요청 수로 단정하지 않는다. 원본 로그·IP·본문·토큰은 보존하지 않았다.
+
+ECS는 태스크 2개, 각 1vCPU/4GB였다. 09:54:34–10:24:34 KST의 300초 Average 6개 표본에서 CPU 1.43–2.60%, 메모리 26.32–26.39%였다. 공개 GET의 권한 검사는 note PK·project PK·workspace/user 멤버십 조회이며 매 요청에 OAuth를 호출하지 않는다. 오디오 retain·gap, 화자 groupBy·대표 발화 선택, 응답 DTO map과 JSON 직렬화는 서버에서 수행한다. JDBC·각 조립 단계·직렬화의 개별 비용은 미확인이다. DB 27ms, ALB 약 100ms, 사용자 캡처 대기 146ms는 같은 요청의 계층별 trace가 아니므로 빼기로 나머지 구간을 계산하지 않는다.
+
+Spring 설정과 ECS 환경에 응답 압축 설정은 확인되지 않았지만 실제 Content-Encoding은 미확인이다. CloudWatch 서버 로그의 해당 note/route 한정 조회에는 HTTP duration 표본이 없었고 현재 Grafana/Tempo MCP도 호출할 수 없어 요청별 breakdown은 확보하지 못했다. 응답 크기를 줄이는 후보는 실제 압축 확인과 bounded cursor 계약이다. 서버 사전 조립 저장·새 인덱스가 필요하다고 판정할 근거는 아직 없다.
+
+운영 Chrome에서 사용자 지정 노트의 스크립트 탭을 별도 조사 탭으로 열어 본문을 수집하지 않고 DOM 개수만 확인했다. 전사 8,114행과 DOM 요소 87,506개가 존재했다. 이 개수는 최초 렌더·레이아웃 조사 근거이며 실제 commit 시간 측정은 아니다. 조사 탭은 닫았고 사용자 탭·녹음은 변경하지 않았다.
+
+Electron 메인 창은 운영 웹을 읽고 별도 전사 조립 API를 호출하지 않는다. 메뉴바는 웹의 기존 realtime provider에서 최근 120개 명제·최대 8개 인용을 IPC snapshot으로 받아 네트워크를 직접 조회하지 않는다. 캡처는 별도 hidden BrowserWindow와 AudioWorklet이며 PCM IPC는 비동기·3,200bytes·ACK backpressure 제한을 사용한다. 웹 renderer의 긴 동기 작업이 PCM 콜백/ACK를 늦출 가능성은 있으나 실제 지연은 미측정이다. 비활성 메뉴바 snapshot 계산과 숨겨진 popup의 반복 IPC는 작은 최적화 후보이지만 이번 지연의 원인으로 입증하거나 코드를 변경하지 않았다.
+
+다음 판정은 동일 요청에서 HTTP 전체 시간, DB/JVM 조립, JSON/DOM 비용을 분리한다. 초기 조회 제한이 필요하면 기존 cursor 인덱스를 이용한 bounded 페이지 계약과 화자 정정·인용·전체 복사 수렴을 함께 구현한다. 원본 전사행을 임의로 합치거나 저장 데이터를 변경하지 않는다. 화면 전환의 렌더 개선과 로컬 재현은 [APP-908 spec](../../APP-908/spec.md)에 기록했다.
 
 ## 사이드·전체 화면 전환 조사
 
