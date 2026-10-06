@@ -721,6 +721,210 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       security:
       - internalToken: []
+  /internal/v1/notes/{noteId}/relation-events:
+    get:
+      tags:
+      - "Relations"
+      summary: "AI 내부 — 회의 안 관계 사건 이어 읽기"
+      description: "heymoa-ai 가 원장을 순번 뒤부터 이어 읽는다. 적용된 사건만 있다. X-Internal-Token 필요\
+        ."
+      operationId: "getRelationEvents"
+      parameters:
+      - name: "noteId"
+        in: "path"
+        description: "노트 식별자"
+        required: true
+        schema:
+          type: "string"
+          description: "노트 식별자"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AF"
+      - name: "since"
+        in: "query"
+        description: "이 순번을 빼고 뒤부터. 처음 읽을 때는 0, 기본 0"
+        required: false
+        schema:
+          type: "integer"
+          description: "이 순번을 빼고 뒤부터. 처음 읽을 때는 0, 기본 0"
+          nullable: false
+          format: "int64"
+          minimum: 0
+        example: 11
+      - name: "limit"
+        in: "query"
+        description: "반환 건수. 1..500, 기본 100"
+        required: false
+        schema:
+          type: "integer"
+          description: "반환 건수. 1..500, 기본 100"
+          nullable: false
+          format: "int32"
+          minimum: 1
+          maximum: 500
+        example: 100
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RelationEventsResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      events:
+                      - sequence: 12
+                        type: "ASSERTED"
+                        actor: "AI"
+                        source:
+                          proposalId: "0K9GVJT2C4Q2A"
+                          revision: 1
+                        target:
+                          proposalId: "0K9GVJT2C4Q2B"
+                          revision: 2
+                        kind: "SUPPORTS"
+                        definitionVersion: 1
+                        label: "뒷받침"
+                        reason: "sequence:8"
+                        origin:
+                          source:
+                            proposalId: "0K9GVJT2C4Q2A"
+                            revision: 1
+                          target:
+                            proposalId: "0K9GVJT2C4Q2B"
+                            revision: 1
+                          kind: "SUPPORTS"
+                      nextSince: 12
+                    error: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOTE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
+                      details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - internalToken: []
+    post:
+      tags:
+      - "Relations"
+      summary: "AI 내부 — 회의 안 관계 사건 덧붙이기"
+      description: "heymoa-ai 가 판정 바퀴 하나의 사건을 원장에 덧붙인다. 노트를 잠그고 사건마다 끝점 판이 명제 이력에\
+        \ 있는지 보고 순번을 매긴다. 묶음 전체를 거절하지 않고 사건마다 결과를 낸다. 커밋 뒤 열림이 바뀐 관계를 노트 토픽 RelationChanged\
+        \ 로 알린다. X-Internal-Token 필요."
+      operationId: "appendRelationEvents"
+      parameters:
+      - name: "noteId"
+        in: "path"
+        description: "노트 식별자"
+        required: true
+        schema:
+          type: "string"
+          description: "노트 식별자"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AF"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppendRelationEventsRequest"
+            examples:
+              appendRelationEvents_Success:
+                value:
+                  cycleKey: "0K9GVJT2C4Q2E"
+                  events:
+                  - type: "ASSERTED"
+                    actor: "AI"
+                    source:
+                      proposalId: "0K9GVJT2C4Q2A"
+                      revision: 1
+                    target:
+                      proposalId: "0K9GVJT2C4Q2B"
+                      revision: 2
+                    kind: "SUPPORTS"
+                    definitionVersion: 1
+                    label: "뒷받침"
+                    reason: "sequence:8"
+                    origin:
+                      source:
+                        proposalId: "0K9GVJT2C4Q2A"
+                        revision: 1
+                      target:
+                        proposalId: "0K9GVJT2C4Q2B"
+                        revision: 1
+                      kind: "SUPPORTS"
+                  - type: "INVALIDATED"
+                    actor: "AI"
+                    source:
+                      proposalId: "0K9GVJT2C4Q2A"
+                      revision: 9
+                    target:
+                      proposalId: "0K9GVJT2C4Q2B"
+                      revision: 1
+                    kind: "SUPPORTS"
+                    definitionVersion: 1
+                    label: "뒷받침"
+              appendRelationEvents_BadRequest:
+                value:
+                  cycleKey: "short"
+                  events: []
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RelationAppendResultsResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      results:
+                      - status: "APPLIED"
+                        sequence: 12
+                        reason: null
+                      - status: "REJECTED"
+                        sequence: null
+                        reason: "UNKNOWN_REVISION"
+                    error: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details:
+                      - field: "cycleKey"
+                        message: "TSID 형식이 아닙니다."
+                      - field: "events"
+                        message: "비울 수 없습니다."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - internalToken: []
   /internal/v1/notes/{noteId}/transcript:
     get:
       tags:
@@ -1323,6 +1527,134 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       security:
       - internalToken: []
+  /internal/v1/projects/{projectId}/knowledge/changes:
+    get:
+      tags:
+      - "ProjectKnowledge"
+      summary: "since 판 뒤에 생기거나 바뀐 항목과 끝난 항목 ID 를 ID 오름차순으로 냅니다. 바뀐 뒤 끝난 항목은 끝난 쪽에\
+        만 있습니다. 이어 읽기는 첫 쪽의 판에 고정되고 판이 오르면 409 입니다. 할 일 판에 승인 판을 적기 전의 사람 변경보다 앞선\
+        \ since 는 전체를 돌려줍니다."
+      description: "무변경 조회입니다. 최신 요청 상태와 마지막 성공을 분리하며 성공 기준 판이 현재와 다르면 stale=true입\
+        니다."
+      operationId: "getProjectKnowledgeChanges"
+      parameters:
+      - name: "projectId"
+        in: "path"
+        description: "선택 프로젝트"
+        required: true
+        schema:
+          type: "string"
+          description: "선택 프로젝트"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AE"
+      - name: "workspaceId"
+        in: "query"
+        description: "runtime workspace. 실제 소속을 서버에서 대조합니다"
+        required: true
+        schema:
+          type: "string"
+          description: "runtime workspace. 실제 소속을 서버에서 대조합니다"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AD"
+      - name: "requestedBy"
+        in: "query"
+        description: "runtime 요청자. 현재 멤버 권한을 서버에서 대조합니다"
+        required: true
+        schema:
+          type: "string"
+          description: "runtime 요청자. 현재 멤버 권한을 서버에서 대조합니다"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AC"
+      - name: "since"
+        in: "query"
+        description: "이 승인 판 뒤의 변경. 첫 따라잡기는 0"
+        required: true
+        schema:
+          type: "integer"
+          description: "이 승인 판 뒤의 변경. 첫 따라잡기는 0"
+          nullable: false
+          format: "int64"
+          minimum: 0
+        example: 2
+      - name: "cursor"
+        in: "query"
+        description: "앞 쪽의 nextCursor 그대로. 첫 쪽은 생략"
+        required: false
+        schema:
+          type: "string"
+          description: "앞 쪽의 nextCursor 그대로. 첫 쪽은 생략"
+          nullable: false
+          pattern: "^[0-9]{1,18}:[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "4:0K9GVJT2C4Q21"
+      - name: "limit"
+        in: "query"
+        description: "쪽 크기. 1..500, 기본 100"
+        required: false
+        schema:
+          type: "integer"
+          description: "쪽 크기. 1..500, 기본 100"
+          nullable: false
+          format: "int32"
+          minimum: 1
+          maximum: 500
+        example: 100
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectKnowledgeChangesResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      approvalVersion: 4
+                      items:
+                      - reference:
+                          itemId: "0HZX2K7M9Q4AN"
+                          revision: 2
+                          type: "APPROVED"
+                        kind: "ACTION_ITEM"
+                        content: "확정된 할 일"
+                        current: true
+                        taskStatus: "OPEN"
+                        assignee:
+                          type: "USER"
+                          id: "0HZX2K7M9Q4AC"
+                          name: "민수"
+                          image: "https://cdn.example.com/avatars/hong.png"
+                        due: "2026-09-18"
+                        evidence:
+                        - "0HZX2K7M9Q4AH"
+                      endedItemIds:
+                      - "0K9GVJT2C4Q21"
+                      hasMore: true
+                      nextCursor: "4:0HZX2K7M9Q4AN"
+                    error: null
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                PROJECT_KNOWLEDGE_CONFLICT:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "PROJECT_KNOWLEDGE_CONFLICT"
+                      message: "프로젝트 승인 기준이 변경되었습니다. 다시 조회해 주세요."
+                      details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - internalToken: []
   /internal/v1/projects/{projectId}/knowledge/concept-summary:
     get:
       tags:
@@ -1653,11 +1985,11 @@ paths:
         example: "0HZX2K7M9Q4AC"
       - name: "approvalVersion"
         in: "query"
-        description: "필수입니다. 판 고정이 이 조회의 계약이고 변경은 409"
-        required: true
+        description: "선택입니다. 주면 그 판이 아닐 때 409, 생략하면 현재 판으로 읽습니다"
+        required: false
         schema:
           type: "integer"
-          description: "필수입니다. 판 고정이 이 조회의 계약이고 변경은 409"
+          description: "선택입니다. 주면 그 판이 아닐 때 409, 생략하면 현재 판으로 읽습니다"
           nullable: false
           format: "int64"
           minimum: 0
@@ -1739,6 +2071,21 @@ paths:
           - "false"
         example: "true"
       responses:
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
         "200":
           description: "요청 성공"
           content:
@@ -1825,21 +2172,6 @@ paths:
                     error:
                       code: "NOT_FOUND"
                       message: "존재하지 않는 리소스입니다."
-                      details: null
-        "400":
-          description: "잘못된 요청"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                BAD_REQUEST:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "BAD_REQUEST"
-                      message: "잘못된 요청입니다."
                       details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -4685,6 +5017,13 @@ paths:
                             value: "2026-09-18"
                           reason: "회의에서 끝났다고 말했습니다"
                           decision: "KEEP"
+                        suggestedAssignment:
+                          assignee:
+                            type: "USER"
+                            id: "0HZX2K7M9Q4AC"
+                            name: "민수"
+                            image: "https://cdn.example.com/avatars/hong.png"
+                          due: "2026-09-18"
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -5124,6 +5463,66 @@ paths:
                         semanticUnitSaturated: true
                         appliedAt: "2026-07-14T01:02:03.123Z"
                     error: null
+      security:
+      - accessCookie: []
+  /v1/notes/{noteId}/relations:
+    get:
+      tags:
+      - "Relations"
+      summary: "회의 안 관계 조회"
+      description: "노트 멤버가 지금 열린 회의 안 관계를 조회한다. 입장 · 재연결 때 읽고, 그 뒤로는 노트 토픽 RelationChanged\
+        \ 를 받으면 다시 읽는다."
+      operationId: "getNoteRelations"
+      parameters:
+      - name: "noteId"
+        in: "path"
+        description: "노트 식별자"
+        required: true
+        schema:
+          type: "string"
+          description: "노트 식별자"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AF"
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoteRelationsResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      relations:
+                      - source:
+                          proposalId: "0K9GVJT2C4Q2A"
+                          revision: 1
+                        target:
+                          proposalId: "0K9GVJT2C4Q2B"
+                          revision: 2
+                        kind: "SUPPORTS"
+                        label: "뒷받침"
+                    error: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOTE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOTE_NOT_FOUND"
+                      message: "노트를 찾을 수 없습니다."
+                      details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
       security:
       - accessCookie: []
   /v1/notes/{noteId}/speakers:
@@ -6618,6 +7017,13 @@ paths:
                     data:
                       noteId: "0HZX2K7M9Q4AF"
                       status: "REVIEWABLE"
+                      regions:
+                      - region: "SUMMARY"
+                        status: "SUCCEEDED"
+                      - region: "RELATIONS"
+                        status: "SUCCEEDED"
+                      - region: "ITEM_ENRICHMENT"
+                        status: "PENDING"
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -6725,7 +7131,33 @@ paths:
             schema:
               $ref: "#/components/schemas/AddMeetingReviewItemRequest"
             examples:
+              createMeetingReviewItem_MeetingReviewConflictException:
+                value:
+                  expectedReviewVersion: 1
+                  kind: "ACTION_ITEM"
+                  content: "검토한 업무"
+                  assignee:
+                    type: "USER"
+                    id: "0HZX2K7M9Q4AC"
+                  due: "2026-09-18"
+                  citations:
+                  - segmentId: "0HZX2K7M9Q4AH"
+                    role: "SUPPORTS"
+                  topicOrdinal: 1
               createMeetingReviewItem_Success:
+                value:
+                  expectedReviewVersion: 1
+                  kind: "ACTION_ITEM"
+                  content: "검토한 업무"
+                  assignee:
+                    type: "USER"
+                    id: "0HZX2K7M9Q4AC"
+                  due: "2026-09-18"
+                  citations:
+                  - segmentId: "0HZX2K7M9Q4AH"
+                    role: "SUPPORTS"
+                  topicOrdinal: 1
+              createMeetingReviewItem_MeetingReviewConfirmedException:
                 value:
                   expectedReviewVersion: 1
                   kind: "ACTION_ITEM"
@@ -6751,33 +7183,30 @@ paths:
                   - segmentId: "0HZX2K7M9Q4AH"
                     role: "SUPPORTS"
                   topicOrdinal: 1
-              createMeetingReviewItem_MeetingReviewConfirmedException:
-                value:
-                  expectedReviewVersion: 1
-                  kind: "ACTION_ITEM"
-                  content: "검토한 업무"
-                  assignee:
-                    type: "USER"
-                    id: "0HZX2K7M9Q4AC"
-                  due: "2026-09-18"
-                  citations:
-                  - segmentId: "0HZX2K7M9Q4AH"
-                    role: "SUPPORTS"
-                  topicOrdinal: 1
-              createMeetingReviewItem_MeetingReviewConflictException:
-                value:
-                  expectedReviewVersion: 1
-                  kind: "ACTION_ITEM"
-                  content: "검토한 업무"
-                  assignee:
-                    type: "USER"
-                    id: "0HZX2K7M9Q4AC"
-                  due: "2026-09-18"
-                  citations:
-                  - segmentId: "0HZX2K7M9Q4AH"
-                    role: "SUPPORTS"
-                  topicOrdinal: 1
       responses:
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                MEETING_REVIEW_CONFLICT:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "MEETING_REVIEW_CONFLICT"
+                      message: "검토본이 변경되었습니다. 다시 읽은 뒤 저장해 주세요."
+                      details: null
+                MEETING_REVIEW_CONFIRMED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "MEETING_REVIEW_CONFIRMED"
+                      message: "확정된 검토본은 고칠 수 없습니다."
+                      details: null
         "201":
           description: "생성 성공"
           content:
@@ -6841,6 +7270,13 @@ paths:
                             value: "2026-09-18"
                           reason: "회의에서 끝났다고 말했습니다"
                           decision: "KEEP"
+                        suggestedAssignment:
+                          assignee:
+                            type: "USER"
+                            id: "0HZX2K7M9Q4AC"
+                            name: "민수"
+                            image: "https://cdn.example.com/avatars/hong.png"
+                          due: "2026-09-18"
                     error: null
         "400":
           description: "잘못된 요청"
@@ -6859,29 +7295,6 @@ paths:
                       details:
                       - field: "expectedReviewVersion"
                         message: "1 이상이어야 합니다."
-        "409":
-          description: "요청 상태 충돌"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppErrorResponse"
-              examples:
-                MEETING_REVIEW_CONFIRMED:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "MEETING_REVIEW_CONFIRMED"
-                      message: "확정된 검토본은 고칠 수 없습니다."
-                      details: null
-                MEETING_REVIEW_CONFLICT:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "MEETING_REVIEW_CONFLICT"
-                      message: "검토본이 변경되었습니다. 다시 읽은 뒤 저장해 주세요."
-                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -6959,7 +7372,6 @@ paths:
                         members:
                         - itemId: "0HZX2K7M9Q4AN"
                           kind: "DECISION"
-                          uncertain: false
                         alsoItemIds:
                         - "0HZX2K7M9Q4AN"
                         relations:
@@ -6967,42 +7379,12 @@ paths:
                           targetItemId: "0HZX2K7M9Q4AN"
                           kind: "RESOLVES"
                           label: "해결"
-                          reason: "결정이 이슈를 풀었습니다"
-                          judgment: "PROPOSED"
-                          evidence:
-                          - "0HZX2K7M9Q4AH"
                         sentences:
                         - text: "목요일에 배포하기로 했습니다"
                           itemIds:
                           - "0HZX2K7M9Q4AN"
-                          relations:
-                          - sourceItemId: "0HZX2K7M9Q4AN"
-                            targetItemId: "0HZX2K7M9Q4AN"
-                            kind: "RESOLVES"
-                        outline:
-                          decisions:
-                          - itemId: "0HZX2K7M9Q4AN"
-                            insightItemIds:
-                            - "0HZX2K7M9Q4AN"
-                          actionItems:
-                          - itemId: "0HZX2K7M9Q4AN"
-                            progressItemIds:
-                            - "0HZX2K7M9Q4AN"
-                          issues:
-                          - itemId: "0HZX2K7M9Q4AN"
-                            backgroundItemIds:
-                            - "0HZX2K7M9Q4AN"
-                            resolvedByItemIds:
-                            - "0HZX2K7M9Q4AN"
-                          observationItemIds:
-                          - "0HZX2K7M9Q4AN"
                         openItemIds:
                         - "0HZX2K7M9Q4AN"
-                        signals:
-                          itemCount: 3
-                          conclusionCount: 2
-                          openCount: 1
-                          agendaSequence: 4
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -8648,7 +9030,7 @@ paths:
                   decisions:
                   - targetId: "0K9GVJT2C4Q21"
                     decision: "KEEP"
-              updateMeetingReviewItem_MeetingReviewConflictException:
+              updateMeetingReviewItem_MeetingReviewConfirmedException:
                 value:
                   expectedReviewVersion: 1
                   expectedItemRevision: 1
@@ -8659,7 +9041,7 @@ paths:
                   decisions:
                   - targetId: "0K9GVJT2C4Q21"
                     decision: "KEEP"
-              updateMeetingReviewItem_MeetingReviewConfirmedException:
+              updateMeetingReviewItem_MeetingReviewConflictException:
                 value:
                   expectedReviewVersion: 1
                   expectedItemRevision: 1
@@ -8734,6 +9116,13 @@ paths:
                             value: "2026-09-18"
                           reason: "회의에서 끝났다고 말했습니다"
                           decision: "KEEP"
+                        suggestedAssignment:
+                          assignee:
+                            type: "USER"
+                            id: "0HZX2K7M9Q4AC"
+                            name: "민수"
+                            image: "https://cdn.example.com/avatars/hong.png"
+                          due: "2026-09-18"
                     error: null
         "409":
           description: "요청 상태 충돌"
@@ -8742,14 +9131,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/AppErrorResponse"
               examples:
-                MEETING_REVIEW_CONFLICT:
-                  value:
-                    success: false
-                    data: null
-                    error:
-                      code: "MEETING_REVIEW_CONFLICT"
-                      message: "검토본이 변경되었습니다. 다시 읽은 뒤 저장해 주세요."
-                      details: null
                 MEETING_REVIEW_CONFIRMED:
                   value:
                     success: false
@@ -8757,6 +9138,14 @@ paths:
                     error:
                       code: "MEETING_REVIEW_CONFIRMED"
                       message: "확정된 검토본은 고칠 수 없습니다."
+                      details: null
+                MEETING_REVIEW_CONFLICT:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "MEETING_REVIEW_CONFLICT"
+                      message: "검토본이 변경되었습니다. 다시 읽은 뒤 저장해 주세요."
                       details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -11015,6 +11404,167 @@ components:
           description: "실패 시 null인 응답 데이터"
         error:
           $ref: "#/components/schemas/AppError"
+    AppendRelationEventsRequest:
+      title: "AppendRelationEventsRequest"
+      required:
+      - "cycleKey"
+      - "events"
+      type: "object"
+      properties:
+        events:
+          type: "array"
+          description: "바퀴 하나의 사건. 1건 이상, 보낸 순서대로 순번을 받는다"
+          items:
+            required:
+            - "actor"
+            - "definitionVersion"
+            - "kind"
+            - "label"
+            - "source"
+            - "target"
+            - "type"
+            type: "object"
+            properties:
+              actor:
+                type: "string"
+                description: "사건을 낸 쪽"
+                nullable: false
+                example: "AI"
+                enum:
+                - "AI"
+                - "USER"
+              reason:
+                type: "string"
+                description: "heymoa-ai 가 남긴 근거 식별자 · 사유. 서버는 그대로 담아 돌려준다"
+                nullable: true
+                example: "sequence:8"
+              definitionVersion:
+                type: "integer"
+                description: "관계 정의 버전"
+                nullable: false
+                example: 1
+                format: "int64"
+                minimum: 1
+              kind:
+                type: "string"
+                description: "관계 종류. heymoa-ai 정책의 이름 그대로"
+                nullable: false
+                example: "SUPPORTS"
+                minLength: 1
+              origin:
+                type: "object"
+                properties:
+                  kind:
+                    type: "string"
+                    description: "원래 관계 종류"
+                    nullable: false
+                    example: "SUPPORTS"
+                    minLength: 1
+                  source:
+                    type: "object"
+                    properties:
+                      proposalId:
+                        type: "string"
+                        description: "명제 식별자"
+                        nullable: false
+                        example: "0K9GVJT2C4Q2A"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                      revision:
+                        type: "integer"
+                        description: "판 번호"
+                        nullable: false
+                        example: 1
+                        format: "int64"
+                        minimum: 1
+                    description: "원래 출발 명제 판"
+                    nullable: false
+                  target:
+                    type: "object"
+                    properties:
+                      proposalId:
+                        type: "string"
+                        description: "명제 식별자"
+                        nullable: false
+                        example: "0K9GVJT2C4Q2A"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                      revision:
+                        type: "integer"
+                        description: "판 번호"
+                        nullable: false
+                        example: 1
+                        format: "int64"
+                        minimum: 1
+                    description: "원래 도착 명제 판"
+                    nullable: false
+                description: "병합으로 옮겨 온 관계의 원래 끝점. 기록만 하고 대조하지 않는다"
+                nullable: true
+              label:
+                type: "string"
+                description: "화면에 보일 관계 이름"
+                nullable: false
+                example: "뒷받침"
+                minLength: 1
+              source:
+                required:
+                - "proposalId"
+                - "revision"
+                type: "object"
+                properties:
+                  proposalId:
+                    type: "string"
+                    description: "명제 식별자"
+                    nullable: false
+                    example: "0K9GVJT2C4Q2A"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  revision:
+                    type: "integer"
+                    description: "판 번호"
+                    nullable: false
+                    example: 1
+                    format: "int64"
+                    minimum: 1
+                description: "출발 명제 판. 판정 당시 판"
+                nullable: false
+              type:
+                type: "string"
+                description: "사건 종류. ASSERTED 는 관계를 열고, INVALIDATED · WITHDRAWN 은\
+                  \ 닫고, FLAGGED · DIFF_FOR_REVIEW 는 이력으로만 남는다"
+                nullable: false
+                example: "ASSERTED"
+                enum:
+                - "ASSERTED"
+                - "INVALIDATED"
+                - "WITHDRAWN"
+                - "FLAGGED"
+                - "DIFF_FOR_REVIEW"
+              target:
+                required:
+                - "proposalId"
+                - "revision"
+                type: "object"
+                properties:
+                  proposalId:
+                    type: "string"
+                    description: "명제 식별자"
+                    nullable: false
+                    example: "0K9GVJT2C4Q2A"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  revision:
+                    type: "integer"
+                    description: "판 번호"
+                    nullable: false
+                    example: 1
+                    format: "int64"
+                    minimum: 1
+                description: "도착 명제 판. 판정 당시 판"
+                nullable: false
+          nullable: false
+        cycleKey:
+          type: "string"
+          description: "판정 바퀴 식별자. 같은 노트 · 같은 값으로 다시 보내면 첫 응답을 그대로 돌려준다"
+          nullable: false
+          example: "0K9GVJT2C4Q2E"
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
     ApplyTranscriptAnalysisRunRequest:
       title: "ApplyTranscriptAnalysisRunRequest"
       required:
@@ -12626,9 +13176,38 @@ components:
         data:
           required:
           - "noteId"
+          - "regions"
           - "status"
           type: "object"
           properties:
+            regions:
+              type: "array"
+              description: "분석 영역별 진행. 분석 요청 전이면 빈 배열"
+              items:
+                required:
+                - "region"
+                - "status"
+                type: "object"
+                properties:
+                  region:
+                    type: "string"
+                    description: "분석 영역"
+                    nullable: false
+                    enum:
+                    - "RELATIONS"
+                    - "EVALUATION"
+                    - "SUMMARY"
+                    - "ITEM_ENRICHMENT"
+                  status:
+                    type: "string"
+                    description: "그 영역의 진행. SKIPPED 는 화자 분리가 실패했거나 없어 담당을 판정하지 않은\
+                      \ 것"
+                    nullable: false
+                    enum:
+                    - "PENDING"
+                    - "SUCCEEDED"
+                    - "FAILED"
+                    - "SKIPPED"
             noteId:
               type: "string"
               description: "노트의 13자리 TSID"
@@ -12637,7 +13216,8 @@ components:
               pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
             status:
               type: "string"
-              description: "흐름 상태. 분석 실패·요청 전이면 회의 시작자가 다시 요청할 수 있다"
+              description: "흐름 상태. 분석 실패·요청 전이면 회의 시작자가 다시 요청할 수 있다. DIARIZING 은 이\
+                름만 옛 것이고 회의 종료 전이거나 녹음 봉인 전(분석 전)을 뜻한다"
               nullable: false
               example: "REVIEWABLE"
               enum:
@@ -12926,6 +13506,7 @@ components:
                 - "assignee"
                 - "due"
                 - "authoredByUserId"
+                - "suggestedAssignment"
                 type: "object"
                 properties:
                   edited:
@@ -12943,6 +13524,65 @@ components:
                     - "QUESTION"
                     - "STATUS_REPORT"
                     - "INSIGHT"
+                  suggestedAssignment:
+                    type: "object"
+                    properties:
+                      due:
+                        type: "string"
+                        description: "제안한 기한. 없으면 null"
+                        nullable: true
+                        example: "2026-09-18"
+                        format: "date"
+                      assignee:
+                        type: "object"
+                        properties:
+                          image:
+                            type: "string"
+                            description: "사람 담당의 프로필 이미지 URL. 사진이 없거나 임시 참여자면 키가 빠\
+                              진다"
+                            nullable: false
+                            example: "https://cdn.example.com/avatars/hong.png"
+                          name:
+                            type: "string"
+                            description: "사람 담당의 현재 이름"
+                            nullable: false
+                            minLength: 1
+                          noteId:
+                            type: "string"
+                            description: "회의 라벨 담당의 회의 ID"
+                            nullable: false
+                            example: "0HZX2K7M9Q4AF"
+                            pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                          label:
+                            type: "string"
+                            description: "회의 라벨 담당의 화자 라벨"
+                            nullable: false
+                            minLength: 1
+                            maxLength: 8
+                          id:
+                            type: "string"
+                            description: "사람 담당의 계정·임시 참여자 ID"
+                            nullable: false
+                            example: "0HZX2K7M9Q4AC"
+                            pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                          type:
+                            type: "string"
+                            description: "담당 종류"
+                            nullable: false
+                            enum:
+                            - "USER"
+                            - "GUEST"
+                            - "SPEAKER_LABEL"
+                        description: "제안한 담당. 없거나 풀 수 없으면 null"
+                        nullable: true
+                        required:
+                        - "type"
+                    description: "화자 분리 뒤 판정한 이 할 일의 담당 · 기한 제안. 받으려면 항목 수정으로 반영합니\
+                      다. 제안이 없으면 null"
+                    nullable: true
+                    required:
+                    - "assignee"
+                    - "due"
                   taskChanges:
                     type: "array"
                     description: "최신 분석이 제안한 기존 할 일 변경. 받으려면 할 일 API 로 고칩니다"
@@ -13326,16 +13966,14 @@ components:
                 - "members"
                 - "openItemIds"
                 - "ordinal"
-                - "outline"
                 - "relations"
                 - "sentences"
-                - "signals"
                 - "title"
                 type: "object"
                 properties:
                   alsoItemIds:
                     type: "array"
-                    description: "이 주제의 안건에도 붙었지만 앞선 다른 주제에 소속된 항목"
+                    description: "이 주제에도 걸치지만 다른 주제에 소속된 항목. 안건 요약에서는 빈 배열"
                     items:
                       type: "string"
                       pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
@@ -13343,144 +13981,16 @@ components:
                     nullable: false
                   agendaItemId:
                     type: "string"
-                    description: "뿌리 안건 항목. 어느 안건에도 닿지 않는 묶음이면 null"
+                    description: "이 주제의 안건 항목. 안건 없이 묶인 주제면 null"
                     nullable: true
                     example: "0HZX2K7M9Q4AN"
                     pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                  outline:
-                    required:
-                    - "actionItems"
-                    - "decisions"
-                    - "issues"
-                    - "observationItemIds"
-                    type: "object"
-                    properties:
-                      actionItems:
-                        type: "array"
-                        description: "할 일"
-                        items:
-                          required:
-                          - "itemId"
-                          - "progressItemIds"
-                          type: "object"
-                          properties:
-                            itemId:
-                              type: "string"
-                              description: "할 일 항목"
-                              nullable: false
-                              example: "0HZX2K7M9Q4AN"
-                              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                            progressItemIds:
-                              type: "array"
-                              description: "이 할 일의 진행을 알린 현황"
-                              items:
-                                type: "string"
-                                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                                example: "0HZX2K7M9Q4AN"
-                              nullable: false
-                      observationItemIds:
-                        type: "array"
-                        description: "어느 관계에도 붙지 않은 인사이트·현황"
-                        items:
-                          type: "string"
-                          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                          example: "0HZX2K7M9Q4AN"
-                        nullable: false
-                      decisions:
-                        type: "array"
-                        description: "결정"
-                        items:
-                          required:
-                          - "insightItemIds"
-                          - "itemId"
-                          type: "object"
-                          properties:
-                            insightItemIds:
-                              type: "array"
-                              description: "이 결정을 뒷받침하는 인사이트"
-                              items:
-                                type: "string"
-                                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                                example: "0HZX2K7M9Q4AN"
-                              nullable: false
-                            itemId:
-                              type: "string"
-                              description: "결정 항목"
-                              nullable: false
-                              example: "0HZX2K7M9Q4AN"
-                              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                      issues:
-                        type: "array"
-                        description: "이슈"
-                        items:
-                          required:
-                          - "backgroundItemIds"
-                          - "itemId"
-                          - "resolvedByItemIds"
-                          type: "object"
-                          properties:
-                            itemId:
-                              type: "string"
-                              description: "이슈 항목"
-                              nullable: false
-                              example: "0HZX2K7M9Q4AN"
-                              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                            resolvedByItemIds:
-                              type: "array"
-                              description: "이 이슈를 해결하는 결정"
-                              items:
-                                type: "string"
-                                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                                example: "0HZX2K7M9Q4AN"
-                              nullable: false
-                            backgroundItemIds:
-                              type: "array"
-                              description: "이 이슈가 배경이 된 결정"
-                              items:
-                                type: "string"
-                                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                                example: "0HZX2K7M9Q4AN"
-                              nullable: false
-                    description: "주제의 골격. 관계로 채운 자리이고 서술이 아닙니다"
-                  signals:
-                    required:
-                    - "agendaSequence"
-                    - "conclusionCount"
-                    - "itemCount"
-                    - "openCount"
-                    type: "object"
-                    properties:
-                      conclusionCount:
-                        type: "integer"
-                        description: "결정과 할 일의 수"
-                        nullable: false
-                        format: "int32"
-                        minimum: 0
-                      agendaSequence:
-                        type: "integer"
-                        description: "뿌리 안건의 첫 인용 발화 순번. 뿌리가 없으면 null"
-                        nullable: true
-                        format: "int64"
-                      openCount:
-                        type: "integer"
-                        description: "결론 없이 남은 질문·이슈의 수"
-                        nullable: false
-                        format: "int32"
-                        minimum: 0
-                      itemCount:
-                        type: "integer"
-                        description: "소속 항목 수"
-                        nullable: false
-                        format: "int32"
-                        minimum: 0
-                    description: "리드가 주제를 고르는 데 쓴 개수"
                   sentences:
                     type: "array"
                     description: "주제 서술 문장"
                     items:
                       required:
                       - "itemIds"
-                      - "relations"
                       - "text"
                       type: "object"
                       properties:
@@ -13497,33 +14007,6 @@ components:
                           description: "문장"
                           nullable: false
                           minLength: 1
-                        relations:
-                          type: "array"
-                          description: "이 문장이 말하는 관계. 원소는 같은 주제 relations 의 키입니다"
-                          items:
-                            required:
-                            - "kind"
-                            - "sourceItemId"
-                            - "targetItemId"
-                            type: "object"
-                            properties:
-                              kind:
-                                type: "string"
-                                description: "관계 종류. 서버는 해석하지 않습니다"
-                                nullable: false
-                                minLength: 1
-                              sourceItemId:
-                                type: "string"
-                                description: "관계 출발 항목"
-                                nullable: false
-                                example: "0HZX2K7M9Q4AN"
-                                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                              targetItemId:
-                                type: "string"
-                                description: "관계 도착 항목"
-                                nullable: false
-                                example: "0HZX2K7M9Q4AN"
-                                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
                   members:
                     type: "array"
                     description: "이 주제에 소속된 검토 항목. 분석이 묶은 항목 뒤에 사람이 이 주제에서 추가한 항목이\
@@ -13532,7 +14015,6 @@ components:
                       required:
                       - "itemId"
                       - "kind"
-                      - "uncertain"
                       type: "object"
                       properties:
                         itemId:
@@ -13553,9 +14035,6 @@ components:
                           - "QUESTION"
                           - "STATUS_REPORT"
                           - "INSIGHT"
-                        uncertain:
-                          type: "boolean"
-                          description: "UNCERTAIN 판정 관계로만 이 주제에 들어온 항목이면 true"
                   openItemIds:
                     type: "array"
                     description: "결론 없이 남은 질문·이슈 항목"
@@ -13566,38 +14045,15 @@ components:
                     nullable: false
                   relations:
                     type: "array"
-                    description: "이 주제 안의 관계. 관계 없는 묶음이면 빈 배열"
+                    description: "양 끝이 이 주제의 항목인 회의 안 관계. 없으면 빈 배열"
                     items:
                       required:
-                      - "evidence"
-                      - "judgment"
                       - "kind"
                       - "label"
-                      - "reason"
                       - "sourceItemId"
                       - "targetItemId"
                       type: "object"
                       properties:
-                        reason:
-                          type: "string"
-                          description: "관계 이유"
-                          nullable: false
-                          minLength: 1
-                        evidence:
-                          type: "array"
-                          description: "이 관계의 근거 발화 ID"
-                          items:
-                            type: "string"
-                            pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                            example: "0HZX2K7M9Q4AH"
-                          nullable: false
-                        judgment:
-                          type: "string"
-                          description: "AI 판정"
-                          nullable: false
-                          enum:
-                          - "PROPOSED"
-                          - "UNCERTAIN"
                         kind:
                           type: "string"
                           description: "관계 종류. 서버는 해석하지 않습니다"
@@ -13622,13 +14078,13 @@ components:
                           pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
                   centerItemId:
                     type: "string"
-                    description: "그래프에서 가운데 둘 항목. 관계 없는 묶음이면 null"
+                    description: "그래프에서 가운데 둘 항목. 안건 요약이면 안건 항목과 같고, 없으면 null"
                     nullable: true
                     example: "0HZX2K7M9Q4AN"
                     pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
                   title:
                     type: "string"
-                    description: "뿌리 안건이 있으면 그 안건 본문, 없으면 AI 가 쓴 한 줄"
+                    description: "AI 가 쓴 주제 제목"
                     nullable: false
                     minLength: 1
                   ordinal:
@@ -14180,6 +14636,97 @@ components:
             - type: "string"
             - type: "number"
           nullable: false
+    NoteRelationsResponse:
+      title: "NoteRelationsResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "relations"
+          type: "object"
+          properties:
+            relations:
+              type: "array"
+              description: "관계 키(양 끝 명제 · 종류)마다 지금 열린 관계. 연 순서"
+              items:
+                required:
+                - "kind"
+                - "label"
+                - "source"
+                - "target"
+                type: "object"
+                properties:
+                  kind:
+                    type: "string"
+                    description: "관계 종류"
+                    nullable: false
+                    example: "SUPPORTS"
+                    minLength: 1
+                  label:
+                    type: "string"
+                    description: "화면에 보일 관계 이름"
+                    nullable: false
+                    example: "뒷받침"
+                    minLength: 1
+                  source:
+                    required:
+                    - "proposalId"
+                    - "revision"
+                    type: "object"
+                    properties:
+                      proposalId:
+                        type: "string"
+                        description: "출발 명제 식별자"
+                        nullable: false
+                        example: "0K9GVJT2C4Q2A"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                      revision:
+                        type: "integer"
+                        description: "판정 당시 판"
+                        nullable: false
+                        example: 1
+                        format: "int64"
+                        minimum: 1
+                    description: "출발 명제. 판은 관계를 연 판정 당시 판이라 명제에는 proposalId 로 붙인다"
+                    nullable: false
+                  target:
+                    required:
+                    - "proposalId"
+                    - "revision"
+                    type: "object"
+                    properties:
+                      proposalId:
+                        type: "string"
+                        description: "도착 명제 식별자"
+                        nullable: false
+                        example: "0K9GVJT2C4Q2B"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                      revision:
+                        type: "integer"
+                        description: "판정 당시 판"
+                        nullable: false
+                        example: 2
+                        format: "int64"
+                        minimum: 1
+                    description: "도착 명제. 판은 판정 당시 판"
+                    nullable: false
+              nullable: false
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
     NoteRequest:
       title: "NoteRequest"
       required:
@@ -14813,6 +15360,184 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    ProjectKnowledgeChangesResponse:
+      title: "ProjectKnowledgeChangesResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "approvalVersion"
+          - "endedItemIds"
+          - "hasMore"
+          - "items"
+          - "nextCursor"
+          type: "object"
+          properties:
+            nextCursor:
+              type: "string"
+              description: "다음 쪽 커서. 마지막 쪽이면 null"
+              nullable: true
+              example: "4:0K9GVJT2C4Q21"
+              pattern: "^[0-9]{1,18}:[0-9A-HJKMNP-TV-Z]{13}$"
+            endedItemIds:
+              type: "array"
+              description: "끝난 노드 ID. 색인에서 지운다"
+              items:
+                type: "string"
+                pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                example: "0HZX2K7M9Q4AH"
+              nullable: false
+            hasMore:
+              type: "boolean"
+              description: "다음 쪽이 있으면 true"
+            items:
+              type: "array"
+              description: "생기거나 바뀐 항목. 목록 조회와 같은 모양"
+              items:
+                required:
+                - "content"
+                - "current"
+                - "evidence"
+                - "kind"
+                - "reference"
+                - "taskStatus"
+                - "assignee"
+                - "due"
+                type: "object"
+                properties:
+                  reference:
+                    required:
+                    - "itemId"
+                    - "revision"
+                    - "type"
+                    type: "object"
+                    properties:
+                      itemId:
+                        type: "string"
+                        description: "원장과 별개인 승인 항목 ID"
+                        nullable: false
+                        example: "0HZX2K7M9Q4AN"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                      type:
+                        type: "string"
+                        description: "승인 항목 참조 종류"
+                        nullable: false
+                        enum:
+                        - "APPROVED"
+                      revision:
+                        type: "integer"
+                        description: "참조 승인 항목 판"
+                        nullable: false
+                        format: "int64"
+                        minimum: 1
+                    description: "승인 항목 참조"
+                    nullable: false
+                  current:
+                    type: "boolean"
+                    description: "현재 유효 여부. 업무 상태와 별개"
+                  evidence:
+                    type: "array"
+                    description: "근거 발화 ID. segmentId 와 같습니다"
+                    items:
+                      type: "string"
+                      pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                      example: "0HZX2K7M9Q4AH"
+                    nullable: false
+                  due:
+                    type: "string"
+                    description: "할 일 기한. 할 일이 아니면 null"
+                    nullable: true
+                    example: "2026-09-18"
+                    format: "date"
+                  kind:
+                    type: "string"
+                    description: "승인 항목 종류"
+                    nullable: false
+                    enum:
+                    - "AGENDA"
+                    - "DECISION"
+                    - "ACTION_ITEM"
+                    - "ISSUE"
+                    - "QUESTION"
+                    - "STATUS_REPORT"
+                    - "INSIGHT"
+                  assignee:
+                    type: "object"
+                    properties:
+                      image:
+                        type: "string"
+                        description: "사람 담당의 프로필 이미지 URL. 사진이 없거나 임시 참여자면 키가 빠진다"
+                        nullable: false
+                        example: "https://cdn.example.com/avatars/hong.png"
+                      name:
+                        type: "string"
+                        description: "사람 담당의 현재 이름"
+                        nullable: false
+                        minLength: 1
+                      noteId:
+                        type: "string"
+                        description: "회의 라벨 담당의 회의 ID"
+                        nullable: false
+                        example: "0HZX2K7M9Q4AF"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                      label:
+                        type: "string"
+                        description: "회의 라벨 담당의 화자 라벨"
+                        nullable: false
+                        minLength: 1
+                        maxLength: 8
+                      id:
+                        type: "string"
+                        description: "사람 담당의 계정·임시 참여자 ID"
+                        nullable: false
+                        example: "0HZX2K7M9Q4AC"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                      type:
+                        type: "string"
+                        description: "담당 종류"
+                        nullable: false
+                        enum:
+                        - "USER"
+                        - "GUEST"
+                        - "SPEAKER_LABEL"
+                    description: "할 일 담당. 회의 라벨은 조회 시점 화자 지정으로 풉니다. 할 일이 아니면 null"
+                    nullable: true
+                    required:
+                    - "type"
+                  taskStatus:
+                    type: "string"
+                    description: "업무만 OPEN/COMPLETED/CANCELLED, 그 외 null"
+                    nullable: true
+                    enum:
+                    - "OPEN"
+                    - "COMPLETED"
+                    - "CANCELLED"
+                  content:
+                    type: "string"
+                    description: "승인 내용"
+                    nullable: false
+            approvalVersion:
+              type: "integer"
+              description: "이 응답이 본 승인 판. 마지막 쪽의 값이 다음 since"
+              nullable: false
+              format: "int64"
+              minimum: 0
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
     ProjectKnowledgeDetailResponse:
       title: "ProjectKnowledgeDetailResponse"
       required:
@@ -15052,22 +15777,23 @@ components:
                     - "id"
                     - "kind"
                     - "label"
-                    - "reason"
                     - "source"
                     - "target"
+                    - "reason"
                     - "conditions"
                     type: "object"
                     properties:
                       reason:
                         type: "string"
-                        description: "승인 이유"
-                        nullable: false
+                        description: "관계 이유. 회의에서 온 관계(실시간 판정)는 null 일 수 있다 — 빈 값을\
+                          \ 오류로 다루지 말고 양 끝 항목의 근거를 본다"
+                        nullable: true
                       current:
                         type: "boolean"
                         description: "현재 유효성"
                       evidence:
                         type: "array"
-                        description: "관계 근거 ID"
+                        description: "관계 근거 ID. 회의 안 관계는 빈 목록 — 근거는 양 끝 항목의 근거를 본다"
                         items:
                           type: "string"
                           pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
@@ -15377,16 +16103,17 @@ components:
                 - "id"
                 - "kind"
                 - "label"
-                - "reason"
                 - "source"
                 - "target"
+                - "reason"
                 - "conditions"
                 type: "object"
                 properties:
                   reason:
                     type: "string"
-                    description: "관계 이유"
-                    nullable: false
+                    description: "관계 이유. 회의에서 온 관계(실시간 판정)는 null 일 수 있다 — 빈 값을 오류로\
+                      \ 다루지 말고 양 끝 항목의 근거를 본다"
+                    nullable: true
                   current:
                     type: "boolean"
                     description: "현재 유효 여부"
@@ -16999,6 +17726,255 @@ components:
               description: "처리 결과 메시지"
               nullable: false
               example: "토큰이 갱신되었습니다."
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    RelationAppendResultsResponse:
+      title: "RelationAppendResultsResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "results"
+          type: "object"
+          properties:
+            results:
+              type: "array"
+              description: "보낸 사건과 같은 순서로 하나씩"
+              items:
+                required:
+                - "status"
+                - "sequence"
+                - "reason"
+                type: "object"
+                properties:
+                  reason:
+                    type: "string"
+                    description: "거절 사유. APPLIED 면 null. UNKNOWN_REVISION 은 끝점 판이\
+                      \ 그 노트 명제 이력에 없음(현재 판인지는 보지 않음), SAME_PROPOSAL 은 두 끝점이 같은 명제"
+                    nullable: true
+                    example: "UNKNOWN_REVISION"
+                    enum:
+                    - "UNKNOWN_REVISION"
+                    - "SAME_PROPOSAL"
+                  sequence:
+                    type: "integer"
+                    description: "받은 순번. REJECTED 면 null"
+                    nullable: true
+                    example: 12
+                    format: "int64"
+                    minimum: 1
+                  status:
+                    type: "string"
+                    description: "적용했으면 APPLIED, 원장에 넣지 않았으면 REJECTED"
+                    nullable: false
+                    example: "APPLIED"
+                    enum:
+                    - "APPLIED"
+                    - "REJECTED"
+              nullable: false
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    RelationEventsResponse:
+      title: "RelationEventsResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "events"
+          - "nextSince"
+          type: "object"
+          properties:
+            nextSince:
+              type: "integer"
+              description: "다음 쪽을 읽을 since. 마지막 쪽이면 null"
+              nullable: true
+              example: 12
+              format: "int64"
+              minimum: 1
+            events:
+              type: "array"
+              description: "순번 오름차순 사건"
+              items:
+                required:
+                - "actor"
+                - "definitionVersion"
+                - "kind"
+                - "label"
+                - "sequence"
+                - "source"
+                - "target"
+                - "type"
+                type: "object"
+                properties:
+                  actor:
+                    type: "string"
+                    description: "사건을 낸 쪽"
+                    nullable: false
+                    example: "AI"
+                    enum:
+                    - "AI"
+                    - "USER"
+                  reason:
+                    type: "string"
+                    description: "heymoa-ai 가 남긴 근거 식별자 · 사유. 서버는 그대로 담아 돌려준다"
+                    nullable: true
+                    example: "sequence:8"
+                  sequence:
+                    type: "integer"
+                    description: "노트 안 순번. 1부터 빈틈 없이 늘어난다"
+                    nullable: false
+                    example: 12
+                    format: "int64"
+                    minimum: 1
+                  definitionVersion:
+                    type: "integer"
+                    description: "관계 정의 버전"
+                    nullable: false
+                    example: 1
+                    format: "int64"
+                    minimum: 1
+                  kind:
+                    type: "string"
+                    description: "관계 종류. heymoa-ai 정책의 이름 그대로"
+                    nullable: false
+                    example: "SUPPORTS"
+                    minLength: 1
+                  origin:
+                    type: "object"
+                    properties:
+                      kind:
+                        type: "string"
+                        description: "원래 관계 종류"
+                        nullable: false
+                        example: "SUPPORTS"
+                        minLength: 1
+                      source:
+                        type: "object"
+                        properties:
+                          proposalId:
+                            type: "string"
+                            description: "명제 식별자"
+                            nullable: false
+                            example: "0K9GVJT2C4Q2A"
+                            pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                          revision:
+                            type: "integer"
+                            description: "판 번호"
+                            nullable: false
+                            example: 1
+                            format: "int64"
+                            minimum: 1
+                        description: "원래 출발 명제 판"
+                        nullable: false
+                      target:
+                        type: "object"
+                        properties:
+                          proposalId:
+                            type: "string"
+                            description: "명제 식별자"
+                            nullable: false
+                            example: "0K9GVJT2C4Q2A"
+                            pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                          revision:
+                            type: "integer"
+                            description: "판 번호"
+                            nullable: false
+                            example: 1
+                            format: "int64"
+                            minimum: 1
+                        description: "원래 도착 명제 판"
+                        nullable: false
+                    description: "병합으로 옮겨 온 관계의 원래 끝점. 기록만 하고 대조하지 않는다"
+                    nullable: true
+                  label:
+                    type: "string"
+                    description: "화면에 보일 관계 이름"
+                    nullable: false
+                    example: "뒷받침"
+                    minLength: 1
+                  source:
+                    required:
+                    - "proposalId"
+                    - "revision"
+                    type: "object"
+                    properties:
+                      proposalId:
+                        type: "string"
+                        description: "명제 식별자"
+                        nullable: false
+                        example: "0K9GVJT2C4Q2A"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                      revision:
+                        type: "integer"
+                        description: "판 번호"
+                        nullable: false
+                        example: 1
+                        format: "int64"
+                        minimum: 1
+                    description: "출발 명제 판. 판정 당시 판"
+                    nullable: false
+                  type:
+                    type: "string"
+                    description: "사건 종류. ASSERTED 는 관계를 열고, INVALIDATED · WITHDRAWN\
+                      \ 은 닫고, FLAGGED · DIFF_FOR_REVIEW 는 이력으로만 남는다"
+                    nullable: false
+                    example: "ASSERTED"
+                    enum:
+                    - "ASSERTED"
+                    - "INVALIDATED"
+                    - "WITHDRAWN"
+                    - "FLAGGED"
+                    - "DIFF_FOR_REVIEW"
+                  target:
+                    required:
+                    - "proposalId"
+                    - "revision"
+                    type: "object"
+                    properties:
+                      proposalId:
+                        type: "string"
+                        description: "명제 식별자"
+                        nullable: false
+                        example: "0K9GVJT2C4Q2A"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                      revision:
+                        type: "integer"
+                        description: "판 번호"
+                        nullable: false
+                        example: 1
+                        format: "int64"
+                        minimum: 1
+                    description: "도착 명제 판. 판정 당시 판"
+                    nullable: false
+              nullable: false
           description: "성공 응답 데이터"
           nullable: false
         success:
