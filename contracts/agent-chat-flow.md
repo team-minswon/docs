@@ -1,5 +1,7 @@
 # Agent 채팅 흐름 (heymoa-web → heymoa-server → heymoa-ai)
 
+갱신: 2026-10-06
+
 계약: [openapi3-server.yml](specs/openapi3-server.yml) · [asyncapi-web-server.yml](specs/asyncapi-web-server.yml) · [asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) · [openapi3-ai.yml](specs/openapi3-ai.yml)
 기획: pm/2-product/feature-specs/04-chatbots.md · 설계: [PRO-44 아키텍처](../projects/PRO-44-AgentChat-기능-Redis-Streams-로-개선/docs/아키텍처.md)
 
@@ -162,8 +164,8 @@ sequenceDiagram
 | 실패 경계 | 도구 401 → `tool_call_result(error)` + 스트림 계속 / 치명 오류 → `error` → server 가 `turn_failed` |
 | 취소 경계 | server 가 DB 를 굳히고 Valkey 키를 세운다. ai 는 프레임 경계에서 본다(협조적). 도구 실행 중간에는 안 끊긴다 |
 | 승인 경계 | 쓰기 도구만 승인. 승인 주체는 **대화 소유자**. **만료 없음**. 승인은 별도 HTTP 요청이라 server는 재개 직전에 **현재 멤버십을 다시 검증**한다. 같은 `turnId`·같은 스트림 키로 이어진다 |
-| heartbeat | server → web 만. SSE comment 10초(계약 20초 이하). ai → server 구간은 없다(연결이 없다) |
-| 스트림 수명 | Valkey 키 TTL 600초(마지막 쓰기 후). SSE 절대 상한 30분. 워치독 침묵 판정 5분 |
+| heartbeat | server→web SSE comment는 연결 유지용이다. 지원 AI의 실행 생존은 [선택 202 capability](specs/openapi3-ai.yml)의 별도 Valkey key/token으로 확인하며 내용 프레임·커서를 늘리지 않는다 |
+| 스트림 수명 | 스트림 TTL·SSE 절대 상한은 기존 계약을 유지한다. 구 AI 또는 새 감시 비활성 상태는 기존 침묵 창을 유지하고, 활성화한 지원 실행만 생존과 내용 진전을 별도로 판정한다 |
 | 스트림 소멸 | 턴이 끝났고 키가 없으면 `GET …/events` 가 `410`. web 은 히스토리를 다시 읽는다 |
 | 회의 상태 동기화 | 기존 노트 토픽의 `recording.started`·`recording.stopped`는 **invalidate-only 신호**다 |
 | 컨텍스트 전달 | 전사·요약은 요청 payload에 싣지 않는다 — AI가 server 내부 조회 API(`/internal/v1/notes/{noteId}/context`, `/internal/v1/workspaces/{workspaceId}/notes`)로 당겨간다. **두 경로 모두 `X-Internal-Token` 필요** |

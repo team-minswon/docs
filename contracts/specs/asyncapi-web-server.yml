@@ -1246,6 +1246,7 @@ components:
               - APPROVAL_EXPIRED
               - STREAM_INTERRUPTED
               - CAPACITY_EXCEEDED
+              - SERVICE_RESTARTING
               - INTERNAL_ERROR
           retryable:
             type: boolean
@@ -1554,7 +1555,7 @@ components:
         properties:
           code:
             type: string
-            description: 기계 판독용 코드 (예 LLM_PROVIDER_ERROR, INTERNAL)
+            description: 기계 판독용 코드 (예 LLM_PROVIDER_ERROR, INTERNAL, SERVICE_RESTARTING)
           message:
             type: string
             description: UI 표시 가능한 사유
