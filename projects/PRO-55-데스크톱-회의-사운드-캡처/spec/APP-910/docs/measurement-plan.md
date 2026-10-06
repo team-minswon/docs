@@ -95,14 +95,16 @@ Electron 메인 창은 운영 웹을 읽고 별도 전사 조립 API를 호출�
 
 웹 dev `6a4d89d`에서 만든 독립 `experiment/transcript-virtual` worktree에서 종료 회의 목록만 가상화했다. 운영 웹·Electron·DB·조회 계약·배포는 변경하지 않았다. MSW에 합성 8,114행, 세 세션, 일시 중지·사고 공백, 긴/짧은 발화, 화자 라벨과 개별 지정 상태를 구성했다. 운영 원문·사용자 정보·쿠키·토큰 JSONB는 복제하지 않았다. 데이터는 전부 조회·캐시하고 화면에 만드는 DOM만 제한했으므로 서버의 부분 조회 실험이 아니다.
 
-동일 fixture의 전체 렌더와 가상화를 별도로 production build하고 Chromium 1440×1000에서 각 3회 실행했다. 전사 JSON 파싱을 해제한 뒤 DOM 삽입 감지와 두 requestAnimationFrame까지 측정했으며 초기 JS·HTTP 다운로드·MSW 데이터 생성은 구간 밖이다. React 순수 렌더·GPU 표시 완료·운영 기기의 INP는 아니다. 전체 렌더도 같은 실험 코드의 가상화 비활성 설정이라 이전 운영 DOM 표본과 요소 수가 다르다.
+운영 반영 코드 `heymoa-web a969fba744208499ad7f81720fdb19ea6746e277`에서 동일 fixture의 전체 렌더와 가상화를 별도로 production build하고 Chromium 1440×1000에서 각 3회 실행했다. 전체 렌더는 `NEXT_PUBLIC_TRANSCRIPT_VIRTUALIZATION=disabled`로만 구분하며 검색 UI 등 나머지 source는 동일하다. 전사 JSON 파싱을 해제한 뒤 DOM 삽입 감지와 두 requestAnimationFrame까지 측정했으며 초기 JS·HTTP 다운로드·MSW 데이터 생성은 구간 밖이다. React 순수 렌더·GPU 표시 완료·운영 기기의 INP는 아니다. 이전 운영 DOM 표본과 요소 수가 다르다.
 
 | 방식 | JSON 이후 DOM 삽입 감지 | JSON 이후 두 프레임까지 | 최초 전사 DOM 행 | 전체 DOM 요소 |
 | --- | ---: | ---: | ---: | ---: |
-| 전체 렌더 | 1,531–1,622ms | 2,529–2,621ms | 8,114 | 97,250 |
-| 가상화 | 16–20ms | 50–70ms | 18 | 1,313 |
+| 전체 렌더 | 1,597–1,700ms | 2,557–2,678ms | 8,114 | 97,263 |
+| 가상화 | 19–22ms | 33–51ms | 18 | 1,326 |
 
-파싱은 각각 9–13ms·9–11ms였다. 복합 실행 19개에서 화면 밖 인용·포커스, side/full 폭 재측정, 마지막 행, 8,114행 전체 복사, 미지정 화자 이동, 개별 지정/해제, 열린 메뉴와 스크롤, 패널 이동, 전체 지정의 덮어쓰기 취소/확인, 전체 검색·범위 선택과 보기 전환, 지연 재조회 중 캐시 표시, 세 차례 탭/빠른 스크롤 조합, 390/768/1440px 긴 발화를 확인했다. 실행 중 browser runtime error는 0건이었다.
+두 프레임까지의 중앙값은 2,616.2ms → 35.6ms로 약 73.5배, 시간은 98.6% 줄었다. DOM 삽입 감지 중앙값은 1,604.1ms → 19.5ms로 약 82.3배 줄었다. 파싱은 각각 9–12ms·6–11ms로, 전체 데이터를 계속 받으므로 파싱 개선을 주장하지 않는다. 두 프레임 표본은 전체 렌더 `[2556.9, 2678.0, 2616.2]`, 가상화 `[50.9, 35.6, 32.9]`ms다. 이 비교를 전체 페이지 로딩·side/full 전환 시간·서버 TTFB의 개선 배수로 확대하지 않는다. 재현은 `MEASURE_ONLY=true EXPERIMENT_LABEL=final-baseline` 또는 `final-virtual`로 실행한다. 원시 결과 파일은 `/tmp/transcript-virtual-experiment/measurements-final-baseline.json`, `measurements-final-virtual.json`이다.
+
+복합 실행 19개에서 화면 밖 인용·포커스, side/full 폭 재측정, 마지막 행, 8,114행 전체 복사, 미지정 화자 이동, 개별 지정/해제, 열린 메뉴와 스크롤, 패널 이동, 전체 지정의 덮어쓰기 취소/확인, 전체 검색·범위 선택과 보기 전환, 지연 재조회 중 캐시 표시, 세 차례 탭/빠른 스크롤 조합, 390/768/1440px 긴 발화를 확인했다. 실행 중 browser runtime error는 0건이었다.
 
 기존 deep-links/smoke 61개 중 59개는 한 번에 통과했다. 화면 밖 두 발화를 동시에 비교하던 2개는 전체 텍스트 모드에서 별도 재검증하여 통과했다. 전체 DOM의 기능 검사에만 60초를 허용했으며 덮어쓰기 복합 테스트 전체 실행은 36.5초였다. 버튼 한 번의 처리 시간을 측정한 값은 아니다. 관련 단위 테스트 5파일 199개, typecheck, production build, diff check도 통과했다. lint는 오류 0개·React Compiler 호환성 경고 1개이며 현재 Next 설정에서 Compiler는 꺼져 있다.
 
@@ -119,4 +121,4 @@ Electron 메인 창은 운영 웹을 읽고 별도 전사 조립 API를 호출�
 
 리뷰에서 확인한 경계를 보완했다. 화면과 교차하는 발화와 상대 위치를 보존하고, 상단 도구 모음을 포함한 실제 목록 시작 위치를 가상 좌표에 반영하며, 폭 변경으로 높이 캐시를 초기화할 때도 앵커를 복원한다. 전체 텍스트 모드는 전체 렌더 비용이 남으며 실제 Electron·Safari·스크린리더와 브라우저 기본 검색창 자체는 별도 확인 범위다. 검색 단축키 Enter는 입력창에만 적용하여 도구 버튼의 기본 키보드 활성화를 유지한다.
 
-단위 테스트 157파일 2,090개·typecheck·일반 production build가 통과했다. lint 오류는 0개이며 현재 비활성화된 React Compiler와 TanStack Virtual의 호환성 경고 1개가 있다. 로컬 검사에서 Node 25의 기본 Web Storage와 jsdom이 충돌한 실행은 실패했으며, 프로젝트 Node 24 런타임으로 고정한 재실행은 통과했다. 최종 Chromium E2E 90개도 통과했다. 로컬 리뷰 회차와 dev/main 반영·배포 커밋은 Linear APP-910의 완료 댓글에서 확인한다. 수치는 앞의 독립 실험 결과이며 검색 UI 추가 후 보조 측정과 혼합하지 않는다.
+단위 테스트 157파일 2,090개·typecheck·일반 production build가 통과했다. lint 오류는 0개이며 현재 비활성화된 React Compiler와 TanStack Virtual의 호환성 경고 1개가 있다. 로컬 검사에서 Node 25의 기본 Web Storage와 jsdom이 충돌한 실행은 실패했으며, 프로젝트 Node 24 런타임으로 고정한 재실행은 통과했다. 최종 Chromium E2E 90개도 통과했다. 로컬 리뷰 회차와 dev/main 반영·배포 커밋은 Linear APP-910의 완료 댓글에서 확인한다. 성능 표는 같은 운영 반영 source의 독립 비교 실행이며 복합 기능 실행 중의 부하와 혼합하지 않는다.
