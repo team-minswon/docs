@@ -1,11 +1,9 @@
 {
- "width": 1892,
+ "width": 1856,
  "height": 1134,
  "labels": {
   "web": "Vercel · Next.js",
-  "user": "사용자 / 브라우저",
-  "cf": "Cloudflare · DNS",
-  "gha": "GitHub Actions · CI/CD",
+  "user": "사용자",
   "cloud": "AWS Cloud",
   "region": "Region · ap-northeast-2",
   "vpc": "VPC · heymoa-vpc",
@@ -14,15 +12,15 @@
   "aza": "Availability Zone · ap-northeast-2a",
   "puba": "Public subnet",
   "prva": "Private subnet",
-  "rdsa": "RDS PostgreSQL 18.4 · primary",
-  "cka": "ElastiCache Valkey 9.1 · primary",
+  "rdsa": "RDS PostgreSQL · primary",
+  "cka": "ElastiCache Valkey · primary",
   "azb": "Availability Zone · ap-northeast-2b",
   "pubb": "Public subnet",
   "svc": "ECS Service · heymoa-server · (Kotlin · Spring Boot)",
   "svct": "Fargate task × N",
   "prvb": "Private subnet",
-  "rdsb": "RDS PostgreSQL 18.4 · standby",
-  "ckb": "ElastiCache Valkey 9.1 · replica",
+  "rdsb": "RDS PostgreSQL · standby",
+  "ckb": "ElastiCache Valkey · replica",
   "ecscl": "ECS Cluster · Fargate",
   "aic": "ECS Service · heymoa-ai · (Python · FastAPI · LangGraph)",
   "aict": "Fargate task × N",
@@ -30,22 +28,19 @@
   "acm": "ACM",
   "s3": "S3",
   "ecr": "ECR",
-  "sm": "Secrets Manager",
+  "sm": "Secrets",
   "ses": "SES",
-  "cw": "CloudWatch Logs",
+  "cw": "CloudWatch",
+  "sqs": "SQS",
   "extg": "외부 서비스",
-  "x0": "Soniox (실시간 전사, STT)",
-  "x1": "pyannote.ai (화자 분리)",
-  "x2": "OpenRouter (LLM 게이트웨이)",
-  "x3": "Langfuse (LLM 실행 추적)",
-  "x4": "Grafana Cloud (Log, Metric, Trace)"
+  "x0": "Soniox · 실시간 전사, STT",
+  "x1": "pyannote.ai · 화자 분리",
+  "x2": "OpenRouter · LLM 게이트웨이",
+  "x3": "Langfuse · LLM 실행 추적",
+  "x4": "Grafana Cloud · Log, Metric, Trace",
+  "browser": ""
  },
  "edges": [
-  {
-   "id": "p-V-GMPkqEqsRO0PWjBK-11",
-   "from": "gha",
-   "to": "ecr"
-  },
   {
    "id": "p-V-GMPkqEqsRO0PWjBK-13",
    "from": "alb",
@@ -67,21 +62,20 @@
    "to": "ecscl"
   },
   {
-   "id": "e1",
-   "from": "user",
-   "to": "cf",
-   "label": "DNS"
+   "id": "sqs-request",
+   "from": "svc",
+   "to": "sqs"
   },
   {
    "id": "e2",
    "from": "user",
-   "to": "web"
+   "to": "browser"
   },
   {
    "id": "e3",
-   "from": "user",
+   "from": "browser",
    "to": "igw",
-   "label": "REST · WebSocket"
+   "label": "REST / WebSocket / SSE"
   },
   {
    "id": "e4",
@@ -146,10 +140,20 @@
    "to": "ses"
   },
   {
-   "id": "e5",
+   "id": "sqs-delivery",
+   "from": "sqs",
+   "to": "aic"
+  },
+  {
+   "id": "browser-web",
+   "from": "browser",
+   "to": "web",
+   "label": "HTTPS · 웹 로드"
+  },
+  {
+   "id": "vercel-igw",
    "from": "web",
-   "to": "igw",
-   "label": "REST"
+   "to": "igw"
   }
  ],
  "parent": {
@@ -171,7 +175,7 @@
   "ckb": "prvb",
   "ecscl": "vpc",
   "aic": "vpc",
-  "aict": "aic",
+  "aict": "vpc",
   "reg2": "region",
   "acm": "reg2",
   "s3": "reg2",
@@ -179,6 +183,7 @@
   "sm": "reg2",
   "ses": "reg2",
   "cw": "reg2",
+  "sqs": "reg2",
   "x0": "extg",
   "x1": "extg",
   "x2": "extg",
@@ -198,6 +203,7 @@
   "prvb",
   "aic",
   "reg2",
-  "extg"
+  "extg",
+  "browser"
  ]
 }
