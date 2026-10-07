@@ -8,7 +8,7 @@
 > - **다르게 들어간 것:** 다듬기는 안건 경계를 입력으로 쓰지 않는다. 덩어리 대표에 질문도 들어가고, 혼자인 결정·현안·질문·안건은 한 명짜리 덩어리가 된다. 명제 30개를 넘는 덩어리는 다듬지 않는다. 부모 종류는 relations 정책이 아니라 domain 열거형이 정한다.
 > - **아직 구현 안 됨:** "안건을 넘는 연결은 곁가지" 규칙, 최상위 묶음(안건 또는 종류)을 RELATIONS 결과에 싣는 일.
 > - **사실이 바뀐 것:** 실시간 관계는 더 이상 기본 꺼짐이 아니다. 코드 기본값이 켬이다(`LIVE_RELATIONS_ENABLED=true`).
-> - 관련: APP-601 · APP-815(흡수) · APP-774(부모) · APP-775(실시간 흐름·원장) · APP-784(끝점 반응) · APP-823(중복 관계, Backlog) · APP-824(소급 처리, Linear 는 In Progress 이고 코드는 #227 로 들어감)
+> - 관련: APP-601 · APP-815(흡수) · APP-774(부모) · APP-775(실시간 흐름·원장) · APP-784(끝점 반응) · APP-823(중복 관계, APP-922 에 흡수) · APP-824(소급 처리, Linear Done, 코드는 #227)
 > - 구현 기록: heymoa-ai `docs/issues/APP-601-relation-vocabulary/plan.md` · `review.md`
 
 회의 관계를 실시간 관계 어휘 하나로 맞춘다. 회의 뒤 RELATIONS(회의 뒤 분석의 관계 영역)는 실시간 초안을 이어받아 덩어리별로 다듬는 단계가 된다. 끝나면 회의 결과는 사용자가 접고 펼쳐 읽을 수 있는 나무(묶음 → 결정·현안 → 할 일·근거)의 뼈대를 갖는다.
@@ -113,7 +113,7 @@ flowchart LR
 
 - **후보:** 같은 분석 묶음과 같은 안건 구간은 전부 넣고, 그 밖은 검색 상위를 RRF 순위(`rank_proposals`)로 고른다(`application/services/relations/candidates.py`, `stage.py`). 회의가 길어도 명제당 후보 수가 정책 상한에 묶인다.
 - **원장 자리:** `RELATION_LEDGER` 기본값은 `database`(heymoa-ai DB)다. `server`(heymoa-server 관계 사건 API, APP-737)로 바꿔 끼울 수 있다(`infrastructure/config/settings.py`).
-- **소급·겹침 막기 (APP-824):** 흐름은 진행 중인 회의만 집는다. 끝난 회의의 관계는 회의 뒤 RELATIONS 가 맡는다. ECS 태스크(운영 컨테이너) 둘이 같은 회의를 겹쳐 판정하지 않도록 판정 전에 회의 임대(`RelationLeases`, `migrations/versions/0025_relation_leases.py`)를 잡는다. 코드는 #227(`80aa56ed`)로 들어갔고, Linear APP-824 는 아직 In Progress 다.
+- **소급·겹침 막기 (APP-824):** 흐름은 진행 중인 회의만 집는다. 끝난 회의의 관계는 회의 뒤 RELATIONS 가 맡는다. ECS 태스크(운영 컨테이너) 둘이 같은 회의를 겹쳐 판정하지 않도록 판정 전에 회의 임대(`RelationLeases`, `migrations/versions/0025_relation_leases.py`)를 잡는다. 코드는 #227(`80aa56ed`)로 들어갔고, APP-824 는 10-06 운영 지표로 확인해 닫았다([APP-824 spec](../APP-824/spec.md)).
 - **끝점 반응 (APP-784):** 명제가 바뀌면 그 명제에 걸린 열린 관계마다 사건을 쓴다. 다른 끝점이 닫혀 스냅숏(이번 cycle 의 열린 명제 목록)에 없으면 반응에서 뺀다. 전에는 `KeyError` 로 관계 단계 전체가 실패했다(`application/services/relations/lifecycle.py`, #202 `975c0527`).
 
 ### 생산자 하나: 실시간 초안과 회의 뒤 다듬기
@@ -166,7 +166,7 @@ sequenceDiagram
 
 조립 단계(`assemble_relations`)가 지킨다.
 
-- 같은 명제 쌍에 관계는 하나다. APP-823 의 중복은 회의 뒤 결과에서 여기서 사라진다. 실시간 원장 쪽 중복을 막을지는 APP-823 에서 정한다(Backlog).
+- 같은 명제 쌍에 관계는 하나다. APP-823 의 중복은 회의 뒤 결과에서 여기서 사라진다. 실시간 원장 쪽 중복은 APP-823 이 APP-922 에 흡수돼 거기서 막는다([APP-823 spec](../APP-823/spec.md)).
 - 명제마다 부모 관계는 하나다.
 - 부모 관계에 cycle(순환)이 없다.
 - 경로의 연속 관계를 새 관계로 합성하지 않는다.
@@ -204,7 +204,7 @@ sequenceDiagram
   - 되돌려도 이미 저장된 새 이름 결과는 그대로 남는다. 이것이 되돌릴 수 없는 지점이다.
   - server 는 종류 이름을 해석하지 않아 동작은 깨지지 않는다(heymoa-server `origin/dev @ d62b4503` 기준, APP-601 plan 「server 영향」).
 - **비용:** 다듬기 호출 수는 덩어리 수에 비례한다. 실시간이 부모를 이미 정한 명제를 다시 묻지 않아야 한 번 호출보다 비싸지 않다. 초안 없는 품질 확인에서 회의당 호출은 6~36번, 시간은 29~139초였다. 옛 경로는 2번, 11~112초였다(APP-601 plan 「품질 확인 결과」, 10-02).
-- **실시간 관계의 운영 상태:** 처음 spec 은 "실시간 관계는 운영에서 꺼져 있고 이 이슈 배포 뒤 켠다"고 했다. **사실이 바뀌었다.** `LIVE_RELATIONS_ENABLED` 기본값은 켬이다(`infrastructure/config/settings.py`, `.env.example`). APP-824 본문에 따르면 #222(APP-774)로 기본 켬이 됐고 10-02 01:00 KST 배포(`9d792bfd`)에서 처음 켜졌다. 지금 운영 환경에서 켜져 있는지는 미확인이다. 원장이 비어 있는 회의에서 다듬기는 초안 없이 돌아 부모를 얻는 명제가 적다.
+- **실시간 관계의 운영 상태:** 처음 spec 은 "실시간 관계는 운영에서 꺼져 있고 이 이슈 배포 뒤 켠다"고 했다. **사실이 바뀌었다.** `LIVE_RELATIONS_ENABLED` 기본값은 켬이다(`infrastructure/config/settings.py`, `.env.example`). APP-824 본문에 따르면 #222(APP-774)로 기본 켬이 됐고 10-02 01:00 KST 배포(`9d792bfd`)에서 처음 켜졌다. 10-06 14:16 KST 기준 최근 48시간 운영 지표에 판정한 도착이 459건 있어 그때는 운영에서 돌고 있었다([APP-824 spec](../APP-824/spec.md)). 원장이 비어 있는 회의에서 다듬기는 초안 없이 돌아 부모를 얻는 명제가 적다.
 
 ## 열린 질문
 
