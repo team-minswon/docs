@@ -33,3 +33,12 @@ HV000271: Using `@Valid` on a container (java.util.List) is deprecated. You shou
 ## 확인할 것 (배포 뒤)
 
 이 수정이 들어간 운영 배포 뒤 관계 사건 요청이 한 번 이상 들어온 다음, Loki `{service_name="heymoa-server"} |= "HV000271"` 가 0건인지 본다. 경고가 태스크별 첫 요청에서만 나므로 요청 전에 보면 의미가 없다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-07, 250건 한도 정리).
+
+- 구현: heymoa-server PR #360 → dev squash `c0c98a8a`. 바뀐 파일은 `AppendRelationEventsRequest.kt` 와 `AppendRelationEventsRequestTest.kt` 둘이다. 기록은 docs PR #191 이다.
+- 착수 때 확인: `src/main` 에서 컨테이너 위 `@Valid` 는 이 한 자리뿐이었다.
+- 시험: 고치기 전 코드에서 HV000271 시험이 운영과 같은 `Affected element: events` 로 실패하는 것을 먼저 확인했고, 고친 코드에서는 새 시험과 `InternalRelationEventControllerDocsTest` 가 통과한다. 로컬 `spotlessCheck build`(Docker JDK 25, Testcontainers) 테스트 2,923개 실패 0, PR CI 통과, codex 리뷰 지적 없음.
+- 남은 것: 위 「확인할 것 (배포 뒤)」가 이슈를 닫은 2026-10-07 시점에 남아 있었다. 이 커밋이 운영에 배포되고 관계 사건 요청이 들어온 다음 Loki 가 0건인지 봐야 끝난다. 확인 결과는 기록이 없다 — 미확인.

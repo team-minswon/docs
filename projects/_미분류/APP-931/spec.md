@@ -63,8 +63,15 @@ APP-866 으로 랜딩의 문구와 시연은 앱과 맞았다. 하지만 정지 
 - 브랜치: heymoa-web `feature/app-931-landing-meeting-cards` (dev `08db931` 기준)
 - 머지: heymoa-web [`56b9097`](https://github.com/team-minswon/heymoa-web/commit/56b9097) (dev · main)
 - 리뷰: codex 1회차에서 P2 4건이 나와 고쳤고, 2회차는 지적 없음
-  - 일시정지 중에 탭을 바꾸면 새 본문이 보이지 않았다
-  - 「본문으로 건너뛰기」가 상단 바를 건너뛰지 못했다
-  - 시연이 화면 노출 비율과 상관없이 시작됐다
-  - 레일이 방문자가 옮긴 스크롤을 덮어썼다
+  - 일시정지 중에 탭을 바꾸면 새 본문이 등장 애니메이션 첫 프레임(`opacity: 0`)에 멈춰 보이지 않았다 → 정지 중에는 한 번 들어오고 마는 등장 애니메이션을 끈다
+  - 「본문으로 건너뛰기」가 상단 바를 건너뛰지 못했다(상단 바가 `<main>` 안에 있었다) → `NavbarGate` 가 `/` 에서 상단 바를 `<main>` 밖에 세운다. e2e 1건을 더했다
+  - 카드 시연이 화면에 조금만 걸쳐도 시작됐다 → `intersectionRatio` 가 임계값(90% · 45%)에 닿아야 시작한다
+  - 레일이 답이 다 흐르면 방문자가 옮겨 둔 스크롤 위치를 덮어썼다 → 같은 왕복 안에서는 방문자가 옮긴 위치를 그대로 둔다
 - 푸터는 처음에 마케팅 `Footer` 를 그대로 썼다. 랜딩 면에 맞춘 푸터는 [APP-934](../APP-934/spec.md) 에 들어갔다.
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-07, 250건 한도 정리).
+
+- 구간 순서: 히어로 → 회의 종류별 카드 셋 → 「그 말, 진짜 나왔어요?」 근거 → 팀 → 물어보기 → 다른 도구로 가는 두 길 → FAQ → 회의 앱 띠 → 마무리. 회의 앱 띠 「어디서 회의하든 켜 두기만」에는 Zoom · Meet · Teams · Webex · Slack 허들 · Discord 카드가 흐른다.
+- 정리한 것: 옛 구간 컴포넌트와 시험(`product-shot` · `steps` · `flow` · `problem` · `features` · `principle` · `closing-cta` · `mocks` · `feature-mocks`)을 지웠고 `hero` · `faq` 는 새 판으로 다시 썼다. `use-demo` · `reveal` · `shell` 은 남겼다. `/` 는 마케팅 `Navbar` 를 세우지 않고 랜딩 자체 상단 바를 쓴다. `Navbar` · `Footer` 의 「기능 소개」 · 「작동 방식」 앵커는 새 구간(`meetings` · `evidence`)으로 가게 고쳤다. `DESIGN.md` 의 랜딩 절도 새 판으로 고쳤다.
+- JSON-LD `featureList`: 옛 카드 제목에서 끌어오던 것을, 화면의 구간 순서 그대로 손으로 둔 여섯 항목(`landing-client.tsx` 의 `FEATURE_LIST`)으로 바꿨다. 구간을 더하거나 빼면 여기도 같이 고친다 — 페이지가 말하지 않는 기능을 구조화 데이터만 말하면 검색 결과가 화면과 갈린다.
+- 확인: `test:run`(2063) · `lint` · `typecheck` · `build` · `test:e2e`(91) 통과. 실제 빌드에서 320 · 390 · 768 · 1024 · 1440 폭 모두 가로 넘침 0, 콘솔 오류 0 이었다.
