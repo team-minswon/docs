@@ -203,7 +203,7 @@ server 가 업무 행과 **같은 트랜잭션**에 `outbox_events` 행을 쓰�
 
 - 결과는 큐가 아니라 HTTP callback `POST /internal/v1/callbacks/project-analyses/{requestId}` 로 간다. 실행 식별(`runId`·`inputVersion`)은 접수 응답이 없어져 첫 callback 이 server 에서 처음 묶는다.
 - ai 의 옛 HTTP 접수 `POST /internal/v1/project-analyses` 는 heymoa-ai APP-786 이 지운다. [openapi3-ai.yml](specs/openapi3-ai.yml) 에서도 뺐다. 본문 스키마는 [openapi3-server.yml](specs/openapi3-server.yml) 의 GET 이 정본이다.
-- ai 의 자리 풀은 회의 분석과 프로젝트 분석이 **따로**다(`AnalysisSlots`). 연결 예산 합은 그대로 나눠 회의가 전체−1, 프로젝트가 1 이다.
+- ai 의 분석 동시 처리는 회의 분석 큐와 프로젝트 분석 큐가 **따로**다. 큐마다 소비자 일꾼 `ANALYSIS_WORKERS`(기본 2)개가 동시에 처리하므로 두 큐는 서로 자리를 빼앗지 않고, 연결 풀의 몫으로 동시 수를 자르지 않는다.
 
 #### `NOTE_DELETED`
 

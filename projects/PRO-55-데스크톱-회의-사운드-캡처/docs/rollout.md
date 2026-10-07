@@ -35,7 +35,7 @@
 
 웹은 검증한 로컬 후보를 main·dev에 일반 Git push하여 기존 Vercel 자동 배포로 반영했습니다. 원격 작업 브랜치와 PR은 만들지 않았습니다. dev에 main을 일반 merge하여 두 브랜치의 SHA와 이력을 연결했고 이후 dev→main fast-forward 승격이 가능하도록 했습니다. 데스크톱 Actions는 수동 패키징만 담당합니다.
 
-운영 API에서 쿠키 없는 `GET /v1/auth/session`은 `200 anonymous`, `Cache-Control: no-store`, `Set-Cookie` 없음으로 응답했습니다. 인증이 필요한 `/v1/auth/me`는 `401`을 유지했습니다. desktop start는 `200`, authorize는 `302`, Google 인증 화면 이동도 `302`였으며 Google redirect URI는 기존 HTTPS `/v1/auth/oauth2/callback/google`을 사용했습니다. 이 확인은 Google 계정 인증 완료와 native callback 복귀·쿠키 교환 성공을 포함하지 않습니다.
+운영 API에서 쿠키 없는 `GET /v1/auth/session`은 `200 anonymous`, `Cache-Control: no-store`, `Set-Cookie` 없음으로 응답했습니다. 인증이 필요한 `/v1/users/me`는 `401`을 유지했습니다. desktop start는 `200`, authorize는 `302`, Google 인증 화면 이동도 `302`였으며 Google redirect URI는 기존 HTTPS `/v1/auth/oauth2/callback/google`을 사용했습니다. 이 확인은 Google 계정 인증 완료와 native callback 복귀·쿠키 교환 성공을 포함하지 않습니다.
 
 안전한 상태·경로만 남긴 로컬 증거는 `/Users/kms/.cache/heymoa-harness/pro-55-final-native-qa/operating-session-probe.json`과 `operating-desktop-authorize.json`입니다. 문서에는 token·code·ticket·cookie 원문이나 인증 로그 본문을 옮기지 않습니다.
 
