@@ -6404,6 +6404,10 @@ paths:
                 value:
                   workspaceId: "0HZX2K7M9Q4AD"
                   name: "노트북 Claude Code"
+              createAgentDelegation_AgentAccessDisabledException:
+                value:
+                  workspaceId: "0HZX2K7M9Q4AD"
+                  name: "노트북 Claude Code"
               createAgentDelegation_BadRequest:
                 value:
                   workspaceId: "0HZX2K7M9Q4AD"
@@ -6449,6 +6453,21 @@ paths:
                     error:
                       code: "WORKSPACE_NOT_FOUND"
                       message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+        "403":
+          description: "권한 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                AGENT_ACCESS_DISABLED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "AGENT_ACCESS_DISABLED"
+                      message: "이 워크스페이스는 외부 에이전트 연결이 꺼져 있습니다."
                       details: null
         "400":
           description: "잘못된 요청"
@@ -6553,6 +6572,7 @@ paths:
                         name: "제품 팀"
                         description: "제품을 만드는 팀의 워크스페이스"
                         role: "ADMIN"
+                        agentAccessAllowed: true
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -7438,6 +7458,7 @@ paths:
                       name: "제품 팀"
                       description: "제품을 만드는 팀의 워크스페이스"
                       role: "ADMIN"
+                      agentAccessAllowed: true
                     error: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
@@ -7940,6 +7961,10 @@ paths:
                 value:
                   state: "hT3k9QxV2bLmZ8rN1cYwP5sD7fG0jA4eUoK6iEqR-tw="
                   workspaceId: "0HZX2K7M9Q4AD"
+              approveAgentOAuthConsent_AgentAccessDisabledException:
+                value:
+                  state: "hT3k9QxV2bLmZ8rN1cYwP5sD7fG0jA4eUoK6iEqR-tw="
+                  workspaceId: "0HZX2K7M9Q4AD"
       responses:
         "400":
           description: "잘못된 요청"
@@ -7994,6 +8019,21 @@ paths:
                     data:
                       redirectUri: "http://localhost:63573/callback?code=Xq3vN8sL&state=agent-state"
                     error: null
+        "403":
+          description: "권한 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                AGENT_ACCESS_DISABLED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "AGENT_ACCESS_DISABLED"
+                      message: "이 워크스페이스는 외부 에이전트 연결이 꺼져 있습니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -10042,6 +10082,97 @@ paths:
                       code: "PROJECT_NOT_FOUND"
                       message: "프로젝트를 찾을 수 없습니다."
                       details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/workspaces/{workspaceId}/agent-access:
+    put:
+      tags:
+      - "AgentDelegation"
+      summary: "워크스페이스 외부 에이전트 연결 켜기·끄기"
+      description: "워크스페이스 ADMIN 이 외부 에이전트 연결을 켜고 끈다. 끄면 그 워크스페이스에 맡긴 연결을 누가 맡겼든 개\
+        인 토큰·OAuth 모두 회수하고(회수 사유 AGENT_ACCESS_DISABLED), 꺼진 동안 연결 만들기와 OAuth 허락은 403\
+        \ AGENT_ACCESS_DISABLED 다. 다시 켜도 회수된 연결은 되살아나지 않는다. 같은 값을 다시 보내도 성공한다."
+      operationId: "changeWorkspaceAgentAccess"
+      parameters:
+      - name: "workspaceId"
+        in: "path"
+        description: "워크스페이스의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "워크스페이스의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AD"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeWorkspaceAgentAccessRequest"
+            examples:
+              changeWorkspaceAgentAccess_Success:
+                value:
+                  allowed: false
+              changeWorkspaceAgentAccess_WorkspaceNotFoundException:
+                value:
+                  allowed: false
+              changeWorkspaceAgentAccess_WorkspaceAccessDeniedException:
+                value:
+                  allowed: false
+              changeWorkspaceAgentAccess_BadRequest:
+                value: {}
+      responses:
+        "204":
+          description: "처리 성공"
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+        "403":
+          description: "권한 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_ACCESS_DENIED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_ACCESS_DENIED"
+                      message: "워크스페이스를 변경할 권한이 없습니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details:
+                      - field: "allowed"
+                        message: "값이 필요합니다."
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -15582,13 +15713,15 @@ components:
                     type: "string"
                     description: "회수 사유 — USER 는 본인 회수, MEMBERSHIP_ENDED 는 워크스페이스를\
                       \ 떠남, REFRESH_TOKEN_REUSED 는 OAuth 연결의 바뀐 refresh 토큰이 다시 쓰임\
-                      . 회수되지 않았으면 null"
+                      , AGENT_ACCESS_DISABLED 는 워크스페이스 ADMIN 이 외부 에이전트 연결을 끔. 회수되지\
+                      \ 않았으면 null"
                     nullable: true
                     example: "USER"
                     enum:
                     - "USER"
                     - "MEMBERSHIP_ENDED"
                     - "REFRESH_TOKEN_REUSED"
+                    - "AGENT_ACCESS_DISABLED"
                   createdAt:
                     type: "string"
                     description: "연결을 만든 시각"
@@ -19553,6 +19686,17 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    ChangeWorkspaceAgentAccessRequest:
+      title: "ChangeWorkspaceAgentAccessRequest"
+      required:
+      - "allowed"
+      type: "object"
+      properties:
+        allowed:
+          type: "boolean"
+          description: "외부 에이전트 연결을 허용할지. false 면 지금 연결을 모두 끊는다"
+          nullable: false
+          example: false
     ChangeWorkspaceMemberRoleRequest:
       title: "ChangeWorkspaceMemberRoleRequest"
       required:
@@ -19832,14 +19976,15 @@ components:
                 revokeReason:
                   type: "string"
                   description: "회수 사유 — USER 는 본인 회수, MEMBERSHIP_ENDED 는 워크스페이스를 떠\
-                    남, REFRESH_TOKEN_REUSED 는 OAuth 연결의 바뀐 refresh 토큰이 다시 쓰임. 회수되지\
-                    \ 않았으면 null"
+                    남, REFRESH_TOKEN_REUSED 는 OAuth 연결의 바뀐 refresh 토큰이 다시 쓰임, AGENT_ACCESS_DISABLED\
+                    \ 는 워크스페이스 ADMIN 이 외부 에이전트 연결을 끔. 회수되지 않았으면 null"
                   nullable: true
                   example: "USER"
                   enum:
                   - "USER"
                   - "MEMBERSHIP_ENDED"
                   - "REFRESH_TOKEN_REUSED"
+                  - "AGENT_ACCESS_DISABLED"
               description: "만든 연결"
               nullable: false
             token:
@@ -27781,6 +27926,7 @@ components:
               description: "워크스페이스 목록"
               items:
                 required:
+                - "agentAccessAllowed"
                 - "description"
                 - "name"
                 - "role"
@@ -27807,6 +27953,12 @@ components:
                     nullable: true
                     example: "제품을 만드는 팀의 워크스페이스"
                     maxLength: 1000
+                  agentAccessAllowed:
+                    type: "boolean"
+                    description: "외부 에이전트 연결 허용 여부. false 면 ADMIN 이 꺼서 이 워크스페이스로 개\
+                      인 토큰 발급·OAuth 허락이 403 AGENT_ACCESS_DISABLED 로 거절된다"
+                    nullable: false
+                    example: true
                   workspaceId:
                     type: "string"
                     description: "워크스페이스의 13자리 TSID"
@@ -27912,6 +28064,7 @@ components:
       properties:
         data:
           required:
+          - "agentAccessAllowed"
           - "description"
           - "name"
           - "role"
@@ -27938,6 +28091,12 @@ components:
               nullable: true
               example: "제품을 만드는 팀의 워크스페이스"
               maxLength: 1000
+            agentAccessAllowed:
+              type: "boolean"
+              description: "외부 에이전트 연결 허용 여부. false 면 ADMIN 이 꺼서 이 워크스페이스로 개인 토큰 발\
+                급·OAuth 허락이 403 AGENT_ACCESS_DISABLED 로 거절된다"
+              nullable: false
+              example: true
             workspaceId:
               type: "string"
               description: "워크스페이스의 13자리 TSID"

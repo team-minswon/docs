@@ -1,6 +1,6 @@
 # 외부 에이전트 ↔ server 인터페이스 (MCP)
 
-> 갱신일 **2026-10-06** (APP-887 OAuth refresh 토큰 교체·재사용 감지, 설정으로 켬) · 원본: **heymoa-server 코드의 도구 정의** (`agentdelegation/presentation/mcp/`)·**인가 서버 설정** (`agentdelegation/presentation/oauth/`)
+> 갱신일 **2026-10-07** (APP-939 워크스페이스 외부 에이전트 끄기) · 원본: **heymoa-server 코드의 도구 정의** (`agentdelegation/presentation/mcp/`)·**인가 서버 설정** (`agentdelegation/presentation/oauth/`)
 > 결정: [ADR-0024](../adr/0024-mcp-stateless-servlet.md) · [ADR-0025](../adr/0025-agent-oauth-spring-authorization-server.md) · 제품: [PRO-54 PRD](../projects/PRO-54-외부-에이전트-연결/prd.md)
 
 팀원이 위임한 외부 에이전트(Claude Code·Codex CLI)가 server 의 `/mcp` 에 붙어 위임한 워크스페이스의 프로젝트 기억을
@@ -22,8 +22,12 @@
 | 상황 | 응답 | 사용으로 세나 |
 |---|---|---|
 | 요청에 `Origin` 헤더가 있음(브라우저) | 403 | 아니오 |
-| 토큰 없음·틀림·회수(재사용 감지 회수 포함)·만료·맡긴 사람이 멤버 아님, OAuth 토큰이 만료(1시간)·무효(코드 재사용)·갱신으로 바뀜 | 모두 같은 401 + `WWW-Authenticate: Bearer`. OAuth 가 켜져 있으면 `Bearer resource_metadata="{api}/.well-known/oauth-protected-resource/mcp"` | 아니오 |
+| 토큰 없음·틀림·회수(재사용 감지 회수·워크스페이스에서 끔 포함)·만료·맡긴 사람이 멤버 아님, OAuth 토큰이 만료(1시간)·무효(코드 재사용)·갱신으로 바뀜 | 모두 같은 401 + `WWW-Authenticate: Bearer`. OAuth 가 켜져 있으면 `Bearer resource_metadata="{api}/.well-known/oauth-protected-resource/mcp"` | 아니오 |
 | 위임당 분당 150회 초과(직전 1분, 받아들인 요청 전부를 센다) | 429 + `Retry-After` | 아니오 |
+
+워크스페이스 ADMIN 이 그 워크스페이스의 외부 에이전트 연결을 끄면(web↔server REST `PUT /v1/workspaces/{id}/agent-access`,
+APP-939) 그 워크스페이스에 맡긴 위임이 누가 맡겼든 자격 종류와 상관없이 모두 회수되고(회수 사유 `AGENT_ACCESS_DISABLED`),
+꺼진 동안 개인 토큰 발급과 OAuth 허락은 403 `AGENT_ACCESS_DISABLED` 다. 다시 켜도 회수된 위임은 되살아나지 않는다.
 
 받아들인 요청은 위임의 유휴 만료(90일)를 미루고, 사용 내역에 도구 이름·결과 건수·소요 ms·성공 여부만 남긴다. 인자와
 결과 본문은 남기지 않는다. 맡긴 사람은 그중 도구 호출을 연결 화면에서 본다(APP-825, REST
@@ -78,6 +82,8 @@
 
 - 없는 요청·이미 끝난 요청·다른 사람의 요청은 셋 모두 같은 404 `AGENT_OAUTH_REQUEST_NOT_FOUND` — web 은 「에이전트에서 다시 연결」을 안내한다
 - 멤버가 아닌 워크스페이스로 허락하면 404 `WORKSPACE_NOT_FOUND`(연결 만들기와 같다)
+- 외부 에이전트가 꺼진 워크스페이스로 허락하면 403 `AGENT_ACCESS_DISABLED`(연결 만들기와 같다). 인가 요청은 남아 다른
+  워크스페이스로 허락하거나 거절할 수 있다. 멤버가 아니면 꺼져 있어도 404 다
 - web 은 응답의 `redirectUri` 로 브라우저를 보낸다. SAS 의 동의 제출(`POST /oauth2/authorize`)은 열지 않는다 — 그 길로는
   워크스페이스 없이 코드가 나간다
 
