@@ -107,3 +107,13 @@ flowchart LR
 - [ ] 기동 직후 배달 카운터(`type` × `result`)와 `publish.failure`(`reason` 셋)와 단절·재구독 카운터가 0 으로, 세 게이지가 현재 값으로 노출된다(단위 시험).
 - [ ] 배달 성공·실패(역직렬화 실패 포함)가 `type`·`result` 별로 오른다(단위 시험).
 - [ ] `./gradlew spotlessCheck build` 가 통과한다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-07, 250건 한도 정리).
+
+- 구현: heymoa-server PR #344, dev `49df99e6`(2026-10-05). plan 은 server 저장소 `docs/issues/APP-876-note-topic-metrics/plan.md`. 이 지표가 감시 수단이 되는 SLO 문서의 항목은 반영 지연 T5(b)다.
+- 설계와 달라진 것은 위 설계에 이미 반영했다. 소켓 수 지표 이름을 `stomp.socket.active` 로 했고(전사와 노트 토픽이 같은 소켓을 쓴다), 재구독의 통합 시험을 뺐다.
+- 검증: dev 위로 rebase 한 뒤 `./gradlew spotlessCheck build` 통과. PUBLISH 시간 초과로 `publish.failure{reason=timeout}` 이 오르는 것은 로컬 Valkey `CLIENT PAUSE` 통합 시험으로 확인했다. 재구독 카운터는 연결 상태 이벤트 객체를 직접 넣는 단위 시험으로 대체했다.
+- 안 한 것: `codex exec review` 는 돌리지 않았다. 알람·대시보드는 범위 밖이다.
+- 미확인: 재구독 카운터가 실제 연결 단절에서 오르는지(완료 기준 2번)는 통합 시험으로 증명하지 못했다. 배포 뒤 lab 또는 운영에서 확인해야 한다. 이슈 종료(2026-10-05) 시점에는 배포 전이었고, 이후 server Deploy run 37279457443(SHA `49df99e6`, 2026-10-05)으로 운영에 나갔다(워크플로 기록). 운영 노출·재구독 확인은 이슈에 기록되지 않았다.

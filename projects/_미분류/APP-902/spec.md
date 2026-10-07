@@ -49,3 +49,14 @@ APP-901 계약을 먼저 생성·반영하고 web 생성 모델을 갱신한다.
 - SSR initialUser가 없어도 브라우저 쿠키 세션을 복구한다.
 - callback과 desktop 소비자는 익명을 로그인 성공으로 처리하지 않는다.
 - 생성 타입·단위·lint·typecheck·build·브라우저 회귀를 통과한다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-07, 250건 한도 정리).
+
+- 구현: heymoa-web 은 원격 PR 없이 로컬 squash 로 통합했다. 구현 커밋 `455ba312`, 웹 PRO 통합 squash `69931a4`, dev·main 에 같은 SHA `232ec5c` 를 fast-forward 로 올렸다(이력만 연결해 최종 tree `9164980c` 는 검증한 후보와 같다). plan 은 web 저장소 `docs/issues/APP-902-anonymous-session-probe/plan.md`.
+- 배포 순서: 서버(APP-901)를 먼저 배포하고 web 을 올렸다. 서버 Deploy #75(actions run 37290569536)가 SUCCESS, ECS revision 77 COMPLETED 였고, 운영 세션 읽기가 익명에 200·`no-store`·Set-Cookie 없음, 보호 `/me` 는 401 인 것을 확인한 뒤 web 을 올렸다. 이어 Vercel Git Production(`5sfFPBEYm`)·Preview(`FZoBppeF`) 자동 배포가 시작됐다. 운영 API URL `https://api.heymoa.app`, mock `disabled` 를 실제 설정으로 확인했다.
+- 검증: 155개 파일 2,071개 단위 시험, lint·typecheck·production build, 기존 E2E 84개와 별도 mock-disabled 인증 hydration 3개, 독립 Codex 리뷰(새로 명확한 결함 없음)를 통과했다. 쿠키 없는 첫 방문의 refresh 0회, `refresh_required` 의 1회 복구, invalid refresh 1회 뒤 익명, 네트워크 실패 때 사용자 캐시 유지를 이 시험들이 확인했다. provider 의 직접 `refreshUser` 오류와 Query 캐시 재조회 실패 모두 기존 사용자·제품 캐시를 보존하는 회귀 시험도 통과했다.
+- 한계: 인증 시험의 API fixture 는 합성 응답이라 운영 Google·native 로그인 성공의 증거가 아니다. 기존 SSR mocking 은 항상 초기 사용자를 줘서 익명 hydration 을 가리므로, 제품에 시험 어댑터를 넣지 않고 별도 mock-disabled Next 서버·Playwright 설정(`playwright.auth.config.ts`)으로 검증했다.
+- 미확인: 이슈에는 운영 첫 방문 refresh 0회의 직접 관측이 없다(Done 은 위 시험에 근거한다). Vercel 배포는 시작까지만 기록됐다. 실제 Google 사용자와 OS별 데스크톱 종합 로그인 검증은 APP-893·APP-896 에서 관리한다. 이슈는 그 후속 QA 때문에 In Progress 로 남아 있다가 2026-10-05 에 Done 으로 정정했다.
+- 관련: APP-860(토큰 갱신 호출에 요청 시한), APP-888(외부 에이전트 연결 동의 화면).
