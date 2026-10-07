@@ -2,7 +2,7 @@
 
 > 이 문서는 검토할 초안 ID 와 Linear APP 번호의 대응을 관리합니다. 상태·담당·일정은 Linear 에서만 관리합니다.
 
-갱신: 2026-10-07 — 2단계 보강(워크스페이스 관리자 통제) 초안 셋(I15·I16·I17)을 더했다(미발행)
+갱신: 2026-10-07 — 2단계 보강(워크스페이스 관리자 통제) 초안 셋을 Linear 에 발행했다(I15 = APP-939 · I16 = APP-940 · I17 = APP-941)
 
 ## 구현 순서
 
@@ -97,9 +97,9 @@ I05 는 선행이 없어 언제든 시작할 수 있다. I04 와는 주소 모�
 | [`PRO-54-I08`](issues/PRO-54-I08-web-consent-screen.md) | heymoa-web | (2단계) 로그인 뒤 동의 화면에서 워크스페이스를 골라 허락·거절한다 | I06 · I11 | [APP-888](https://linear.app/minswon/issue/APP-888) |
 | [`PRO-54-I12`](issues/PRO-54-I12-web-oauth-connection-guide.md) | heymoa-web | (2단계) 연결 목록에 OAuth 연결이 보이고 안내가 OAuth 기본으로 바뀐다 | I08 · I11 · I14 | [APP-889](https://linear.app/minswon/issue/APP-889) |
 | [`PRO-54-I13`](issues/PRO-54-I13-oauth-cimd.md) | heymoa-server | (2단계 이후) 클라이언트 정보 문서(CIMD)로 등록 없이 붙는다 | I07 | 발행 보류 |
-| [`PRO-54-I15`](issues/PRO-54-I15-workspace-agent-access-toggle.md) | heymoa-server | (2단계 보강) ADMIN 이 끄면 그 워크스페이스의 연결이 모두 끊기고, 꺼진 동안 새 연결이 막힌다 | 없음 | 미발행 |
-| [`PRO-54-I16`](issues/PRO-54-I16-admin-connection-list-and-revoke.md) | heymoa-server | (2단계 보강) ADMIN 이 살아 있는 연결을 사용 내역 없이 보고 하나를 회수한다 | 없음 | 미발행 |
-| [`PRO-54-I17`](issues/PRO-54-I17-web-admin-agent-controls.md) | heymoa-web | (2단계 보강) ADMIN 이 설정에서 허용·목록·회수를 쓰고, 팀원은 끊긴 이유와 막힌 워크스페이스를 본다 | I15 · I16 | 미발행 |
+| [`PRO-54-I15`](issues/PRO-54-I15-workspace-agent-access-toggle.md) | heymoa-server | (2단계 보강) ADMIN 이 끄면 그 워크스페이스의 연결이 모두 끊기고, 꺼진 동안 새 연결이 막힌다 | 없음 | [APP-939](https://linear.app/minswon/issue/APP-939) |
+| [`PRO-54-I16`](issues/PRO-54-I16-admin-connection-list-and-revoke.md) | heymoa-server | (2단계 보강) ADMIN 이 살아 있는 연결을 사용 내역 없이 보고 하나를 회수한다 | 없음 | [APP-940](https://linear.app/minswon/issue/APP-940) |
+| [`PRO-54-I17`](issues/PRO-54-I17-web-admin-agent-controls.md) | heymoa-web | (2단계 보강) ADMIN 이 설정에서 허용·목록·회수를 쓰고, 팀원은 끊긴 이유와 막힌 워크스페이스를 본다 | I15 · I16 | [APP-941](https://linear.app/minswon/issue/APP-941) |
 
 1단계 후속으로 초안 없이 바로 만든 이슈: APP-825(server, 사용 내역 조회) · APP-826 · APP-828(web, 사용 내역 · 지난 연결 접기).
 
