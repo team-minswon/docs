@@ -1,0 +1,203 @@
+{
+ "width": 1892,
+ "height": 1134,
+ "labels": {
+  "web": "Vercel · Next.js",
+  "user": "사용자 / 브라우저",
+  "cf": "Cloudflare · DNS",
+  "gha": "GitHub Actions · CI/CD",
+  "cloud": "AWS Cloud",
+  "region": "Region · ap-northeast-2",
+  "vpc": "VPC · heymoa-vpc",
+  "igw": "Internet Gateway",
+  "alb": "Application Load Balancer",
+  "aza": "Availability Zone · ap-northeast-2a",
+  "puba": "Public subnet",
+  "prva": "Private subnet",
+  "rdsa": "RDS PostgreSQL 18.4 · primary",
+  "cka": "ElastiCache Valkey 9.1 · primary",
+  "azb": "Availability Zone · ap-northeast-2b",
+  "pubb": "Public subnet",
+  "svc": "ECS Service · heymoa-server · (Kotlin · Spring Boot)",
+  "svct": "Fargate task × N",
+  "prvb": "Private subnet",
+  "rdsb": "RDS PostgreSQL 18.4 · standby",
+  "ckb": "ElastiCache Valkey 9.1 · replica",
+  "ecscl": "ECS Cluster · Fargate",
+  "aic": "ECS Service · heymoa-ai · (Python · FastAPI · LangGraph)",
+  "aict": "Fargate task × N",
+  "reg2": "리전 서비스",
+  "acm": "ACM",
+  "s3": "S3",
+  "ecr": "ECR",
+  "sm": "Secrets Manager",
+  "ses": "SES",
+  "cw": "CloudWatch Logs",
+  "extg": "외부 서비스",
+  "x0": "Soniox (실시간 전사, STT)",
+  "x1": "pyannote.ai (화자 분리)",
+  "x2": "OpenRouter (LLM 게이트웨이)",
+  "x3": "Langfuse (LLM 실행 추적)",
+  "x4": "Grafana Cloud (Log, Metric, Trace)"
+ },
+ "edges": [
+  {
+   "id": "p-V-GMPkqEqsRO0PWjBK-11",
+   "from": "gha",
+   "to": "ecr"
+  },
+  {
+   "id": "p-V-GMPkqEqsRO0PWjBK-13",
+   "from": "alb",
+   "to": "svc"
+  },
+  {
+   "id": "e7",
+   "from": "aic",
+   "to": "svc"
+  },
+  {
+   "id": "e6",
+   "from": "svc",
+   "to": "aic"
+  },
+  {
+   "id": "p-V-GMPkqEqsRO0PWjBK-12",
+   "from": "ecr",
+   "to": "ecscl"
+  },
+  {
+   "id": "e1",
+   "from": "user",
+   "to": "cf",
+   "label": "DNS"
+  },
+  {
+   "id": "e2",
+   "from": "user",
+   "to": "web"
+  },
+  {
+   "id": "e3",
+   "from": "user",
+   "to": "igw",
+   "label": "REST · WebSocket"
+  },
+  {
+   "id": "e4",
+   "from": "igw",
+   "to": "alb"
+  },
+  {
+   "id": "e8",
+   "from": "ecscl",
+   "to": "rdsa"
+  },
+  {
+   "id": "e9",
+   "from": "ecscl",
+   "to": "cka"
+  },
+  {
+   "id": "e10",
+   "from": "rdsa",
+   "to": "rdsb",
+   "label": "동기 복제"
+  },
+  {
+   "id": "e11",
+   "from": "cka",
+   "to": "ckb",
+   "label": "비동기 복제"
+  },
+  {
+   "id": "e12",
+   "from": "ecscl",
+   "to": "igw"
+  },
+  {
+   "id": "e13",
+   "from": "igw",
+   "to": "extg"
+  },
+  {
+   "id": "eacm",
+   "from": "acm",
+   "to": "alb"
+  },
+  {
+   "id": "r1",
+   "from": "ecscl",
+   "to": "s3"
+  },
+  {
+   "id": "r2",
+   "from": "ecscl",
+   "to": "cw"
+  },
+  {
+   "id": "r3",
+   "from": "ecscl",
+   "to": "sm"
+  },
+  {
+   "id": "r4",
+   "from": "ecscl",
+   "to": "ses"
+  },
+  {
+   "id": "e5",
+   "from": "web",
+   "to": "igw",
+   "label": "REST"
+  }
+ ],
+ "parent": {
+  "region": "cloud",
+  "vpc": "region",
+  "igw": "vpc",
+  "alb": "vpc",
+  "aza": "vpc",
+  "puba": "aza",
+  "prva": "aza",
+  "rdsa": "prva",
+  "cka": "prva",
+  "azb": "vpc",
+  "pubb": "azb",
+  "svc": "pubb",
+  "svct": "svc",
+  "prvb": "azb",
+  "rdsb": "prvb",
+  "ckb": "prvb",
+  "ecscl": "vpc",
+  "aic": "vpc",
+  "aict": "aic",
+  "reg2": "region",
+  "acm": "reg2",
+  "s3": "reg2",
+  "ecr": "reg2",
+  "sm": "reg2",
+  "ses": "reg2",
+  "cw": "reg2",
+  "x0": "extg",
+  "x1": "extg",
+  "x2": "extg",
+  "x3": "extg",
+  "x4": "extg"
+ },
+ "containers": [
+  "cloud",
+  "region",
+  "vpc",
+  "aza",
+  "puba",
+  "prva",
+  "azb",
+  "pubb",
+  "svc",
+  "prvb",
+  "aic",
+  "reg2",
+  "extg"
+ ]
+}
