@@ -226,67 +226,67 @@ flowchart LR
 
 | 초안 | 제품 결과 | 대상 레포 | 선행 초안 | Linear |
 |---|---|---|---|---|
-| [`PRO-57-I01`](issues/PRO-57-I01-baseline-test-contract-listener-timing.md) | 시작 시점 기준선 — 테스트 결과 · 계약 산출물 · 이벤트 처리 시점 | heymoa-server | 없음 | 미발행 |
-| [`PRO-57-I02`](issues/PRO-57-I02-path-independent-tests.md) | 경로에 독립적인 테스트 — 소스·설정·계약 파일을 읽는 테스트 | heymoa-server | `PRO-57-I01` | 미발행 |
-| [`PRO-57-I03`](issues/PRO-57-I03-build-logic-and-version-catalog.md) | 빌드 공통 설정 추출 — build-logic 규약 플러그인 · 버전 카탈로그 | heymoa-server | `PRO-57-I01` | 미발행 |
-| [`PRO-57-I04`](issues/PRO-57-I04-boundary-rule-tests.md) | 경계 규칙 테스트 — 도메인 후방 import · 순환 · 임시 규칙 | heymoa-server | `PRO-57-I02` | 미발행 |
-| [`PRO-57-I05`](issues/PRO-57-I05-listener-timing-baseline-tests.md) | 이벤트 처리 시점 기준선 테스트 — 동기 · 커밋 뒤 · 비동기 · 직접 afterCommit | heymoa-server | `PRO-57-I01`, `PRO-57-I02` | 미발행 |
-| [`PRO-57-I06`](issues/PRO-57-I06-persistence-behavior-tests-session-note.md) | 영속 동작 고정 테스트 — 전사 세션 · 전사 발화 · 노트 | heymoa-server | `PRO-57-I01` | 미발행 |
-| [`PRO-57-I07`](issues/PRO-57-I07-persistence-behavior-tests-others.md) | 영속 동작 고정 테스트 — 아웃박스 · 임대 · 채팅 턴 | heymoa-server | `PRO-57-I01` | 미발행 |
-| [`PRO-57-I08`](issues/PRO-57-I08-shared-type-ownership.md) | 공용 타입의 소속 정리 — 예외 · 열거형 · 값 객체 · 설정 타입 | heymoa-server | `PRO-57-I04` | 미발행 |
-| [`PRO-57-I09`](issues/PRO-57-I09-event-types-to-shared.md) | 이벤트 타입의 공용 위치 이동 | heymoa-server | `PRO-57-I05`, `PRO-57-I08` | 미발행 |
-| [`PRO-57-I10`](issues/PRO-57-I10-common-dissolution-types.md) | common 해체 1 — 순수 타입 이동 | heymoa-server | `PRO-57-I08` | 미발행 |
-| [`PRO-57-I11`](issues/PRO-57-I11-access-check-ports.md) | 노트 접근 확인의 프로젝트 의존 끊기 — 프로젝트 조회 포트 | heymoa-server | `PRO-57-I08` | 미발행 |
-| [`PRO-57-I12`](issues/PRO-57-I12-backward-edges.md) | 노트·전사의 후방 의존 해소 — 삭제 기여자 · 오디오 저장소 · 트래픽 분류 | heymoa-server | `PRO-57-I11` | 미발행 |
-| [`PRO-57-I13`](issues/PRO-57-I13-meeting-lifecycle-boundary.md) | 회의 생애주기 경계 — 노트 · 녹음 세션 · 회의 종료 유스케이스 | heymoa-server | `PRO-57-I05`, `PRO-57-I06`, `PRO-57-I11` | 미발행 |
-| [`PRO-57-I14`](issues/PRO-57-I14-review-approval-boundary.md) | 분석의 프로젝트 후방 의존 해소 — 읽기 포트 · 만료 정리 · 검토본 확정 경계 | heymoa-server | `PRO-57-I05`, `PRO-57-I11`, `PRO-57-I48` | 미발행 |
-| [`PRO-57-I15`](issues/PRO-57-I15-notification-and-auth-integration-seams.md) | 초대 알림 이벤트화 — 인증 · 연동 접점 정리 | heymoa-server | `PRO-57-I09` | 미발행 |
-| [`PRO-57-I16`](issues/PRO-57-I16-drain-signal-shared.md) | 드레인 신호 타입의 공용 위치 — api SSE · realtime 노트 구독이 공유하는 신호 | heymoa-server | `PRO-57-I09`, `PRO-57-I10` | 미발행 |
-| [`PRO-57-I17`](issues/PRO-57-I17-note-topic-without-api-dto.md) | 노트 토픽 메시지의 api 응답 DTO 의존 제거 — 신구 버전 메시지 호환 유지 | heymoa-server | `PRO-57-I09`, `PRO-57-I05` | 미발행 |
-| [`PRO-57-I18`](issues/PRO-57-I18-application-properties-and-executor-name-cut.md) | application 의 설정 타입 직접 의존 끊기 — Properties · 실행기 이름 상수 | heymoa-server | `PRO-57-I08` | 미발행 |
-| [`PRO-57-I19`](issues/PRO-57-I19-presentation-to-infra-cut.md) | presentation 의 infra 직접 의존 정리 — 모듈 경계를 넘는 것만 끊기 | heymoa-server | `PRO-57-I18`, `PRO-57-I50`, `PRO-57-I51` | 미발행 |
-| [`PRO-57-I20`](issues/PRO-57-I20-common-dissolution-api-config.md) | common 해체 2 — api 공용 · 설정의 소속 정리 | heymoa-server | `PRO-57-I10`, `PRO-57-I29` | 미발행 |
-| [`PRO-57-I21`](issues/PRO-57-I21-root-project-as-assembly-module.md) | 모듈 뼈대 — 루트 프로젝트를 조립 모듈로 고정 · Docker 빌드의 소스 복사 일반화 · 롤백 리허설 | heymoa-server | `PRO-57-I03` | 미발행 |
-| [`PRO-57-I22`](issues/PRO-57-I22-empty-modules-and-slice.md) | 빈 모듈 선언 — 의존 방향 설정 · Querydsl·KSP 수직 절편 | heymoa-server | `PRO-57-I21` | 미발행 |
-| [`PRO-57-I23`](issues/PRO-57-I23-module-boundary-rule-tests.md) | 모듈 경계 규칙 테스트 — 같은 모듈 안 허용되지 않는 import | heymoa-server | `PRO-57-I22`, `PRO-57-I04` | 미발행 |
-| [`PRO-57-I24`](issues/PRO-57-I24-core-cut-lower.md) | 공용 계층 이동 1 — workspace · user · outbox · notification · auth · integration | heymoa-server | `PRO-57-I22`, `PRO-57-I18`, `PRO-57-I15`, `PRO-57-I20`, `PRO-57-I49`, `PRO-57-I50`, `PRO-57-I51`, `PRO-57-I60` | 미발행 |
-| [`PRO-57-I25`](issues/PRO-57-I25-core-cut-middle.md) | 공용 계층 이동 2 — note · proposal · diarization · transcription(realtime 소속 제외) | heymoa-server | `PRO-57-I24`, `PRO-57-I12`, `PRO-57-I13`, `PRO-57-I09`, `PRO-57-I16`, `PRO-57-I29` | 미발행 |
-| [`PRO-57-I26`](issues/PRO-57-I26-core-cut-upper.md) | 공용 계층 이동 3 — analysis · project · agentchat · agentcontext · agentdelegation | heymoa-server | `PRO-57-I25`, `PRO-57-I14` | 미발행 |
-| [`PRO-57-I27`](issues/PRO-57-I27-persistence-cut.md) | 영속 구현의 영속 모듈 이전 | heymoa-server | `PRO-57-I26`, `PRO-57-I19` | 미발행 |
-| [`PRO-57-I28`](issues/PRO-57-I28-external-adapters-module.md) | 외부 어댑터의 모듈 이전 | heymoa-server | `PRO-57-I26`, `PRO-57-I19`, `PRO-57-I18`, `PRO-57-I51`, `PRO-57-I29` | 미발행 |
-| [`PRO-57-I29`](issues/PRO-57-I29-realtime-ownership-split.md) | realtime 소속 판정과 공용 커널 목록 | heymoa-server | `PRO-57-I04` | 미발행 |
-| [`PRO-57-I30`](issues/PRO-57-I30-note-topic-to-realtime.md) | 노트 토픽의 realtime 모듈 이전 | heymoa-server | `PRO-57-I60`, `PRO-57-I29`, `PRO-57-I09`, `PRO-57-I16`, `PRO-57-I17` | 미발행 |
-| [`PRO-57-I31`](issues/PRO-57-I31-transcription-runtime-to-realtime.md) | 전사 STOMP·스케줄러·Soniox 클라이언트의 realtime 모듈 이전 | heymoa-server | `PRO-57-I30` | 미발행 |
-| [`PRO-57-I32`](issues/PRO-57-I32-api-move-1.md) | api 모듈 이전 1 — note · proposal · analysis · workspace 컨트롤러와 DTO | heymoa-server | `PRO-57-I52` | 미발행 |
-| [`PRO-57-I33`](issues/PRO-57-I33-api-move-2.md) | api 모듈 이전 2 — SSE · 나머지 컨트롤러 · 조립 모듈 정리 | heymoa-server | `PRO-57-I32`, `PRO-57-I53`, `PRO-57-I55`, `PRO-57-I27` | 미발행 |
-| [`PRO-57-I34`](issues/PRO-57-I34-test-support-fixtures.md) | 테스트 지원 코드 분리 — 문서 응답 빌더 · 엔티티 저장 준비 · 컨테이너 초기화 · STOMP · 목 서버 | heymoa-server | `PRO-57-I27`, `PRO-57-I31`, `PRO-57-I33` | 미발행 |
-| [`PRO-57-I35`](issues/PRO-57-I35-tests-core-pure-unit.md) | 테스트 이동 1 — 공용 모듈 순수 단위 테스트 | heymoa-server | `PRO-57-I34` | 미발행 |
-| [`PRO-57-I36`](issues/PRO-57-I36-tests-api-and-contract.md) | 테스트 이동 2 — api 모듈 · 계약 생성 집계 | heymoa-server | `PRO-57-I34`, `PRO-57-I33` | 미발행 |
-| [`PRO-57-I37`](issues/PRO-57-I37-tests-realtime.md) | 테스트 이동 3 — realtime 모듈 | heymoa-server | `PRO-57-I34`, `PRO-57-I31` | 미발행 |
-| [`PRO-57-I38`](issues/PRO-57-I38-persistence-split-transcription-session.md) | 영속 분리 1 — 녹음 세션 (펜싱 · 핸드오버 · 조회 투영) | heymoa-server | `PRO-57-I06`, `PRO-57-I13`, `PRO-57-I27`, `PRO-57-I35`, `PRO-57-I56` | 미발행 |
-| [`PRO-57-I39`](issues/PRO-57-I39-persistence-split-meeting-note.md) | 영속 분리 2 — 회의 · 노트 · 참여자 · 안건 | heymoa-server | `PRO-57-I38` | 미발행 |
-| [`PRO-57-I40`](issues/PRO-57-I40-persistence-split-analysis.md) | 영속 분리 3 — 분석 요청 · 검토본 | heymoa-server | `PRO-57-I39`, `PRO-57-I14`, `PRO-57-I48` | 미발행 |
-| [`PRO-57-I41`](issues/PRO-57-I41-persistence-split-proposal.md) | 영속 분리 4 — 제안 · 관계 이벤트 | heymoa-server | `PRO-57-I39` | 미발행 |
-| [`PRO-57-I42`](issues/PRO-57-I42-persistence-split-project.md) | 영속 분리 5 — 프로젝트 지식 · 할 일 · 개념 요약 | heymoa-server | `PRO-57-I40`, `PRO-57-I41` | 미발행 |
-| [`PRO-57-I43`](issues/PRO-57-I43-persistence-split-workspace-user.md) | 영속 분리 6 — 워크스페이스 · 사용자 (멤버 · 초대 · 게스트) | heymoa-server | `PRO-57-I39` | 미발행 |
-| [`PRO-57-I44`](issues/PRO-57-I44-persistence-split-agent.md) | 영속 분리 7 — agentchat · agentdelegation · agentcontext | heymoa-server | `PRO-57-I39`, `PRO-57-I07` | 미발행 |
-| [`PRO-57-I45`](issues/PRO-57-I45-persistence-split-diarization-outbox.md) | 영속 분리 8 — diarization · outbox | heymoa-server | `PRO-57-I39`, `PRO-57-I07` | 미발행 |
-| [`PRO-57-I46`](issues/PRO-57-I46-remove-temporary-jpa-in-core.md) | 공용 계층의 JPA 임시 허용 제거와 경계 허용 목록 비우기 | heymoa-server | `PRO-57-I38`, `PRO-57-I39`, `PRO-57-I40`, `PRO-57-I41`, `PRO-57-I42`, `PRO-57-I43`, `PRO-57-I44`, `PRO-57-I45`, `PRO-57-I36`, `PRO-57-I37`, `PRO-57-I23`, `PRO-57-I56`, `PRO-57-I57`, `PRO-57-I58` | 미발행 |
-| [`PRO-57-I47`](issues/PRO-57-I47-final-rules-and-operations-check.md) | 아키텍처 규칙 최종 대조 — 검증 시나리오 전체 실행 · 롤백 리허설 · 브랜치 리베이스 | heymoa-server | `PRO-57-I46`, `PRO-57-I54`, `PRO-57-I61` | 미발행 |
-| [`PRO-57-I48`](issues/PRO-57-I48-persistence-behavior-tests-meeting-review.md) | 영속 동작 고정 테스트 — 회의 검토본 | heymoa-server | `PRO-57-I01` | 미발행 |
-| [`PRO-57-I49`](issues/PRO-57-I49-guest-link-and-transcript-view-edges.md) | 후방 의존 해소 — 전사 조회의 화자 분리 합성 · 임시 참여자 연동 | heymoa-server | `PRO-57-I08` | 미발행 |
-| [`PRO-57-I50`](issues/PRO-57-I50-application-metrics-and-lifecycle-log-cut.md) | application 의 지표·수명주기 로그 보조 직접 의존 끊기 | heymoa-server | `PRO-57-I08` | 미발행 |
-| [`PRO-57-I51`](issues/PRO-57-I51-application-external-client-ports.md) | application 의 외부 클라이언트 직접 의존 끊기 — ai · 화자 분리 · 도구 연동 · 채팅 스트림 · 인증 흐름 포트 | heymoa-server | `PRO-57-I08` | 미발행 |
-| [`PRO-57-I52`](issues/PRO-57-I52-api-common-move.md) | api 모듈 이전 — 응답 봉투 · 전역 예외 핸들러 · 보안 체인 · 인증 컨트롤러 | heymoa-server | `PRO-57-I26`, `PRO-57-I23`, `PRO-57-I28` | 미발행 |
-| [`PRO-57-I53`](issues/PRO-57-I53-api-move-mcp-oauth.md) | api 모듈 이전 — MCP · OAuth 인가 서버 · 에이전트 위임 컨트롤러 | heymoa-server | `PRO-57-I52` | 미발행 |
-| [`PRO-57-I54`](issues/PRO-57-I54-migration-resources-to-persistence.md) | 마이그레이션 리소스의 영속 모듈 이전 — Flyway 위치 · 중복 점검 경로 | heymoa-server | `PRO-57-I22` | 미발행 |
-| [`PRO-57-I55`](issues/PRO-57-I55-api-move-consumers-schedulers.md) | api 모듈 이전 — 큐 소비자 · 스케줄러(realtime 소속 제외) | heymoa-server | `PRO-57-I52`, `PRO-57-I31` | 미발행 |
-| [`PRO-57-I56`](issues/PRO-57-I56-persistence-split-foundation-notification.md) | 영속 분리 기반 — 감사 기반 클래스 · 식별자 부여 · 조회 투영 규약 (알림으로 증명) | heymoa-server | `PRO-57-I27`, `PRO-57-I35` | 미발행 |
-| [`PRO-57-I57`](issues/PRO-57-I57-persistence-split-transcript-body.md) | 영속 분리 9 — 전사 발화 · 공백 · 오디오 객체 | heymoa-server | `PRO-57-I38`, `PRO-57-I06` | 미발행 |
-| [`PRO-57-I58`](issues/PRO-57-I58-persistence-split-auth-integration.md) | 영속 분리 10 — 인증 · 도구 연동 (세션 토큰 · 데스크톱 인증 흐름 · 도구 연결) | heymoa-server | `PRO-57-I56` | 미발행 |
-| [`PRO-57-I59`](issues/PRO-57-I59-post-merge-deploy-check.md) | 병합 뒤 배포 점검 — 헬스체크 · 로그 키 · 지표 이름 · 대시보드 · 알림 | heymoa-server | `PRO-57-I47` | 미발행 |
-| [`PRO-57-I60`](issues/PRO-57-I60-core-cut-kernel.md) | 공용 계층 이동 0 — realtime 이 쓰는 커널(노트 · 전사 · 워크스페이스 멤버십 · 공통 타입) | heymoa-server | `PRO-57-I06`, `PRO-57-I08`, `PRO-57-I10`, `PRO-57-I11`, `PRO-57-I12`, `PRO-57-I16`, `PRO-57-I18`, `PRO-57-I20`, `PRO-57-I23`, `PRO-57-I29`, `PRO-57-I50` | 미발행 |
-| [`PRO-57-I61`](issues/PRO-57-I61-team-implementation-rules.md) | 팀 구현 규칙 반영 — 모듈 구조 · 의존 방향 · 새 코드의 위치 · 테스트 배치 | heymoa-server | `PRO-57-I33`, `PRO-57-I37`, `PRO-57-I46` | 미발행 |
+| [`PRO-57-I01`](issues/PRO-57-I01-baseline-test-contract-listener-timing.md) | 시작 시점 기준선 — 테스트 결과 · 계약 산출물 · 이벤트 처리 시점 | heymoa-server | 없음 | [APP-944](https://linear.app/minswon/issue/APP-944) |
+| [`PRO-57-I02`](issues/PRO-57-I02-path-independent-tests.md) | 경로에 독립적인 테스트 — 소스·설정·계약 파일을 읽는 테스트 | heymoa-server | `PRO-57-I01` | [APP-946](https://linear.app/minswon/issue/APP-946) |
+| [`PRO-57-I03`](issues/PRO-57-I03-build-logic-and-version-catalog.md) | 빌드 공통 설정 추출 — build-logic 규약 플러그인 · 버전 카탈로그 | heymoa-server | `PRO-57-I01` | [APP-953](https://linear.app/minswon/issue/APP-953) |
+| [`PRO-57-I04`](issues/PRO-57-I04-boundary-rule-tests.md) | 경계 규칙 테스트 — 도메인 후방 import · 순환 · 임시 규칙 | heymoa-server | `PRO-57-I02` | [APP-964](https://linear.app/minswon/issue/APP-964) |
+| [`PRO-57-I05`](issues/PRO-57-I05-listener-timing-baseline-tests.md) | 이벤트 처리 시점 기준선 테스트 — 동기 · 커밋 뒤 · 비동기 · 직접 afterCommit | heymoa-server | `PRO-57-I01`, `PRO-57-I02` | [APP-969](https://linear.app/minswon/issue/APP-969) |
+| [`PRO-57-I06`](issues/PRO-57-I06-persistence-behavior-tests-session-note.md) | 영속 동작 고정 테스트 — 전사 세션 · 전사 발화 · 노트 | heymoa-server | `PRO-57-I01` | [APP-971](https://linear.app/minswon/issue/APP-971) |
+| [`PRO-57-I07`](issues/PRO-57-I07-persistence-behavior-tests-others.md) | 영속 동작 고정 테스트 — 아웃박스 · 임대 · 채팅 턴 | heymoa-server | `PRO-57-I01` | [APP-975](https://linear.app/minswon/issue/APP-975) |
+| [`PRO-57-I08`](issues/PRO-57-I08-shared-type-ownership.md) | 공용 타입의 소속 정리 — 예외 · 열거형 · 값 객체 · 설정 타입 | heymoa-server | `PRO-57-I04` | [APP-981](https://linear.app/minswon/issue/APP-981) |
+| [`PRO-57-I09`](issues/PRO-57-I09-event-types-to-shared.md) | 이벤트 타입의 공용 위치 이동 | heymoa-server | `PRO-57-I05`, `PRO-57-I08` | [APP-984](https://linear.app/minswon/issue/APP-984) |
+| [`PRO-57-I10`](issues/PRO-57-I10-common-dissolution-types.md) | common 해체 1 — 순수 타입 이동 | heymoa-server | `PRO-57-I08` | [APP-988](https://linear.app/minswon/issue/APP-988) |
+| [`PRO-57-I11`](issues/PRO-57-I11-access-check-ports.md) | 노트 접근 확인의 프로젝트 의존 끊기 — 프로젝트 조회 포트 | heymoa-server | `PRO-57-I08` | [APP-994](https://linear.app/minswon/issue/APP-994) |
+| [`PRO-57-I12`](issues/PRO-57-I12-backward-edges.md) | 노트·전사의 후방 의존 해소 — 삭제 기여자 · 오디오 저장소 · 트래픽 분류 | heymoa-server | `PRO-57-I11` | [APP-943](https://linear.app/minswon/issue/APP-943) |
+| [`PRO-57-I13`](issues/PRO-57-I13-meeting-lifecycle-boundary.md) | 회의 생애주기 경계 — 노트 · 녹음 세션 · 회의 종료 유스케이스 | heymoa-server | `PRO-57-I05`, `PRO-57-I06`, `PRO-57-I11` | [APP-947](https://linear.app/minswon/issue/APP-947) |
+| [`PRO-57-I14`](issues/PRO-57-I14-review-approval-boundary.md) | 분석의 프로젝트 후방 의존 해소 — 읽기 포트 · 만료 정리 · 검토본 확정 경계 | heymoa-server | `PRO-57-I05`, `PRO-57-I11`, `PRO-57-I48` | [APP-952](https://linear.app/minswon/issue/APP-952) |
+| [`PRO-57-I15`](issues/PRO-57-I15-notification-and-auth-integration-seams.md) | 초대 알림 이벤트화 — 인증 · 연동 접점 정리 | heymoa-server | `PRO-57-I09` | [APP-957](https://linear.app/minswon/issue/APP-957) |
+| [`PRO-57-I16`](issues/PRO-57-I16-drain-signal-shared.md) | 드레인 신호 타입의 공용 위치 — api SSE · realtime 노트 구독이 공유하는 신호 | heymoa-server | `PRO-57-I09`, `PRO-57-I10` | [APP-966](https://linear.app/minswon/issue/APP-966) |
+| [`PRO-57-I17`](issues/PRO-57-I17-note-topic-without-api-dto.md) | 노트 토픽 메시지의 api 응답 DTO 의존 제거 — 신구 버전 메시지 호환 유지 | heymoa-server | `PRO-57-I09`, `PRO-57-I05` | [APP-970](https://linear.app/minswon/issue/APP-970) |
+| [`PRO-57-I18`](issues/PRO-57-I18-application-properties-and-executor-name-cut.md) | application 의 설정 타입 직접 의존 끊기 — Properties · 실행기 이름 상수 | heymoa-server | `PRO-57-I08` | [APP-974](https://linear.app/minswon/issue/APP-974) |
+| [`PRO-57-I19`](issues/PRO-57-I19-presentation-to-infra-cut.md) | presentation 의 infra 직접 의존 정리 — 모듈 경계를 넘는 것만 끊기 | heymoa-server | `PRO-57-I18`, `PRO-57-I50`, `PRO-57-I51` | [APP-980](https://linear.app/minswon/issue/APP-980) |
+| [`PRO-57-I20`](issues/PRO-57-I20-common-dissolution-api-config.md) | common 해체 2 — api 공용 · 설정의 소속 정리 | heymoa-server | `PRO-57-I10`, `PRO-57-I29` | [APP-986](https://linear.app/minswon/issue/APP-986) |
+| [`PRO-57-I21`](issues/PRO-57-I21-root-project-as-assembly-module.md) | 모듈 뼈대 — 루트 프로젝트를 조립 모듈로 고정 · Docker 빌드의 소스 복사 일반화 · 롤백 리허설 | heymoa-server | `PRO-57-I03` | [APP-996](https://linear.app/minswon/issue/APP-996) |
+| [`PRO-57-I22`](issues/PRO-57-I22-empty-modules-and-slice.md) | 빈 모듈 선언 — 의존 방향 설정 · Querydsl·KSP 수직 절편 | heymoa-server | `PRO-57-I21` | [APP-1000](https://linear.app/minswon/issue/APP-1000) |
+| [`PRO-57-I23`](issues/PRO-57-I23-module-boundary-rule-tests.md) | 모듈 경계 규칙 테스트 — 같은 모듈 안 허용되지 않는 import | heymoa-server | `PRO-57-I22`, `PRO-57-I04` | [APP-945](https://linear.app/minswon/issue/APP-945) |
+| [`PRO-57-I24`](issues/PRO-57-I24-core-cut-lower.md) | 공용 계층 이동 1 — workspace · user · outbox · notification · auth · integration | heymoa-server | `PRO-57-I22`, `PRO-57-I18`, `PRO-57-I15`, `PRO-57-I20`, `PRO-57-I49`, `PRO-57-I50`, `PRO-57-I51`, `PRO-57-I60` | [APP-951](https://linear.app/minswon/issue/APP-951) |
+| [`PRO-57-I25`](issues/PRO-57-I25-core-cut-middle.md) | 공용 계층 이동 2 — note · proposal · diarization · transcription(realtime 소속 제외) | heymoa-server | `PRO-57-I24`, `PRO-57-I12`, `PRO-57-I13`, `PRO-57-I09`, `PRO-57-I16`, `PRO-57-I29` | [APP-958](https://linear.app/minswon/issue/APP-958) |
+| [`PRO-57-I26`](issues/PRO-57-I26-core-cut-upper.md) | 공용 계층 이동 3 — analysis · project · agentchat · agentcontext · agentdelegation | heymoa-server | `PRO-57-I25`, `PRO-57-I14` | [APP-963](https://linear.app/minswon/issue/APP-963) |
+| [`PRO-57-I27`](issues/PRO-57-I27-persistence-cut.md) | 영속 구현의 영속 모듈 이전 | heymoa-server | `PRO-57-I26`, `PRO-57-I19` | [APP-989](https://linear.app/minswon/issue/APP-989) |
+| [`PRO-57-I28`](issues/PRO-57-I28-external-adapters-module.md) | 외부 어댑터의 모듈 이전 | heymoa-server | `PRO-57-I26`, `PRO-57-I19`, `PRO-57-I18`, `PRO-57-I51`, `PRO-57-I29` | [APP-990](https://linear.app/minswon/issue/APP-990) |
+| [`PRO-57-I29`](issues/PRO-57-I29-realtime-ownership-split.md) | realtime 소속 판정과 공용 커널 목록 | heymoa-server | `PRO-57-I04` | [APP-993](https://linear.app/minswon/issue/APP-993) |
+| [`PRO-57-I30`](issues/PRO-57-I30-note-topic-to-realtime.md) | 노트 토픽의 realtime 모듈 이전 | heymoa-server | `PRO-57-I60`, `PRO-57-I29`, `PRO-57-I09`, `PRO-57-I16`, `PRO-57-I17` | [APP-995](https://linear.app/minswon/issue/APP-995) |
+| [`PRO-57-I31`](issues/PRO-57-I31-transcription-runtime-to-realtime.md) | 전사 STOMP·스케줄러·Soniox 클라이언트의 realtime 모듈 이전 | heymoa-server | `PRO-57-I30` | [APP-1001](https://linear.app/minswon/issue/APP-1001) |
+| [`PRO-57-I32`](issues/PRO-57-I32-api-move-1.md) | api 모듈 이전 1 — note · proposal · analysis · workspace 컨트롤러와 DTO | heymoa-server | `PRO-57-I52` | [APP-1002](https://linear.app/minswon/issue/APP-1002) |
+| [`PRO-57-I33`](issues/PRO-57-I33-api-move-2.md) | api 모듈 이전 2 — SSE · 나머지 컨트롤러 · 조립 모듈 정리 | heymoa-server | `PRO-57-I32`, `PRO-57-I53`, `PRO-57-I55`, `PRO-57-I27` | [APP-1003](https://linear.app/minswon/issue/APP-1003) |
+| [`PRO-57-I34`](issues/PRO-57-I34-test-support-fixtures.md) | 테스트 지원 코드 분리 — 문서 응답 빌더 · 엔티티 저장 준비 · 컨테이너 초기화 · STOMP · 목 서버 | heymoa-server | `PRO-57-I27`, `PRO-57-I31`, `PRO-57-I33` | [APP-955](https://linear.app/minswon/issue/APP-955) |
+| [`PRO-57-I35`](issues/PRO-57-I35-tests-core-pure-unit.md) | 테스트 이동 1 — 공용 모듈 순수 단위 테스트 | heymoa-server | `PRO-57-I34` | [APP-960](https://linear.app/minswon/issue/APP-960) |
+| [`PRO-57-I36`](issues/PRO-57-I36-tests-api-and-contract.md) | 테스트 이동 2 — api 모듈 · 계약 생성 집계 | heymoa-server | `PRO-57-I34`, `PRO-57-I33` | [APP-965](https://linear.app/minswon/issue/APP-965) |
+| [`PRO-57-I37`](issues/PRO-57-I37-tests-realtime.md) | 테스트 이동 3 — realtime 모듈 | heymoa-server | `PRO-57-I34`, `PRO-57-I31` | [APP-968](https://linear.app/minswon/issue/APP-968) |
+| [`PRO-57-I38`](issues/PRO-57-I38-persistence-split-transcription-session.md) | 영속 분리 1 — 녹음 세션 (펜싱 · 핸드오버 · 조회 투영) | heymoa-server | `PRO-57-I06`, `PRO-57-I13`, `PRO-57-I27`, `PRO-57-I35`, `PRO-57-I56` | [APP-976](https://linear.app/minswon/issue/APP-976) |
+| [`PRO-57-I39`](issues/PRO-57-I39-persistence-split-meeting-note.md) | 영속 분리 2 — 회의 · 노트 · 참여자 · 안건 | heymoa-server | `PRO-57-I38` | [APP-978](https://linear.app/minswon/issue/APP-978) |
+| [`PRO-57-I40`](issues/PRO-57-I40-persistence-split-analysis.md) | 영속 분리 3 — 분석 요청 · 검토본 | heymoa-server | `PRO-57-I39`, `PRO-57-I14`, `PRO-57-I48` | [APP-983](https://linear.app/minswon/issue/APP-983) |
+| [`PRO-57-I41`](issues/PRO-57-I41-persistence-split-proposal.md) | 영속 분리 4 — 제안 · 관계 이벤트 | heymoa-server | `PRO-57-I39` | [APP-985](https://linear.app/minswon/issue/APP-985) |
+| [`PRO-57-I42`](issues/PRO-57-I42-persistence-split-project.md) | 영속 분리 5 — 프로젝트 지식 · 할 일 · 개념 요약 | heymoa-server | `PRO-57-I40`, `PRO-57-I41` | [APP-991](https://linear.app/minswon/issue/APP-991) |
+| [`PRO-57-I43`](issues/PRO-57-I43-persistence-split-workspace-user.md) | 영속 분리 6 — 워크스페이스 · 사용자 (멤버 · 초대 · 게스트) | heymoa-server | `PRO-57-I39` | [APP-997](https://linear.app/minswon/issue/APP-997) |
+| [`PRO-57-I44`](issues/PRO-57-I44-persistence-split-agent.md) | 영속 분리 7 — agentchat · agentdelegation · agentcontext | heymoa-server | `PRO-57-I39`, `PRO-57-I07` | [APP-999](https://linear.app/minswon/issue/APP-999) |
+| [`PRO-57-I45`](issues/PRO-57-I45-persistence-split-diarization-outbox.md) | 영속 분리 8 — diarization · outbox | heymoa-server | `PRO-57-I39`, `PRO-57-I07` | [APP-948](https://linear.app/minswon/issue/APP-948) |
+| [`PRO-57-I46`](issues/PRO-57-I46-remove-temporary-jpa-in-core.md) | 공용 계층의 JPA 임시 허용 제거와 경계 허용 목록 비우기 | heymoa-server | `PRO-57-I38`, `PRO-57-I39`, `PRO-57-I40`, `PRO-57-I41`, `PRO-57-I42`, `PRO-57-I43`, `PRO-57-I44`, `PRO-57-I45`, `PRO-57-I36`, `PRO-57-I37`, `PRO-57-I23`, `PRO-57-I56`, `PRO-57-I57`, `PRO-57-I58` | [APP-950](https://linear.app/minswon/issue/APP-950) |
+| [`PRO-57-I47`](issues/PRO-57-I47-final-rules-and-operations-check.md) | 아키텍처 규칙 최종 대조 — 검증 시나리오 전체 실행 · 롤백 리허설 · 브랜치 리베이스 | heymoa-server | `PRO-57-I46`, `PRO-57-I54`, `PRO-57-I61` | [APP-956](https://linear.app/minswon/issue/APP-956) |
+| [`PRO-57-I48`](issues/PRO-57-I48-persistence-behavior-tests-meeting-review.md) | 영속 동작 고정 테스트 — 회의 검토본 | heymoa-server | `PRO-57-I01` | [APP-961](https://linear.app/minswon/issue/APP-961) |
+| [`PRO-57-I49`](issues/PRO-57-I49-guest-link-and-transcript-view-edges.md) | 후방 의존 해소 — 전사 조회의 화자 분리 합성 · 임시 참여자 연동 | heymoa-server | `PRO-57-I08` | [APP-967](https://linear.app/minswon/issue/APP-967) |
+| [`PRO-57-I50`](issues/PRO-57-I50-application-metrics-and-lifecycle-log-cut.md) | application 의 지표·수명주기 로그 보조 직접 의존 끊기 | heymoa-server | `PRO-57-I08` | [APP-972](https://linear.app/minswon/issue/APP-972) |
+| [`PRO-57-I51`](issues/PRO-57-I51-application-external-client-ports.md) | application 의 외부 클라이언트 직접 의존 끊기 — ai · 화자 분리 · 도구 연동 · 채팅 스트림 · 인증 흐름 포트 | heymoa-server | `PRO-57-I08` | [APP-977](https://linear.app/minswon/issue/APP-977) |
+| [`PRO-57-I52`](issues/PRO-57-I52-api-common-move.md) | api 모듈 이전 — 응답 봉투 · 전역 예외 핸들러 · 보안 체인 · 인증 컨트롤러 | heymoa-server | `PRO-57-I26`, `PRO-57-I23`, `PRO-57-I28` | [APP-982](https://linear.app/minswon/issue/APP-982) |
+| [`PRO-57-I53`](issues/PRO-57-I53-api-move-mcp-oauth.md) | api 모듈 이전 — MCP · OAuth 인가 서버 · 에이전트 위임 컨트롤러 | heymoa-server | `PRO-57-I52` | [APP-987](https://linear.app/minswon/issue/APP-987) |
+| [`PRO-57-I54`](issues/PRO-57-I54-migration-resources-to-persistence.md) | 마이그레이션 리소스의 영속 모듈 이전 — Flyway 위치 · 중복 점검 경로 | heymoa-server | `PRO-57-I22` | [APP-992](https://linear.app/minswon/issue/APP-992) |
+| [`PRO-57-I55`](issues/PRO-57-I55-api-move-consumers-schedulers.md) | api 모듈 이전 — 큐 소비자 · 스케줄러(realtime 소속 제외) | heymoa-server | `PRO-57-I52`, `PRO-57-I31` | [APP-998](https://linear.app/minswon/issue/APP-998) |
+| [`PRO-57-I56`](issues/PRO-57-I56-persistence-split-foundation-notification.md) | 영속 분리 기반 — 감사 기반 클래스 · 식별자 부여 · 조회 투영 규약 (알림으로 증명) | heymoa-server | `PRO-57-I27`, `PRO-57-I35` | [APP-949](https://linear.app/minswon/issue/APP-949) |
+| [`PRO-57-I57`](issues/PRO-57-I57-persistence-split-transcript-body.md) | 영속 분리 9 — 전사 발화 · 공백 · 오디오 객체 | heymoa-server | `PRO-57-I38`, `PRO-57-I06` | [APP-954](https://linear.app/minswon/issue/APP-954) |
+| [`PRO-57-I58`](issues/PRO-57-I58-persistence-split-auth-integration.md) | 영속 분리 10 — 인증 · 도구 연동 (세션 토큰 · 데스크톱 인증 흐름 · 도구 연결) | heymoa-server | `PRO-57-I56` | [APP-959](https://linear.app/minswon/issue/APP-959) |
+| [`PRO-57-I59`](issues/PRO-57-I59-post-merge-deploy-check.md) | 병합 뒤 배포 점검 — 헬스체크 · 로그 키 · 지표 이름 · 대시보드 · 알림 | heymoa-server | `PRO-57-I47` | [APP-962](https://linear.app/minswon/issue/APP-962) |
+| [`PRO-57-I60`](issues/PRO-57-I60-core-cut-kernel.md) | 공용 계층 이동 0 — realtime 이 쓰는 커널(노트 · 전사 · 워크스페이스 멤버십 · 공통 타입) | heymoa-server | `PRO-57-I06`, `PRO-57-I08`, `PRO-57-I10`, `PRO-57-I11`, `PRO-57-I12`, `PRO-57-I16`, `PRO-57-I18`, `PRO-57-I20`, `PRO-57-I23`, `PRO-57-I29`, `PRO-57-I50` | [APP-973](https://linear.app/minswon/issue/APP-973) |
+| [`PRO-57-I61`](issues/PRO-57-I61-team-implementation-rules.md) | 팀 구현 규칙 반영 — 모듈 구조 · 의존 방향 · 새 코드의 위치 · 테스트 배치 | heymoa-server | `PRO-57-I33`, `PRO-57-I37`, `PRO-57-I46` | [APP-979](https://linear.app/minswon/issue/APP-979) |
 
 ## 착수 조건
 
