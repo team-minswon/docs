@@ -33,3 +33,16 @@ dependsOn: [PRO-57-I01]
 
 - PRD: `projects/PRO-57-하나의-boot-안에서-ws와-api-경계-분리/prd.md`
 - 프로젝트 문서: `docs/architecture.md`, `docs/qa.md`
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-07, 250건 한도 정리). 날짜는 모두 2026-10-07 이다.
+
+### APP-946
+
+- PR: heymoa-server#362(프로젝트 브랜치 squash `31b36d5f`).
+- 저장소 루트 기준 helper `support/RepoLayout.kt` 를 만들었다. 루트가 하나인 구조와 모듈마다 있는 구조 모두에서 전체 소스를 돌려주고 소스가 없으면 실패한다. 소스·설정·계약 파일을 읽는 테스트 5곳(`BaseExceptionMappingTest`·`PackageLayoutTest`·`ApplicationYamlTest`·`AsyncApiMessageCoverageTest`·`AsyncApiContract`)이 이를 거친다. 테스트 내용은 바꾸지 않았다.
+- 새 시험 `RepoLayoutTest` 7건(루트 하나·둘, 빈 소스 실패, helper 소스 수 = `git ls-files` 소스 수).
+- 검증: `test` 작업 디렉터리를 `src/test/kotlin` 으로 임시 변경(커밋 안 함)해도 대상 테스트가 통과한다. 같은 설정에서 변경 전 코드는 2곳이 실패해 설정이 적용됨을 확인했다. 기준선 대조는 계약 해시·리스너·인벤토리 동일, 테스트 목록은 새 시험 7줄만 늘었다. `./gradlew spotlessCheck build` 통과(3분 39초, 2931건 실패 0).
+- 설계와 달라진 것: 없다.
+- 남은 위험: 루트 탐색은 `settings.gradle.kts` 위치에, 소스 수 단언은 `git` 실행에 의존한다(`.git` 없는 환경에서는 이 단언이 실패). 모듈 탐색 깊이 4는 현재·예상 구조 기준이다. `ContextInventoryIT` 는 출력을 `user.dir/build` 에 쓰므로 모듈 작업 디렉터리에서 돌면 위치가 달라져 모듈 분할 이슈에서 확인이 필요하다.

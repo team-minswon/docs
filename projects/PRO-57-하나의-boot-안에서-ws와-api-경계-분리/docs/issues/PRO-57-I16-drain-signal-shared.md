@@ -37,3 +37,18 @@ ALB 해제 판정 뒤 발행하는 드레인 신호 타입은 realtime 의 노�
 
 - PRD: `projects/PRO-57-하나의-boot-안에서-ws와-api-경계-분리/prd.md`
 - 프로젝트 문서: `docs/architecture.md`, `docs/qa.md`
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-07, 250건 한도 정리). 날짜는 모두 2026-10-07 이다.
+
+### APP-966
+
+- PR: heymoa-server#372(프로젝트 브랜치 커밋 `12a4f3dd`).
+- `LoadBalancerDrainingEvent` 를 `common/application` 에서 `shared/application/event` 로 `git mv` 했다. `rg -l LoadBalancerDrainingEvent src/main/kotlin` 4개 파일(타입·발행 1·구독 2)이 모두 같은 위치를 import 한다. 발행 쪽(스케줄러·ECS 클라이언트)은 그대로 뒀다.
+- `ContextClosedEvent` 리스너 순서 측정: 이동 전 `AgentChatStreamPump.onShutdown` → `TranscriptionDrainScheduler.onShutdown` 으로 이슈가 요구한 순서(펌프 먼저)와 같아 보고할 어긋남이 없었다. 펌프에 `@Order(LOWEST_PRECEDENCE - 1)`, 드레인에 `@Order(LOWEST_PRECEDENCE)` 로 고정했다.
+- 시험: `DrainSignalIT` 는 신호 한 번에 실제 STOMP 노트 구독 소켓이 닫히고 펌프 `closeWindow` 가 예약됨을 확인한다. `ShutdownListenerOrderTest` 는 펌프의 `@Order` 를 지우면 실패함을 확인했다.
+- `EventTimingScanner` 가 `LOWEST_PRECEDENCE - n` 꼴을 읽게 고쳤다(기존 정규식은 `- 1` 을 1로 읽었다). 기준 파일 `event-listener-timing.txt` 의 `ContextClosedEvent` 줄을 「@Order 로 고정」으로 갱신하고 `architecture.md` 에 `@Order` 고정 기준 한 항목을 더했다.
+- 검증: rebase 후 `./gradlew spotlessCheck build` 통과(4분 33초). 허용 목록 변화 없음, 테스트 목록 감소·개명 0.
+- 설계와 달라진 것: 숫자 `@Order(1)`·`(2)` 대신 `LOWEST_PRECEDENCE` 기준으로 고정했다. 숫자를 쓰면 두 리스너가 `@Order` 없는 스프링 인프라 리스너 앞으로 가기 때문이다. 결과적으로 이동 전과 달라진 것은 펌프가 인프라 리스너보다 앞서게 된 것 하나이고, 펌프는 닫기 창 값만 적어 영향이 없다고 판단했다. SSE 쪽 통합 단언은 실제 SSE 연결에 AI·Valkey 스트림이 필요해 펌프 private 필드 `closeWindow` 를 리플렉션으로 읽는다.
+- 남은 일: `baseline/listeners.txt`(I01 산출물)와 `listeners.sh compare` 가 `AgentChatStreamPump#onShutdown`·`TranscriptionDrainScheduler#onShutdown` 두 줄의 `order=@Order(...)` 차이를 낸다. 예상된 차이이며 기준선 파일은 건드리지 않았고 갱신 시점은 모듈 컷 단계(I31 근처)에서 정한다. `DrainSignalIT` 의 소켓 종료 대기에 최대 약 10초가 든다.
