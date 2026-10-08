@@ -67,3 +67,12 @@ web 은 저장 직전 캐시 기준 3자 병합(`mergeDraft`)으로 창을 좁�
 - [x] `expected*` 를 안 보내는 기존 시험이 그대로 통과한다
 - [x] `./gradlew spotlessCheck build` — 무관한 기존 실패 1건 외 통과(위 「빌드」)
 - [x] 계약 미러(docs) 반영 — web 미러는 APP-778
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-08, 250건 한도 정리).
+
+- PR: heymoa-server #309(dev `c5c64dea`), 계약 미러·spec docs #133(main `31650b2`) — docs 를 먼저 병합했다. 병합 순서는 docs #133 → server #309 → web [APP-778](../APP-778/spec.md). 미러에는 이 변경분만 옮겼고 경로 수는 74 그대로다.
+- 리뷰: 레포 `code-review` skill 의 subagent 로 P1·P2 0건, P3 6건 중 5건 반영. `codex exec review` 는 기본 모델 `gpt-6.1-sol` 을 이 계정이 거절해 돌지 못했고, `-m gpt-6-sol review --base origin/dev` 로 다시 돌려 결함 0건이었다.
+- 배포 뒤 확인할 것(운영 배포는 이 기록 시점에 아직): 참여자 저장이 평소처럼 200 이고, web 이 `expected*` 를 보내기 전에는 409 `NOTE_PARTICIPANTS_CONFLICT` 가 0건이어야 한다.
+- 무관한 기존 결함 `DeleteNoteServiceIT`(Linux JVM 나노초 시계 vs DB 마이크로초 절삭)는 이슈로 다룰지 정하지 않았다.
