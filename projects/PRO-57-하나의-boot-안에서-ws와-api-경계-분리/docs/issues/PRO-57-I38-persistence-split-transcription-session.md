@@ -35,3 +35,17 @@ dependsOn: [PRO-57-I06, PRO-57-I13, PRO-57-I27, PRO-57-I35, PRO-57-I56]
 
 - PRD: `projects/PRO-57-하나의-boot-안에서-ws와-api-경계-분리/prd.md`
 - 프로젝트 문서: `docs/architecture.md`, `docs/qa.md`
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-08, 250건 한도 정리).
+
+### APP-976 (heymoa-server#410, 프로젝트 브랜치 squash `8b585035`)
+
+- `TranscriptionSession` 을 core 의 순수 도메인 모델(JPA 모름, 임대·펜싱·핸드오버 판정 메서드 유지, `restore(...)` 복원)로, persistence 에 `TranscriptionSessionEntity`(`AuditableJpaEntity` 상속, `from`/`toDomain`/`reflect`)를 두었다. 쓰기 전용 열(`insertable=false, updatable=false`)은 `reflect` 가 쓰지 않고, 조건부 UPDATE(`renewLease` 등)와 `@Modifying(clearAutomatically)` 는 persistence 에 그대로다. JPQL 엔티티 이름과 Q 클래스 참조를 고쳤다.
+- 변경 감지에 기대던 지점을 모두 명시 `save` 로 바꿨다: `attach` 의 `activate`(예전 자동 flush 순서를 지키려 `findEarliestStartedAt` 앞에서 저장)·본체(넘겨받기 UPDATE 앞)·만료된 READY(`noRollbackFor` 라 예외 전에 저장), `sealAudio`·`resealClosed`·`complete`·`interrupt`, `InterruptOpenTranscriptionSessionHandler.interrupt`(봉인+중단 한 번에), `SettleTimedOutMeetingAudioHandler`. 프로덕션에서 `save` 반환값을 쓰는 곳은 `StartTranscriptionSessionService` 뿐이다. 테스트 준비 코드는 persistence testFixtures 의 `TranscriptionSessionStore` 한 곳으로 모았다.
+- 초안과 달라진 점: 「순수 규칙을 도메인 서비스로 옮긴다」는 하지 않았다. 규칙이 이미 모델 메서드와 `OpenSessionTakeover`·`MeetingAxis` 에 있어 새 서비스는 이름만 바꾸는 이동이 되기 때문이다.
+- 테스트 변경: 개명 1건 — `TranscriptionPersistenceBehaviorIT` 의 `save 없이 변경 감지로 세션과 회의의 변경이 커밋에 실린다` → `세션은 명시 저장하고 회의는 변경 감지로 두 변경이 커밋에 실린다`(세션이 명시 저장이라 제목이 거짓이 되어서이며 단언은 그대로). `CoreEntityOpenTest` 의 core 엔티티 목록에서 `TranscriptionSession` 을 뺐고, core 단위 테스트 2개(`TranscriptionSessionLifecycleHandlerTest`·`SettleTimedOutMeetingAudioHandlerTest`)에는 목 저장소에 `save` 스텁만 더했다.
+- `harness/rules/architecture.md` 에 녹음 세션이 더한 세 점을 반영했다(쓰기 전용 열은 모델이 읽기만, 조건부 UPDATE 는 영속 모듈에 유지, 모델 변경 뒤 UPDATE 를 부를 때는 `save` 를 UPDATE 앞에).
+- 검증: APP-959 위로 rebase 후 `clean spotlessCheck build` 3분 28초 통과. 계약 해시·리스너 처리 시점 동일, 테스트 감소 0·개명 1·추가 합계는 APP-949 2건 + 이 이슈 2건(`TranscriptionSessionRepositoryIT`). 마이그레이션 변경 0. `entity-declarations.txt` 1줄 삭제, 추가 0.
+- 남은 위험: 낡은 스냅샷을 오래 들고 `save` 하면 그 사이 조건부 UPDATE 가 민 `leaseUntil`/`lastChunkAt` 을 되돌릴 수 있다(변경 감지 때도 같은 노출이었고, 서비스는 잠근 뒤 읽은 모델만 저장한다). `AuditableJpaEntity` 와 `AuditableEntity` 두 벌은 I46 까지 공존한다.

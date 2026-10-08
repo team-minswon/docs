@@ -39,3 +39,17 @@ dependsOn: [PRO-57-I52, PRO-57-I31]
 ## 위험과 열린 질문
 
 I23 의 스캔 루트 일반화가 선행돼 있어야 규칙 테스트가 오탐·누락 없이 돈다(I52 경유). 병행 중인 내부 REST 작업과 같은 파일을 이동하므로 착수 조건(병행 브랜치와의 충돌 범위 확인)을 닫은 뒤 병합한다. 프로젝트 브랜치를 `origin/dev` 에 다시 맞추고, 병행 브랜치와 겹치는 파일을 다시 세고, 먼저 병합될 순서를 확인하고, 충돌을 푼 뒤 전체 `./gradlew spotlessCheck build` 를 통과시킨다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-08, 250건 한도 정리).
+
+### APP-998 (heymoa-server#400, 프로젝트 브랜치 squash `698390ba`)
+
+- 조립 모듈(루트 `src/main`)에 있던 `@Scheduled`·`@SqsListener` 선언 파일 10개를 `git mv` 로 `api/src/main/kotlin/<같은 경로>` 에 옮겼다(100% rename, 내용 변경 없음): `AgentChatTurnWatchdogScheduler`·`AgentOAuthCleanupScheduler`·`AnalysisRequestExpiryScheduler`·`DesktopAuthCleanupScheduler`·`DiarizationScheduler`·`OutboxPublishScheduler`·`SqsMessageListener`·`TranscriptAnalysisPublishScheduler`·`SettleTimedOutMeetingAudioScheduler`·`TranscriptionWatchdogScheduler`. `DesktopAuthCleanupScheduler` 는 APP-982 가 import 하지 않아 남아 있던 것이라 함께 옮겼다.
+- realtime 에는 `TranscriptionDrainScheduler`·`TranscriptionLeaseScheduler`·`NoteTopicSubscriptionInterceptor`(`@Scheduled` 1개)만 남았다.
+- 전용 풀 설정(`OutboxSchedulerConfig`·`SummaryRedispatchSchedulerConfig`)은 APP-990 이 이미 api 로 옮겨 풀 이름 상수를 import 하는 스케줄러와 같은 모듈이 됐고, 컴파일러가 조립 클래스 import 를 요구하지 않아 포트 우회는 없다. `SchedulingConfig`·`ClockConfig`·스케줄 주기·풀 크기·빈 이름은 그대로다.
+- `harness/rules/architecture.md` 모듈 절에 한 문장 추가, 계획·`rg` 결과는 heymoa-server 의 `docs/issues/APP-998-api-queue-consumers-schedulers/plan.md`. 빌드 설정·규칙 테스트·허용 목록은 건드리지 않았다.
+- 완료 기준 확인: `rg -n '^ *@(Scheduled|SqsListener)[(]'` 결과 루트 `src/main` 0건·api 9개 파일·realtime 3개 파일. `PackageLayoutTest` 와 `ApplicationYamlTest` 가 모든 모듈 소스를 읽고(`RepoLayout.kotlinSources()` 가 전 모듈의 `src/main/kotlin` 을 읽음) 통과. `EventListenerTimingBaselineTest` 통과. 계약 해시 동일(openapi3 `2f7b0792…`·asyncapi `56b8892c…`). 인벤토리가 이동 전 커밋(`375cb2c6`)의 `ContextInventoryIT` 인벤토리와 `diff` 동일. 프로젝트 브랜치 head(`375cb2c6`) 위 `clean spotlessCheck build` 통과(4분 20초, kover 포함).
+- 안 한 것: `:api:build` core 단독 확인·jar·docker·단일 jar 기동 health UP·SQS 리스너 자동 시작 확인(`ContextInventoryIT` 가 전체 컨텍스트 기동을 덮는다). 기준선 파일과 직접 맞대면 보이는 테스트 19줄 감소는 앞선 이동 이슈들의 테스트 패키지 이동 흔적이고 이 이슈는 테스트 파일을 건드리지 않았다. 리스너·인벤토리 기준선 차이도 이 이슈 이전부터 있었다(대표적으로 `TranscriptAnalysisRunCompletedEvent` 의 같은 order 리스너 둘의 순서 — APP-963 에서 기록).
+- 초안과 달라진 점: 없다. 남은 위험: `architecture.md` 모듈 절은 APP-1002·APP-987 과 같은 줄을 고쳐 충돌할 수 있다.

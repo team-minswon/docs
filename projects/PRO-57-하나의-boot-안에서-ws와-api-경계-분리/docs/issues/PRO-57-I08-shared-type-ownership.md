@@ -41,3 +41,18 @@ dependsOn: [PRO-57-I04]
 ## 위험과 열린 질문
 
 예외 매핑을 소스 스캔으로 검사하는 테스트가 새 위치를 읽는지 확인한다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-08, 250건 한도 정리).
+
+### APP-981 (heymoa-server#366, 프로젝트 브랜치 squash)
+
+- 공용 위치를 새 패키지 `com.heymoa.shared`(`domain/`: 열거형·값 객체, `application/exception/`: 예외, `application/`·`infra/`: 후속 이슈용 자리)로 정하고 `harness/rules/architecture.md` 에 적었다. `common` 에 두지 않은 이유는 APP-988(common 해체 1)이 `common` 의 `domain` 을 비우고 APP-986 이 `common` 을 해체하기 때문이다. `BoundaryRuleTest` 의 층 순서에 `common` 바로 위로 `shared` 를 넣었다(예외가 `common` 의 `BaseException` 을 상속).
+- 8파일을 `git mv` 로 옮겼고 내용 변경은 `package`·`import` 줄뿐이다: `ProjectNotFoundException`·`MeetingAlreadyEndedException`(→ `shared.application.exception`), `ParticipantNotInNoteException`(→ `note`), `InvalidDesktopAuthException`(→ `integration`), `KnowledgeReference`·`KnowledgeTaskStatus`·`TranscriptionSessionStatus`·`TranscriptionSessionEndReason`(→ `shared.domain`), `KnowledgeNodeOrigin`(→ `analysis`).
+- 후방 import 허용 목록이 72줄에서 53줄로 줄었다(추가 0). `transcription→analysis` 쌍은 사라졌다.
+- 문자열 참조 점검: 옮긴 타입을 가리킨 JPQL 5곳과 전체 이름 표기 1곳(`TranscriptionSessionJpaRepository`)을 `com.heymoa.shared.domain.…` 으로 고쳤고 영속 통합 테스트가 통과한다. 옮긴 파일에 로거 선언이 없어 로거 이름은 불변이고 `BaseExceptionMappingTest` 는 새 위치를 읽어 통과한다.
+- 범위 판단: `MeetingAxis` 는 옮겼다가 되돌렸다(`AudioGaps`·`CaptureContract` 를 참조해 옮기면 `transcription`↔`note` 순환이 생김). `DiarizationProperties` 는 APP-974 몫, `MeetingAnalysisFlowStatus` 는 APP-984 몫으로 남겼다.
+- 검증: APP-969 위에서 다시 맞춘 전체 `./gradlew spotlessCheck build` 통과(3분 10초). 기준선 대조(계약 해시·리스너·인벤토리 동일, 테스트는 늘어난 시험만).
+- 설계 판단: `KnowledgeNodeOrigin` 을 `analysis` 로 둔 것이 APP-952 설계와 어긋나면 패키지만 바꾸는 기계적 이동으로 다시 옮기면 된다.
+- 남은 위험: `shared/domain` 에 `@Embeddable`(`KnowledgeReference`)이 있어 영속 분리(APP-976~)가 이 파일도 함께 다뤄야 한다(APP-991 에서 처리됨). 병행 브랜치가 옛 패키지로 import 하면 병합 때 import 한 줄을 고쳐야 한다.
