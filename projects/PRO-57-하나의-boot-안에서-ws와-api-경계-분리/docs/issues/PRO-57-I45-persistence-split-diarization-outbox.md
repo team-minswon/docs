@@ -31,3 +31,16 @@ dependsOn: [PRO-57-I39, PRO-57-I07]
 
 - PRD: `projects/PRO-57-하나의-boot-안에서-ws와-api-경계-분리/prd.md`
 - 프로젝트 문서: `docs/architecture.md`, `docs/qa.md`
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-07, 250건 한도 정리).
+
+### APP-948
+
+- 병합: heymoa-server PR #418(프로젝트 브랜치에 squash `a30a45c8`). APP-999 위로 rebase한 뒤 다시 빌드했다(`architecture.md` 충돌 2곳은 양쪽 문단 보존).
+- 한 일: `DiarizationJob`·`DiarizationTurn`·`SpeakerAssignment`·`SegmentSpeakerAssignment`·`OutboxEvent` 를 JPA를 모르는 core 모델과 persistence 의 `…Entity` 로 갈랐다. `DiarizationSegmentMapping`(`@Embeddable`)은 일반 data class 가 되고 짝은 `DiarizationSegmentMappingEmbeddable` 이다. `@QueryProjection` 4개는 `SpeakerSegmentRow`·`SpeakerTurnRow`·`DiarizationJobStatusRow`·`AssignedSpeakerRow` 로 옮기고 포트가 돌려주던 투영 4개는 일반 data class 로 바꿨다. 잠금 건너뛰기·임대 쿼리·조건부 UPDATE 는 persistence 에 그대로다.
+- 변경 감지 의존 지점을 명시 `save` 로 바꾼 곳: `PublishOutboxHandler.publish`(미룸·발행·실패 세 경로), `DiarizationJobStateHandler`(`releaseLease`·`interrupted`·`finish`), `ReceiveDiarizationResultHandler.receive`(종결 3경로, `DiarizationCompletedEvent` 발행 앞), `AssignSpeakerLabelHandler`·`AssignSegmentSpeakerService`, `DiarizationJobRepositoryImpl.claimNext`(포트는 그대로, 저장소 안에서 모델로 옮겨 `startAssembling` 한 뒤 반영). `save` 반환값은 `CreateDiarizationJobOnMeetingEnd` 가 `job.id` 로 로그·이벤트에 쓴다.
+- 검증: `clean spotlessCheck build` 3분 24초 통과(3052건). 계약 해시 동일, 리스너 동일, 테스트 감소 0, 추가 10건(`DiarizationRepositoryIT` 7, `OutboxEventSaveIT` 3). 임대·아웃박스 동작 테스트는 단언 변경 없이 통과했다(준비 코드의 `save` 추가와 Hibernate 통계 클래스 이름 변경만). `OutboxEvent` IDENTITY id 는 `save` 반환값에만 채워진다(`OutboxEventSaveIT`). 공용 계층의 diarization/outbox JPA 매핑 선언 0건, 마이그레이션 변경 0. `entity-declarations.txt` 6줄 삭제, 추가 0.
+- 초안과 달라진 점: `DiarizationJob.mappings` 를 `Lazy` 로 든다(평범한 리스트면 수천 줄을 매번 싣는 APP-744 문제가 되살아난다. `DiarizationJobJpaRepositoryIT` 의 SQL 문장 수 단언이 그대로 통과). 아웃박스 `save` 는 id 가 없는 새 행에만 `OutboxEventSaved` 를 낸다(집은 행의 발행·실패 표시는 전에도 알림이 없었다). 화자 분리 모델에는 감사 시각을 싣지 않았고(읽는 곳 없음) 아웃박스 모델에는 실었다(`OutboxEventRepositoryIT` 가 `createdAt` 을 읽음).
+- 남은 위험: `save` 누락은 컴파일이 못 잡는다. `PublishOutboxHandler` 에 분기를 더할 때 그 경로의 `save` 를 확인해야 한다. `mappingResult` 는 트랜잭션 안에서 처음 읽어야 한다(전과 같은 제약). `AuditableEntity` 와 `AuditableJpaEntity` 는 I46 까지 공존한다.
