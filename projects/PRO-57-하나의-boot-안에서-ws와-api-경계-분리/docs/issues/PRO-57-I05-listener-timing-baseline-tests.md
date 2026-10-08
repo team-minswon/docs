@@ -34,3 +34,17 @@ dependsOn: [PRO-57-I01, PRO-57-I02]
 
 - PRD: `projects/PRO-57-하나의-boot-안에서-ws와-api-경계-분리/prd.md`
 - 프로젝트 문서: `docs/architecture.md`, `docs/qa.md`
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-08, 250건 한도 정리). 아래 SHA 는 프로젝트 브랜치 위의 커밋이며, 프로젝트 브랜치는 heymoa-server PR #423(`42fdb7d3d`)으로 `dev` 에 squash 병합됐다.
+
+APP-969, heymoa-server PR #365, 프로젝트 브랜치 squash `16f31ae2`.
+
+- 기준 목록 `src/test/resources/baseline/event-listener-timing.txt`(리스너 22줄, 발행 지점·직접 `afterCommit`·`@EnableAsync` 53줄, 이벤트별 실행 순서 8줄, 커밋 뒤·비동기 리스너 재시도 줄)를 소스 스캐너가 읽어 맞대는 `EventListenerTimingBaselineTest`(8건)를 만들었다. 키는 리스너·이벤트 단순 이름이라 패키지와 경로에 의존하지 않는다. `src/main` 은 바꾸지 않았다.
+- `@EventListener` 를 `@TransactionalEventListener` 로 일부러 바꿔 확인했다: `리스너 RevokeToolConnectionsOnMembershipEnded (이벤트 WorkspaceMembershipEndedEvent): 기준 처리 시점=SYNC, 실제 처리 시점=AFTER_COMMIT` 로 실패했고 되돌렸다.
+- 롤백 통합 시험: 동기 도메인 리스너 4개 클래스(`CreateDiarizationJobOnMeetingEnd`·`RevokeToolConnectionsOnMembershipEnded`·`RevokeAgentDelegationsOnMembershipEnded`·`ApplyLateMeetingRelationsHandler`)가 같은 트랜잭션 안에서 효과가 보이고 롤백 뒤 사라짐을 단언한다(기존 IT 3개에 4건, 새 IT 2건, 새 컨텍스트 없음). 기존·신규 대응표는 계획 문서에 있다.
+- 리스너가 둘 이상인 이벤트 8개에 실행 순서와 영향 판단을 적었다. `@Order` 는 어디에도 없고 영향이 있는 것은 `ContextClosedEvent` 하나다(드레인이 최대 25초 막으므로 채팅 펌프가 먼저 돌아야 하는데 지금 순서는 빈 등록 순서의 우연). 고정은 APP-966(I16)이 맡았다.
+- 기준선 대조: 계약 해시·인벤토리 동일, `listeners.sh` 차이 없음, 테스트는 새 시험만 증가. `./gradlew spotlessCheck build` 통과(2945건 실패 0), APP-964 위에서 다시 맞춘 뒤 관련 시험 재통과.
+- 초안과 달라진 점은 없다.
+- 남은 일: APP-944 의 `listeners.sh` 는 `fun x() = afterCommit { … }` 처럼 `fun` 과 같은 줄의 `afterCommit {` 를 세지 못해 `baseline/listeners.txt` 에 그 줄이 빠져 있다(이 이슈의 기준 목록은 포함). 고치려면 `listeners.sh` 와 `listeners.txt` 를 함께 갱신하는 후속이 필요하다. 정적 분석이라 빈 등록 순서(런타임)는 못 보고, 변수·메서드 참조로 발행하는 이벤트는 `(변수)`·`(메서드 참조)` 로 나온다(현재 한 곳).

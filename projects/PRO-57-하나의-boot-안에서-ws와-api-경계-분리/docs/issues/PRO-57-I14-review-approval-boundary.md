@@ -42,3 +42,18 @@ dependsOn: [PRO-57-I05, PRO-57-I11, PRO-57-I48]
 ## 위험과 열린 질문
 
 확정은 같은 트랜잭션·스냅샷 안에서 읽어야 한다. 읽기 포트를 끼운 뒤에도 REPEATABLE_READ 트랜잭션 안에서 호출되는지 확인한다. 만료 정리가 프로젝트 수명주기 로그를 쓰므로 I50 과 같은 파일을 바꾼다. 경계의 소속은 이 초안의 spec 이 정한다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-08, 250건 한도 정리). 아래 SHA 는 프로젝트 브랜치 위의 커밋이며, 프로젝트 브랜치는 heymoa-server PR #423(`42fdb7d3d`)으로 `dev` 에 squash 병합됐다.
+
+APP-952, heymoa-server PR #386(프로젝트 브랜치에 squash `1dcfb3a5`). APP-972·977·986 과 겹쳐 rebase 충돌 셋을 손으로 풀었다(`RecordExpiredAnalysisRequestsHandler`·`ReceiveMeetingAnalysisCallbackService`·`backward-imports.txt`).
+
+- 분석 입력 조립(`ReadMeetingAnalysisSourceHandler`)의 프로젝트 조회를 APP-994 의 `ProjectReader` 로 바꿨다. 분석 입력이 읽는 `workspaceId`·`approvalVersion` 이 이미 `ProjectView` 에 있어 포트 값은 늘리지 않았다.
+- 콜백 검증과 대체 대상 조회의 프로젝트 지식 읽기는 분석이 소유한 `ProjectKnowledgeReader`(`hasNode`·`hasTask`·`nodeOrigins`)로 읽고, 구현은 `project/application/ProjectKnowledgeReaderImpl` 이다.
+- 만료 정리의 프로젝트 몫은 분석이 소유한 포트 `ProjectAnalysisExpiryRecorder` 로 풀었고 구현은 프로젝트 application 의 `RecordExpiredProjectAnalysisRequestsHandler` 다. 초안이 「옮기거나 포트로 푼다」로 열어 둔 것을 포트로 택한 이유는, 핸들러를 둘로 쪼개면 스케줄러가 트랜잭션 두 개를 돌려 커밋이 갈라지기 때문이다. 수명주기 로그는 APP-972 의 `ProjectAnalysisLifecycle` 포트를 받는다.
+- 확정 경계(별도 spec 은 없고 plan 이 그 역할): 확정은 한 `REPEATABLE_READ` 트랜잭션에서 검토본 읽기, 프로젝트 지식 쓰기, 승인 기록, 이벤트 발행을 하며 소속은 프로젝트다(프로젝트 → 분석 방향이라 허용 방향). `BoundaryRuleTest` KDoc 과 `harness/rules/architecture.md` 에 반영했고 확정 규칙·격리·재시도는 건드리지 않았다.
+- 새 포트 구현에는 `@Transactional` 을 달지 않았다. 입력 조립은 `CaptureMeetingAnalysisRequestHandler` 의 `REPEATABLE_READ` 트랜잭션 안에서, 콜백 검증은 `ReceiveMeetingAnalysisCallbackService` 의 `@Transactional` 안에서 불리므로 호출자의 격리와 스냅샷을 그대로 쓴다.
+- 허용 목록에서 분석 → 프로젝트 5줄 삭제(추가 0). 완료 기준 `rg` 결과 없음. 확정 통합·인수 테스트와 `EventListenerTimingBaselineTest` 통과, 계약 해시 동일, 테스트 목록 감소·개명 0건. 기존 테스트 수정은 `ReceiveMeetingAnalysisCallbackServiceIT` 가 서비스를 생성자로 직접 만드는 곳의 인자 타입뿐이다.
+- `./gradlew spotlessCheck build` 전체 통과(단독 4분 4초, APP-977·986 과 쌓은 최종 상태 3분 14초). 계약 해시·테스트 대조는 APP-972 위로 rebase 하기 전 상태에서 했고, rebase 뒤에는 전체 빌드로 갈음했다.
+- 만료 정리의 로그·카운터 호출 순서가 한 칸 달라졌다(DB 처리 순서·`afterCommit` 등록 순서·로그 문구·키·레벨·로거 이름은 같다). `ProjectAnalysisLifecycleLog`·`RecordExpiredAnalysisRequestsHandler` 의 패키지는 옮기지 않았다.

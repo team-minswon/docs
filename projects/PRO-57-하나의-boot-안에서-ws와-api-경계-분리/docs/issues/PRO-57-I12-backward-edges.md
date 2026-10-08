@@ -38,3 +38,18 @@ dependsOn: [PRO-57-I11]
 
 - PRD: `projects/PRO-57-하나의-boot-안에서-ws와-api-경계-분리/prd.md`
 - 프로젝트 문서: `docs/architecture.md`, `docs/qa.md`
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-08, 250건 한도 정리). 아래 SHA 는 프로젝트 브랜치 위의 커밋이며, 프로젝트 브랜치는 heymoa-server PR #423(`42fdb7d3d`)으로 `dev` 에 squash 병합됐다.
+
+APP-943, heymoa-server PR #371, 프로젝트 브랜치 `35689d73`.
+
+- 노트 삭제가 분석 요청 식별자를 모으는 일을 `NoteDeletionContributor` 포트(노트 소유, 분석 구현)로 바꿨다. 가드 다음·삭제 전, 같은 트랜잭션에서 부른다. 가드 순서와 아웃박스 세 건 페이로드(예산·잘림 포함)는 그대로이고 `DeleteNoteServiceTest`·`DeleteNoteServiceIT` 단언도 무변경으로 통과했다.
+- `AudioObjectStore` 를 `shared/application` 으로 `git mv` 했다. package·import 줄만 바뀌었고 S3 구현의 위치·동작은 그대로다.
+- `TranscriptionMetrics` 가 `ProjectReader`(APP-994 의 포트)를 쓴다.
+- 허용 목록 `backward-imports.txt` 에서 3줄 삭제, 추가 0. 완료 기준의 `rg` 두 건은 결과가 없다. `architecture.md` 의 포트 예외 문장과 `shared/application` 구조 줄을 고쳤다.
+- `./gradlew spotlessCheck build` 통과(4분 34초). 계약 해시(openapi3 `2f7b0792…`, asyncapi `56b8892c…`)와 리스너 처리 시점 기준선은 같다. 인벤토리 beans 1268→1270(새 빈 `analysisRequestNoteDeletionContributor` 와 APP-994 의 `projectReaderImpl`)은 의도한 증가다.
+- 초안과 달라진 점은 없다. 예산·잘림 계산은 노트 쪽 규칙이라 `DeleteNoteService` 에 남겼고 포트 반환형은 `List<String>` 하나다.
+- 남은 일: `DeleteNoteService → diarization.DiarizationProperties` 는 I08 몫이라 허용 목록에 남았다가 I18(APP-974)에서 지웠다.
+- 위험: `NoteDeletionContributor` 구현이 없는 조립이면 요청 식별자가 빈 목록이 되어 ai 가 느린 길로 찾는다. 지금은 분석이 항상 있어 문제가 없다.

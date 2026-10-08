@@ -38,3 +38,17 @@ application 이 `<도메인>.infra` 의 설정 타입(`*Properties`)과 실행�
 ## 위험과 열린 질문
 
 노트 삭제 서비스처럼 I12 가 바꾸는 파일과 겹친다. 먼저 병합되는 쪽 위로 다른 쪽이 맞춘다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-08, 250건 한도 정리). 아래 SHA 는 프로젝트 브랜치 위의 커밋이며, 프로젝트 브랜치는 heymoa-server PR #423(`42fdb7d3d`)으로 `dev` 에 squash 병합됐다.
+
+APP-974, heymoa-server PR #377, 프로젝트 브랜치 `a2142061`.
+
+- application 이 읽는 `@ConfigurationProperties` 데이터 클래스 12개를 `git mv` 로 `com.heymoa.shared.infra` 로 옮겼다. prefix·키·기본값은 불변이고 파일 내용은 package 줄만 바뀌었으며, 같은 패키지에서 import 없이 쓰던 13곳에 import 를 추가했다.
+- 실행기·스케줄러 이름 상수 3개(`ANALYSIS_DISPATCH_EXECUTOR`·`OUTBOX_KICK_EXECUTOR`·`SUMMARY_REDISPATCH_SCHEDULER`)를 각 Config 의 companion 에서 `shared/infra/ExecutorNames.kt` 최상위 `const val` 로 옮겼다(이름 불변, 로거를 선언한 Config 클래스는 옮기지 않음).
+- 완료 기준: 넓힌 `rg` 결과 없음, `@ConfigurationProperties` 17줄 목록이 이동 전후 `diff` 가 비어 있음, `@ConfigurationPropertiesScan`(`com.heymoa` 루트)이 새 위치를 그대로 찾아 기동 통합 테스트가 전부 통과(인벤토리에 Properties 빈 12개가 새 패키지 이름으로 뜸).
+- `backward-imports.txt` 에서 `DeleteNoteService → diarization.infra.DiarizationProperties` 1줄 삭제(추가 0, APP-947 이 지운 줄과 겹쳐 둘 다 지움). 규칙 문서는 `architecture.md` 의 `shared/infra` 구조 줄에서 `(후속)` 삭제, 「대기·간격·시한」 절에 Properties 를 둘 자리 한 문장 추가, `AGENTS.md` infra 줄 정렬.
+- 프로젝트 브랜치 head(`998e2d3a`) 위 rebase 뒤 `./gradlew spotlessCheck build` 전체 통과(6분 6초). 계약 해시 동일, 테스트 목록 감소·개명 0건.
+- 초안과 달라진 점: (1) `ToolProvider` 를 `integration/domain` 에서 `shared/domain` 으로 옮겼다. `IntegrationProperties` 가 `Map<ToolProvider, …>` 를 들고 있어 안 옮기면 `shared` 가 도메인을 import 하게 된다. 열거형이고 영속이 이름 문자열이라 안전하며 전체 이름 문자열(JPQL 등) 참조가 없음을 `rg` 로 확인했다. (2) `FlacEncoder.ENCODE_TIMEOUT` 을 `DiarizationProperties` companion 으로 옮겼다(값 10분 동일). (3) 완료 기준 `rg` 는 목적지 `shared.infra` 도 잡으므로 `(?!common)` 을 `(?!common|shared)` 로 넓혀 돌렸다.
+- 기준선 차이: 리스너 대조는 `@Order` 두 줄(APP-966), 인벤토리는 Properties 빈 이름의 패키지 변경과 앞선 이슈가 더한 빈 둘이다. 기준선 갱신은 모듈 컷 단계에서 정한다.

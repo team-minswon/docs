@@ -42,3 +42,17 @@ dependsOn: [PRO-57-I21]
 ## 위험과 열린 질문
 
 공용 계층이 임시로 JPA·Querydsl 어노테이션을 가지는 구간의 규칙(허용 범위, 제거 시점)을 이 초안이 확정한다. 공용 계층의 포트 시그니처에 나오는 라이브러리 타입은 소비 모듈에서도 보여야 해서(보이지 않으면 `Cannot access class` 컴파일 오류) 의존 노출 범위를 이 초안에서 정한다. 후속 이슈가 병합된 뒤에는 이 이슈를 단독으로 되돌리지 않고 병합의 역순으로 되돌린다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-08, 250건 한도 정리). 아래 SHA 는 프로젝트 브랜치 위의 커밋이며, 프로젝트 브랜치는 heymoa-server PR #423(`42fdb7d3d`)으로 `dev` 에 squash 병합됐다.
+
+APP-1000, heymoa-server PR #375, 프로젝트 브랜치 `bca93771`(head `48b1cf04` 위 rebase 뒤 `./gradlew spotlessCheck build` 3분 32초 통과).
+
+- `settings.gradle.kts` 에 `core`·`persistence`·`infra`·`api`·`realtime` 다섯 모듈을 선언했다(소스는 아직 없음). 의존 방향: `persistence`·`infra`·`api`·`realtime` 은 `core` 만 의존하고, 루트(조립 모듈)가 다섯 전부를 의존하며, `core` 는 아무것도 의존하지 않는다(`./gradlew :<모듈>:dependencies` 로 확인). `core`(임시)와 `persistence` 에만 `persistence-conventions`(KSP·Querydsl·kotlin-jpa·allopen)를 붙였다. 새 모듈이 모두 같은 컴파일러 옵션·`LANG`·힙 2g·toolchain 25·`kover`·`spotless` 를 받는다(Q7).
+- 양방향 컴파일 차단: `compile-block.sh` 가 `api → realtime`, `realtime → api` 모두 `Unresolved reference` 로 실패하고 오류가 위반 파일(`Importer.kt:3:26`)을 가리킴을 확인했고, 되돌린 뒤 통과한다. I33 최종 재확인도 같은 스크립트를 쓴다.
+- 수직 절편 결정(기록 위치는 server 저장소 `docs/issues/APP-1000-empty-modules-and-slice/plan.md`): Q 타입은 엔티티·투영을 선언한 모듈의 KSP 가 만든다. `@QueryProjection` DTO 는 `persistence` 에 두고 `core` 포트는 일반 타입을 돌려준다. `core` 가 임시로 `api(data-jpa)`·`api(hypersistence-utils)` 를 노출하며, I46(APP-950)에서 되돌릴 임시 항목 표와 `internal` 방침(영구 목록 / 테스트 이동 때 되돌릴 목록)이 plan 에 있다. `TranscriptionWaits` 세 선언은 영구 목록에 APP-993(I29)이 열었다고 반영했다.
+- 프록시 기동: 확인용 IT 3건이 통과했다(`core` 의 `@Service`+`@Transactional`·`realtime` 의 `@Component`+`@Transactional` 이 CGLIB 프록시, 감사 기반 엔티티 저장, 읽기 전용 열·네이티브 갱신이 모듈을 가로질러 동작). `kotlin-spring` 을 잠깐 빼면 같은 IT 가 기동에서 실패함도 확인한 뒤 원복했다. 절편 코드는 남기지 않았다(새 엔티티를 규칙 테스트가 막고 운영 컨텍스트에 임시 빈을 남기기 싫어서).
+- `docker build -f deploy/app/Dockerfile .` 기본 타깃 통과, `bootJar` 의 `BOOT-INF/lib/` 에 다섯 모듈 jar 가 실린다. 계약 해시·리스너 처리 시점 동일, 테스트 목록 감소 0, `BoundaryRuleTest` 허용 목록 변화 없음. `harness/rules/architecture.md` 에 「모듈 의존 방향」 절을 추가했다.
+- 초안에 없던 변경: `kotlin-conventions` 에 `java-library` 를 추가하고 `persistence-conventions` 의 `querydsl-jpa` 를 `implementation` 에서 `api` 로 올렸다(포트 시그니처의 라이브러리 타입이 소비 모듈에서 `Unresolved reference` 가 되는 문제를 풀려고).
+- 위험: 모듈이 늘거나 소스가 지워진 직후 루트 `:kspKotlin` 이 `Number of loaded files in snapshots differs` 로 실패하는 일이 있었다(작업 중 세 번). `rm -rf build/kspCaches` 나 `clean` 으로 풀리고 CI·Docker 는 영향이 없다. `core` 의 임시 `api` 노출 때문에 `api`·`realtime` 도 JPA 를 컴파일에서 본다(막는 것은 I23 의 규칙 테스트, I46 에서 닫힘). `internal` 목록은 현재 소스 기준이라 I31 소속 확정 뒤 다시 대조해야 한다.

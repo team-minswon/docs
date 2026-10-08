@@ -34,3 +34,18 @@ REST 문서화·MVC 슬라이스 테스트는 `AbstractWebTest` 한 곳의 `@Web
 
 - PRD: `projects/PRO-57-하나의-boot-안에서-ws와-api-경계-분리/prd.md`
 - 프로젝트 문서: `docs/architecture.md`, `docs/qa.md`
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-08, 250건 한도 정리). 아래 SHA 는 프로젝트 브랜치 위의 커밋이며, 프로젝트 브랜치는 heymoa-server PR #423(`42fdb7d3d`)으로 `dev` 에 squash 병합됐다.
+
+APP-965, heymoa-server PR #407(프로젝트 브랜치에 squash `48ed0c9c`).
+
+- `*DocsTest` 39개, 슬라이스 `IT` 2개, `support/docs` 지원 코드, `OpenApi3Normalizer` 시험을 `api/src/test` 로 옮겼다(`AbstractWebTest` 만 내용 변경).
+- 계약 생성을 api 에서 집계한다. `:api:openapi3` 가 스니펫 수집·정규화를 하고 루트 `openapi3` 가 `build/api-spec/openapi3.yml` 로 복사한다. 정규화가 finalizer 라 복사가 먼저 도는 문제는 컨벤션 플러그인의 `mustRunAfter(openapi3)` 로 막았다.
+- 슬라이스 설정 `ApiSliceApplication`(`@SpringBootApplication @ConfigurationPropertiesScan` + `Clock`)을 새로 두어 슬라이스 컨텍스트는 한 벌이다.
+- 검증(이동 직전 HEAD 기준선 대조): 테스트 목록 차이 없음(3024건, 감소·개명 0), 계약 해시 openapi3 `2f7b0792…a7f276`·asyncapi `56b8892c…b0a53` 동일, 컨텍스트 기동 4·컨테이너 각 1 동일. 엔드포인트를 지우고 `clean openapi3` 를 돌리면 경로가 89→88개로 줄고 되돌리면 해시가 복원된다. APP-960 위로 rebase 한 뒤 `clean spotlessCheck build` 3분 28초 통과.
+- 초안에 없던 변경: testFixtures 이동(core 로 `application-test.yml`·`MeetingAnalysisResponses`·`TestTsid`, api 로 `LargeJsonController`. 루트 `GlobalExceptionHandlerApiTest` 가 같이 써서). `AbstractWebTest` 의 realtime 클래스 제외와 `ClockConfig` import 를 `ApiSliceApplication.clock()` 빈으로 대체했다. api 테스트에 actuator 스타터를 `testRuntimeOnly` 로 더했다(`SecurityConfig` 가 `EndpointRequest` 를 읽어, 없으면 306건 실패).
+- `asyncapi/` 는 WebSocket 계약이라 realtime 몫이다(APP-968 에서 이동).
+- 첫 전체 build 에서 `TranscriptionDrainSchedulerTest` 가 한 번 실패했다가 다음 실행에 통과했다(단독 3회 재실행은 안 함).
+- 위험: api 테스트가 읽는 `application.yml` 은 빌드 시점 복사본이라 이 파일이 다른 모듈로 옮겨지면 `processTestResources` 경로를 같이 고쳐야 한다. `application-test.yml` 의 위치는 `core/src/testFixtures/resources/` 다.

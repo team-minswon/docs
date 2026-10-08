@@ -40,3 +40,16 @@ dependsOn: [PRO-57-I08]
 ## 위험과 열린 질문
 
 노트 접근 확인을 스텁하는 테스트가 반환 타입(프로젝트 엔티티)에 기대고 있어 스텁 값을 고쳐야 한다. 포트 값에 담을 항목은 착수 때 세 호출 측의 사용처를 다시 확인해 정한다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-08, 250건 한도 정리). 아래 SHA 는 프로젝트 브랜치 위의 커밋이며, 프로젝트 브랜치는 heymoa-server PR #423(`42fdb7d3d`)으로 `dev` 에 squash 병합됐다.
+
+APP-994, heymoa-server PR #369, 프로젝트 브랜치 squash `7f3c9992`(APP-984 위로 rebase 해 `architecture.md` 충돌을 풀고 전체 `./gradlew spotlessCheck build` 3분 44초 통과).
+
+- 읽기 포트 `shared/application/ProjectReader.findById(id): ProjectView?` 와 값 객체 `shared/domain/ProjectView(id, workspaceId, name, approvalVersion)` 를 만들었다. 구현 `project/infra/persistence/ProjectReaderImpl` 은 엔티티를 읽어 값으로 옮기며 빈은 하나다. 값에 담은 항목은 세 호출 측 사용처를 확인해 정했다: 노트 응답 조립은 `workspaceId`·`name`, 전사 지표는 `workspaceId`, 분석 입력 조립은 `workspaceId`·`approvalVersion`.
+- `NoteAccessHandler` 가 `ProjectReader` 를 쓰고 읽기·잠금 변종이 `ProjectView` 를 돌려주며(노트를 먼저 잠그고 그다음 프로젝트를 읽는 순서 불변), `NoteResult.from` 이 `ProjectView` 를 받는다. 스텁하던 테스트 5개는 스텁 값만 고쳤고 단언은 그대로다.
+- `harness/rules/architecture.md` 에 「도메인 사이 후방 의존을 끊는 포트는 구현이 하나여도 둔다」 예외를 적었다.
+- 완료 기준 `rg` 결과 없음. 후방 import 허용 목록 3줄 삭제(새 줄 0, 노트 → 프로젝트는 `q-join` 하나만 남음). 계약 해시·리스너 동일, 인벤토리는 새 빈 `projectReaderImpl` 한 줄만 추가(의도), 테스트는 늘어난 것만.
+- 초안과 달라진 점은 없다. 잠금 변종 포트화·호출 측·전사 지표·분석 입력 조립 전환은 범위 밖이며 뒤의 I12(APP-943)·I14(APP-952)가 같은 포트로 옮겼다.
+- 간헐 실패 2건이 계약 해시 생성용 전체 test 에서 한 번씩 났다(`TranscriptionDrainSchedulerTest` 는 단독 3회 통과, `AudioIngestHandlerTest` 는 이 이슈가 건드리지 않은 시간 의존 테스트이고 부하 중 한 번 실패). 전체 `build` 는 모두 통과했다.

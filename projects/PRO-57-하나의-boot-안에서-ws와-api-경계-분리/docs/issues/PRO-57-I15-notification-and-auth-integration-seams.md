@@ -41,3 +41,17 @@ dependsOn: [PRO-57-I09]
 ## 위험과 열린 질문
 
 리스너 예외가 초대 생성을 롤백하는 현재 직접 호출과 같은 의미를 유지해야 한다. 새 리스너를 비동기·커밋 뒤로 잘못 선언하면 이 의미가 사라지는데 I05 목록이 이를 막는다. 알림 → 워크스페이스는 읽기 조인이라 남는다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-08, 250건 한도 정리). 아래 SHA 는 프로젝트 브랜치 위의 커밋이며, 프로젝트 브랜치는 heymoa-server PR #423(`42fdb7d3d`)으로 `dev` 에 squash 병합됐다.
+
+APP-957, heymoa-server PR #382, 프로젝트 브랜치 `e84c1b74`.
+
+- `CreateWorkspaceInvitationService` 는 가입자 수신자가 있을 때만 `shared/application/event/WorkspaceInvitationCreatedEvent` 를 발행하고, 알림 쪽 `AppendWorkspaceInvitationNotificationOnInvitationCreated` 가 동기 `@EventListener` 로 받는다. 같은 트랜잭션이라 리스너 예외가 초대 생성을 롤백하는 기존 의미가 그대로다.
+- 데스크톱 연결 접점: 연동이 `DesktopConnectionPort`(`start`·`claimProvider`)·`DesktopConnectionClaim`(`callbackUri` 포함)·요청·응답 DTO·nonce 쿠키 접두어를 소유하고, 인증의 `DesktopConnectionAdapter` 가 구현해 인증 → 연동 한 방향만 남았다. `DesktopBrowserAuthHandler.callback` 의 provider 분기는 `callbackUri` 에 위임하고 만들어지는 URI 문자열은 같다. `InvalidDesktopAuthException` 은 이미 연동에 있었다.
+- 통합 테스트 2건(`CreateWorkspaceInvitationServiceIT`): 알림 저장이 실패하면 초대도 남지 않고, 초대 저장이 실패하면 알림도 남지 않는다. 대상 테이블에 INSERT 거부 트리거를 걸었다 거두는 방식이라 새 Spring 컨텍스트나 `@MockkBean` 이 없다.
+- 허용 목록 `backward-imports.txt` 에서 5줄 삭제(워크스페이스 → 알림 1줄, 연동 → 인증 4줄), 추가 0. 완료 기준의 `rg` 두 건은 결과가 없다. 기준선 `event-listener-timing.txt` 에 `listener … SYNC` 한 줄과 발행 줄(`publish … tx=ANNOT`) 한 줄을 더했고 기존 줄은 그대로다. `architecture.md` 에 두 사례를 한 문장으로 추가했다.
+- 프로젝트 브랜치 head(`d21e35c3`) 위 rebase 뒤 `./gradlew spotlessCheck build` 전체 통과(4분 47초). 계약 해시 동일, 테스트 목록 감소·개명 0건. `backward-imports.txt` 충돌 하나는 APP-970 이 지운 줄과 이 이슈가 지운 줄이 달라 둘 다 지운 상태로 풀었다.
+- 초안과 달라진 점: 초안은 「리스너 한 건만 추가」라 했지만 기준선 시험이 소스의 발행 지점과 줄 단위로 맞대므로 발행 줄이 하나 더 필요했다(기존 줄은 안 바뀜). `DesktopConnectionTicketResponse` 를 새로 만들어 응답 클래스가 `DesktopAuthorizeResponse` 와 갈렸으나 JSON 형태(`authorizeUrl`)와 문서 스키마 이름은 같아 계약 영향이 없다. 컨트롤러를 만드는 기존 시험 4건과 `AbstractWebTest`·`IntegrationControllerDocsTest` 는 주입 타입(포트)만 바뀌고 단언은 그대로다.
+- 알림 → 워크스페이스는 읽기 조인이라 남았고 범위 밖이다.
