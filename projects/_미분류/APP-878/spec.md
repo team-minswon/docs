@@ -101,3 +101,13 @@ GitHub 는 멱등 키가 없고 provider 쪽 API 변경은 이 이슈 범위 밖
 - [ ] 같은 채팅에서 같은 내용의 Linear 생성은 `tool_call_id` 가 달라도 같은 클라이언트 `id` 를 보낸다. 채팅이나 내용이 다르면 다른 `id` 다.
 - [ ] 드레인 컷 시험에서 쓰기를 삼킨 턴이 `settle_seconds + WRITE_PROTECT_SECONDS` 안에 정리되고, `test_manifest` 가 `seconds + settle + 보호 + 닫기 여유 <= stopTimeout` 을 지킨다.
 - [ ] ai 레포 검증 명령(`CLAUDE.md` 의 검사 넷)이 통과한다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-08, 250건 한도 정리).
+
+- PR: [heymoa-ai#250](https://github.com/team-minswon/heymoa-ai/pull/250), dev `de02d341`(squash 병합, 2026-10-05). APP-880(#249)·APP-872(#251) 병합 뒤 두 번 rebase 해 충돌을 풀었다.
+- 재현: 가짜 쓰기 도구로 취소가 도구 안으로 들어가 `done` 이 안 찍히는 것을 확인했다. Linear 멱등 키는 `tool_call_id` 기반이라 재승인에서 이중 생성이 가능했다.
+- 된 것: 승인된 쓰기만 `shield` 로 보호하고 최대 `WRITE_PROTECT_SECONDS`(8초)까지 끝나기를 기다린다. 보호 시간과 drain 대기의 합이 stopTimeout 안인지 `test_manifest` 가 확인한다. 끊긴 `handoff_*` 호출에는 「실행 여부 불명」 문구를 이력에 채운다. Linear 멱등 키는 채팅 id 와 생성 인자 해시로 바꿨다. 보호 시간은 코드 상수이고 이력 표기는 핸드오프 단위로 보수적으로 잡았다.
+- 검증: ruff·mypy·lint-imports·단위 3760건 통과. 직전 rebase 에서 통합 415건 통과했고, 마지막 rebase 뒤에는 전체 pytest·통합을 돌리지 않았다.
+- 남은 것: 보호 시간 8초가 충분한지 실측하지 못했다. 보호 시간 안에 쓰기가 끝나도 이력에는 불명으로 남는다. GitHub 중복 방지는 기존 guard 와 불명 안내까지다. 계약 문서 `agent-chat-flow.md`(163행 부근)·`asyncapi-server-ai.yml` 의 「도구 실행 중간에는 안 끊긴다」는 코드와 어긋나 있고 수정은 사람의 docs PR 몫이다.
