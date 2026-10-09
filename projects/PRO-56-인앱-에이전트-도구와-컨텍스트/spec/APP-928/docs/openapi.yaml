@@ -1,0 +1,43 @@
+# 검토용 제안이다. 정본은 contracts/specs/openapi3-ai.yml 이고, 구현이 먼저 반영된 뒤 정본을 고친다.
+# 이번 변경에 필요한 것만 담는다: 턴·재개 요청에 더하는 선택 필드 noteStates · requestedAt.
+# 상태 값 목록은 openapi3-server.yml 의 노트 응답 meetingStatus 와 MeetingAnalysisFlowResponse.status 가 정본이라
+# 여기서 enum 으로 묶지 않는다. ai 는 판정에 쓰는 값만 알고, 모르는 값은 판정에 걸리지 않는 값으로 본다.
+openapi: 3.1.0
+info:
+  title: heymoa-ai 채팅 요청 노트 상태 (APP-928 제안)
+  version: proposal
+paths: {}
+components:
+  schemas:
+    NoteState:
+      type: object
+      required: [noteId, meetingStatus, analysisFlowStatus]
+      properties:
+        noteId:
+          type: string
+          description: 같은 요청의 noteIds 에 있는 노트. 없는 노트면 ai 가 버린다
+        meetingStatus:
+          type: string
+          description: server 노트 응답의 meetingStatus 와 같은 값
+        analysisFlowStatus:
+          type: string
+          description: server MeetingAnalysisFlowResponse.status 와 같은 값
+    AgentChatMessageRequestAddition:
+      description: AgentChatMessageRequest 와 ResolveToolApprovalRequest 에 더하는 필드. 둘 다 같다
+      type: object
+      properties:
+        noteStates:
+          type: array
+          description: >-
+            server 가 턴 시작 때 찍은 범위 노트의 상태. 재개 요청은 턴 시작 때와 같은 값을 보낸다.
+            없거나 비면 ai 는 noteIds·projectIds 유무로 profile 을 고른다.
+            개수 상한은 noteIds 와 같다(domain/entities/chat.py 의 MAX_SCOPE_ITEMS).
+          items:
+            $ref: "#/components/schemas/NoteState"
+        requestedAt:
+          type: string
+          format: date-time
+          description: >-
+            턴 시작 시각을 표시용 현지 시각으로 보낸다. 오프셋을 붙인다(예: 2026-10-06T20:30:00+09:00).
+            server 가 그 턴의 USER 메시지 행 생성 시각을 server 가 정한 시간대로 바꿔 싣고, 재개 요청에도 같은 값을 보낸다.
+            다른 공개 시각 필드(UTC Instant)와 달리 표시용이다. 없으면 ai 는 상황 블록에서 시각을 뺀다.
