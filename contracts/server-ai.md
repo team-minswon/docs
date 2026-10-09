@@ -131,16 +131,16 @@ sequenceDiagram
 |---|---|
 | `GET /internal/v1/notes/transcript-cursors` | discovery — 어느 노트에 일이 있나. **힌트**다 |
 | `GET /internal/v1/notes/{noteId}/transcript` | 확정 전사와 종료 경계. **정본**이다 (`after`·`limit`) |
-| `GET /internal/v1/notes/{noteId}/classification-snapshot` | 분류 입력 스냅샷 — batch·context window·후보 head |
-| `PUT /internal/v1/notes/{noteId}/classification-runs/{runKey}` | 분류 결과 apply. `runKey`가 멱등 키다 |
-| `GET /internal/v1/notes/{noteId}/classification-runs/{runKey}` | terminal 결과 복구 조회 |
-| `GET /internal/v1/notes/{noteId}/context-candidate-operations` | 후보 operation 증분 피드 (APP-497) — ai가 cycle 밖에서 당겨 색인에 append |
+| `GET /internal/v1/notes/{noteId}/transcript-analysis-snapshot` | 전사 분석 입력 스냅샷 — batch·직전 문맥·OPEN 명제 head |
+| `PUT /internal/v1/notes/{noteId}/transcript-analysis-runs/{runId}` | 분석 결과 apply. `runId`가 멱등 키다 |
+| `GET /internal/v1/notes/{noteId}/transcript-analysis-runs/{runId}` | 결과가 불명일 때 terminal 결과 복구 조회 |
+| `GET /internal/v1/notes/{noteId}/proposal-changes` | 명제 변경 증분 피드 (`since`·`limit`) — ai가 cycle 밖에서 당겨 색인에 append |
 
 경계 규칙 넷:
 
 1. **apply는 노트당 직렬화된다.** server가 Note 행 락으로 순서를 보장하므로 ai는 같은
    노트에 apply를 동시에 보내지 않는 것만 지키면 된다.
-2. **거절은 terminal이다.** 같은 `runKey` 재시도는 저장된 응답을 그대로 재생한다(422·409).
+2. **거절은 terminal이다.** 같은 `runId` 재시도는 저장된 응답을 그대로 재생한다(422·409).
    거절 사유 식별자는 server 내부(로그·`rejection_reason`)에만 남고 **응답 계약에는 없다**
    (APP-507) — ai는 payload를 보내기 전에 operation별 evidence role 규칙을 스스로 검사해
    위반 delta를 drop하는 쪽이 맞다.

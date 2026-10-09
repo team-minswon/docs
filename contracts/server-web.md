@@ -99,7 +99,7 @@ snapshot을 다시 읽고, 비활성 목록은 stale로 표시되어 다음 사�
 |---|---|
 | 대화 만들기·목록 | `POST` · `GET /v1/workspaces/{workspaceId}/agent-chats` |
 | 진입점 | `POST /v1/agent-chats/{chatId}/messages` (SSE 중계) |
-| 이어받기 | `GET /v1/agent-chats/{chatId}/events` — 끊긴 뒤 커서로 잇는다. 프레임은 같다 |
+| 이어받기 | `GET /v1/agent-chats/{chatId}/turns/{turnId}/events` — 끊긴 뒤 커서로 잇는다. 프레임은 같다 |
 | 턴 중지 | `POST /v1/agent-chats/{chatId}/turns/{turnId}/cancel` |
 | 도구 승인 | `POST /v1/agent-chats/{chatId}/approvals/{approvalId}/resolve` |
 
@@ -130,7 +130,7 @@ flowchart TB
 | operation | 생성은 되는가 | 왜 못 쓰나 | 대신 |
 |---|---|---|---|
 | `POST /v1/agent-chats/{chatId}/messages` | 됨 | 응답이 `text/event-stream`인데 생성 클라이언트가 본문을 한 덩어리로 읽는다 | 수기 SSE 리더 |
-| `GET /v1/agent-chats/{chatId}/events` | 됨 | 위와 같음 | 수기 SSE 리더 |
+| `GET /v1/agent-chats/{chatId}/turns/{turnId}/events` | 됨 | 위와 같음 | 수기 SSE 리더 |
 | `GET /v1/workspaces/{workspaceId}/integrations/{provider}/authorize` | 됨 | **302 리다이렉트** — 본문이 HTML이라 JSON 파싱이 깨진다. 실제 서버도 외부 제공자로 브라우저를 보낸다 | 브라우저 최상위 이동 |
 
 **네이티브 `EventSource`를 못 쓰는 이유는 별개다** — GET 전용이라 요청 본문을 실을 수 없다. 두 제약이 겹쳐 SSE 두 경로가 수기 구현이 됐다.
