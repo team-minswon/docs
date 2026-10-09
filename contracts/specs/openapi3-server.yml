@@ -937,6 +937,7 @@ paths:
                       - text: "이번 주 배포 이슈부터 볼게요"
                         startMs: 0
                         speaker: "김민수"
+                        speakerAssigned: true
                       analysis:
                         overview: "배포 이슈 논의…"
                         actionItems: "- APP-123 수정…"
@@ -2436,6 +2437,10 @@ paths:
                         displayName: "박서준"
                         noteCount: 3
                         createdAt: "2026-07-14T01:02:03Z"
+                      totalCount: 1
+                      hasMore: false
+                      nextDisplayName: null
+                      nextGuestId: null
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -20785,6 +20790,7 @@ components:
               type: "array"
               items:
                 required:
+                - "speakerAssigned"
                 - "startMs"
                 - "text"
                 - "speaker"
@@ -20806,6 +20812,12 @@ components:
                     description: "확정(final) 전사 본문, 시간순"
                     nullable: false
                     example: "이번 주 배포 이슈부터 볼게요"
+                  speakerAssigned:
+                    type: "boolean"
+                    description: "speaker 가 참여자 지정으로 풀린 이름이면 true. 「화자 A」 라벨이나 null\
+                      \ 이면 false"
+                    nullable: false
+                    example: true
             meetingStatus:
               type: "string"
               description: "회의 상태 (NOT_STARTED·IN_PROGRESS·PAUSED·ENDED)"
