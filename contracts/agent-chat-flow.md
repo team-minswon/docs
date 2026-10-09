@@ -166,6 +166,7 @@ sequenceDiagram
 | 명령의 길 | 요청·승인·거절·중지는 HTTP. server → ai 도 HTTP(`202`). ai → server HTTP 는 내부 경로(`/internal/v1/…`, `X-Internal-Token`)뿐이다 — 컨텍스트·읽기와, **사용자가 승인한 쓰기**에 한한다 |
 | 에이전트 읽기 (APP-927) | 새 내부 읽기 경로는 `requestedBy`(userId)·`turnId`를 싣는다. server 는 그 턴이 살아 있고 대화 소유자 == `requestedBy`이며 지금도 멤버인지 본다. 응답에는 이메일 주소가 없다 |
 | 에이전트 쓰기 (APP-927) | 쓰기는 `approvalId`·`requestedBy` 필수. 판정은 화면과 같은 서비스가 한다. 승인 하나 = 요청 하나(처음 실행한 요청의 해시에 묶임, 다르면 `AGENT_APPROVAL_INVALID`). 같은 요청 재시도는 실행 기록에서 첫 응답을 돌려준다. 승인 뒤 충돌은 바꾼 필드만 덮어쓰고 `overwritten`으로 알린다. 검토 확정·녹음·회의 종료·삭제·관리 기능은 열지 않는다 |
+| 카드 범위 (APP-938) | 턴에 노트·프로젝트 카드를 붙였으면 server 가 대상이 카드 범위 안인지 본다. 프로젝트 카드는 그 프로젝트·노트·할 일, 노트 카드는 그 노트·그 프로젝트의 할 일·프로젝트 상세(읽기). 여러 장이면 합집합, 카드가 없으면 워크스페이스 전체. 범위 밖이면 403 `AGENT_SCOPE_DENIED`(쓰기는 승인을 쓰지 않음, 일괄 쓰기는 그 항목만). 목록·검색은 막지 않고 범위로 좁힌다 |
 | 턴 노트 상태 (APP-927) | server 가 턴 시작 때 범위 노트의 `meetingStatus`·분석 흐름 상태를 찍어 턴 행에 두고, 시작·재개 요청에 `noteStates`·`requestedAt`으로 같은 값을 싣는다(재개 때 다시 판정하지 않음). ai 가 먼저 배포된 뒤 server 설정으로 켠다 |
 | 저장(정산) | 턴이 끝날 때 한 번, 종료 프레임을 먼저 본 쪽(리더·취소·1초 워치독)이 스트림을 읽어 THINKING·TOOL·ASSISTANT 행과 턴 상태를 조건부 UPDATE 로. 중지·실패면 부분 답 |
 | 대화 상태 | full state는 AI의 checkpointer 소유. server는 턴 행 + 표시용 사본만 |
