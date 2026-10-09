@@ -10235,6 +10235,40 @@ paths:
           nullable: false
           pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
         example: "0HZX2K7M9Q4AD"
+      - name: "limit"
+        in: "query"
+        description: "한 쪽 크기. 보내지 않으면 50개"
+        required: false
+        schema:
+          type: "string"
+          description: "한 쪽 크기. 보내지 않으면 50개"
+          nullable: false
+          minimum: 1
+          maximum: 100
+        example: 20
+      - name: "afterUpdatedAt"
+        in: "query"
+        description: "이어 읽기 커서의 마지막 활동 시각(1970-01-01T00:00:00Z ~ 9999-12-31T23:59:59.999999Z,\
+          \ 밖이면 짝 여부와 무관하게 400). 응답의 nextUpdatedAt 을 그대로 보낸다. afterChatId 와 함께 보낸다"
+        required: false
+        schema:
+          type: "string"
+          description: "이어 읽기 커서의 마지막 활동 시각(1970-01-01T00:00:00Z ~ 9999-12-31T23:59:59.999999Z,\
+            \ 밖이면 짝 여부와 무관하게 400). 응답의 nextUpdatedAt 을 그대로 보낸다. afterChatId 와 함께 보\
+            낸다"
+          nullable: false
+          format: "date-time"
+        example: "2026-07-14T01:02:03Z"
+      - name: "afterChatId"
+        in: "query"
+        description: "커서의 짝. 같은 시각 안에서 이 id 보다 작은 것부터. 응답의 nextChatId 를 그대로 보낸다"
+        required: false
+        schema:
+          type: "string"
+          description: "커서의 짝. 같은 시각 안에서 이 id 보다 작은 것부터. 응답의 nextChatId 를 그대로 보낸다"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0K9GVJT2C4Q2A"
       responses:
         "404":
           description: "요청한 리소스를 찾을 수 없음"
@@ -10273,6 +10307,9 @@ paths:
                         title: "새 대화"
                         updatedAt: "2026-07-21T00:00:00Z"
                         runningTurn: null
+                      hasMore: true
+                      nextUpdatedAt: "2026-07-21T00:00:00Z"
+                      nextChatId: "0K9GVJT2C4Q9Z"
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -15612,11 +15649,14 @@ components:
         data:
           required:
           - "chats"
+          - "hasMore"
+          - "nextUpdatedAt"
+          - "nextChatId"
           type: "object"
           properties:
             chats:
               type: "array"
-              description: "최근 50개. updatedAt 내림차순"
+              description: "대화 목록. updatedAt 내림차순"
               items:
                 required:
                 - "chatId"
@@ -15667,6 +15707,23 @@ components:
                     example: "2026-07-14T01:02:03Z"
                     format: "date-time"
               nullable: false
+            hasMore:
+              type: "boolean"
+              description: "뒤에 더 있는지"
+              nullable: false
+              example: false
+            nextUpdatedAt:
+              type: "string"
+              description: "다음 요청의 afterUpdatedAt. hasMore 가 false 면 null"
+              nullable: true
+              example: "2026-07-21T00:00:00Z"
+              format: "date-time"
+            nextChatId:
+              type: "string"
+              description: "다음 요청의 afterChatId. hasMore 가 false 면 null"
+              nullable: true
+              example: "0K9GVJT2C4Q2A"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
           description: "성공 응답 데이터"
           nullable: false
         success:
