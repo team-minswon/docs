@@ -125,3 +125,14 @@
 - [ ] `after=`·`Last-Event-ID`·무커서 접속이 `stream.attach` 의 서로 다른 `cursor` 로 센다.
 - [ ] 새 시리즈는 첫 정산 전에도 0 으로 보인다.
 - [ ] `./gradlew spotlessCheck build` 가 통과한다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-08, 250건 한도 정리).
+
+- PR: [heymoa-server#343](https://github.com/team-minswon/heymoa-server/pull/343), dev `5c756102`(squash 병합, 2026-10-05).
+- 된 것: 첫 내용 프레임·첫 본문·종결 공백 히스토그램, 실행 중 턴 수 게이지, `relay_finished` 의 실패 코드·정산 주체(`settler`: pump·watchdog·stop·send) 라벨, 워치독 생존 지표, SSE 재접속·`after=` 사용 카운터를 추가했다.
+- 설계와 달라진 것: 승인 카드가 있었던 턴은 사람의 승인 대기가 섞여 첫 내용·첫 본문·공백 히스토그램에서 뺐다. 활성 턴 게이지에는 `traffic` 라벨을 넣지 않았다(턴마다 대화 조회가 필요해 1초 틱 비용이 는다). 히스토그램 버킷은 분포를 보기 전의 보수적 값이라 조정이 필요할 수 있다.
+- 검증: dev(APP-874·875 포함) 위에 합친 조합의 `./gradlew spotlessCheck build`(시험·kover 포함)를 통과했다. `codex exec review` 는 돌리지 않았고, 운영에서 지표가 실제로 채워지는지는 배포 뒤 확인이 필요하다.
+- 한계: `stream.attach` 의 `after` 는 새로고침 뒤 커서 이어받기와 명시적 재접속을 가르지 못한다.
+- 만든 근거: 시험에서 첫 프레임까지 p95 6.8초 대 첫 글자까지 p95 17.4초로, 기존 `agentchat_turn_start_delay_seconds` 가 `message_start` 시각까지만 재서 검색 연결 대기·CPU 대기를 놓친다는 것이 이 지표를 만든 근거였다.

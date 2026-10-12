@@ -122,3 +122,13 @@ DB 칸과 큐 메시지 형식을 바꾸지 않는다. 옛 일꾼과 새 일꾼�
 - [ ] 위 수신에서 notifier 가 예외를 올리면 핸들러가 그 예외를 올려 메시지가 남는다
 - [ ] run 이 TERMINAL 이 아니거나 없으면 지금처럼 INFO 로그만 남기고 참이다
 - [ ] `uv run ruff check . && uv run mypy && uv run lint-imports --cache-dir .cache/import-linter && uv run pytest` 통과
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-07, 250건 한도 정리).
+
+- 구현: heymoa-ai PR #248, dev `dab006b5`(2026-10-05). 브랜치 `fix/app-871/shutdown-owner-callback-resend`, plan 은 ai 저장소 `docs/issues/APP-871-shutdown-owner-callback-resend/plan.md`.
+- 배경: 두 결함 모두 운영에서 아직 실행된 적이 없다(재수신·인수 0건). 다만 배포가 하루 6회 안팎이라 언제든 밟을 수 있다. callback 이 server 5xx·시간 초과로 실패한 메시지는 90~120초 뒤 다시 전달되고, server 의 12분 한도는 회의는 `createdAt`, 프로젝트는 `generationRequestedAt` 기준이다.
+- 범위 밖으로 둔 이유: 전사 색인 `replace_all` 의 판 단위 버전 비교는 별건이다. 같은 요청의 좀비는 입력이 같아 멱등이고, 위험은 서로 다른 요청의 낡은 색인이라 소유 토큰이 아니라 버전 비교가 필요하다.
+- 검증: ruff·mypy·import-linter 통과. 전체 pytest 4,161건 통과, 5건 실패는 모두 `test_task_definitions.py`(인프라 스크립트 시험)이고 BSD sed 비호환으로 이 변경 이전부터 실패한다. 머지 직전 관련 시험 735건 통과.
+- 미확인: 이슈 종료(2026-10-05) 시점에는 배포 전이라 운영 동작을 확인하지 못했다. 이후 ai Deploy run 37282244962(SHA `de02d341`, td `heymoa-ai:49`, 2026-10-05)부터 운영에 나갔다(워크플로 기록). 운영 동작 확인은 이슈에 기록되지 않았다.

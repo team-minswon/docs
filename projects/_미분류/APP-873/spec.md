@@ -4,6 +4,8 @@
 
 > **정정(2026-10-05)**: 사용자 결정으로 `ANALYSIS_LEASE_RENEWAL_ENABLED` 플래그를 두지 않는다. 갱신은 항상 켜지고, 되돌리는 방법은 이미지 되돌림이다. 아래 「플래그」·「플래그 off」·「플래그로 끄면」·「플래그 없이 바로 바꾸기」 서술은 이 정정으로 대체된다. `lease_seconds` 는 갱신 정책이 없는 시험·구성의 값으로 남는다.
 
+> **정정(2026-10-06, APP-914)**: 갱신 정책의 TTL 을 85초, 주기를 10초로 바꿨다. 아래 TTL 75 · 주기 15 서술은 이 정정으로 대체된다. DB 단절 48초는 정책 판단을 위한 가정이므로 아래 「DB 단절 48초(p3 실측)」 문구도 실측치로 취급하지 않는다. 새 값은 DB 단절과 복구 대기 여유를 가정한 정책 선택이며 운영 장애 내성을 실측한 것이 아니다. 값의 정본은 heymoa-ai `heymoa.yml` 의 `analysis_queue.lease_renewal` 이고, 근거는 [APP-914 spec](../APP-914-analysis-lease-budget/spec.md) 에 있다.
+
 - 이슈: [APP-873](https://linear.app/minswon/issue/APP-873) — 선행 [APP-872](https://linear.app/minswon/issue/APP-872)
 - 프로젝트: 미분류
 - 영향받는 서비스: heymoa-ai

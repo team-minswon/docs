@@ -10,7 +10,7 @@
 > | 프로젝트 커뮤니티(Leiden) | **아직 구현 안 됨.** `graspologic-native` 의존성 없음 | `pyproject.toml` |
 > | 명제 독립 라벨·루브릭·벤치마크 | **부분.** 요약 손실은 AMI 20회의 「기준 요약 문장이 결과에 담긴 비율」로 쟀다. 원문 독립 주제 라벨은 미확인 | APP-603 artifact |
 >
-> 관련: APP-601(Done), APP-603(In Progress), APP-604(Backlog), APP-775, APP-823(같은 쌍 중복 관계, Backlog).
+> 관련: APP-601(Done), APP-603(In Progress), APP-604(Backlog), APP-775, APP-823(같은 쌍 중복 관계, APP-922 에 흡수).
 
 소속 lane: APP-601 RELATIONS의 관계 온톨로지·assignment와 APP-603 SUMMARY의 명제 독립 군집·Leiden. 프로젝트 변경·개념 요약에 적용하는 부분은 APP-604 PROJECT가 검증한다.
 이 문서는 기술별 참고 설계다. 별도 이슈나 구현 브랜치가 아니다. 실험은 소속 lane 구현 브랜치에서 config·run ID로 구분한다.

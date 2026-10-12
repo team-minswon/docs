@@ -52,3 +52,8 @@
 - 머지: heymoa-web [`17111c4`](https://github.com/team-minswon/heymoa-web/commit/17111c4) (dev · main)
 - 화면: `components/notes/note-panel.tsx`(노트 면), `components/notes/review/review-row.tsx`(화살표 칸)
 - 리뷰: codex 1회차 지적 없음
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-07, 250건 한도 정리).
+
+- 확인: 게이트 다섯 종 통과 — vitest 2015 · lint · typecheck · build · e2e 77. 설계 기록은 docs#163 이다.
+- 화살표 회귀는 jsdom 이 그리기 순서를 재지 못해 단위 시험으로 붙이지 않았다. 브라우저에서 화살표 자리의 `elementFromPoint` 가 줄을 덮는 버튼을 가리키는 것으로 대신 확인했다.

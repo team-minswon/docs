@@ -58,3 +58,15 @@ bridge가 없으면 일반 웹과 기존 앱은 기존 동작을 유지한다. �
 - 녹음 대기와 전송 중 제목이 실제 상태를 표시하며, 회의 제목 또는 진행 중인 회의 헤더는 기록 중에 표시한다.
 - 로그아웃·문서 교체·녹음 중지·renderer 소실 후 회의 본문이 남지 않는다.
 - 웹 필수 게이트·native 검증·코드 리뷰·Mac 팝오버 확인을 기록한다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-08, 250건 한도 정리).
+
+- 반영: heymoa-web 로컬 squash dev/main `497c8d9`(원격 push·PR 없음). 이전 단계 로컬 squash `07c4c6a`, 운영 웹 reporter 배포 `160f2a1`(Vercel production READY, heymoa.app 별칭 확인).
+- 실제 Mac 설치 앱의 녹음 중 팝오버에서 회의명·시간·타임라인 여러 항목·필터·녹음 중지 버튼을 관측했다. 설치 ASAR SHA-256 `66d06e56c5e1160019d686589195b8e3c5bef376b6fbd5f39b3655e813457ab2`, 빌드본과 같다. 왼쪽 클릭이 팝오버, 오른쪽 클릭이 기존 메뉴다.
+- 검증: 웹 단위 2,090·E2E 87 + 필수 게이트 5, native 105, desktop typecheck, Mac package allowlist, 통합 codex 리뷰 통과. 중간 단계 수치는 단위 2,073·E2E 84·native 91.
+- 리뷰에서 바뀐 것: codex 1회차의 숨김 상태 타이머 제한 지적은 녹음 중에만 `backgroundThrottling` 을 해제하고 idle 에서 복원하도록 고쳤다. 적대적 리뷰가 시작·연결·중지 중 Stop 클릭 허용과 상태 문구 불일치를 찾아, native 전달 직전과 웹 controller 최신 phase 를 검증하게 했다. 종료 대기는 recording 도달 뒤 한 번만 Stop 을 전달하고 취소하면 의도를 지운다. 녹음이 없어도 「진행 중인 회의」라 쓰던 문구를 없애고 확인 불가·시작·중지·전송 대기를 구분했다. 최초 대기의 열기 행동은 「HeyMoa 열기」다.
+- 후속 UX: 녹음 중지 버튼 배경, 비활성 제목, 아래 중앙 화살표 누락, 닫기 SVG 정렬(실제 Chromium 에서 x/y=0 일치). 메뉴바 중지는 창을 앞으로 띄우지 않고 기존 녹음 중지 IPC 를 쓴다.
+- 남은 것: Windows 실제 실행과 두 입력·종료 OS 수용은 APP-896·894 에서 따로 추적한다. 사용자 녹음 중이라 중단·강제 종료는 하지 않았다.
+- 설계 브랜치: `docs/app-907/meeting-popover`(`55298dc`), `docs/app-907/menu-state-actions`(`61975b4`), 모음 `docs/pro-55/specs @316206b`.

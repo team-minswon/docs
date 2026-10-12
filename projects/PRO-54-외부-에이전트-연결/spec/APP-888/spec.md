@@ -3,8 +3,8 @@
 - 이슈: [APP-888](https://linear.app/minswon/issue/APP-888) — 선행 [APP-886](https://linear.app/minswon/issue/APP-886)(동의 API) · [APP-804](https://linear.app/minswon/issue/APP-804)(1단계 연결 화면) · 후속 [APP-889](https://linear.app/minswon/issue/APP-889)(연결 목록과 안내 전환)
 - 프로젝트: [PRO-54 외부 에이전트 연결](../../prd.md) — 「시나리오 · 2단계」, 「정한 것」 1·4·5
 - 영향받는 서비스: heymoa-web
-- 계약 변경: 없음. web 사본(`heymoa-web/openapi3.yml`)을 docs 미러에 맞추고 `pnpm orval` 로 동의 API 훅을 만든다. docs [`contracts/README.md`](../../../../contracts/README.md) 의 web 사본 행을 고친다
-- 읽은 문서: docs `origin/main @ 2ec7c3c` · heymoa-web `origin/dev @ 08db931` · heymoa-server `pro-54/외부-에이전트-연결 @ cced0b5c` · heymoa-server `origin/dev @ 65c251b3`
+- 계약 변경: 없음. web 사본(`heymoa-web/openapi3.yml`)을 docs `245dcbc` 의 미러로 다시 만들고 `pnpm orval` 로 동의 API 훅을 만든다. docs [`contracts/README.md`](../../../../contracts/README.md) 의 web 사본 행을 고친다
+- 읽은 문서: docs `origin/main @ 2ec7c3c` · docs `origin/main @ 001d160`(PRO-48 미러 반영, 「web 사본과 생성 훅」) · heymoa-web `origin/dev @ 08db931` · heymoa-server `pro-54/외부-에이전트-연결 @ cced0b5c` · heymoa-server `origin/dev @ 65c251b3`
 
 ## 무엇이 문제인가
 
@@ -34,6 +34,13 @@
   - 90일 쓰지 않으면 만료된다.
 - **응답 헤더:** `next.config.ts` 에 응답 헤더 설정이 없다. 지금 어느 화면에도 프레임 금지 헤더가 없다. 배포는 Vercel 이고 `vercel.json` 에도 헤더가 없다.
 - **web 사본:** web 사본 `openapi3.yml` 에 동의 API, 연결 응답의 `credentialKind`, 회수 사유 `REFRESH_TOKEN_REUSED` 가 없다. docs 미러에는 APP-886·887 이 이미 넣었다.
+- **docs main 미러에 구현 전 계약이 섞였다:** PRO-48 커밋(`4d3a4ce`, docs#151)이 server 미러에 server dev 에 아직 없는 PRO-48 계약을 넣었다. 회의 요약(`MeetingReviewSummaryResponse`)에서 `outline`·`signals`·`uncertain`·`judgment` 등이 빠지고, `/v1/notes/{noteId}/relations`·`regions`·`suggestedAssignment` 가 생겼다. server `origin/dev` 의 `MeetingReviewSummary.kt` 에는 `outline`·`signals` 가 아직 있고, web 의 회의 요약 화면이 그 필드를 쓴다.
+- **동기화 실측(web 사본 68경로 기준):**
+
+  | 동기화 기준 | 결과 |
+  |---|---|
+  | docs main `001d160` | 72경로. 동의 API 외에 PRO-48 변경(경로 1개 추가, 스키마 3개 변경·필드 삭제)이 섞인다 |
+  | docs `245dcbc`(이 spec 병합 시점, PRO-48 직전) | 71경로. 바뀌는 것은 동의 API 3경로, 스키마 4개 추가, 연결 응답 두 스키마의 `credentialKind`·`REFRESH_TOKEN_REUSED` 뿐이다 |
 
 **시험 환경의 제약.**
 
@@ -76,10 +83,11 @@ sequenceDiagram
 
 ### web 사본과 생성 훅 — 첫 작업
 
-- `scripts/sync-openapi.mjs` 로 docs 미러(`origin/main`)에서 web `openapi3.yml` 을 다시 만든다(`/internal/**` 제거). 그다음 `pnpm orval` 을 돌린다.
+- `scripts/sync-openapi.mjs` 로 **docs `245dcbc` 의 server 미러**에서 web `openapi3.yml` 을 통째로 다시 만든다(`/internal/**` 제거). 그다음 `pnpm orval` 을 돌린다.
+- 기준을 docs main 이 아닌 `245dcbc` 로 고정하는 이유는 위 실측이다. main 미러의 PRO-48 몫은 server dev 에 없는 계약이라, 넣으면 web 의 회의 요약 타입이 실제 server 와 어긋난다. PRO-48 몫은 PRO-48 이 server 에 들어갈 때 그쪽에서 동기화한다.
 - 그러면 동의 API 셋의 훅과, 연결 응답의 `credentialKind`·`REFRESH_TOKEN_REUSED` 타입이 생긴다.
 - MSW 는 새 경로의 핸들러만 더하고, 연결 목록 목 응답에 `credentialKind` 를 채운다.
-- docs `contracts/README.md` 의 web 사본 행(지금 「동기화됨 2026-09-16, APP-639」)을 고친다. 구현과 같은 흐름의 docs PR 로 한다.
+- docs `contracts/README.md` 의 web 사본 행(지금 「동기화됨 2026-09-16, APP-639」)을 고친다. 기준 커밋 `245dcbc` 와 PRO-48 몫이 빠졌다는 것을 적는다. 구현과 같은 흐름의 docs PR 로 한다.
 
 ### 입구 `/oauth/authorize`
 
@@ -182,6 +190,8 @@ sequenceDiagram
 | 프레임 금지를 `proxy.ts` 에서 붙임 | proxy 는 투기적 요청에서 돌지 않고 인증 갱신이 본업이다. 정적 헤더는 `next.config.ts` 자리다 |
 | e2e 를 목(MSW)으로만 하고 로그인·만료 이어가기는 손으로 확인 | proxy·SSR·바깥 302 가 만나는 경계가 시험 밖에 남는다. 깨질 위험이 가장 큰 자리다 |
 | APP-902 인증 e2e 설정에 가짜 API 를 붙임 | 그 설정의 시험은 API 주소가 비어 SSR 이 로그인 안 됨인 것을 전제한다 |
+| web 사본을 docs main 미러에서 통째로 만듦 | main 미러의 PRO-48 몫이 server dev 에 없는 계약이라, web 의 회의 요약 타입이 깨지고 실제 server 와 어긋난다 |
+| web 사본에 PRO-54 몫만 손으로 얹음 | 결과는 `245dcbc` 기준 동기화와 같지만 「사본은 손으로 고치지 않는다」는 web 규칙(`api-data`)을 어긴다 |
 | web 에 OAuth 기능 플래그 | 운영에서 server 가 이 화면으로 보내지 않아 숨길 이유가 없다. 켜고 끄는 자리를 server 하나로 둔다 |
 | 끝-끝을 실제 Google 로그인으로 | 사용자 계정이 필요하다. 로그인 왕복은 e2e 의 가짜 API 로, 실제 server 와의 일치는 로컬 로그인 쿠키로 본다 |
 | 끝-끝에서 모델 세션으로 도구 호출 | 사용자의 모델 로그인이 필요하다. `mcp list` 의 연결 상태·도구 목록으로 토큰이 쓰이는 것까지 확인된다 |
@@ -203,7 +213,7 @@ sequenceDiagram
 | 쿼리를 다시 붙이며 값이 달라져 server 가 다르게 읽음 | OAuth e2e(인코딩된 `redirect_uri`·`resource` 를 넣는다) · 끝-끝 | 인가 요청이 server 오류로 끝난다. 받은 원 쿼리 문자열을 그대로 붙이도록 바꾼다 |
 | 가짜 API 가 실제 server 와 갈라짐 | 끝-끝이 실제 server 로 같은 흐름을 돈다 | 가짜 API 가 생성 타입을 쓰게 해, 필드 이름이 갈라지면 타입 검사가 깨진다 |
 | 사칭된 에이전트 이름 | 막지 못한다. 돌아갈 호스트와 「확인한 앱이 아닙니다」로 사람이 판단한다 | 허락하면 그 워크스페이스 읽기가 그 에이전트로 간다. 연결 목록에서 회수한다 |
-| web 사본 동기화에 다른 이슈의 미반영 변경이 섞임 | `pnpm orval` 뒤 생성물 diff · `pnpm verify` | 섞인 변경도 계약 그대로라 맞는 내용이다. 타입이 깨지면 그 자리를 고친다 |
+| web 사본에 다른 이슈의 미반영 계약이 섞임 | 동기화 뒤 경로·스키마 차이를 세어 위 실측(71경로, 동의 API·연결 응답만)과 대조한다 · `pnpm verify` | 섞였으면 그 사본을 버리고 `245dcbc` 기준으로 다시 만든다. 생성 코드만 바뀌므로 되돌리는 비용은 커밋 하나다 |
 
 되돌릴 수 없는 변경은 없다. 위임과 토큰은 server 가 만들고, web 은 화면·헤더·생성 코드만 바꾼다.
 
@@ -215,7 +225,7 @@ sequenceDiagram
 
 ## 다 됐다고 판단하는 기준
 
-- [ ] web `openapi3.yml` 이 docs 미러에서 `/internal/**` 를 뺀 것과 같고, 동의 API 셋의 생성 훅이 있다
+- [ ] web `openapi3.yml` 이 docs `245dcbc` 미러에서 `/internal/**` 를 뺀 것과 같고(71경로), 동의 API 셋의 생성 훅이 있다
 - [ ] 로그인 안 된 인가 요청 → 로그인 → 동의 화면 → 허락하면 에이전트 콜백에 `code`·`state` 가 온다 (OAuth e2e)
 - [ ] 거절하면 에이전트 콜백에 `error=access_denied` 가 오고 허락 요청은 없다 (OAuth e2e)
 - [ ] access 쿠키만 만료된 인가 요청이 로그인 카드 없이 동의 화면에 닿는다 (OAuth e2e)

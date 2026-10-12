@@ -51,7 +51,7 @@
 
 처음 근거 파일(heymoa-ai 경로): `domain/entities/chat.py`, `application/services/scoped_search.py`, `infrastructure/tools/project_knowledge.py`, `application/dto/turn_events.py`. 넷 다 기준 커밋에 있다.
 
-실패는 코드에서 도출한 검증 사례이며 아직 빈도를 재지 않았다(범위 밖 출처 미표시만 합본 201에서 Codex 판정으로 23 → 35 → 7을 관찰, APP-830 Linear 「반영」). 기존 필터가 있다는 사실과 전체 경로에서 권한이 정확하다는 결론은 구분한다.
+실패는 코드에서 도출한 검증 사례이며 아직 빈도를 재지 않았다(범위 밖 출처 미표시만 합본 201에서 Codex 판정으로 23 → 35 → 7을 관찰, [APP-830 구현 기록](../../spec/APP-830/spec.md#구현-기록)). 기존 필터가 있다는 사실과 전체 경로에서 권한이 정확하다는 결론은 구분한다.
 
 ## Scope를 세 축으로 분리 (아직 구현 안 됨)
 

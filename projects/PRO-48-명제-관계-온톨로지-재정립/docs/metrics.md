@@ -188,4 +188,4 @@ flowchart LR
 - heymoa-ai `docs/reports/chat/20261001T202316Z-app764-agents-pool201-829/report.md` — 정답 회수율 0.8479 → 0.8203, 케이스당 비용 0.0008337 → 0.001873(불량 구간)
 - heymoa-ai `docs/reports/chat/20261001T170822Z-app764-agents-holdout-s2/report.md`
 
-나머지 수치는 이슈 본문과 `docs/issues/APP-*/artifact.html`에 있다. 레인의 채택 결정마다 `benchmarks publish`로 보고서를 남기는 것이 [완료 기준](../prd.md#다-됐다고-판단하는-기준)이다.
+나머지 수치는 이슈별 spec 의 「구현 기록」(예: [APP-829](../spec/APP-829/spec.md))과 heymoa-ai `docs/issues/APP-*/artifact.html`에 있다. 레인의 채택 결정마다 `benchmarks publish`로 보고서를 남기는 것이 [완료 기준](../prd.md#다-됐다고-판단하는-기준)이다.

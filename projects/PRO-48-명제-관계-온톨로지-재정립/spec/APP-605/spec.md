@@ -2,7 +2,7 @@
 
 > **현재 상태** (갱신: 2026-10-03)
 >
-> - 기준: heymoa-ai `origin/feat/app-605/agent-lane @ 9d6570bf`. 같은 내용이 `origin/dev`에 squash 커밋 `7e2c1a7b`(PR #237)로 들어갔다.
+> - 기준: heymoa-ai `origin/feat/app-605/agent-lane @ 9d6570bf`. 같은 내용이 `origin/dev`에 squash 커밋 `7e2c1a7b`(PR #237)로 들어갔다. 단계 줄·진행 줄의 말(APP-848)은 뒤이어 PR #245(`006d8472`)로 들어갔다.
 > - 판정: **설계대로 들어갔다.** 얇은 오케스트레이터, 회의·승인 지식 탐색 worker, 계획 갈래(`plan_write`), 한 걸음 조회, 계획 문장 진행 줄, 승인 버전 충돌 뒤 다시 읽기, 범위 밖 출처 밝히기가 모두 코드에 있다.
 > - 남은 것: 승인이 낀 특수 순서의 저장본 불일치([APP-837](https://linear.app/minswon/issue/APP-837), Backlog)와 서버 조회 보강([APP-822](https://linear.app/minswon/issue/APP-822), Backlog)은 **아직 구현 안 됨**.
 > - 관련 이슈: APP-605(부모, In Progress) · APP-764 · APP-829 · APP-830 · APP-834 · APP-836(모두 Done) · APP-837 · APP-822
@@ -277,7 +277,7 @@ flowchart TD
 - 앞머리 길이는 정책 `rendering.plan_hold_chars`이고 현재 값은 80자다(`profiles.yml`, `orchestrator/model.py`의 `holds_as_plan`).
 - 저장되는 답(`message_end.content`)은 실제로 흘린 토큰을 이은 것이다(APP-836, `stream/events.py`·`visible_text.py`). 승인으로 끊겼다 이어지는 턴도 앞 조각에서 흘린 글을 재개 조각에 넘긴다.
 - 예외 하나가 남아 있다. 한 응답 안에서 도구 호출 조각이 글보다 먼저 오고, 그 글이 80자를 넘고, 같은 턴에 승인이 끼면 저장본과 흘린 토큰이 다를 수 있다. 배포 중인 Responses API는 글을 먼저 내서 재현되지 않는다. **아직 구현 안 됨**: [APP-837](https://linear.app/minswon/issue/APP-837)(Backlog, 모델 경로를 Responses API 밖으로 바꿀 때 착수).
-- 탐색 worker 안의 도구 호출은 단계 줄로 선다. 위임 하나는 「회의 탐색 · 찾을 것」 줄로 섰다가 끝나면 발견 수와 못 찾은 수를 단다. 핸드오프와 보고 도구는 줄로 내지 않는다(`runner._is_hidden_call`).
+- 탐색 worker 안의 도구 호출은 단계 줄로 선다. 탐색 위임 자체는 줄로 서지 않는다(`ToolSpec.step_line`). 핸드오프와 보고 도구도 줄로 내지 않는다(`runner._hides_card`). 줄의 말과 고정 진행 줄은 [APP-848 spec](../APP-848/spec.md)이 정한다.
 
 지키는 지연 기준은 첫 표시(진행 줄을 포함한 첫 프레임) p95 5초 하나다. 턴 전체 시간은 관찰값이고, 복잡한 질문은 탐색 걸음이 길어져도 된다. 지표는 첫 표시 `first_token_ms`와 답 본문 첫 글자 `first_answer_ms`로 나눠 남긴다. 짝 검사(pair test, 가짜 모델로 server·ai를 함께 띄우는 시험)는 `message_start`부터 첫 `thinking_delta`·첫 `token`·끝 프레임까지를 잰다(`tests/e2e/pair/latency.py`).
 
@@ -372,11 +372,11 @@ stateDiagram-v2
 |---|---|---|
 | 보류 셋 | `docs/reports/chat/20261001T170822Z-app764-agents-holdout-s2/` | 40건, 튜닝에 쓰지 않은 합성 셋(`synthetic-holdout-cases-40`), 3회차, 판정자 `google/gemini-2.5-flash`(검증 안 함) |
 | 합본 201 | `docs/reports/chat/20261001T202316Z-app764-agents-pool201-829/` | 201건 내부 합성 셋(`chat-agent-pool-201`), 한 회차 |
-| 이슈별 | `docs/issues/APP-829-…`·`APP-830-…`·`APP-834-…`·`APP-836-…`의 `artifact.html`과 각 Linear 이슈의 「반영」 절 | — |
+| 이슈별 | heymoa-ai `docs/issues/APP-829-…`·`APP-830-…`·`APP-834-…`·`APP-836-…`의 `artifact.html`과 각 이슈 spec 의 「구현 기록」([APP-829](../APP-829/spec.md)·[APP-830](../APP-830/spec.md)·[APP-834](../APP-834/spec.md)·[APP-836](../APP-836/spec.md)) | — |
 
 - [x] 보류 셋에서 판정자 등급이 단일 구조 4.56 → 새 구조 4.92로 오르고 케이스별 12-2(p≈0.013)로 갈린다
 - [x] 보류 셋에서 근거 없는 주장 비율이 10% → 3%로 준다
-- [x] 첫 표시 p95가 5초 안이다(보류 셋 12.8초 → 3.5초. 합본 201에서 APP-829 뒤 4.2초, APP-829 Linear 「반영」)
+- [x] 첫 표시 p95가 5초 안이다(보류 셋 12.8초 → 3.5초. 합본 201에서 APP-829 뒤 4.2초, [APP-829 구현 기록](../APP-829/spec.md#구현-기록))
 - [x] 근거 충분성 판정에 질문 낱말 겹침이 남아 있지 않다(`context_sufficiency.py` 삭제)
 - [x] 오케스트레이터에 전사 통째와 명제 지도가 실리지 않는다
 - [x] 승인 버전 충돌 뒤 한 걸음 조회를 이어 간다(APP-829, `tools/knowledge_graph.py`의 `_traverse`)
