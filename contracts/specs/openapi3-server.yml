@@ -422,8 +422,8 @@ paths:
       tags:
       - "AnalysisCallback"
       summary: "회의 분석 종결 callback"
-      description: "보관한 요청의 관계·평가·요약 종결 결과를 저장합니다. 저장 커밋 후 204, 같은 결과 재전달은 204, 식별\
-        자·기존 결과 충돌은 409입니다."
+      description: "보관한 요청의 요약·관계·담당 결과를 저장합니다(중간 결과는 누적, 종결은 마지막). 저장 커밋 후 204, 같\
+        은 결과 재전달은 204, 식별자·기존 결과 충돌은 409입니다."
       operationId: "meetingAnalysisCallback"
       parameters:
       - name: "requestId"
@@ -444,46 +444,38 @@ paths:
             examples:
               meetingAnalysisCallback_Success:
                 value:
-                  requestId: "0K9GVJT2C4Q1Z"
-                  noteId: "0HZX2K7M9Q4AF"
-                  projectId: "0HZX2K7M9Q4AE"
-                  runId: "FNJAZGV0FDT4F"
+                  schemaVersion: 2
+                  runId: "0K9GVJT2C4Q1Z"
                   inputVersion: "input-version"
                   status: "TERMINAL"
-                  requestedRegions:
-                  - "RELATIONS"
-                  - "EVALUATION"
                   regions:
-                  - region: "RELATIONS"
+                  - region: "SUMMARY"
                     status: "SUCCEEDED"
                     resultVersion: "0K9GVJT2C4Q1Z"
                     result:
-                      contexts: []
-                      relations: []
-                  - region: "EVALUATION"
+                      headline: "배포 일정을 정했다"
+                      decisions: []
+                      sections: []
+                  - region: "RELATIONS"
                     status: "FAILED"
                     error:
                       code: "SOURCE_BINDING_UNAVAILABLE"
                       message: "출처 부재"
               meetingAnalysisCallback_Conflict:
                 value:
-                  requestId: "0K9GVJT2C4Q1Z"
-                  noteId: "0HZX2K7M9Q4AF"
-                  projectId: "0HZX2K7M9Q4AE"
-                  runId: "FNJAZGV0FDT4F"
+                  schemaVersion: 2
+                  runId: "0K9GVJT2C4Q1Z"
                   inputVersion: "input-version"
                   status: "TERMINAL"
-                  requestedRegions:
-                  - "RELATIONS"
-                  - "EVALUATION"
                   regions:
-                  - region: "RELATIONS"
+                  - region: "SUMMARY"
                     status: "SUCCEEDED"
                     resultVersion: "0K9GVJT2C4Q1Z"
                     result:
-                      contexts: []
-                      relations: []
-                  - region: "EVALUATION"
+                      headline: "배포 일정을 정했다"
+                      decisions: []
+                      sections: []
+                  - region: "RELATIONS"
                     status: "FAILED"
                     error:
                       code: "SOURCE_BINDING_UNAVAILABLE"
@@ -3444,6 +3436,7 @@ paths:
                         description: []
                         conclusions: []
                         openItems: []
+                        summary: null
                       agendas:
                       - ordinal: 1
                         title: "배포 일정"
@@ -3470,6 +3463,7 @@ paths:
                         description: []
                         conclusions: []
                         openItems: []
+                        summary: null
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -12052,6 +12046,7 @@ paths:
                         description: []
                         conclusions: []
                         openItems: []
+                        summary: null
                       agendas:
                       - ordinal: 1
                         title: "배포 일정"
@@ -12078,6 +12073,7 @@ paths:
                         description: []
                         conclusions: []
                         openItems: []
+                        summary: null
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -22334,12 +22330,9 @@ components:
       title: "MeetingAnalysisCallbackRequest"
       required:
       - "inputVersion"
-      - "noteId"
-      - "projectId"
       - "regions"
-      - "requestId"
-      - "requestedRegions"
       - "runId"
+      - "schemaVersion"
       - "status"
       type: "object"
       properties:
@@ -22385,9 +22378,9 @@ components:
                 description: "영역"
                 nullable: false
                 enum:
-                - "RELATIONS"
-                - "EVALUATION"
                 - "SUMMARY"
+                - "RELATIONS"
+                - "ITEM_ENRICHMENT"
               status:
                 type: "string"
                 description: "영역별 종결 상태"
@@ -22395,44 +22388,23 @@ components:
                 enum:
                 - "SUCCEEDED"
                 - "FAILED"
-        requestedRegions:
-          type: "array"
-          description: "RELATIONS, EVALUATION, SUMMARY 순서의 요청 영역"
-          items:
-            oneOf:
-            - type: "object"
-            - type: "boolean"
-            - type: "string"
-            - type: "number"
-        requestId:
-          type: "string"
-          description: "경로와 같은 요청 식별자"
+        schemaVersion:
+          type: "number"
+          description: "모양 판. 2 만 계약입니다"
           nullable: false
-          example: "0K9GVJT2C4Q1Z"
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-        noteId:
-          type: "string"
-          description: "요청 원본의 회의"
-          nullable: false
-          example: "0HZX2K7M9Q4AF"
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          example: 2
         runId:
           type: "string"
           description: "AI가 발급한 실행 식별자"
           nullable: false
           example: "0K9GVJT2C4Q1Z"
           pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-        projectId:
-          type: "string"
-          description: "요청 원본의 프로젝트"
-          nullable: false
-          example: "0HZX2K7M9Q4AE"
-          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
         status:
           type: "string"
-          description: "종결 실행만 수신합니다"
+          description: "RUNNING 은 정해진 영역만 누적해 싣고, TERMINAL 은 요청 영역을 모두 싣습니다"
           nullable: false
           enum:
+          - "RUNNING"
           - "TERMINAL"
     MeetingAnalysisFlowResponse:
       title: "MeetingAnalysisFlowResponse"
@@ -23285,8 +23257,13 @@ components:
                 - "sentences"
                 - "title"
                 - "agendaId"
+                - "summary"
                 type: "object"
                 properties:
+                  summary:
+                    type: "string"
+                    description: "안건 한 줄 요약. 회의 뒤 분석이 보냈을 때만 있고, 옛 노트·회의 중에는 null"
+                    nullable: true
                   alsoItemIds:
                     type: "array"
                     description: "이 주제에도 걸치지만 다른 주제에 소속된 항목. 안건 요약에서는 빈 배열"
@@ -23505,8 +23482,13 @@ components:
                 - "sentences"
                 - "title"
                 - "agendaId"
+                - "summary"
                 type: "object"
                 properties:
+                  summary:
+                    type: "string"
+                    description: "안건 한 줄 요약. 회의 뒤 분석이 보냈을 때만 있고, 옛 노트·회의 중에는 null"
+                    nullable: true
                   alsoItemIds:
                     type: "array"
                     description: "이 주제에도 걸치지만 다른 주제에 소속된 항목. 안건 요약에서는 빈 배열"

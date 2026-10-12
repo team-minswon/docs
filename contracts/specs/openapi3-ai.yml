@@ -1005,9 +1005,11 @@ components:
           anyOf:
           - type: string
           - type: 'null'
-          description: 새 안건의 임시 참조다. 증분 확정이 만든 안건은 `new-{번호}`, 확정한 적이 없어 개수로 자른 안건은 `split-{순번}` 이다. server 가 저장할 때 agendaId 로 푼다.
+          maxLength: 100
+          description: 새 안건의 임시 참조다. 증분 확정이 만든 안건은 `new-{번호}`, 확정한 적이 없어 개수로 자른 안건은 `split-{순번}` 이다. server 가 저장할 때 agendaId 로 푼다. server 는 100자를 넘으면 거절한다.
         title:
           minLength: 1
+          maxLength: 1000
           type: string
         completed:
           type: boolean
