@@ -72,7 +72,7 @@ sequenceDiagram
 ### 읽는 쪽
 
 - web: `GET /v1/notes/{noteId}/topics` 하나를 회의 중·뒤 같은 모양으로 읽고, 노트 토픽 메시지 `NOTE_TOPICS_CHANGED` 를 받으면 다시 읽는다(APP-926).
-- APP-827: 앞선 노트의 주제는 server 가 topics 행으로 `inputs.priorNotes` 에 싣고, 이번 노트의 topicId 는 `GET /internal/v1/notes/{noteId}/topics` 로 읽는다. 분석 요청 `inputs` 에 이번 노트의 topics 는 싣지 않는다.
+- APP-827: 앞선 노트의 주제는 server 가 topics 행으로 `inputs.priorNotes` 에 싣는다. 이번 노트의 주제는 보통 같은 요청 sections 의 topicId 나 ref 로 가리키고 server 가 저장 트랜잭션에서 ref 를 푼다(새 주제는 저장 전까지 topicId 가 없다). `GET /internal/v1/notes/{noteId}/topics` 는 회의 중·회의 뒤 확정의 출발점과, `RELATIONS_RETRY` 처럼 확정을 다시 하지 않는 요청이 이번 노트 topicId 를 읽을 때 쓴다. 분석 요청 `inputs` 에 이번 노트의 topics 는 싣지 않는다.
 
 ### 사전 안건 통합
 
