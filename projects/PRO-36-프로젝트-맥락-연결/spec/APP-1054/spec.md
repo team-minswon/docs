@@ -67,7 +67,7 @@ sequenceDiagram
 - **회의 중 확정 일꾼**: 실시간 관계 일꾼(`infrastructure/container/live_lanes.py`)과 같은 회의 담당 잡기로 노트마다 하나가 돈다. 정해진 묶음 수가 쌓일 때마다 GET 으로 직전 묶음을 받아 출발점으로 넣고 한 호출로 확정한 뒤 PUT 으로 통째로 교체한다. 마지막에 쓴 것이 이긴다. 분류 cycle 밖에서 돌아 분류를 막지 않는다.
 - **확정 규칙**(실험 채택값, 정본은 실험 코드 `benchmarks/live_agenda/v2/lean.py`·`settle.py` @ `13fc9bcb` 이고 구현 때 정책으로 옮긴다): 확정 주기, 「명제가 일정 수 미만이면 출발점 없이 전부로 새로 확정」의 문턱(`_FRESH_UNTIL` 에 해당), 출발점이 있을 때 안건마다 싣는 최근 소속 명제 수와 근거 발화 한 줄, 소속 없는 명제 상한, 빈 답 재시도 수(`settle.py` 의 `_TRIES`), 모델과 추론 강도(medium 이하). 합쳐진 안건의 나머지 명제는 대표 명제가 옮겨 간 안건을 따른다(`lean.py` 의 `_follow`). 소속이 0개 또는 1개뿐인 안건을 치우는 개수 규칙은 `planned` 안건에 적용하지 않는다(합치기는 허용).
 - **빈 답**: 안건·소속이 빈 답은 실패로 보고 재시도하고, 그래도 실패하면 직전 묶음을 그대로 둔다(PUT 하지 않음). 「안건 없음」은 정상 답이다.
-- **회의 뒤 확정**: 회의 뒤 분석의 첫 단계다. GET 으로 직전 agendaId 를 받고, 전사·요약 전부로 출발점 없이 다시 확정한 뒤, 기존 안건과 소속 명제 겹침으로 맞대어(실험 `benchmarks/live_agenda/v2/score.py` 의 `align`) 이어지는 안건에 기존 agendaId 를 싣는다. 그 결과가 callback `SUMMARY.sections` 이고, 요약은 각 안건의 문장(설명·결론·열린 항목, 근거 명제 포함)을 채운다 — 새 안건을 만들지 않는다. sections 는 지금 칸을 그대로 두고 바꿀 것만 바꾼다: 안건 참조 → `agendaId`|`ref`, members → 소속 명제 목록, `completed`·`asOfSequence` 추가, 순서 번호(ordinal) 제거(순서는 server 가 정한다). 검토 화면이 문장별 근거와 열린 항목을 쓰기 때문이다. 문장의 근거 명제는 그 안건의 소속 명제 안에서만 나온다(지금 ai DTO 규칙과 같고 server 도 검사한다). 회의 중 PUT 에서는 문장 칸이 빈 배열이다. 소속 없는 명제와 소속 0개인 `planned` 안건을 받기 위해 ai 의 요약 DTO(`application/dto/meeting_analysis/summary.py`)에서 「안건 명제가 비면 안 됨」과 「결정 문장은 안건 명제만」을 「이 노트의 명제」 기준으로 푼다. 별도 PUT 은 없다. 지금의 회의 뒤 안건 경계 노드(`infrastructure/agent/analysis/agenda_graph.py` 의 `_segment_node`)를 이 확정으로 바꾼다.
+- **회의 뒤 확정**: 회의 뒤 분석의 첫 단계다. GET 으로 직전 agendaId 를 받고, 전사·요약 전부로 출발점 없이 다시 확정한 뒤, 기존 안건과 소속 명제 겹침으로 맞대어(실험 `benchmarks/live_agenda/v2/score.py` 의 `align`) 이어지는 안건에 기존 agendaId 를 싣는다. 그 결과가 callback `SUMMARY.sections` 이고, 요약은 안건마다 연결된 전사 구간을 읽어 문장(설명·결론·열린 항목, 근거 명제 포함)을 채우고, 같은 호출에서 제목도 다시 쓴다(추가 호출 없음) — 새 안건을 만들지 않는다. 회의 중 확정의 제목은 잠정이고, 회의 뒤 요약의 제목이 안건 행 title 을 덮는다. agendaId 는 그대로다(사용자 결정). sections 는 지금 칸을 그대로 두고 바꿀 것만 바꾼다: 안건 참조 → `agendaId`|`ref`, members → 소속 명제 목록, `completed`·`asOfSequence` 추가, 순서 번호(ordinal) 제거(순서는 server 가 정한다). 검토 화면이 문장별 근거와 열린 항목을 쓰기 때문이다. 문장의 근거 명제는 그 안건의 소속 명제 안에서만 나온다(지금 ai DTO 규칙과 같고 server 도 검사한다). 회의 중 PUT 에서는 문장 칸이 빈 배열이다. 소속 없는 명제와 소속 0개인 `planned` 안건을 받기 위해 ai 의 요약 DTO(`application/dto/meeting_analysis/summary.py`)에서 「안건 명제가 비면 안 됨」과 「결정 문장은 안건 명제만」을 「이 노트의 명제」 기준으로 푼다. 별도 PUT 은 없다. 지금의 회의 뒤 안건 경계 노드(`infrastructure/agent/analysis/agenda_graph.py` 의 `_segment_node`)를 이 확정으로 바꾼다.
 - **지시문**: 회의 중과 회의 뒤가 같은 확정 지시문 하나를 쓴다(실험 `benchmarks/live_agenda/prompts/v2/settle.md`, 윤문판). 회의 중에는 출발점 칸에 직전 묶음을 넣는다.
 
 ### 읽는 쪽
@@ -89,6 +89,8 @@ sequenceDiagram
 | 안건을 `AGENDA` 명제와 BELONGS_TO 로 원장에 두기(run 으로 CREATE·AMEND + relation-events) | 명제 변경은 run 없이 쓸 수 없어 가짜 run 이 생기고, 승인·지각 반영 두 곳에 BELONGS_TO 필터가 필요하며, run 하나에 변경 상한이 있고, 반쯤 쓰인 상태가 생긴다 |
 | 확정마다 행 하나를 쌓고 `baseId` 불일치 409·멱등 id 로 경쟁을 막기 | 노트마다 일꾼 하나가 돌아 경쟁이 없다. 이력은 읽는 곳이 없고 계측에 남는다. 사용자가 검증·수정 절차를 줄이기로 했다(10-12) |
 | 회의 뒤에도 PUT 으로 최종 확정을 쓰고 callback 이 그것을 가리키기 | 요청이 하나 늘고, 분석 중 늦게 온 실시간 PUT 과의 경쟁 규칙이 따로 필요하다. callback 저장 트랜잭션에서 교체하면 둘 다 사라진다 |
+| 회의 중 확정마다 전사로 제목을 다시 쓰기 | 확정마다 호출이 하나 는다. 회의 중 제목은 잠정이라 회의 뒤 한 번으로 충분하다 |
+| 제목만 다시 쓰는 별도 호출 | 회의 뒤 요약이 이미 안건마다 전사를 읽으므로 같은 호출에서 쓰면 추가 호출이 없다 |
 | 회의 끝에 마지막 묶음만 덧붙이기(꼬리 확정) | 회의 뒤 확정(87~93%)과 증분 확정(긴 회의 약 80%)의 차이를 잃는다 |
 | 사전 안건(`note_agendas`)을 따로 두고 일꾼이 씨앗으로 읽기 | 작성자·저장소·입력 경로가 둘씩 생긴다. 한 행에서 회의 전에는 사람, 시작 뒤에는 일꾼이 주인이면 충분하다 |
 | 소속 없는 명제를 안건 없는 섹션(agenda=null)에 모으기 | 정본이 agendas 행이면 소속 없음은 목록에 없는 것일 뿐이라 가짜 섹션이 필요 없다 |
