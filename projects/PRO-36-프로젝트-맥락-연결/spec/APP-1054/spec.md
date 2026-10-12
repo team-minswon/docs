@@ -5,8 +5,8 @@
 - 이슈: [APP-1054](https://linear.app/minswon/issue/APP-1054) — 관련 [APP-925](https://linear.app/minswon/issue/APP-925)(server) · 후속 [APP-827](https://linear.app/minswon/issue/APP-827)(회의 간 연결) · [APP-926](https://linear.app/minswon/issue/APP-926)(web)
 - 프로젝트: [PRO-36 회의 간 연결](../../prd.md)
 - 영향받는 서비스: heymoa-ai · heymoa-server · heymoa-web
-- 계약 변경: `contracts/specs/openapi3-ai.yml` — 회의 분석 callback `SUMMARY.sections` 원소를 안건 확정 결과로 바꾸고(「명제는 정확히 한 섹션」→「최대 한 안건」), 분석 요청 `inputs.agendas` 와 실시간 명제 종류 `AGENDA`·drop 사유 `AGENDA_OUT_OF_WINDOW` 를 뺀다. server 쪽(노트 agendas 하위 리소스, 노트 토픽 메시지 `NOTE_AGENDAS_CHANGED`, 사전 안건 CRUD 삭제)은 `openapi3-server.yml`·asyncapi 생성물로 따라온다. ai 마이그레이션 없음
-- 근거 계약·ADR: `contracts/specs/openapi3-server.yml`(server 원본, 빌드 생성물) · `contracts/server-ai.md` §7(큐로 받는 분석 요청) · [APP-827 spec](../APP-827/spec.md)(`docs/app-827/cross-meeting-links @ cf91fd5`, 안건 이어짐이 이 agendaId 를 끝점으로 쓴다)
+- 계약 변경: `contracts/specs/openapi3-ai.yml` — 회의 분석 callback `SUMMARY.sections` 원소를 안건 확정 결과로 바꾸고(「명제는 정확히 한 섹션」→「최대 한 안건」), 분석 요청 `inputs.agendas` 와 실시간 명제 종류 `AGENDA`·drop 사유 `AGENDA_OUT_OF_WINDOW` 를 뺀다. server 쪽(노트 agendas 하위 리소스, 노트 토픽 메시지 `NOTE_AGENDAS_CHANGED`, 사전 안건 CRUD 삭제)은 `openapi3-server.yml`·asyncapi 생성물로 따라온다. ai 마이그레이션은 안건 전용 색인 테이블 하나
+- 근거 계약·ADR: `contracts/specs/openapi3-server.yml`(server 원본, 빌드 생성물) · `contracts/server-ai.md` §7(큐로 받는 분석 요청) · [APP-827 spec](../APP-827/spec.md)(`docs/app-827/cross-meeting-links @ ffb5e73`, 안건 이어짐이 이 agendaId 를 끝점으로 쓴다)
 - 읽은 문서: docs `origin/docs/pro-36/cross-meeting-links @ cb38680` · `origin/main @ 27a0c29` · heymoa-ai `origin/dev @ 4cbed6c0` · heymoa-server `origin/dev @ fd2158d2`
 
 ## 문제
@@ -77,10 +77,10 @@ sequenceDiagram
 
 ### 안건 검색 색인
 
-- 안건 제목을 ai 의 검색 색인에 넣는다(사용자 결정, APP-827 과 함께). `AGENDA` 가 명제에서 빠져 생긴 채팅·검색 공백을 메우고, APP-827 안건 이어짐이 앞선 안건 전부 대신 임베딩 상위 몇 개만 넣게 한다.
-- ai 가 안건을 쓸 때(회의 중 PUT, 회의 뒤 callback sections) 같은 자리에서 `agendaId` 를 키로 제목 임베딩을 색인에 넣고, 제목이 바뀌면(회의 뒤 재요약) 다시 넣는다. 새 안건(ref)은 server 응답이나 저장 뒤 `GET agendas` 로 id 를 받은 뒤 넣는다. 이번 확정에서 사라진 안건은 색인에서 닫는다.
-- 자리는 지금 명제 색인(`infrastructure/persistence/search/records/proposal.py` 의 `candidate_index`)이다. 옛 `AGENDA` 명제가 들어가던 자리라 종류 `AGENDA` 로 `agendaId` 를 키로 넣으면 테이블을 바꾸지 않는다(ai 마이그레이션 0 유지). 판을 가르는 칸에는 `asOfSequence` 를 쓴다.
-- 임베딩 실패는 안건 쓰기를 막지 않고 다음 쓰기나 색인 tick 으로 미룬다. 서버 계약은 바뀌지 않는다.
+- 안건 제목을 ai 의 검색 색인에 넣는다(사용자 결정). `AGENDA` 가 명제에서 빠져 생긴 채팅 검색 공백을 메운다. APP-827 은 이 색인을 쓰지 않는다(안건 이어짐 임베딩은 분석 때 만든다).
+- 자리는 **안건 전용 색인 테이블**이다(ai 마이그레이션 1, 테이블 더하기만). 명제 색인 `candidate_index` 에는 넣지 않는다 — 실시간 관계 큐·관계 후보·명제 검색·프로젝트 지식·전사 단위가 그 표를 명제만 있다고 보고 읽어서, 안건 행이 서버에 없는 명제로 섞인다.
+- ai 가 안건을 쓸 때(회의 중 PUT, 회의 뒤 callback) 같은 자리에서 `agendaId` 를 키로 제목 임베딩을 넣고, 제목이 바뀌면 다시 넣고, 이번 확정에서 사라진 안건은 지운다. 새 안건(ref)은 server 응답이나 저장 뒤 `GET agendas` 로 id 를 받은 뒤 넣는다. 판을 가르는 칸에는 `asOfSequence` 를 쓴다.
+- 채팅 검색이 이 테이블을 명제 검색과 따로 읽는다. 임베딩 실패는 안건 쓰기를 막지 않고 다음 쓰기나 색인 tick 으로 미룬다. 서버 계약은 바뀌지 않는다.
 
 ### 사전 안건 통합
 
@@ -122,7 +122,7 @@ sequenceDiagram
 - **늦은 PUT**: 회의가 끝난 노트의 ai PUT 은 server 가 노트 잠금 아래에서 판정해 409 로 거절한다(회의 종료와 동시에 와도 한쪽으로 정해진다). 회의 직전에 시작한 확정 하나를 잃을 뿐이고, 회의 뒤 확정이 덮는다.
 - **agendaId 끊김**: 회의 뒤 확정이 이어지는 안건에 기존 agendaId 를 싣지 못하면 새 id 가 매겨져 뒤 노트의 안건 이어짐(APP-827)이 끊긴다. 맞대기를 테스트로 묶는다.
 - **배포 순서**: server ① → ai → web → server ②. server ① 은 agendas 리소스를 열고, callback sections 의 옛 모양과 새 모양을 둘 다 받으며(옛 모양으로도 안건 행을 만든다), 옛 데이터(사전 안건·`AGENDA` 명제·열린 BELONGS_TO)를 안건 행이 없는 노트에만 채우고, 검토 요약에 새 필드를 옛 필드와 함께 싣고, 개념 요약 생성을 멈춘다. `AGENDA` 는 ② 까지 지금처럼 받는다. 옛 server 는 모르는 필드를 거절하므로(결과 리더가 unknown 필드 실패) **ai 가 server ① 보다 먼저 나가면 안 된다**. server ② 는 지우기만 한다(옛 필드, ProposalKind 의 `AGENDA` 와 옛 명제 행, 사전 안건 CRUD, 개념 요약 코드) — 옛 웹 검토 화면이 옛 필드를 그대로 부르고, `AGENDA` 를 enum 에서 먼저 빼면 옛 ai 의 실시간 run 본문을 못 읽어 묶음째 잃기 때문이다. ① 과 ai 사이에 진행 중이던 회의는 이관된 행을 새 ai 의 첫 확정이 덮는다.
-- **못 되돌리는 지점**: ai 쪽에는 없다(마이그레이션 0). server 의 옛 `AGENDA`·BELONGS_TO·사전 안건 이관은 server 마이그레이션이 데이터를 바꾸는 지점이고, 되돌리는 계획은 server 가 마이그레이션 주석에 둔다. 옛 노트 원장의 BELONGS_TO 가 승인 때 지식으로 옮겨지는 지금 동작은 그대로 둔다(회귀 아님, 10-12 수용).
+- **못 되돌리는 지점**: ai 쪽에는 없다(안건 색인 테이블은 더하기만이라 지우면 복구된다). server 의 옛 `AGENDA`·BELONGS_TO·사전 안건 이관은 server 마이그레이션이 데이터를 바꾸는 지점이고, 되돌리는 계획은 server 가 마이그레이션 주석에 둔다. 옛 노트 원장의 BELONGS_TO 가 승인 때 지식으로 옮겨지는 지금 동작은 그대로 둔다(회귀 아님, 10-12 수용).
 
 ## 열린 질문
 
