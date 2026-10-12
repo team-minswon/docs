@@ -33,12 +33,13 @@ sequenceDiagram
     participant S as server
     participant A as ai 회의 뒤 분석
     participant W as web·채팅
-    Note over S: 앞선 노트의 callback sections 에 최종 주제(topicId)가 있음
+    Note over S: 앞선 노트의 주제 행(topics)에 최종 주제가 있음
     S->>A: 분석 요청 본문(inputs.priorNotes: 앞선 노트의 주제·명제·근거 줄)
     A->>A: 명제 간 연결 — 후보 단계 → 검증 단계 → 코드 관문
     A->>A: 안건 이어짐 — 앞 노트 안건 전부를 한 호출
-    A->>S: callback RELATIONS.meetingLinks · agendaLinks
-    Note over S: callback 본문 그대로 저장(별도 원장 없음)
+    A->>S: callback SUMMARY.sections(이번 노트 최종 주제, topicId 또는 ref)
+    A->>S: callback RELATIONS.meetingLinks · agendaLinks(source 는 topicId 또는 ref)
+    Note over S: 같은 트랜잭션에서 ref 를 topicId 로 풀고 topics 행 교체<br/>연결은 callback 본문 그대로 저장(별도 원장 없음)
     W->>S: 프로젝트 관계 조회(노트 callback 들을 모음)
 ```
 
@@ -61,13 +62,14 @@ sequenceDiagram
 
 ### 계약 (ai ↔ server, 10-12 server 세션 합의 · 사용자 최소안 확정)
 
-- **입력** `inputs.priorNotes`: 같은 프로젝트에서 이번 노트보다 먼저 시작했고 회의가 끝난 노트. server 가 각 노트의 주제 행(`topicId`·제목·완료·소속 명제, APP-1054)에 그 노트 sections 의 설명·결론을 합친 것과 명제(참조·종류·내용·상태·근거 줄)로 요청 본문에 싣는다. 노트별 조회를 따로 두지 않는다 — 요청 스냅숏 하나가 판정의 기준이다. 노트 수·명제당 근거 줄 수는 server 설정값이고 ai 정책과 맞춘다. 전사 원문은 싣지 않는다. 승인 여부와 무관하다.
-- **이번 노트의 주제**: 안건은 회의 중 확정 일꾼만 만들고, 회의 뒤 분석의 첫 단계가 회의 뒤 확정(APP-1054, GET topics → 전부로 다시 확정 → PUT topics)이다. 회의 간 연결은 그 뒤에 돌고, 이번 노트의 `topicId` 는 요청 종류와 상관없이 늘 `GET /internal/v1/notes/{noteId}/topics` 로 읽는다(`RELATIONS_RETRY` 도 같은 길). 재시도 요청에도 server 가 같은 조립으로 `priorNotes` 를 싣는다.
-- **출력** callback `RELATIONS`: `meetingLinks[]`(source 이번 명제 참조 · target 노트와 명제 참조 · kind · 이번 쪽 근거 sequence · reason 한 줄), `agendaLinks[]`(source 이번 노트 `topicId` · target 노트와 `topicId`). 둘 다 없는 옛 callback 도 받는다.
+- **입력** `inputs.priorNotes`: 같은 프로젝트에서 이번 노트보다 먼저 시작했고 회의가 끝난 노트. server 가 각 노트의 주제 행 하나(`topicId`·제목·완료·`planned`·소속 명제·설명·결론, APP-1054)와 명제(참조·종류·내용·상태·근거 줄)로 요청 본문에 싣는다. 노트별 조회를 따로 두지 않는다 — 요청 스냅숏 하나가 판정의 기준이다. 노트 수·명제당 근거 줄 수는 server 설정값이고 ai 정책과 맞춘다. 전사 원문은 싣지 않는다. 승인 여부와 무관하다.
+- **이번 노트의 주제**: 안건은 회의 중 확정 일꾼만 만들고, 회의 뒤 분석의 첫 단계가 회의 뒤 확정(APP-1054)이다. 별도 쓰기 요청은 없고 callback `SUMMARY.sections` 가 확정 결과다 — 원소는 이어 쓰는 주제면 `topicId`, 새 주제면 요청 안 임시 참조 `ref` 를 갖는다. server 는 callback 저장 트랜잭션에서 ref 를 topicId 로 풀고 topics 행을 교체하며, 같은 요청의 다음 callback 에서는 같은 ref 를 같은 topicId 로 푼다. 회의 간 연결은 회의 뒤 확정 뒤에 돈다. `RELATIONS_RETRY` 처럼 확정을 다시 하지 않는 요청은 이번 노트의 `topicId` 를 `GET /internal/v1/notes/{noteId}/topics` 로 읽는다. 재시도 요청에도 server 가 같은 조립으로 `priorNotes` 를 싣는다.
+- **출력** callback `RELATIONS`: `meetingLinks[]`(source 이번 명제 참조 · target 노트와 명제 참조 · kind · 이번 쪽 근거 sequence · reason 한 줄), `agendaLinks[]`(source 이번 노트의 `topicId` 또는 같은 요청 sections 의 `ref` · target 노트와 `topicId`). ai 는 안건 이어짐을 이번 노트 sections 가 정해진 뒤에만 싣는다. source 의 ref 가 같은 요청 sections 에 없거나, sections 없이 agendaLinks 만 온 callback 이면 server 는 그 agendaLinks 만 버린다. 둘 다 없는 옛 callback 도 받는다.
 - **저장**: 별도 원장을 두지 않는다. callback 본문(원문 그대로 저장됨)에만 싣는다. 노트의 연결은 그 노트에서 RELATIONS 를 가장 최근에 요청한 곳의 callback 에서 읽으므로(server `ReadMeetingAnalysisFlowHandler.latestRelations`) 재분석이 곧 교체다. server 는 새 두 목록을 기존 범위 검사(callback 전체 거절)에서 빼고 source 쪽만 기존 규칙으로 본다. target 은 쓸 때 검사하지 않고, 읽을 때 같은 프로젝트 노트에서 못 찾으면 그 연결을 내지 않는다. kind 는 ai 계약에서 7개 enum 으로 묶는다(ai 가 원본이고, 오타가 화면에 나가지 않게 한다). server 는 문자열로 받아 그대로 낸다.
 - **고치기**: 되돌리기 기록을 두지 않는다. 틀린 연결은 재분석으로 교체한다.
 - **보이는 시점**: 저장 즉시 보인다. 회의 검토 승인과 무관하다(10-12 사용자 결정).
-- **조회**: server 가 프로젝트의 노트 callback 들을 읽어 모은 `GET /v1/projects/{projectId}/relations`(web)와 같은 모양의 내부 경로 `GET /internal/v1/projects/{projectId}/relations`(채팅)를 연다. 최근 노트 몇 개로 자르는지는 server 설정이고 계약에 넣지 않는다. 경로와 필드의 원본은 server 생성 계약이다.
+- **주제 원소의 `planned`**: 회의 전에 사람이 적은 안건이면 true 인 server 읽기 전용 칸이다. `priorNotes` 와 조회의 주제 원소에 실린다. 827 판정에는 쓰지 않는다.
+- **조회**: server 가 연결은 각 노트의 최신 RELATIONS callback 에서, 주제(제목·완료·`planned`)는 topics 행에서 읽어 모은 `GET /v1/projects/{projectId}/relations`(web)와 같은 모양의 내부 경로 `GET /internal/v1/projects/{projectId}/relations`(채팅)를 연다. 최근 노트 몇 개로 자르는지는 server 설정이고 계약에 넣지 않는다. 경로와 필드의 원본은 server 생성 계약이다.
 
 ### 개념 요약 교체
 
@@ -105,7 +107,7 @@ sequenceDiagram
 - **판정 실패**: 호출 하나가 실패하면 그 호출의 가설만 잃고 회의 전체를 버리지 않는다. 호출 수·지연·토큰·관계 종류별 개수를 계측한다.
 - **틀린 연결**: 사람 검토도 되돌리기도 없으므로 틀린 강한 연결은 다음 재분석 전까지 화면에 남는다. 연결 하나당 운영 약 10% · AMI 약 18%를 사용자가 받기로 했다(10-12). 강한 연결은 근거 발화를 함께 보인다.
 - **계약 어김**: 끝점이 틀린 연결은 server 가 읽을 때 조용히 뺀다. 그래서 ai 가 보내기 전에 끝점이 `priorNotes` 안인지 스스로 걸러 보내고, 걸러 낸 수를 계측한다.
-- **배포 순서**: server(새 칸·옛 callback 수용) → ai 켬. 안건 이어짐은 `topicId` 가 실린 callback 이 쌓인 노트부터 채워진다.
+- **배포 순서**: server(새 칸·옛 callback 수용) → ai 켬. 안건 이어짐은 topics 행이 있는 노트부터 채워진다.
 - **못 되돌리는 지점**: 없다. 개념 요약은 코드만 지우고 테이블은 남기므로 코드를 되돌리면 복구된다. 다만 같은 릴리스에서 지우므로 배포 때 큐에 남은 프로젝트 분석 요청은 처리되지 않는다.
 
 ## 열린 질문
