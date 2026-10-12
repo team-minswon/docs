@@ -22389,10 +22389,13 @@ components:
                 - "SUCCEEDED"
                 - "FAILED"
         schemaVersion:
-          type: "number"
+          type: "integer"
           description: "모양 판. 2 만 계약입니다"
           nullable: false
           example: 2
+          format: "int32"
+          minimum: 2
+          maximum: 2
         runId:
           type: "string"
           description: "AI가 발급한 실행 식별자"

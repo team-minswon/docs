@@ -1027,6 +1027,12 @@ components:
           items:
             $ref: '#/components/schemas/MeetingSummarySentenceBody'
           type: array
+        summary:
+          anyOf:
+          - type: string
+            maxLength: 1000
+          - type: 'null'
+          description: 안건 한 줄 요약(한 문장, 40자 안팎). 못 만들면 null 이다. server 는 빈 문자열도 null 로 저장한다(APP-1074).
         openItems:
           items:
             $ref: '#/components/schemas/MeetingSummarySentenceBody'
