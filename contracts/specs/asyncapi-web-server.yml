@@ -1417,14 +1417,186 @@ components:
             description: 도구 이름 (예 linear.create_issue)
           summary:
             type: string
-            description: 승인 카드 표시용 설명 (예 "Linear 이슈 'APP 버그 수정' 생성")
+            description: |
+              승인 카드의 한 줄 평문 (예 "Linear 이슈 만들기 · APP 버그 수정"). **`card` 가 없을 때의
+              폴백이다** — `card` 가 오면 web 은 카드를 그리고 이 줄은 목록·알림 같은 한 줄 자리에만 쓴다.
+          card:
+            type: object
+            required: [title, fields]
+            description: |
+              승인 카드의 구조다. **모든 값은 사람이 읽는 이름이다. id 를 싣지 않는다** — 담당자·프로젝트·
+              노트는 이름으로 적는다.
+
+              **card 는 표시 전용이고 실행은 인자(args)로 한다.** heymoa-ai 는 card 를 모델이 쓴 글이 아니라
+              실행할 그 요청 본문과 승인 전에 읽은 이름·지금 값에서 만들고, card 의 지문을 인자 지문과 함께
+              묶어 승인 뒤 어느 쪽이든 달라지면 실행하지 않는다. **web 은 모든 값을 평문 텍스트로만 그린다**
+              (마크다운·HTML·링크로 해석하지 않는다). 도구마다의 실제 출력은 `contracts/examples/approval-cards.json`.
+
+              `fields` 의 한 줄은 `value` 하나이거나, 바뀌는 값이면 `before` + `after` 둘이다(변경 줄).
+              `before` 가 비어 있던 값이면 「없음」이다. 명단을 통째로 바꾸는 줄은 `added`·`removed`·`kept`
+              (이름 목록)를 싣는다. 여러 대상을 한 번에 바꾸면 대상마다 `items` 한 칸이다.
+
+              `body` 는 메일·이슈·댓글처럼 긴 본문이다. **마크다운이 아니라 평문이고 줄바꿈을 그대로 그린다.**
+
+              `target` 은 무엇에 하는지(대상) 한 줄이다. 대상이 `title`·`target` 에 나오면 `fields` 에
+              같은 줄을 다시 두지 않는다.
+
+              `warning` 은 되돌릴 수 없는 일(보낸 메일, 삭제)에만 온다.
+            properties:
+              title:
+                type: string
+                description: 카드 제목. 무엇을 하는지 (예 「Linear 이슈 만들기」)
+              target:
+                type: string
+                description: |
+                  사람이 읽는 대상 한 줄 (예 「멘토링 · [시험] PRO-56 운영 확인」, 메일은 회의록 제목).
+                  제목 아래 작은 줄로 그린다. **여기 나온 대상은 `fields` 에서 반복하지 않는다.**
+              warning:
+                type: string
+                description: 되돌릴 수 없을 때 한 줄 경고 (예 「보낸 메일은 거둘 수 없습니다」)
+              fields:
+                type: array
+                description: 표시 순서대로. 비어 있을 수 있다
+                items:
+                  type: object
+                  required: [label]
+                  properties:
+                    label:
+                      type: string
+                    value:
+                      type: string
+                    before:
+                      type: string
+                      description: 바뀌기 전 값. 없던 값이면 「없음」
+                    after:
+                      type: string
+                      description: 바뀐 뒤 값
+                    added:
+                      type: array
+                      items: { type: string }
+                      description: 명단을 바꿀 때 새로 드는 이름
+                    removed:
+                      type: array
+                      items: { type: string }
+                      description: 명단을 바꿀 때 빠지는 이름
+                    kept:
+                      type: array
+                      items: { type: string }
+                      description: 명단을 바꿀 때 그대로 남는 이름
+              items:
+                type: array
+                description: |
+                  일괄 쓰기의 대상마다 한 칸이다. 모든 대상에 같은 변경이면 그 변경은 바깥 `fields` 에 두고
+                  여기에는 이름(`title`)만 둔다.
+                items:
+                  type: object
+                  required: [title, fields]
+                  properties:
+                    title:
+                      type: string
+                      description: 대상 이름 (예 할 일 내용)
+                    target:
+                      type: string
+                      description: 대상이 속한 곳 (예 프로젝트 이름)
+                    fields:
+                      type: array
+                      description: 이 대상만의 줄. 모양은 바깥 `fields` 와 같다
+                      items:
+                        type: object
+              body:
+                type: object
+                required: [label, text]
+                properties:
+                  label:
+                    type: string
+                    description: 본문 이름 (예 「본문」·「설명」·「댓글」)
+                  text:
+                    type: string
+                    description: 평문. 줄바꿈을 보존한다
       examples:
         - name: approvalRequest
           payload:
             approvalId: 0K9GVJT2C4Q7F
             toolCallId: call_02
             tool: linear.create_issue
-            summary: Linear 이슈 'APP 버그 수정' 생성
+            summary: Linear 이슈 만들기 · APP 버그 수정
+            card:
+              title: Linear 이슈 만들기
+              target: APP 버그 수정
+              fields:
+                - label: 팀
+                  value: App
+                - label: 담당자
+                  value: 김민수
+              body:
+                label: 설명
+                text: |-
+                  로그인 후 홈이 비어 보입니다.
+                  재현: 새로고침 없이 탭 전환
+        - name: approvalRequestChange
+          payload:
+            approvalId: 0K9GVJT2C4Q7G
+            toolCallId: call_03
+            tool: heymoa.task_update
+            summary: 할 일 고치기 · 멘토링 · 배포 체크리스트 정리
+            card:
+              title: 할 일 고치기
+              target: 멘토링 · 배포 체크리스트 정리
+              fields:
+                - label: 담당자
+                  before: 없음
+                  after: 이지은
+        - name: approvalRequestMail
+          payload:
+            approvalId: 0K9GVJT2C4Q7H
+            toolCallId: call_04
+            tool: heymoa.note_result_mail_send
+            summary: 회의 결과 메일 보내기 · 주간 배포 회의
+            card:
+              title: 회의 결과 메일 보내기
+              target: 주간 배포 회의
+              warning: 보낸 메일은 거둘 수 없습니다
+              fields:
+                - label: 받는 사람
+                  value: 김민수, 이지은
+              body:
+                label: 본문
+                text: |-
+                  오늘 회의에서 정한 것입니다.
+                  - 금요일 배포
+        - name: approvalRequestBatch
+          payload:
+            approvalId: 0K9GVJT2C4Q7J
+            toolCallId: call_05
+            tool: heymoa_batch_update_tasks
+            summary: 할 일 한 번에 바꾸기 · 2건
+            card:
+              title: 할 일 한 번에 바꾸기
+              fields:
+                - label: 상태
+                  before: 진행 중
+                  after: 완료
+              items:
+                - title: 배포 체크리스트 정리
+                  target: 멘토링
+                  fields: []
+                - title: 릴리스 노트
+                  target: 멘토링
+                  fields: []
+        - name: approvalRequestRoster
+          payload:
+            approvalId: 0K9GVJT2C4Q7K
+            toolCallId: call_06
+            tool: heymoa_replace_note_participants
+            summary: 참석 멤버 바꾸기 · 주간 배포 회의
+            card:
+              title: 참석 멤버 바꾸기
+              target: 주간 배포 회의
+              fields:
+                - label: 참석 멤버
+                  added: [이지은]
+                  removed: [박도윤]
+                  kept: [김민수]
     ToolApprovalResolved:
       name: tool_approval_resolved
       title: 승인 처리 결과
