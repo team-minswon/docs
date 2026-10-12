@@ -67,7 +67,7 @@ sequenceDiagram
 - **회의 중 확정 일꾼**: 실시간 관계 일꾼(`infrastructure/container/live_lanes.py`)과 같은 회의 담당 잡기로 노트마다 하나가 돈다. 정해진 묶음 수가 쌓일 때마다 GET 으로 직전 묶음을 받아 출발점으로 넣고 한 호출로 확정한 뒤 PUT 으로 통째로 교체한다. 마지막에 쓴 것이 이긴다. 분류 cycle 밖에서 돌아 분류를 막지 않는다.
 - **확정 규칙**(실험 채택값, 정본은 실험 코드 `benchmarks/live_agenda/v2/lean.py`·`settle.py` @ `13fc9bcb` 이고 구현 때 정책으로 옮긴다): 확정 주기, 「명제가 일정 수 미만이면 출발점 없이 전부로 새로 확정」의 문턱(`_FRESH_UNTIL` 에 해당), 출발점이 있을 때 안건마다 싣는 최근 소속 명제 수와 근거 발화 한 줄, 소속 없는 명제 상한, 빈 답 재시도 수(`settle.py` 의 `_TRIES`), 모델과 추론 강도(medium 이하). 합쳐진 안건의 나머지 명제는 대표 명제가 옮겨 간 안건을 따른다(`lean.py` 의 `_follow`). 소속이 0개 또는 1개뿐인 안건을 치우는 개수 규칙은 `planned` 안건에 적용하지 않는다(합치기는 허용).
 - **빈 답**: 안건·소속이 빈 답은 실패로 보고 재시도하고, 그래도 실패하면 직전 묶음을 그대로 둔다(PUT 하지 않음). 「안건 없음」은 정상 답이다.
-- **회의 뒤 확정**: 회의 뒤 분석의 첫 단계다. GET 으로 직전 agendaId 를 받고, 전사·요약 전부로 출발점 없이 다시 확정한 뒤, 기존 안건과 소속 명제 겹침으로 맞대어(실험 `benchmarks/live_agenda/v2/score.py` 의 `align`) 이어지는 안건에 기존 agendaId 를 싣는다. 그 결과가 callback `SUMMARY.sections` 이고, 요약은 각 안건의 문장(설명·결론·열린 항목, 근거 명제 포함)을 채운다 — 새 안건을 만들지 않는다. sections 는 지금 칸을 그대로 두고 바꿀 것만 바꾼다: 안건 참조 → `agendaId`|`ref`, members → 소속 명제 목록, `completed`·`asOfSequence` 추가, 순서 번호(ordinal) 제거(순서는 server 가 정한다). 검토 화면이 문장별 근거와 열린 항목을 쓰기 때문이다. 별도 PUT 은 없다. 지금의 회의 뒤 안건 경계 노드(`infrastructure/agent/analysis/agenda_graph.py` 의 `_segment_node`)를 이 확정으로 바꾼다.
+- **회의 뒤 확정**: 회의 뒤 분석의 첫 단계다. GET 으로 직전 agendaId 를 받고, 전사·요약 전부로 출발점 없이 다시 확정한 뒤, 기존 안건과 소속 명제 겹침으로 맞대어(실험 `benchmarks/live_agenda/v2/score.py` 의 `align`) 이어지는 안건에 기존 agendaId 를 싣는다. 그 결과가 callback `SUMMARY.sections` 이고, 요약은 각 안건의 문장(설명·결론·열린 항목, 근거 명제 포함)을 채운다 — 새 안건을 만들지 않는다. sections 는 지금 칸을 그대로 두고 바꿀 것만 바꾼다: 안건 참조 → `agendaId`|`ref`, members → 소속 명제 목록, `completed`·`asOfSequence` 추가, 순서 번호(ordinal) 제거(순서는 server 가 정한다). 검토 화면이 문장별 근거와 열린 항목을 쓰기 때문이다. 문장의 근거 명제는 그 안건의 소속 명제 안에서만 나온다(지금 ai DTO 규칙과 같고 server 도 검사한다). 회의 중 PUT 에서는 문장 칸이 빈 배열이다. 소속 없는 명제와 소속 0개인 `planned` 안건을 받기 위해 ai 의 요약 DTO(`application/dto/meeting_analysis/summary.py`)에서 「안건 명제가 비면 안 됨」과 「결정 문장은 안건 명제만」을 「이 노트의 명제」 기준으로 푼다. 별도 PUT 은 없다. 지금의 회의 뒤 안건 경계 노드(`infrastructure/agent/analysis/agenda_graph.py` 의 `_segment_node`)를 이 확정으로 바꾼다.
 - **지시문**: 회의 중과 회의 뒤가 같은 확정 지시문 하나를 쓴다(실험 `benchmarks/live_agenda/prompts/v2/settle.md`, 윤문판). 회의 중에는 출발점 칸에 직전 묶음을 넣는다.
 
 ### 읽는 쪽
@@ -111,7 +111,7 @@ sequenceDiagram
 - **되돌리는 조건**: 빈 답 실패가 잦거나 확정 호출 지연이 분류 목표를 해칠 만큼 길면 확정 일꾼을 지우는 배포로 되돌린다. 판정 문턱은 계측이 쌓인 뒤 정한다(열린 질문).
 - **늦은 PUT**: 회의가 끝난 노트의 ai PUT 은 server 가 노트 잠금 아래에서 판정해 409 로 거절한다(회의 종료와 동시에 와도 한쪽으로 정해진다). 회의 직전에 시작한 확정 하나를 잃을 뿐이고, 회의 뒤 확정이 덮는다.
 - **agendaId 끊김**: 회의 뒤 확정이 이어지는 안건에 기존 agendaId 를 싣지 못하면 새 id 가 매겨져 뒤 노트의 안건 이어짐(APP-827)이 끊긴다. 맞대기를 테스트로 묶는다.
-- **배포 순서**: server(agendas 리소스·옛 callback 수용) → ai(일꾼, `AGENDA` 출력·BELONGS_TO 후보·안건 도구·`inputs.agendas` 삭제, sections 새 모양) → web. server 가 옛 sections 모양을 계속 받으므로 동시 병합은 필요 없다.
+- **배포 순서**: server ① → ai → server ② → web. server ① 은 agendas 리소스를 열고 callback sections 의 옛 모양과 새 모양을 둘 다 받으며 `AGENDA` 도 지금처럼 받는다. 옛 server 는 모르는 필드를 거절하므로(결과 리더가 unknown 필드 실패) **ai 가 server ① 보다 먼저 나가면 안 된다**. server ② 가 옛 데이터 이관·ProposalKind 의 `AGENDA` 제거·사전 안건 CRUD 삭제를 한 번에 한다 — `AGENDA` 를 enum 에서 먼저 빼면 옛 ai 의 실시간 run 본문을 못 읽어 묶음째 잃기 때문이다. 이관은 행이 없는 노트만 채우고 일꾼이 이미 쓴 행은 덮지 않는다. server ① 과 ② 사이에 시작한 일꾼은 빈 행에서 출발하고 회의 뒤 확정이 전부를 다시 한다.
 - **못 되돌리는 지점**: ai 쪽에는 없다(마이그레이션 0). server 의 옛 `AGENDA`·BELONGS_TO·사전 안건 이관은 server 마이그레이션이 데이터를 바꾸는 지점이고, 되돌리는 계획은 server 가 마이그레이션 주석에 둔다. 옛 노트 원장의 BELONGS_TO 가 승인 때 지식으로 옮겨지는 지금 동작은 그대로 둔다(회귀 아님, 10-12 수용).
 
 ## 열린 질문
