@@ -109,7 +109,35 @@ heymoa-web이 무엇을 어느 분석 도구로 보내는지, 유입 경로를 �
 - PostHog: `$pageview`, `$pageleave`, `$identify`. 모든 PostHog 이벤트에 `client`(`web` · `desktop`) 속성이 붙는다.
 - GA4: 페이지뷰, 세션 시작 같은 자동 수집 이벤트.
 
-빠진 것: 할 일 완료, 데스크톱 앱 연결은 이벤트가 없다. 서버만 아는 사건은 5절의 제안이다.
+화면을 열었는지는 따로 이벤트를 두지 않는다. `$pageview`가 모든 화면 이동을 주소(`$pathname`, 쿼리 제외)와 함께 남기므로, 예를 들어 프로젝트 화면 방문은 주소가 `/w/…/projects/…`인 `$pageview`로 센다.
+
+### 어디서 보나
+
+| 보고 싶은 것 | PostHog | GA4 |
+|---|---|---|
+| 방금 들어온 이벤트 | 「Activity」 — 이벤트 · 사람 · 주소 · 시각이 실시간으로 쌓인다 | 보고서 → 「실시간」 |
+| 이벤트 이름과 받은 양 | 「Data management → Events」 — 지금까지 받은 이벤트 이름 전부. 왼쪽 메뉴에 없으면 ⌘K로 `Data management` 검색 | 보고서 → 참여도 → 「이벤트」 |
+| 날짜별 횟수 · 사람 수 | 「Product analytics → New insight → Trends」에 이벤트를 고르고 「Total count」 · 「Unique users」 | 보고서 → 참여도 → 「이벤트」에서 이벤트를 누름 |
+| 단계별 전환 | 「Funnels」 — 저장된 「가입 → 첫 녹음 → 첫 요약」 | 해당 없음 |
+| 속성별로 나눠 보기 | insight의 「Breakdown」에 `client`, `workspace_id`, `reason`, `$initial_utm_source` | 보고서의 측정기준 |
+| 한 사람의 기록 | 「People and groups」에서 userId(TSID)로 검색 | 해당 없음 |
+
+PostHog는 한 번이라도 들어온 이벤트만 고르는 목록에 보여 준다. 운영에서 아직 아무도 하지 않은 행동의 이벤트는 insight에서 고를 수 없다.
+
+### 아직 이벤트가 없는 행동 (web 후보)
+
+API 계약(`openapi3.yml`, heymoa-web `ad42643` 기준)의 변경 요청(POST · PUT · PATCH · DELETE) 53개 가운데 이벤트로 바꾸는 것은 위 표의 12개다. 나머지 가운데 [제품 지표](../../../product/definition/metrics.md)를 재는 데 쓸 만한 것은 아래다. 아직 보내지 않는다.
+
+| 후보 | 어느 요청 | 무엇을 재나 |
+|---|---|---|
+| `speaker_assigned` | `assignNoteSpeaker` · `assignNoteSpeakers` · `assignSegmentSpeaker` | 화자 분리 뒤 사람이 화자를 정리하는가 |
+| `review_item_edited` | `createMeetingReviewItem` · `updateMeetingReviewItem` | 자동 정리 결과를 사람이 고치는가 (지표 원칙: 열람 · 수정 · 재사용을 따로 센다) |
+| `tool_call_resolved` | `resolveToolApproval` (승인 · 거절을 속성으로) | 챗봇의 외부 실행 제안을 받아들이는가 |
+| `task_completed` | `updateProjectTask` 중 완료로 바꾼 경우 | 회의에서 나온 할 일이 실제로 끝나는가 |
+| `analysis_requested` | `requestAnalysis` | 「다시 분석」을 얼마나 누르나 (분석 실패 · 불만의 신호) |
+| `agent_disconnected` · `integration_disconnected` | `revokeAgentDelegation` · `disconnectWorkspaceIntegration` | 연결한 뒤 끊는가 |
+
+서버만 아는 사건은 5절의 제안이다.
 
 ## 4. UTM으로 유입 경로 보기
 
