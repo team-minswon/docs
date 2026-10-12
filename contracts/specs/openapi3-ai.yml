@@ -36,7 +36,7 @@ info:
     대칭으로 가려면 server 의 ai 호출 둘(`AgentChatSseClient`, `analysis` 클라이언트)이 헤더를
     실어야 하므로, **먼저 정한 뒤 양쪽을 같은 변경으로 맞춘다** — 여기만 고치면 모든 호출이
     401이 된다. (server 의 채팅 클라이언트는 PRO-44 에서 `AgentChatAiClient` 가 됐다.)
-  version: "3.3.0"
+  version: "3.4.0"
 servers:
   - url: "/"
     description: "내부 네트워크의 heymoa-ai 인스턴스"
@@ -44,9 +44,7 @@ tags:
   - name: "AgentChats"
     description: "agent 채팅 (202 + Valkey Stream)"
   - name: "MeetingAnalyses"
-    description: "회의 요약·프로젝트 대비·할 일 담당"
-  - name: "ProjectAnalyses"
-    description: "프로젝트 개념 요약"
+    description: "회의 요약·프로젝트 대비·회의 간 연결·할 일 담당"
 paths:
   /internal/v1/agent-chats/{chatId}/messages:
     post:
@@ -491,6 +489,11 @@ components:
             $ref: '#/components/schemas/MeetingAgendaBody'
           type: array
           description: 노트의 정본 안건 목록(content 는 제목)이다. ai 는 id 중복만 검사하고 쓰지 않는다 — 안건 확정의 출발점은 `GET /internal/v1/notes/{noteId}/agendas` 로 읽는다.
+        priorNotes:
+          items:
+            $ref: '#/components/schemas/MeetingPriorNoteBody'
+          type: array
+          description: 같은 프로젝트에서 이번 노트보다 먼저 시작해 끝난 노트(최근 시작 순, 개수는 server 설정)다. 회의 간 연결(APP-827)만 읽는다. server 설정이 0 이면 키가 없다.
       required:
       - noteId
       - projectId
@@ -743,6 +746,189 @@ components:
       type: object
       description: workspaceId·requestedBy 는 서버 지식 조회의 권한 문맥이고 requestedBy 는 회의 시작자다. 결과를 바꾸지 않으므로 inputs 밖에 두며
         inputVersion 에 들어가지 않는다.
+    MeetingLinkBody:
+      description: 이번 노트 명제 → 앞선 노트 명제. 약한 관계는 보내지 않는다. server 는 target 을 조회 때 같은 프로젝트에서 못 찾으면 내지 않는다.
+      additionalProperties: false
+      properties:
+        source:
+          $ref: '#/components/schemas/MeetingProposalReferenceBody'
+        target:
+          additionalProperties: false
+          properties:
+            noteId:
+              $ref: '#/components/schemas/MeetingTsidWire'
+            proposalId:
+              $ref: '#/components/schemas/MeetingTsidWire'
+            revision:
+              type: integer
+              exclusiveMinimum: 0
+          required:
+          - noteId
+          - proposalId
+          - revision
+          type: object
+        kind:
+          type: string
+          pattern: ^[A-Z][A-Z0-9_]*$
+          description: 바꿈 SUPERSEDES·CANCELS, 닫음 COMPLETES·RESOLVES. server 는 문자열로 받아 그대로 낸다.
+        evidenceSequences:
+          items:
+            type: integer
+          type: array
+          description: 이번 노트 발화 sequence 다. server 는 검사하지 않는다.
+        reason:
+          minLength: 1
+          type: string
+          description: 화면 근거 표시용 한 줄이다.
+      required:
+      - source
+      - target
+      - kind
+      - evidenceSequences
+      - reason
+      type: object
+    AgendaLinkBody:
+      description: 이번 노트 안건 → 앞선 노트 안건(이어짐 한 갈래). source 는 agendaId 와 ref 중 정확히 하나이고, ref 는 같은 요청 sections 에 있어야 풀린다. 어기면 server 가 그 연결만 버린다.
+      additionalProperties: false
+      properties:
+        source:
+          additionalProperties: false
+          properties:
+            agendaId:
+              anyOf:
+              - $ref: '#/components/schemas/MeetingTsidWire'
+              - type: 'null'
+            ref:
+              anyOf:
+              - type: string
+              - type: 'null'
+          type: object
+        target:
+          additionalProperties: false
+          properties:
+            noteId:
+              $ref: '#/components/schemas/MeetingTsidWire'
+            agendaId:
+              $ref: '#/components/schemas/MeetingTsidWire'
+          required:
+          - noteId
+          - agendaId
+          type: object
+      required:
+      - source
+      - target
+      type: object
+    MeetingPriorNoteBody:
+      description: 앞선 노트 하나다. 안건 행이 없는 옛 노트는 agendas 가 빈 배열이다. speakers 는 근거에 나온 화자 라벨만이고, 라벨은 노트 안에서만 뜻이 있어 노트를 넘어 같은 사람인지는 name 으로 본다.
+      additionalProperties: false
+      properties:
+        noteId:
+          $ref: '#/components/schemas/MeetingTsid'
+        startedAt:
+          type: string
+          format: date-time
+        speakers:
+          items:
+            $ref: '#/components/schemas/MeetingSpeakerBody'
+          type: array
+        agendas:
+          items:
+            additionalProperties: false
+            properties:
+              agendaId:
+                $ref: '#/components/schemas/MeetingTsid'
+              title:
+                type: string
+              completed:
+                type: boolean
+              proposalIds:
+                items:
+                  $ref: '#/components/schemas/MeetingTsid'
+                type: array
+              description:
+                items:
+                  $ref: '#/components/schemas/MeetingPriorStatementBody'
+                type: array
+              conclusions:
+                items:
+                  $ref: '#/components/schemas/MeetingPriorStatementBody'
+                type: array
+              openItems:
+                items:
+                  $ref: '#/components/schemas/MeetingPriorStatementBody'
+                type: array
+            required:
+            - agendaId
+            - title
+            - completed
+            - proposalIds
+            - description
+            - conclusions
+            - openItems
+            type: object
+          type: array
+        proposals:
+          items:
+            additionalProperties: false
+            properties:
+              reference:
+                $ref: '#/components/schemas/MeetingProposalReferenceBody'
+              kind:
+                $ref: '#/components/schemas/MeetingProposalKind'
+              content:
+                type: string
+              status:
+                type: string
+              evidence:
+                items:
+                  additionalProperties: false
+                  properties:
+                    sequence:
+                      type: integer
+                      exclusiveMinimum: 0
+                    speakerId:
+                      anyOf:
+                      - type: string
+                      - type: 'null'
+                    text:
+                      type: string
+                  required:
+                  - sequence
+                  - speakerId
+                  - text
+                  type: object
+                type: array
+                description: 명제당 앞 줄부터 server 설정 수만큼이다.
+            required:
+            - reference
+            - kind
+            - content
+            - status
+            - evidence
+            type: object
+          type: array
+          description: 철회를 뺀 현재 판 전부다.
+      required:
+      - noteId
+      - startedAt
+      - speakers
+      - agendas
+      - proposals
+      type: object
+    MeetingPriorStatementBody:
+      description: 앞선 노트 안건의 설명·결론·남은 일 한 문장이다. 회의 간 연결은 text 만 읽는다.
+      additionalProperties: false
+      properties:
+        text:
+          type: string
+        proposalIds:
+          items:
+            $ref: '#/components/schemas/MeetingTsid'
+          type: array
+      required:
+      - text
+      - proposalIds
+      type: object
     MeetingRelationsBody:
       description: 프로젝트 대비다. 회의 안 관계는 실시간 흐름이 server 원장에 쌓으므로 여기 싣지 않는다.
       additionalProperties: false
@@ -755,6 +941,16 @@ components:
           items:
             $ref: '#/components/schemas/MeetingTaskChangeBody'
           type: array
+        meetingLinks:
+          items:
+            $ref: '#/components/schemas/MeetingLinkBody'
+          type: array
+          description: 이번 노트 명제 → 앞선 노트 명제의 강한 관계다(APP-827). 앞선 노트가 없거나 연결 호출이 실패하면 빈 목록이다.
+        agendaLinks:
+          items:
+            $ref: '#/components/schemas/AgendaLinkBody'
+          type: array
+          description: 이번 노트 안건 → 앞선 노트 안건의 이어짐이다(APP-827). 새 안건은 같은 요청 SUMMARY 의 sections ref 로 가리킨다.
       required:
       - projectRelations
       - taskChanges
@@ -1173,256 +1369,12 @@ components:
       - regions
       type: object
 
-    ProjectInputBody:
-      additionalProperties: false
-      properties:
-        project:
-          $ref: '#/components/schemas/ProjectSnapshotBody'
-      required:
-      - project
-      type: object
-    ProjectPurpose:
-      enum:
-      - CONCEPT_SUMMARY
-      type: string
-    ProjectTsid:
-      pattern: ^[0-9A-HJKMNP-TV-Z]{13}$
-      type: string
     ProjectTaskStatus:
       enum:
       - OPEN
       - COMPLETED
       - CANCELLED
       type: string
-    ProjectApprovedEvidenceBody:
-      additionalProperties: false
-      properties:
-        id:
-          $ref: '#/components/schemas/ProjectTsid'
-        noteId:
-          $ref: '#/components/schemas/ProjectTsid'
-        segmentId:
-          $ref: '#/components/schemas/ProjectTsid'
-        text:
-          type: string
-        originalProposalRef:
-          anyOf:
-          - $ref: '#/components/schemas/ProjectOriginalProposalBody'
-          - type: 'null'
-      required:
-      - id
-      - noteId
-      - segmentId
-      - text
-      - originalProposalRef
-      type: object
-    ProjectApprovedItemBody:
-      additionalProperties: false
-      properties:
-        reference:
-          $ref: '#/components/schemas/ProjectInputApprovedReferenceBody'
-        kind:
-          $ref: '#/components/schemas/MeetingProposalKind'
-        content:
-          type: string
-        current:
-          type: boolean
-        taskStatus:
-          anyOf:
-          - $ref: '#/components/schemas/ProjectTaskStatus'
-          - type: 'null'
-        assignee:
-          anyOf:
-          - $ref: '#/components/schemas/ProjectAssigneeBody'
-          - type: 'null'
-          default: null
-          description: 할 일만 값을 가질 수 있다. 서버는 null 일 때 키를 뺄 수 있고 빠진 키는 null 과 같다.
-        due:
-          anyOf:
-          - type: string
-            format: date
-          - type: 'null'
-          default: null
-          description: 할 일만 값을 가질 수 있다. 서버는 null 일 때 키를 뺄 수 있고 빠진 키는 null 과 같다.
-        evidence:
-          items:
-            $ref: '#/components/schemas/ProjectTsid'
-          type: array
-      required:
-      - reference
-      - kind
-      - content
-      - current
-      - taskStatus
-      - evidence
-      type: object
-    ProjectAssigneeBody:
-      description: 서버 지식 조회와 같은 모양. 사람은 조회 시점 표시 이름을, 풀리지 않은 회의 라벨은 노트와 라벨 원문을 싣는다.
-      oneOf:
-      - $ref: '#/components/schemas/ProjectPersonAssigneeBody'
-      - $ref: '#/components/schemas/ProjectSpeakerLabelAssigneeBody'
-      discriminator:
-        propertyName: type
-        mapping:
-          USER: '#/components/schemas/ProjectPersonAssigneeBody'
-          GUEST: '#/components/schemas/ProjectPersonAssigneeBody'
-          SPEAKER_LABEL: '#/components/schemas/ProjectSpeakerLabelAssigneeBody'
-    ProjectPersonAssigneeBody:
-      additionalProperties: false
-      properties:
-        type:
-          enum:
-          - USER
-          - GUEST
-          type: string
-        id:
-          $ref: '#/components/schemas/ProjectTsid'
-        name:
-          minLength: 1
-          type: string
-      required:
-      - type
-      - id
-      - name
-      type: object
-    ProjectSpeakerLabelAssigneeBody:
-      additionalProperties: false
-      properties:
-        type:
-          const: SPEAKER_LABEL
-          type: string
-        noteId:
-          $ref: '#/components/schemas/ProjectTsid'
-        label:
-          minLength: 1
-          type: string
-      required:
-      - type
-      - noteId
-      - label
-      type: object
-    ProjectInputApprovedReferenceBody:
-      additionalProperties: false
-      properties:
-        type:
-          const: APPROVED
-          type: string
-        itemId:
-          $ref: '#/components/schemas/ProjectTsid'
-        revision:
-          $ref: '#/components/schemas/MeetingPositive'
-      required:
-      - type
-      - itemId
-      - revision
-      type: object
-    ProjectApprovedRelationBody:
-      additionalProperties: false
-      properties:
-        id:
-          $ref: '#/components/schemas/ProjectTsid'
-        source:
-          $ref: '#/components/schemas/ProjectInputApprovedReferenceBody'
-        target:
-          $ref: '#/components/schemas/ProjectInputApprovedReferenceBody'
-        kind:
-          type: string
-        label:
-          type: string
-        definitionVersion:
-          $ref: '#/components/schemas/MeetingPositive'
-        reason:
-          anyOf:
-          - type: string
-          - type: 'null'
-          description: 생성 당시 설명이다. 회의 원장에서 확정된 관계는 설명이 없어 null 이다.
-        conditions:
-          anyOf:
-          - type: string
-          - type: 'null'
-        evidence:
-          items:
-            $ref: '#/components/schemas/ProjectTsid'
-          type: array
-          description: 근거 발화다. 회의 원장에서 확정된 관계는 빈 목록이고 AI 는 그 칸을 문장으로 채우지 않는다.
-      required:
-      - id
-      - source
-      - target
-      - kind
-      - label
-      - definitionVersion
-      - reason
-      - conditions
-      - evidence
-      type: object
-    ProjectOriginalProposalBody:
-      additionalProperties: false
-      properties:
-        proposalId:
-          $ref: '#/components/schemas/ProjectTsid'
-        revision:
-          $ref: '#/components/schemas/MeetingPositive'
-      required:
-      - proposalId
-      - revision
-      type: object
-    ProjectSnapshotBody:
-      additionalProperties: false
-      properties:
-        projectId:
-          $ref: '#/components/schemas/ProjectTsid'
-        description:
-          anyOf:
-          - type: string
-          - type: 'null'
-        descriptionRevision:
-          $ref: '#/components/schemas/MeetingNonNegative'
-        approvalVersion:
-          $ref: '#/components/schemas/MeetingNonNegative'
-        items:
-          items:
-            $ref: '#/components/schemas/ProjectApprovedItemBody'
-          type: array
-        relations:
-          items:
-            $ref: '#/components/schemas/ProjectApprovedRelationBody'
-          type: array
-        evidence:
-          items:
-            $ref: '#/components/schemas/ProjectApprovedEvidenceBody'
-          type: array
-      required:
-      - projectId
-      - description
-      - descriptionRevision
-      - approvalVersion
-      - items
-      - relations
-      - evidence
-      type: object
-      description: AI 는 읽기 전에 옛 server 가 보내던 complete · consistent 를 떼어 낸다. 그 밖의 칸은 additionalProperties 대로 거절한다.
-    CreateProjectAnalysisRequest:
-      additionalProperties: false
-      properties:
-        requestId:
-          $ref: '#/components/schemas/ProjectTsid'
-        purpose:
-          $ref: '#/components/schemas/ProjectPurpose'
-        callbackUrl:
-          format: uri
-          minLength: 1
-          type: string
-          description: 허용된 App Server 출처의 /internal/v1/callbacks/project-analyses/{requestId}. 사용자 정보, query,
-            fragment는 금지한다.
-        inputs:
-          $ref: '#/components/schemas/ProjectInputBody'
-      required:
-      - requestId
-      - purpose
-      - callbackUrl
-      - inputs
-      type: object
     ProjectApprovedReferenceBody:
       additionalProperties: false
       properties:
@@ -1438,141 +1390,4 @@ components:
       - type
       - itemId
       - revision
-      type: object
-    ProjectSummaryBody:
-      additionalProperties: false
-      properties:
-        statements:
-          items:
-            $ref: '#/components/schemas/ProjectSummaryStatementBody'
-          type: array
-        criteria:
-          minLength: 1
-          type: string
-        unavailableReason:
-          anyOf:
-          - type: string
-          - type: 'null'
-      required:
-      - statements
-      - criteria
-      - unavailableReason
-      type: object
-    ProjectSummarySection:
-      enum:
-      - PURPOSE_SCOPE
-      - CONCEPTS
-      - DIRECTION
-      - OPEN_QUESTIONS
-      type: string
-    ProjectApprovedSourceBody:
-      additionalProperties: false
-      properties:
-        type:
-          const: APPROVED
-          type: string
-        item:
-          $ref: '#/components/schemas/ProjectApprovedReferenceBody'
-        evidence:
-          items:
-            $ref: '#/components/schemas/MeetingTsidWire'
-          minItems: 1
-          type: array
-      required:
-      - type
-      - item
-      - evidence
-      type: object
-    ProjectDescriptionSourceBody:
-      additionalProperties: false
-      properties:
-        type:
-          const: DESCRIPTION
-          type: string
-        revision:
-          minimum: 0
-          type: integer
-      required:
-      - type
-      - revision
-      type: object
-    ProjectErrorBody:
-      additionalProperties: false
-      properties:
-        code:
-          minLength: 1
-          type: string
-        message:
-          minLength: 1
-          type: string
-      required:
-      - code
-      - message
-      type: object
-    ProjectSummaryStatementBody:
-      additionalProperties: false
-      properties:
-        section:
-          $ref: '#/components/schemas/ProjectSummarySection'
-        title:
-          minLength: 1
-          type: string
-        explanation:
-          minLength: 1
-          type: string
-        sources:
-          items:
-            anyOf:
-            - $ref: '#/components/schemas/ProjectDescriptionSourceBody'
-            - $ref: '#/components/schemas/ProjectApprovedSourceBody'
-          minItems: 1
-          type: array
-      required:
-      - section
-      - title
-      - explanation
-      - sources
-      type: object
-    ProjectAnalysisCallback:
-      additionalProperties: false
-      properties:
-        runId:
-          $ref: '#/components/schemas/MeetingTsidWire'
-        projectId:
-          $ref: '#/components/schemas/MeetingTsidWire'
-        inputVersion:
-          minLength: 1
-          type: string
-        purpose:
-          $ref: '#/components/schemas/ProjectPurpose'
-        status:
-          const: TERMINAL
-          type: string
-        outcome:
-          enum:
-          - SUCCEEDED
-          - FAILED
-          type: string
-        resultVersion:
-          anyOf:
-          - $ref: '#/components/schemas/MeetingTsidWire'
-          - type: 'null'
-        result:
-          anyOf:
-          - $ref: '#/components/schemas/ProjectSummaryBody'
-          - type: 'null'
-        error:
-          anyOf:
-          - $ref: '#/components/schemas/ProjectErrorBody'
-          - type: 'null'
-      required:
-      - runId
-      - projectId
-      - inputVersion
-      - purpose
-      - status
-      - outcome
-      - resultVersion
-      - result
-      - error
       type: object
