@@ -75,6 +75,13 @@ sequenceDiagram
 - web: `GET /v1/notes/{noteId}/agendas` 하나를 회의 중·뒤 같은 모양으로 읽고, 노트 토픽 메시지 `NOTE_AGENDAS_CHANGED` 를 받으면 다시 읽는다(APP-926).
 - APP-827: 앞선 노트의 안건은 server 가 agendas 행으로 `inputs.priorNotes` 에 싣는다. 이번 노트의 안건은 보통 같은 요청 sections 의 agendaId 나 ref 로 가리키고 server 가 저장 트랜잭션에서 ref 를 푼다(새 안건은 저장 전까지 agendaId 가 없다). `GET /internal/v1/notes/{noteId}/agendas` 는 회의 중·회의 뒤 확정의 출발점과, `RELATIONS_RETRY` 처럼 확정을 다시 하지 않는 요청이 이번 노트 agendaId 를 읽을 때 쓴다. 분석 요청 `inputs` 에 이번 노트의 agendas 는 싣지 않는다.
 
+### 안건 검색 색인
+
+- 안건 제목을 ai 의 검색 색인에 넣는다(사용자 결정, APP-827 과 함께). `AGENDA` 가 명제에서 빠져 생긴 채팅·검색 공백을 메우고, APP-827 안건 이어짐이 앞선 안건 전부 대신 임베딩 상위 몇 개만 넣게 한다.
+- ai 가 안건을 쓸 때(회의 중 PUT, 회의 뒤 callback sections) 같은 자리에서 `agendaId` 를 키로 제목 임베딩을 색인에 넣고, 제목이 바뀌면(회의 뒤 재요약) 다시 넣는다. 새 안건(ref)은 server 응답이나 저장 뒤 `GET agendas` 로 id 를 받은 뒤 넣는다. 이번 확정에서 사라진 안건은 색인에서 닫는다.
+- 자리는 지금 명제 색인(`infrastructure/persistence/search/records/proposal.py` 의 `candidate_index`)이다. 옛 `AGENDA` 명제가 들어가던 자리라 종류 `AGENDA` 로 `agendaId` 를 키로 넣으면 테이블을 바꾸지 않는다(ai 마이그레이션 0 유지). 판을 가르는 칸에는 `asOfSequence` 를 쓴다.
+- 임베딩 실패는 안건 쓰기를 막지 않고 다음 쓰기나 색인 tick 으로 미룬다. 서버 계약은 바뀌지 않는다.
+
 ### 사전 안건 통합
 
 - 사전 안건을 agendas 로 합친다. 웹은 회의 전에 `PUT /v1/notes/{noteId}/agendas`(소속 명제 없이)로 적고, 회의가 시작되면 웹 PUT 은 409 이고 확정 일꾼이 주인이 된다. 일꾼의 첫 출발점이 곧 사람이 적은 안건이다.
@@ -118,7 +125,6 @@ sequenceDiagram
 
 ## 열린 질문
 
-- [ ] 안건 검색: `AGENDA` 가 명제에서 빠지면 안건이 명제 색인에서 빠진다. 안건 제목을 검색 색인에 넣을지(10-10 「만들 때 임베딩」 결정의 대체) — 사용자 결정, APP-827 과 함께
 - [ ] 되돌리는 조건의 문턱(빈 답 실패율·확정 지연) — 운영 계측이 쌓인 뒤 정한다
 - [ ] 사람이 적은 안건을 첫 출발점으로 넣었을 때 확정 품질 — 실험에서 재지 않았다. 성능 개선 단계에서 잰다
 
