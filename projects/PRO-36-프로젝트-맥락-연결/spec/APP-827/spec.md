@@ -67,7 +67,7 @@ sequenceDiagram
 - **저장**: 별도 원장을 두지 않는다. callback 본문(원문 그대로 저장됨)에만 싣는다. 노트의 연결은 그 노트에서 RELATIONS 를 가장 최근에 요청한 곳의 callback 에서 읽으므로(server `ReadMeetingAnalysisFlowHandler.latestRelations`) 재분석이 곧 교체다. server 는 새 두 목록을 기존 범위 검사(callback 전체 거절)에서 빼고 source 쪽만 기존 규칙으로 본다. target 은 쓸 때 검사하지 않고, 읽을 때 같은 프로젝트 노트에서 못 찾으면 그 연결을 내지 않는다. kind 는 ai 계약에서 4개 enum 으로 묶는다(ai 가 원본이고, 오타가 화면에 나가지 않게 한다). server 는 문자열로 받아 그대로 낸다.
 - **고치기**: 되돌리기 기록을 두지 않는다. 틀린 연결은 재분석으로 교체한다.
 - **보이는 시점**: 저장 즉시 보인다. 회의 검토 승인과 무관하다(10-12 사용자 결정).
-- **조회**: server 가 연결은 각 노트의 최신 RELATIONS callback 에서, 안건(제목·완료)은 agendas 행에서 읽어 모은 `GET /v1/projects/{projectId}/meeting-links`(web)와 같은 모양의 내부 경로 `GET /internal/v1/projects/{projectId}/meeting-links`(채팅)를 연다. 이미 있는 승인 지식 관계(`.../knowledge/relations`)·회의 중 관계 원장과 헷갈리지 않게 응답 목록 이름(`meetingLinks`·`agendaLinks`)과 같은 명사를 쓰고, 채팅 도구 이름도 이 명사에 맞춰 지식 관계 도구와 가른다. 최근 노트 몇 개로 자르는지는 server 설정이고 계약에 넣지 않는다. 경로와 필드의 원본은 server 생성 계약이다.
+- **조회**: server 가 연결은 각 노트의 최신 RELATIONS callback 에서, 안건(제목·완료)은 agendas 행에서 읽어 모은 `GET /v1/projects/{projectId}/meeting-links`(web)와 같은 모양의 내부 경로 `GET /internal/v1/projects/{projectId}/meeting-links`(채팅, 다른 에이전트 읽기와 같이 `requestedBy`·`turnId` 필수·멤버십 검사)를 연다. 둘 다 `?noteId=` 로 그 노트가 양 끝인 연결만 거를 수 있다. 이미 있는 승인 지식 관계(`.../knowledge/relations`)·회의 중 관계 원장과 헷갈리지 않게 응답 목록 이름(`meetingLinks`·`agendaLinks`)과 같은 명사를 쓰고, 채팅 도구 이름도 이 명사에 맞춰 지식 관계 도구와 가른다. 최근 노트 몇 개로 자르는지는 server 설정이고 계약에 넣지 않는다. 경로와 필드의 원본은 server 생성 계약이다.
 
 ### 개념 요약 교체
 
