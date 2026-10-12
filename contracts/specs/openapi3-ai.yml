@@ -970,7 +970,6 @@ components:
       additionalProperties: false
       properties:
         asOfSequence:
-          minimum: 0
           type: integer
           description: 고른 안건이 반영한 마지막 발화 sequence 다. 회의 뒤 확정이면 종료 경계, 회의 중 확정으로 물러섰으면 그 확정의 값이다. 웹은 이보다 뒤에 생긴 명제를 「확정이 아직 못 본 명제」로 본다.
         headline:
@@ -1004,8 +1003,7 @@ components:
           - type: 'null'
         ref:
           anyOf:
-          - minLength: 1
-            type: string
+          - type: string
           - type: 'null'
           description: 새 안건의 임시 참조다. 증분 확정이 만든 안건은 `new-{번호}`, 확정한 적이 없어 개수로 자른 안건은 `split-{순번}` 이다. server 가 저장할 때 agendaId 로 푼다.
         title:
