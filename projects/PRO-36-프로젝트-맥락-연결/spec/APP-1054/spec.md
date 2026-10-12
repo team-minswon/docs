@@ -55,7 +55,7 @@ sequenceDiagram
 - 노트의 안건 정본은 server 의 **agendas 행 하나**다(노트당 한 행 덮어쓰기, 이력 없음). 원소는 안건 id·제목·완료·`planned`·소속 명제 목록과, 회의 뒤에 채워지는 문장(설명·결론·열린 항목, 문장마다 근거 명제)이다. 목록에 없는 명제는 소속이 없다. 검토 요약·웹 조회·`priorNotes`·프로젝트 조회가 모두 이 행만 읽고, callback 원문은 감사·재시도 판단용으로만 남는다. 노트 단위 headline·decisions 는 안건이 아니라 지금처럼 callback 에서 읽는다. 필드와 경로의 원본은 server 생성 계약이다.
 - 명제 하나는 최대 한 안건에 속한다. server 검증은 「이 노트의 명제인가」와 「명제 하나는 최대 한 안건」 둘이고, 어기면 요청 전체를 거절한다. PUT 은 400, callback 은 지금 범위 검사와 같이 callback 전체를 거절하고 기존 재시도 경로를 탄다.
 - `agendaId` 는 server 가 매긴다. ai 는 이어 쓰는 안건에 기존 `agendaId` 를, 새 안건에 요청 안 임시 참조 `ref` 를 싣는다. ref 만 보내면 새 안건이다. 같은 분석 요청의 누적 callback 에서는 같은 ref 를 같은 agendaId 로 푼다.
-- `planned` 는 server 가 매기는 읽기 전용 칸이다. 웹이 회의 전에 적은 안건은 true, ai 가 새로 만든 안건은 false, agendaId 를 이으면 직전 값을 이어받는다. ai 가 실어 보내도 무시한다.
+- `planned` 는 server 가 매기는 읽기 전용 칸이다. 웹이 회의 전에 적은 안건은 true, ai 가 새로 만든 안건은 false, agendaId 를 이으면 직전 값을 이어받는다. ai 가 실어 보내도 무시한다. PUT 이든 callback sections 든 행을 통째로 교체하므로 `planned` 를 뺀 모든 칸(제목·완료·소속·문장)은 보낸 값이 덮는다.
 - PUT 과 callback sections 는 `asOfSequence`(이 확정이 반영한 마지막 발화 sequence, 회의 뒤 확정은 종료 경계)를 싣는다. 웹은 그보다 뒤에 생긴 명제를 「확정이 아직 못 본 명제」로 보고, 확정이 보고도 소속 없음으로 판정한 명제와 가른다. 계산 흔적이 아니라 결과의 기준점이다.
 - 안건을 쪼개거나 합칠 때는 원래 안건과 소속 명제가 가장 많이 겹치는 쪽이 원래 `agendaId` 를 잇고, 나머지는 새 안건(ref)거나 사라진다. 웹은 `agendaId` 를 화면 key 로 쓴다. 배열 순서는 server 가 정하고 ai 가 보낸 순서는 쓰지 않는다. 철회된 명제는 server 가 읽을 때 소속에서 뺀다.
 - 완료는 안건의 `completed` 다. 명제를 닫는 것(CLOSED)이 아니고, 다음 확정에서 다시 열릴 수 있다.
