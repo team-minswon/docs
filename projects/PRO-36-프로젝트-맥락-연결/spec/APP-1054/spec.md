@@ -6,7 +6,7 @@
 - 프로젝트: [PRO-36 회의 간 연결](../../prd.md)
 - 영향받는 서비스: heymoa-ai · heymoa-server · heymoa-web
 - 계약 변경: `contracts/specs/openapi3-ai.yml` — 회의 분석 callback `SUMMARY.sections` 원소를 안건 확정 결과로 바꾸고(「명제는 정확히 한 섹션」→「최대 한 안건」), 분석 요청 `inputs.agendas` 와 실시간 명제 종류 `AGENDA`·drop 사유 `AGENDA_OUT_OF_WINDOW` 를 뺀다. server 쪽(노트 agendas 하위 리소스, 노트 토픽 메시지 `NOTE_AGENDAS_CHANGED`, 사전 안건 CRUD 삭제)은 `openapi3-server.yml`·asyncapi 생성물로 따라온다. ai 마이그레이션 없음
-- 근거 계약·ADR: `contracts/specs/openapi3-server.yml`(server 원본, 빌드 생성물) · `contracts/server-ai.md` §7(큐로 받는 분석 요청) · [APP-827 spec](../APP-827/spec.md)(`docs/app-827/cross-meeting-links @ f5a4865`, 안건 이어짐이 이 agendaId 를 끝점으로 쓴다)
+- 근거 계약·ADR: `contracts/specs/openapi3-server.yml`(server 원본, 빌드 생성물) · `contracts/server-ai.md` §7(큐로 받는 분석 요청) · [APP-827 spec](../APP-827/spec.md)(`docs/app-827/cross-meeting-links @ cf91fd5`, 안건 이어짐이 이 agendaId 를 끝점으로 쓴다)
 - 읽은 문서: docs `origin/docs/pro-36/cross-meeting-links @ cb38680` · `origin/main @ 27a0c29` · heymoa-ai `origin/dev @ 4cbed6c0` · heymoa-server `origin/dev @ fd2158d2`
 
 ## 문제
