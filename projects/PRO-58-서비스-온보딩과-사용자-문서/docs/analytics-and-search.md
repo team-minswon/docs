@@ -1,0 +1,174 @@
+# 분석 이벤트 · UTM · 검색 노출
+
+갱신: 2026-10-12
+
+heymoa-web이 무엇을 어느 분석 도구로 보내는지, 유입 경로를 어디서 보는지, 검색에 무엇을 열어 두었는지를 한곳에 모은다.
+**정본은 코드다.** 이 문서와 코드가 다르면 코드를 따르고 이 문서를 고친다. 아래 「정본」 열의 경로는 heymoa-web 기준이다.
+
+## 1. 도구마다 맡는 것
+
+같은 사건을 두 도구가 따로 세면 숫자가 서로 달라 어느 쪽을 믿을지 정할 수 없다. 그래서 역할을 나눴다.
+
+| 무엇을 보나 | 도구 | 무엇을 받나 |
+|---|---|---|
+| 제품 깔때기 · 유입별 가입 전환 · 재방문 | PostHog | 아래 3절의 이벤트 전부, 페이지뷰 |
+| 유입 경로 · 검색 유입 | Google Analytics 4 (`G-YL06KCCE4N`) | 페이지뷰와 이벤트 두 개(`login_started`·`desktop_download_clicked`)뿐 |
+| 성능 (LCP · INP · CLS) · 화면별 방문 | Vercel Analytics · Speed Insights | 페이지뷰와 Web Vitals. 맞춤 이벤트는 보내지 않는다 |
+| 검색 노출 · 색인 · 검색어 | Google Search Console | 이벤트 없음. GA4와 연결돼 있다 |
+
+정본: `lib/analytics/track.ts` 주석(역할표), `components/analytics/site-analytics.tsx`(네 도구를 붙이는 자리).
+
+### 공통 규칙
+
+- **운영에서만 수집한다.** `VERCEL_ENV === "production"`일 때만 분석 스크립트를 HTML에 싣는다. preview 배포·로컬·e2e는 보내지 않는다(`lib/analytics/should-collect.ts`).
+- **회의 제목 · 전사 · 노트 · 이메일 · 이름은 어떤 이벤트에도 싣지 않는다.** 속성은 id · 종류 · 개수만 쓴다. 개인정보 처리방침 5·7조가 이것을 약속한다.
+- **사람은 userId(TSID)로만 묶는다.** 로그인 전에는 PostHog가 만든 임의 id로 세고, 로그인하면 `identify(userId)`로 합친다. 로그아웃 · 세션 만료 때 초기화한다.
+- **이용자는 거부할 수 있다.** 내 계정 설정 「이용 통계 보내기」를 끄면 그 브라우저에서는 PostHog로 아무것도 보내지 않고, GA로 가는 이벤트 두 개도 막는다. GA 페이지뷰는 Google 차단 부가기능 몫이다. 거부 상태는 브라우저 localStorage `heymoa:analytics-opt-out`에 있어서 **브라우저마다 따로**다.
+
+### PostHog 프로젝트 설정 (2026-10-12 운영 반영)
+
+| 항목 | 값 | 왜 |
+|---|---|---|
+| 리전 | Cloud US (`us.i.posthog.com`) | 처리방침 7조의 이전 국가가 미국이다. 바꾸면 7조도 고친다 |
+| 요금제 | 무료 (월 100만 이벤트 상한, 보관 1년) | 처리방침 7조의 보관 기간 1년 |
+| Discard client IP data | 켬 | 처리방침 「IP는 국가·도시 추정에만 쓰고 저장하지 않음」 |
+| autocapture · heatmaps · web vitals · 세션 녹화 · 설문 | 모두 끔 | 화면에 전사 · 요약이 그대로 있다. 코드(`initAnalytics`)에서도 끈다 |
+| 주소의 쿼리 · 해시 | 보내기 직전에 지움 | `/invite?token=`의 초대 토큰, `/oauth/*`의 state · code가 남지 않게 (`stripUrlQueries`) |
+
+저장된 insight: 「가입 → 첫 녹음 → 첫 요약」 퍼널(`login_completed` → `recording_started` → `summary_confirmed`).
+
+## 2. 검색에 열어 둔 페이지
+
+### 공개 페이지 (sitemap)
+
+`https://heymoa.app/sitemap.xml`에 여섯 개가 있다. 모두 서버가 미리 그린 정적 HTML(`force-static`)이라 검색 엔진이 내용을 읽을 수 있다.
+
+| 경로 | 무엇 |
+|---|---|
+| `/` | 랜딩 |
+| `/download` | 데스크톱 앱 다운로드 |
+| `/help` | 사용법 도움말 |
+| `/help/desktop` | 데스크톱 앱 사용법 |
+| `/terms` | 이용약관 |
+| `/privacy` | 개인정보 처리방침 |
+
+정본: `app/sitemap.ts`. 새 공개 페이지를 만들면 여기에 더한다.
+
+### 검색에서 막은 페이지
+
+| 경로 | 어떻게 막나 | 왜 |
+|---|---|---|
+| `/w/**` (워크스페이스 · 회의 · 노트) | 페이지 `noindex` | 개인 회의 내용이다. **절대 색인하지 않는다** |
+| `/oauth/**`, `/invite` | 페이지 `noindex` | 주소에 토큰 · 인가 값이 실린다 |
+| `/auth/callback`, `/settings` | robots.txt `Disallow` | 그릴 내용이 없거나 로그인 뒤 화면이다 |
+| 운영이 아닌 배포 (lab 등) | 모든 페이지 `noindex`, sitemap은 자기 주소 | 같은 제품이 여러 주소로 색인되면 운영 순위를 깎는다 |
+
+`/w/**`를 robots.txt `Disallow`로 막지 않는 이유: 크롤러가 그 주소를 아예 읽지 못하면 페이지의 `noindex`도 못 읽어서, 이미 알려진 주소가 색인에 남는다. 그래서 크롤링은 허용하고 페이지가 noindex를 말하게 한다.
+
+정본: `lib/site.ts`(`privateRouteMetadata`, `robotsDirective`), `app/robots.ts`. `e2e/noindex.spec.ts`가 로그인 뒤 화면은 noindex이고 공개 페이지는 막히지 않았는지 서버 HTML로 확인한다.
+
+### Search Console 상태
+
+- 도메인 속성 `heymoa.app`. 소유 확인은 Cloudflare DNS의 TXT 레코드다. 누가 언제 등록했는지는 미확인.
+- 2026-10-12: `https://heymoa.app/sitemap.xml` 제출. 제출 직후 상태는 「가져올 수 없음」(Google이 아직 읽지 않음)이었다. 이후 상태는 미확인.
+- 2026-10-12: GA4 속성과 연결. GA 「보고서 → Search Console」 컬렉션을 게시해 두었다.
+- 하지 않은 것: 구조화 데이터(JSON-LD `SoftwareApplication`), `hreflang`, 기능별 소개 페이지.
+
+## 3. 이벤트 목록 (heymoa-web)
+
+이름은 과거형 snake_case다. **표에 없는 이름은 보낼 수 없다** — `AnalyticsEvent` 타입이 막는다. 정본: `lib/analytics/track.ts`.
+
+서버 변경 요청이 성공했을 때 나는 이벤트는 호출부마다 쓰지 않고 `MutationCache.onSuccess` 한 곳에서 orval operationId로 바꾼다(`lib/query/query-client.ts`). 아래 「언제」 열의 괄호가 그 operationId다.
+
+| 이벤트 | 언제 | GA로도 | 속성 |
+|---|---|---|---|
+| `login_started` | 로그인 버튼을 누름 | ✅ | — |
+| `login_completed` | 로그인을 마침. 사람마다 첫 번째가 곧 가입이다 | | — |
+| `workspace_created` | 워크스페이스를 만듦 (`createWorkspace`) | | `workspace_id` |
+| `project_created` | 프로젝트를 만듦 (`createProject`) | | `workspace_id` |
+| `meeting_created` | 새 회의(노트)를 만듦 (`createNote`) | | `workspace_id` |
+| `recording_started` | 녹음이 실제로 시작됨 (권한 허용 · 연결 성공 뒤) | | `workspace_id` |
+| `recording_failed` | 녹음 시작에 실패함 | | `workspace_id`, `reason` (오류 코드. 예: `NotAllowedError`) |
+| `meeting_ended` | 「회의 종료」 (`endMeeting`) | | `workspace_id` |
+| `summary_viewed` | 요약 탭을 엶 | | `workspace_id` |
+| `summary_confirmed` | 요약 「검토 완료」 (`approveMeetingReview`) | | `workspace_id` |
+| `invite_sent` | 팀원 초대를 보냄 (`createWorkspaceInvitation`) | | `workspace_id` |
+| `invite_accepted` | 초대를 수락함 (`acceptInvitationByToken` · `acceptWorkspaceInvitation`) | | `workspace_id` |
+| `task_created` | 할 일을 직접 추가함 (`createProjectTask`) | | `workspace_id` |
+| `chat_message_sent` | 챗봇에 질문함 (`sendAgentChatMessage`) | | `workspace_id` |
+| `integration_connected` | Linear · GitHub 연동을 연결함 | | `provider` |
+| `agent_connected` | AI 앱(MCP) 연결을 승인함 (`approveAgentOAuthConsent` · `createAgentDelegation`) | | `workspace_id` |
+| `desktop_download_clicked` | 다운로드 페이지 「설치 파일과 새 버전 보기」를 누름 | ✅ | — |
+| `help_opened` | 도움말을 엶 | | `from` 또는 `topic` |
+| `onboarding_completed` | 「시작하기」 필수 세 단계를 막 마침 | | — |
+| `onboarding_dismissed` | 「시작하기」를 닫음 | | `done` (닫을 때 마친 단계 수) |
+| `onboarding_reopened` | 「시작 안내 다시 보기」 | | — |
+
+도구가 스스로 보내는 것:
+
+- PostHog: `$pageview`, `$pageleave`, `$identify`. 모든 PostHog 이벤트에 `client`(`web` · `desktop`) 속성이 붙는다.
+- GA4: 페이지뷰, 세션 시작 같은 자동 수집 이벤트.
+
+빠진 것: 할 일 완료, 데스크톱 앱 연결은 이벤트가 없다. 서버만 아는 사건은 5절의 제안이다.
+
+## 4. UTM으로 유입 경로 보기
+
+UTM은 링크 주소 뒤에 붙여 「어디서 들어왔나」를 남기는 값이다. 예: `https://heymoa.app/?utm_source=chatgpt&utm_medium=referral&utm_campaign=beta`.
+
+### 어디서 보나
+
+| 도구 | 어디 | 무엇이 보이나 |
+|---|---|---|
+| GA4 | 보고서 → 획득 → 「트래픽 획득」 · 「사용자 획득」 | 세션 · 첫 방문 기준 소스/매체/캠페인. UTM이 없으면 referrer와 검색으로 추정한 값 |
+| PostHog | insight의 Breakdown에 `utm_source` (이벤트 속성) 또는 `$initial_utm_source` (사람 속성) | 유입별 가입 전환. 예: 위 퍼널을 `$initial_utm_source`로 나누면 「ChatGPT에서 온 사람 중 몇 %가 첫 요약까지 갔나」 |
+
+- 확인한 것: GA는 주소 쿼리를 그대로 받으므로 UTM을 스스로 읽는다. PostHog SDK는 기본값(`save_campaign_params`)으로 `utm_*`을 이벤트 속성과 사람의 첫 값으로 저장하고, 우리 `stripUrlQueries`는 주소 속성(`$current_url` 등)의 쿼리만 지우고 `utm_*` 속성은 건드리지 않는다(코드 확인).
+- 미확인: 운영에서 UTM을 붙여 들어와 두 도구에 실제로 찍히는지는 아직 확인하지 않았다.
+- 로그인은 Google을 거쳐 돌아오지만 같은 브라우저라 PostHog의 사람 첫 값(`$initial_utm_*`)은 유지된다. 다른 기기에서 다시 들어오면 그 기기의 첫 값은 따로다.
+
+### 링크를 만들 때 (제안)
+
+팀이 같은 값을 쓰지 않으면 `ChatGPT` · `chatgpt` · `gpt`가 서로 다른 유입으로 갈라진다.
+
+| 키 | 규칙 | 예 |
+|---|---|---|
+| `utm_source` | 어디에 올렸나. 소문자, 띄어쓰기 대신 `-` | `linkedin`, `swm-slack`, `velog` |
+| `utm_medium` | 어떤 종류 | `social`, `community`, `email`, `referral` |
+| `utm_campaign` | 어떤 알림 · 행사 | `beta-2026-10`, `demo-day` |
+
+UTM은 우리가 직접 배포하는 링크에만 붙인다. 다른 서비스가 스스로 붙이는 값(예: AI 검색이 붙이는 `utm_source`)은 그 서비스가 정한 문자열 그대로 들어온다. 어떤 값이 들어오는지는 GA 「트래픽 획득」에서 확인한다.
+
+## 5. heymoa-server 핵심 이벤트 (제안 · 미구현)
+
+브라우저가 볼 수 없는 순간이 있다. 회의 분석이 끝났는지, 화자 분리가 실패했는지, 브라우저를 닫은 뒤 녹음이 끊겼는지는 서버만 안다. 아래는 2026-10-12 heymoa-server 코드(커밋 `972c310d`)를 읽고 고른 **후보**다. 아직 아무것도 보내지 않는다. 서버에는 분석 SDK가 없다. 구현은 Linear APP-1071에서 한다.
+
+### 후보 (가치 순)
+
+| 이벤트 | 언제 (서버 코드의 자리) | 속성 (id · enum · 개수만) | 왜 필요한가 |
+|---|---|---|---|
+| `user_signed_up` | OAuth 로그인에서 계정이 처음 만들어질 때 (`ResolveOAuthUserHandler`) | `default_workspace_id`, `provider`, `client` | 웹은 신규 여부를 모른다. 지금은 「사람마다 첫 `login_completed`」로 가입을 추정한다 |
+| `meeting_analysis_completed` | 회의 분석 결과 콜백이 끝났을 때 (`ReceiveMeetingAnalysisCallbackService`, `MeetingAnalysisLifecycleLog`) | `note_id`, `stage`, 성공 · 실패 영역 수, `elapsed_seconds` | [회의 결과 검토 완료율](../../../product/definition/metrics.md#제품-완성의-중심-지표)의 분모(「분석 결과가 생성된 회의」)다. 웹의 `summary_confirmed`가 분자다 |
+| `meeting_analysis_failed` | 분석이 실패 · 거절 · 만료됐을 때 (`RecordMeetingAnalysisRejectionHandler`, `RecordExpiredAnalysisRequestsHandler`) | `note_id`, `reason` (`region_failed` · `rejected` · `expired`) | 요약을 못 받은 사람이 깔때기에서 왜 빠졌는지 |
+| `diarization_completed` · `diarization_failed` | 화자 분리 결과 수신 · 실패 (`ReceiveDiarizationResultHandler`, `DiarizationJobStateHandler`) | `note_id`, 참석자 · 발화 · 매핑 수, `reason` | 화자가 안 붙은 회의가 얼마나 되나 |
+| `recording_interrupted` | 서버가 녹음 세션을 끊었을 때 — heartbeat 시간 초과, STT 오류 (`InterruptOpenTranscriptionSessionHandler`, `TranscriptionStreamHandler`) | `note_id`, `reason`, `duration_ms`, 잃은 소리 `lost_ms` | 브라우저가 이미 떠난 뒤라 웹 `recording_failed`가 못 잡는다 |
+| `desktop_login_completed` | 데스크톱 앱 로그인 교환 성공 (`DesktopAuthHandler`) | — | `desktop_download_clicked` 다음 단계. 「받은 사람 중 실제로 앱에서 로그인한 사람」 |
+| `agent_first_tool_called` | 외부 AI 앱(MCP)이 위임으로 도구를 처음 부를 때 (`AgentTokenAuthenticationFilter`) | `delegation_id`, `tool_name` | 웹 `agent_connected`(동의)가 실제 사용으로 이어지나. 매 호출을 보내면 위임당 분당 최대 150회라 첫 호출만 보낸다 |
+| `invitation_email_sent` | 초대 메일 발송 성공 (`InvitationEmailConsumer`) | `workspace_id` | [초대 합류율](../../../product/definition/metrics.md#팀과-프로젝트-공간)의 분모(「정상 전달된 초대」)다 |
+
+웹과 겹쳐서 **서버에서 보내지 않는** 것: 요약 검토 완료(`summary_confirmed`), 초대 수락(`invite_accepted`), 웹에서 연결한 연동(`integration_connected`).
+
+알아 둘 것: 가입하면 서버가 기본 워크스페이스를 자동으로 만든다(`ProvisionGoogleUserHandler`). 그래서 웹 `workspace_created`에는 첫 워크스페이스가 잡히지 않는다.
+
+### 구현할 때의 전제
+
+- **사람은 웹과 같은 userId(TSID 문자열)로 보낸다.** 그래야 웹 이벤트와 한 사람으로 합쳐진다. 워크스페이스는 PostHog group으로 둔다.
+- **커밋 뒤 비동기로 보낸다.** 일부 도메인 이벤트는 트랜잭션 안에서 동기로 소비된다. 분석 전송이 실패해도 본 요청이 실패하면 안 되므로 `@TransactionalEventListener(AFTER_COMMIT)` · `AfterCommit` 자리에 붙인다. 분석 상태 전이 로그(`MeetingAnalysisLifecycleLog` 등)가 이미 커밋 뒤에 id와 개수만 남기고 있어 가장 자연스러운 자리다.
+- **속성 기준은 서버 로깅 규칙과 같다.** 토큰 · 요청 본문 · 사용자가 쓴 글(전사 · 채팅 · 제목) · 이메일 · 이름은 보내지 않는다. 화자 분리 실패 사유처럼 한국어 자유문인 값은 enum으로 바꿔 보낸다.
+- **시험 트래픽은 뺀다.** 서버에 이미 있는 시험 워크스페이스 구분(`METRICS_TEST_WORKSPACE_IDS`)을 그대로 쓴다.
+
+### 정해야 할 것
+
+- **이용자의 거부를 서버가 모른다.** 지금 거부 상태는 브라우저 localStorage에만 있다. 서버 이벤트를 보내면 「이용 통계 보내기」를 끈 사람의 사건도 PostHog로 간다. 계정 단위 거부 설정을 서버에 두거나, 서버 이벤트는 거부와 무관한 운영 지표로 다루고 처리방침에 그렇게 적어야 한다.
+- **무료 요금제 상한(월 100만 이벤트).** 위 후보는 사람 행동 단위라 상한에 닿기 어렵다. MCP 도구 호출처럼 빈도가 높은 것은 첫 호출만 보낸다.
+- **데스크톱 · 웹 구분.** 녹음 세션에는 어느 클라이언트에서 녹음했는지가 없다. 서버 이벤트의 `client`는 지금 채울 수 없다.
+- 외부 도구(Linear · GitHub)에 이슈가 실제로 만들어졌는지는 heymoa-ai가 실행해서, 서버가 그 결과를 아는지는 미확인이다.
