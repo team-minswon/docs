@@ -1,6 +1,6 @@
 # 외부 에이전트 ↔ server 인터페이스 (MCP)
 
-> 갱신일 **2026-10-06** (APP-887 OAuth refresh 토큰 교체·재사용 감지, 설정으로 켬) · 원본: **heymoa-server 코드의 도구 정의** (`agentdelegation/presentation/mcp/`)·**인가 서버 설정** (`agentdelegation/presentation/oauth/`)
+> 갱신일 **2026-10-08** (APP-940 관리자 연결 목록·관리자 회수) · 원본: **heymoa-server 코드의 도구 정의** (`agentdelegation/presentation/mcp/`)·**인가 서버 설정** (`agentdelegation/presentation/oauth/`)
 > 결정: [ADR-0024](../adr/0024-mcp-stateless-servlet.md) · [ADR-0025](../adr/0025-agent-oauth-spring-authorization-server.md) · 제품: [PRO-54 PRD](../projects/PRO-54-외부-에이전트-연결/prd.md)
 
 팀원이 위임한 외부 에이전트(Claude Code·Codex CLI)가 server 의 `/mcp` 에 붙어 위임한 워크스페이스의 프로젝트 기억을
@@ -22,8 +22,14 @@
 | 상황 | 응답 | 사용으로 세나 |
 |---|---|---|
 | 요청에 `Origin` 헤더가 있음(브라우저) | 403 | 아니오 |
-| 토큰 없음·틀림·회수(재사용 감지 회수 포함)·만료·맡긴 사람이 멤버 아님, OAuth 토큰이 만료(1시간)·무효(코드 재사용)·갱신으로 바뀜 | 모두 같은 401 + `WWW-Authenticate: Bearer`. OAuth 가 켜져 있으면 `Bearer resource_metadata="{api}/.well-known/oauth-protected-resource/mcp"` | 아니오 |
+| 토큰 없음·틀림·회수(재사용 감지 회수·워크스페이스에서 끔·관리자 회수 포함)·만료·맡긴 사람이 멤버 아님, OAuth 토큰이 만료(1시간)·무효(코드 재사용)·갱신으로 바뀜 | 모두 같은 401 + `WWW-Authenticate: Bearer`. OAuth 가 켜져 있으면 `Bearer resource_metadata="{api}/.well-known/oauth-protected-resource/mcp"` | 아니오 |
 | 위임당 분당 150회 초과(직전 1분, 받아들인 요청 전부를 센다) | 429 + `Retry-After` | 아니오 |
+
+워크스페이스 ADMIN 이 그 워크스페이스의 외부 에이전트 연결을 끄면(web↔server REST `PUT /v1/workspaces/{id}/agent-access`,
+APP-939) 그 워크스페이스에 맡긴 위임이 누가 맡겼든 자격 종류와 상관없이 모두 회수되고(회수 사유 `AGENT_ACCESS_DISABLED`),
+꺼진 동안 개인 토큰 발급과 OAuth 허락은 403 `AGENT_ACCESS_DISABLED` 다. 다시 켜도 회수된 위임은 되살아나지 않는다.
+ADMIN 은 그 워크스페이스에 살아 있는 연결을 사용 내역 없이 보고(`GET /v1/workspaces/{id}/agent-delegations`) 하나를 끊을 수 있다
+(`DELETE …/{delegationId}`, 회수 사유 `ADMIN`, APP-940). 이미 회수됐거나 만료된 연결은 바꾸지 않는다.
 
 받아들인 요청은 위임의 유휴 만료(90일)를 미루고, 사용 내역에 도구 이름·결과 건수·소요 ms·성공 여부만 남긴다. 인자와
 결과 본문은 남기지 않는다. 맡긴 사람은 그중 도구 호출을 연결 화면에서 본다(APP-825, REST
@@ -47,7 +53,7 @@
 
 | 항목 | 받는 것 | 아니면 |
 |---|---|---|
-| `redirect_uris` | loopback(`127.0.0.1`·`localhost`·`[::1]`)의 http 는 포트·경로 무관, https 는 허용 호스트(`agent-oauth.allowed-redirect-hosts`, 기본 `claude.ai`·`chatgpt.com`)만. 쉼표·사용자 정보·fragment 가 든 주소는 거절 | 400 `invalid_redirect_uri` |
+| `redirect_uris` | loopback(`127.0.0.1`·`localhost`·`[::1]`)의 http 는 포트·경로 무관, https 는 허용 호스트(`agent-oauth.allowed-redirect-hosts`, 기본 `claude.ai`·`claude.com`·`chatgpt.com`)만. 쉼표·사용자 정보·fragment 가 든 주소는 거절 | 400 `invalid_redirect_uri` |
 | `scope` | `mcp:read` 또는 비움(서버가 `mcp:read` 를 준다) | 400 `invalid_client_metadata` |
 | `grant_types` | `authorization_code`·`refresh_token` | 400 `invalid_client_metadata` |
 | `token_endpoint_auth_method` | `none`·`client_secret_basic`·`client_secret_post`. `jwks_uri` 는 받지 않는다 | 400 `invalid_client_metadata` |
@@ -78,6 +84,8 @@
 
 - 없는 요청·이미 끝난 요청·다른 사람의 요청은 셋 모두 같은 404 `AGENT_OAUTH_REQUEST_NOT_FOUND` — web 은 「에이전트에서 다시 연결」을 안내한다
 - 멤버가 아닌 워크스페이스로 허락하면 404 `WORKSPACE_NOT_FOUND`(연결 만들기와 같다)
+- 외부 에이전트가 꺼진 워크스페이스로 허락하면 403 `AGENT_ACCESS_DISABLED`(연결 만들기와 같다). 인가 요청은 남아 다른
+  워크스페이스로 허락하거나 거절할 수 있다. 멤버가 아니면 꺼져 있어도 404 다
 - web 은 응답의 `redirectUri` 로 브라우저를 보낸다. SAS 의 동의 제출(`POST /oauth2/authorize`)은 열지 않는다 — 그 길로는
   워크스페이스 없이 코드가 나간다
 
@@ -222,7 +230,7 @@
 
 | 바뀐 것 | 고칠 곳 | 그다음 |
 |---|---|---|
-| 도구 이름·입력·출력 | server 코드(원본) | 이 문서 §2·§3 |
+| 도구 이름·입력·출력 | server 코드(원본) | 이 문서 §2·§3, web 연결 화면의 사용 내역 도구 이름 표(`TOOL_LABEL`) — 표에 없는 도구는 영어 원문으로 보인다 |
 | 신뢰 등급 값이 늘어남 | server 코드 | 이 문서 §3, 제품 정의와 대조 |
 | 인증·상한·거절 규칙 | server 코드 + ADR-0024 | 이 문서 §1 |
 | OAuth 엔드포인트·등록 규칙·web 경로·동의 API·토큰 | server 코드 + ADR-0025 | 이 문서 §1.1, `specs/openapi3-server.yml`(동의 API), web 동의 화면(APP-888) |

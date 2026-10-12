@@ -82,16 +82,40 @@ server 를 먼저 배포한다. server 는 새 필드가 없는 호출을 그대
 ## 열린 질문
 
 - [x] 클러스터 `ordinal` 의 하한은 1 이다(`openapi3-ai.yml` 의 `MeetingClusterBody` `exclusiveMinimum: 0`). 서버는 번호가 요약 클러스터에 있는지로만 판정하므로 0 이하는 `TOPIC_UNKNOWN` 으로 거절되고 하한을 따로 검증하지 않는다.
-- [ ] 제외한 항목을 주제의 항목 수(칩)에서 세어야 하는지. 지금은 AI 항목과 같이 센다. web 이 따로 요구하면 별도 이슈로 다룬다.
+- [x] 제외한 항목을 주제의 항목 수(칩)에서 세어야 하는지. 세지 않는다 — web 이 검토본에서 포함된 항목만 센다([APP-841 spec](../APP-841/spec.md), web 구현 APP-842). 서버 요약 `members` 는 제외한 항목도 그대로 담는다.
 
 ## 성공 기준
 
-- [ ] 요약이 SUCCEEDED 인 노트에서 `topicOrdinal` 을 주어 항목을 추가한 뒤 요약을 조회하면 그 주제의 `members` 에 그 항목이 있고 개수가 하나 늘어난다(server 통합 테스트).
-- [ ] `topicOrdinal` 없이 추가하면 요약이 이전과 같다(server 통합 테스트).
-- [ ] 요약에 없는 번호이거나 요약이 SUCCEEDED 가 아닌 노트에서 `topicOrdinal` 을 주면 400 이고 항목이 저장되지 않는다(server 통합 테스트).
-- [ ] 마이그레이션이 빈 DB 와 기존 데이터가 있는 DB 에서 모두 적용된다(server 통합 테스트 기동).
-- [ ] 주제로 좁혀 본 채 추가하면 그 주제 섹션에 항목이 서고 주제 칩의 개수가 늘며, 전체 보기에서 추가하면 요청에 `topicOrdinal` 이 없다(web 컴포넌트 테스트).
-- [ ] lab 에서 같은 흐름이 server·web 을 거쳐 동작하는 것을 눈으로 확인한다.
+- [x] 요약이 SUCCEEDED 인 노트에서 `topicOrdinal` 을 주어 항목을 추가한 뒤 요약을 조회하면 그 주제의 `members` 에 그 항목이 있고 개수가 하나 늘어난다(server 통합 테스트).
+- [x] `topicOrdinal` 없이 추가하면 요약이 이전과 같다(server 통합 테스트).
+- [x] 요약에 없는 번호이거나 요약이 SUCCEEDED 가 아닌 노트에서 `topicOrdinal` 을 주면 400 이고 항목이 저장되지 않는다(server 통합 테스트).
+- [x] 마이그레이션이 빈 DB 와 기존 데이터가 있는 DB 에서 모두 적용된다(server 통합 테스트 기동, 운영 Flyway `20261002.1411` 적용).
+- [x] 주제로 좁혀 본 채 추가하면 그 주제 섹션에 항목이 서고 주제 칩의 개수가 늘며, 전체 보기에서 추가하면 요청에 `topicOrdinal` 이 없다(web 컴포넌트 테스트).
+- [ ] lab 에서 같은 흐름이 server·web 을 거쳐 동작하는 것을 눈으로 확인한다 — 하지 않았다. 주제 요약은 회의 분석(유료 LLM)을 거쳐야 생겨 lab 을 돌리지 않았고, 통합 · API 시험의 SUCCEEDED 요약 픽스처로 대신했다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-07, 250건 한도 정리). 설계는 위 spec 이고, 이 절은 구현과 운영에서 나온 것만 적는다. server(APP-839)와 web(APP-840)을 함께 적는다.
+
+### server — APP-839
+
+- 발견 시각: 위 「문제」의 운영 노트 `0RRRHXFA79X6G` 추가 요청 네 건은 2026-10-02 13:57~13:59 의 것이다. Grafana 트레이스 · 로그로 확인했다.
+- 구현: heymoa-server PR #331 → dev squash `6ccf5235`. 브랜치 `fix/app-839/review-item-topic`, plan 은 server `docs/issues/APP-839-review-item-topic/plan.md` 에 있다. 계약 미러는 구현보다 먼저 docs `ea5bc58` 에 올렸다.
+- 한 것: 설계 그대로다. `POST /v1/notes/{noteId}/meeting-review/items` 가 선택 필드 `topicOrdinal` 을 받아 `meeting_review_items.topic_ordinal`(널 허용)에 저장하고, 요약 조립이 그 항목을 해당 주제 `members` 의 AI 멤버 뒤에 붙인다. 요약에 없는 번호이거나 요약이 SUCCEEDED 가 아니면 `TOPIC_UNKNOWN` 으로 400 이다.
+- 시험: 단위 · 통합 · API · 문서 시험을 먼저 써서 빨간 것을 확인한 뒤 통과시켰다. `./gradlew spotlessCheck build` 와 CI 통과.
+- 운영 확인(td:71): 두 태스크가 롤아웃 `COMPLETED`, Flyway `20261002.1411` 적용, 배포 뒤 30분간 server · ai ERROR 0건이었다. WARN 3건은 Flyway outOfOrder 안내와 ai discovery 격리로 배포와 무관하다.
+- codex 적대 리뷰: P1 1건 — 재요청과 늦은 옛 callback 이 겹치는 경주다. 기존 요약 조회가 같은 전제(최신 요청의 callback)를 쓰므로 새로 만든 문제가 아니라고 판단해 수용하고 코드 주석에 적었다. P3 2건(추가 순서 약속 없음, 시험 준비 순서)은 그대로 뒀다.
+- 열린 질문 해소: 클러스터 `ordinal` 하한은 1 로 확인했다(위 「열린 질문」).
+- 안 한 것: 운영 노트에서 실제 추가 흐름은 눌러 보지 않았다(운영 시험 금지). 이미 추가된 항목은 소급되지 않는다.
+
+### web — APP-840
+
+- 구현: heymoa-web `969d9e8`(dev · main, 로컬 squash, Vercel 배포 완료). 운영 페이지가 새 번들을 로드하고 그 번들에 `topicOrdinal` 이 들어간 것을 확인했다. server(APP-839)는 먼저 운영에 나가 있었다. 계약 미러는 docs `ea5bc58` 와 맞춰 `pnpm orval` 을 다시 돌렸다.
+- 한 것: 주제로 좁혀 본 채 추가하면 `selectedTopic.ordinal` 을 `topicOrdinal` 로 보내고, 성공 뒤 요약을 다시 읽은 다음 폼을 닫는다. 전체 보기에서는 보내지 않고 요약을 기다리지 않는다.
+- 설계와 달라진 것: 위 web 절에 네 줄(전체 보기는 재조회를 기다리지 않음, 재조회 실패 토스트, 충돌 때 요약 재조회, 주제 전환 시 폼 닫기)을 더했다 — docs `6930854`. plan 은 web 레포 규약(`docs/superpowers/plans/`)에 맞춰 옮겼다.
+- 시험: 시험을 먼저 써서 빨간 것을 확인한 뒤 구현했다(주제 안 추가, 요약 재조회 실패 토스트, 목의 검증 순서, 전체 보기 재조회 생략, 충돌 때 요약 재조회, 주제 전환 시 폼 소속). `pnpm test:run`(1974건) · lint · typecheck · build · `pnpm test:e2e`(77건) 통과.
+- codex 리뷰 4회차: 1회차 P2 둘(요약 재조회 실패 처리, 목의 검증 전 상태 변경)과 P3 하나(plan 경로), 2회차 P2 둘(충돌 때 요약 갱신, 전체 보기 재조회 생략), 3회차 P2 하나(주제 전환 시 폼 소속)를 모두 고쳤고 4회차는 지적이 없었다.
+- 남은 것: 운영 노트에서 「+ 결정 추가」를 눌러 보지는 않았다(운영 시험 금지). 사용자 화면 확인이 남았다 — 주제 화면에서 추가하면 그 주제 결정에 서야 한다. 요약 재조회가 실패하고 사용자가 알림을 놓치면 목록이 새로고침 전까지 낡을 수 있다.
 
 ---
 

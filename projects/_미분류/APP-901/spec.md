@@ -52,3 +52,16 @@ web 소비자는 APP-902가 맡는다. 기존 refresh 회전 정책·OAuth·MCP�
 - 읽기 요청은 쿠키·세션 DB를 변경하지 않고 cache를 남기지 않는다.
 - 다른 경로·메서드와 MCP·보호 API 회귀 및 owner 계약 생성 검증을 통과한다.
 - refresh 실패 로그에 고정 사유만 남고 인증 비밀·식별자가 없다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-07, 250건 한도 정리).
+
+- 반영: heymoa-server [PR #347](https://github.com/team-minswon/heymoa-server/pull/347)(「[PRO-55] 데스크톱 로그인 교환과 첫 방문 인증 상태 API」)이 dev `01c0f579`에 병합돼 배포됐다. 구현 브랜치 `feat/app-901/session-probe` @ `68149d5a`(부모 작업의 서버 후보 `22fd0fb5` 위로 rebase)를 서버 PRO 브랜치에 로컬 squash한 커밋이 `dda89f74`이며 두 커밋의 Git tree가 `e47796c`로 같다. 합치는 과정에서 `spotlessCheck`·`build`를 다시 돌려 통과했다(같은 tree라 test는 Gradle up-to-date였고 직전 clean `openapi3` 전체 실행의 결과를 썼다). 구현 계획은 server 레포 `docs/issues/APP-901-session-probe/plan.md`(첫 커밋 `59c61983`)에 있다. spec과 서버 생성 계약은 docs main `232f8f0`에 먼저 반영했다(설계 체크포인트 `3c992cb`, 계약 체크포인트 `31e2fb9`).
+- 사유 enum: refresh 거절 사유는 `RefreshTokenFailureReason`(`MISSING_TOKEN`·`SESSION_NOT_FOUND`·`REVOKED`·`EXPIRED`·`UNKNOWN`)이다. 거절 로그는 `reason=<사유>`를 싣고 기존 `INVALID_REFRESH_TOKEN` 401 응답은 그대로다.
+- 로컬 검증: `./gradlew clean openapi3 spotlessCheck build --max-workers=2`를 한 worktree에서 순차 실행해 3분 25초에 통과했다. 전체 2,741개 테스트의 실패·오류·skip이 모두 0이며 MCP 34개와 auth 70개가 들어 있다. 생성 REST 계약은 83 paths(public 68·internal 15)이고 `getAuthSession`은 빈 security·state enum·optional user·nullable image를 갖는다. 확인한 회귀는 JWT 입력 오류만 정상 상태로 분기하고 decoder 인프라·DAO 오류는 전파하는 집중 검사, 실제 HTTP의 만료·불량·삭제 계정·Bearer 무시·정확한 메서드/path 보호·Set-Cookie 부재·세션 무변경, refresh 테스트의 `Clock.fixed`와 정확한 만료 경계·reason 단언, 로그에 고정 reason만 남고 원문 메시지·cause·stack이 없다는 것이다. 테스트를 쓰는 중 MockK import/lint와 HS256 만료 JWT fixture가 기본 RS256 인코딩을 전제한 문제를 고친 뒤 집중 검사와 최종 전체 검증을 마쳤다. `codex exec review --uncommitted`는 수정이 필요한 결함을 찾지 못했다(다른 Gradle 실행과 겹치지 않게 리뷰에서는 테스트를 돌리지 않았다).
+- 운영 배포 후 검증(2026-10-05 18:54 KST): 서버 Deploy가 성공했고 ECS revision 77의 두 태스크가 HEALTHY였다. 웹 main·dev `232ec5c`는 Vercel production·preview가 READY였다(배포 근거는 [출시](../../PRO-55-데스크톱-회의-사운드-캡처/docs/rollout.md)). 운영 `GET /v1/auth/session`은 쿠키 없음·불량 access 모두 `200 anonymous`, `Cache-Control: no-store`, `Set-Cookie` 없음이었고 기존 보호 API `/v1/users/me`는 401을 유지했다. 쿠키·토큰·사용자 식별자는 증거에 남기지 않았다.
+- reason 로그 수집 확인: Grafana에서 18:41 이후의 heymoa-server 로그는 처음에 0건이었다. 수집 경로를 확인하려고 18:53:28에 쿠키 없는 `POST /v1/auth/refresh`를 의도적으로 한 번만 호출했고 응답은 401 `INVALID_REFRESH_TOKEN`·`Set-Cookie` 없음이었다. 같은 시각 Grafana에 `INFO InvalidRefreshTokenException reason=MISSING_TOKEN, method=POST, uri=/v1/auth/refresh` 한 건이 도착했다. 새 사유 로깅과 수집 경로가 운영에서 동작한다는 확인이며 그 한 건은 사용자 장애가 아니라 검증 요청이다. 사유별 실제 빈도는 아직 재지 않았다(위 "열린 질문").
+- 미확인: `authenticated`·`refresh_required` 응답을 운영 사용자 세션에서 직접 확인한 기록은 없다. 실제 Google 로그인 뒤 데스크톱 복귀·세션 교환 검증은 이 이슈를 닫을 때 끝나지 않았고 APP-896이 맡았으나, 2026-10-06 PRO-55 마감 범위 확정에서 미실행 실기기 수용은 미검증으로 제외됐다([qa.md](../../PRO-55-데스크톱-회의-사운드-캡처/docs/qa.md#프로젝트-마감-범위-확정)). 이후 Mac ARM 설치 앱의 실제 Google 로그인 복귀는 같은 문서에 성공으로 기록돼 있지만 이 API의 상태별 응답을 따로 확인한 것은 아니다.
+- 완료 처리: 처음에는 공통 데스크톱 실기기 QA까지 기다리며 In Progress로 두었다가, 그것이 이 API 구현 범위보다 넓다고 보고 서버 병합·배포·전체 테스트·코드 리뷰·계약 동기화·운영 익명 탐침 검증을 마친 시점(2026-10-05)에 Done으로 정정했다.
+- 후속: web 소비자는 [APP-902](../APP-902/spec.md)가 맡는다. 공통 인증 개선이라 데스크톱 프로젝트에 귀속시키지 않고 APP-891·APP-893·APP-896과 관련 이슈로만 연결했다.

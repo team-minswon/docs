@@ -42,3 +42,16 @@
 - task 데이터가 미완료 상태여도 요청한 화면의 제목과 skeleton이 보입니다.
 - 모든 노트·프로젝트 필터·할 일 왕복과 재시도, 키보드 Link 동작을 유지합니다.
 - 단위·lint·typecheck·build·E2E와 적대적 리뷰 결과를 이슈에 기록합니다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-07, 250건 한도 정리).
+
+- 원인: 할 일 서버 page가 프로젝트 목록과 프로젝트별 할 일 팬아웃을 먼저 기다렸다. 현재 `AllTasks`는 [APP-685](../APP-685/spec.md)의 워크스페이스 단일 조회를 쓰므로 그 서버 하이드레이션은 쓰이지 않았다. 불필요한 await와 prefetch를 제거했고 공유 워크스페이스 SSR 스냅샷은 남겼다.
+- 반영: heymoa-web 로컬 `dev` squash `9693b796c38c7180b47af05b577989f804dd1072`(원격 웹 push 없이). 구현 커밋은 `4694e62`, 작업 브랜치 `fix/app-900/workspace-navigation`의 tip은 `f02bf9f`(나머지는 계획·참조 기록)이며 이 tip과 squash의 Git tree가 `69a16a1`로 같고 양쪽 모두 clean이었다. APP-899를 포함한 로컬 `dev` `369717a` 위로 충돌 없이 rebase한 뒤 다시 검증했다. docs는 `8373c6a`로 main에 먼저 반영했다.
+- 이동: Next 16.3.6의 `useLinkStatus`로 누른 링크에 진행 상태를 표시한다. 실제 이동은 Link가, 선택 상태는 shell이 맡고 `onNavigate`에서 필터를 바꾸므로 키보드 이동이 되며 modifier-click은 현재 창의 선택을 건드리지 않는다(위 설계와 같다).
+- 검증(최신 `dev` `369717a` 기반): 집중 Vitest 4파일 23개, 전체 148파일 2,019개(`NODE_OPTIONS=--no-experimental-webstorage pnpm test:run --maxWorkers=2`), `pnpm verify`(lint·typecheck·production build), 전체 Playwright 84개(독립 포트 3112·workers 2, root 작업의 3100 서버와 분리했고 임시 포트 설정은 지웠다), `git diff --check`. 첫 병렬 실행에서 기존 sidebar 동기 테스트가 5초를 넘긴 것은 worker 2 재실행에서 통과했다. timeout을 늘리거나 assertion을 약화하지 않았다.
+- 새 E2E가 확인하는 동작: task 조회를 Promise로 막아도 제목과 로딩이 먼저 보인다, 모든 노트·프로젝트 키보드 왕복, RSC 응답을 기다리는 동안 진행 아이콘, query 실패를 빈 상태로 접지 않고 다시 시도해 실제 목록을 복구한다. 응답 gate로 막았고 wall-clock sleep은 쓰지 않았다.
+- 리뷰: codex 리뷰 세 번 모두 명확한 결함을 찾지 못했다. 1·2회차는 읽기 전용 환경이라 실제 게이트는 소유 작업에서 돌렸고, 3회차는 `--base 369717a`로 돌렸다.
+- 운영: 이슈를 닫을 때는 원격 웹 push·PR·배포를 하지 않았고 SQL·서버·API·데스크톱은 바꾸지 않았다. 운영 Chrome에서는 클릭 직후 이전 화면이 남는 현상만 관찰했으며 DB 쿼리 시간이나 배포 후 ms 개선은 검증하지 않았다. 이 커밋은 이후 PRO-55 웹 호환 배포(main·dev `232ec5c`)의 조상이라 그 배포로 운영에 나갔다(`git merge-base --is-ancestor`로 확인, [출시](../../PRO-55-데스크톱-회의-사운드-캡처/docs/rollout.md)).
+- 우선순위는 Medium이다. 일반 탐색을 지연하지만 기록 손실은 확인되지 않았다. 이 화면 전환 버그를 소유하는 현행 프로젝트가 없어 미분류에 둔다. 관련 설계는 [APP-884](../APP-884/spec.md), 같은 날의 레일 헤더 여백 수정은 [APP-899](../../PRO-55-데스크톱-회의-사운드-캡처/spec/APP-899/spec.md)다.

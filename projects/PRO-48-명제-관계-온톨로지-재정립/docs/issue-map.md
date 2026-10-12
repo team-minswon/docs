@@ -52,7 +52,7 @@ flowchart TB
 
 **고치는 순서는 앞 레인부터다.** 요약 문제의 약 70%가 실시간 명제에서 왔다(APP-773). ①의 정밀 판정(APP-773)이 ③ 프로젝트 분석(APP-604)을 막는 이유다. server·web 반영은 AI 쪽 형태가 확정된 뒤에 시작한다.
 
-**지금 가장 급한 것은 ①의 평가기(APP-753)다.** 관계 스위치는 코드 기본값이 켬인데(APP-774의 #222) 관계가 맞는지 잴 자가 없다. 켠 직후 소급 판정 사고(APP-824)가 나 운영에서는 시크릿으로 껐다. 소급·겹침 수정은 #227 로 코드에 들어갔고, 다시 켤지는 평가기 결과로 정한다.
+**지금 가장 급한 것은 ①의 평가기(APP-753)다.** 관계 스위치는 코드 기본값이 켬인데(APP-774의 #222) 관계가 맞는지 잴 자가 없다. 켠 직후 소급 판정 사고(APP-824)가 나 운영에서는 시크릿으로 껐다. 소급·겹침 수정은 #227 로 코드에 들어갔다. 10-06 14:16 KST 기준 최근 48시간 운영 지표에는 판정한 도착 459건이 있어 그때는 운영에서 돌고 있었다([APP-824 spec](../spec/APP-824/spec.md)). 다시 켠 시점과 결정은 미확인이다.
 
 ## 레인 → 이슈
 
@@ -66,7 +66,7 @@ flowchart TB
 | [APP-775](https://linear.app/minswon/issue/APP-775) | ai | 관계 판정을 분류 바퀴에서 떼고 heymoa-ai DB 작업 원장에 쌓는다 | — |
 | [APP-784](https://linear.app/minswon/issue/APP-784) | ai | 끝점 하나가 닫힌 관계에서 끝점 반응이 실패하지 않는다 | — |
 | [APP-824](https://linear.app/minswon/issue/APP-824) | ai | 진행 중 회의만 판정하고, 두 태스크가 같은 회의를 겹쳐 처리하지 않는다 | — |
-| [APP-823](https://linear.app/minswon/issue/APP-823) | ai | 같은 명제 쌍에 관계가 하나만 남는다 | APP-601 |
+| [APP-823](https://linear.app/minswon/issue/APP-823) | ai | 같은 명제 쌍에 관계가 하나만 남는다(APP-922 가 흡수) | APP-601 |
 | [APP-753](https://linear.app/minswon/issue/APP-753) | ai | 간선 정확도 · 놓친 관계 · 명제 · 종류를 잰다 | — |
 | [APP-689](https://linear.app/minswon/issue/APP-689) | ai | 할 일 본문이 「발화자는 …」으로 저장되지 않는다 | — |
 | [APP-737](https://linear.app/minswon/issue/APP-737) | ai | (APP-766이 흡수, APP-774 #222가 관계를 켰다) | — |
@@ -116,7 +116,7 @@ flowchart TB
 | [APP-769](https://linear.app/minswon/issue/APP-769) | ai | 같은 조건을 두 번 보는 검증과 부풀려진 테스트를 정리한다 |
 | [APP-812](https://linear.app/minswon/issue/APP-812) · [APP-821](https://linear.app/minswon/issue/APP-821) | ai | 트레이스가 Grafana 수신 한도에 걸려 버려지지 않는다 |
 | [APP-818](https://linear.app/minswon/issue/APP-818) | ai | 배포 교체 중 없는 칼럼을 읽지 않는다 |
-| [APP-819](https://linear.app/minswon/issue/APP-819) | ai | 정상 종료를 ERROR로 남기지 않는다 |
+| [APP-819](https://linear.app/minswon/issue/APP-819) | ai | 정상 종료를 ERROR로 남기지 않는다(APP-711 #190 이 이미 고쳐 둬 코드 변경 없이 닫음) |
 
 ### server · web 반영
 
@@ -125,7 +125,7 @@ flowchart TB
 | [APP-606](https://linear.app/minswon/issue/APP-606) | server | AI가 확정한 분석·근거·scope를 저장·조회·승인까지 잇는다(부모) | APP-600 · 601 · 603 · 604 · 605 |
 | [APP-822](https://linear.app/minswon/issue/APP-822) | server | 탐색 agent가 근거 좌표(분석 항목 id · 전사 줄 순번 · 노트 목록 페이징)를 받는다 | — |
 | [APP-691](https://linear.app/minswon/issue/APP-691) | server | 프로젝트 지식 목록을 종류로 거른다 | — |
-| [APP-816](https://linear.app/minswon/issue/APP-816) | ai | 관계 원장을 server로 옮긴다. 회의 중 관계를 화면에 보여 줄 때만 | APP-606 |
+| [APP-816](https://linear.app/minswon/issue/APP-816) | ai | 관계 원장을 server로 옮긴다. 회의 중 관계를 화면에 보여 줄 때만(APP-922 가 흡수) | APP-606 |
 | [APP-607](https://linear.app/minswon/issue/APP-607) | web | 분석 결과·읽기 과정을 근거까지 확인하고 검토한다 | APP-606 |
 
 ## 취소한 이슈

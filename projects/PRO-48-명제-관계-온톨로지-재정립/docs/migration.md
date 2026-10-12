@@ -9,7 +9,7 @@
 > | 검색 색인 | **일부 다르게 들어감.** 처음 설계와 다른 정리가 먼저 들어갔다. `candidate_index`의 trgm GIN·HNSW를 지웠다(`0021`). `transcript_embeddings`는 아직 있다. 새 임베딩 칼럼·백필은 아직 구현 안 됨 | APP-767 · APP-522 |
 > | heymoa DB 온톨로지 데이터 | 미확인. server 현재 코드와 대조하지 않았다 | APP-606 |
 > | 기존 관계를 사건 이력으로 백필 | **미확인(전제가 바뀜).** 이력이 server가 아니라 heymoa-ai DB의 진행 중 회의 작업 원장이 되어, 지난 회의의 관계를 옮길 자리가 없어졌다. 폐기로 확정한 기록은 찾지 못했다 | APP-775 |
-> | heymoa-ai 작업 원장 → server 원장 이전 | **새로 생김. 아직 구현 안 됨** | APP-816(Backlog) |
+> | heymoa-ai 작업 원장 → server 원장 이전 | **APP-922 가 흡수했고 heymoa-ai dev 에 병합됐다**(#255, 2026-10-06). 재생 스크립트와 조립 스위치는 두지 않고 진행 중 실시간 회의가 0 일 때 배포하는 쪽으로 바뀌었다. 아래 「작업 원장을 server로 옮기기」는 흡수 전 계획이다 | APP-816(Duplicate → APP-922) · [APP-922 spec](../spec/APP-922/spec.md) |
 
 마이그레이션 대상은 넷이다.
 
@@ -101,7 +101,7 @@ flowchart LR
 
 ### 작업 원장을 server로 옮기기 (APP-816)
 
-> **아직 구현 안 됨.** APP-816(Low · Backlog). 웹이 회의 중 관계를 보여 줘야 할 때(PRO-50 감독 이벤트 등) 한다. 선행은 server `relation-events` 정식 구현(APP-606, Backlog)이다.
+> **APP-922 가 흡수했다(Linear 에서 APP-816 은 Duplicate).** 아래는 흡수 전 계획이다. APP-922 는 재생(이관) 스크립트와 조립 스위치 `RELATION_LEDGER` 를 두지 않았다. 옮길 대상이 배포 순간 진행 중인 회의뿐이라, 진행 중 실시간 회의가 0 일 때 배포하는 것으로 갈음했다. heymoa-ai DB `relation_events` 쓰기는 멈췄다. 선행으로 둔 server `relation-events` 구현(APP-606 하위의 APP-917)은 APP-921 에 흡수돼 함께 병합됐다. 정본은 [APP-922 spec](../spec/APP-922/spec.md) §4 와 [APP-921 spec](../spec/APP-921/spec.md) §9 다.
 
 ```mermaid
 flowchart LR

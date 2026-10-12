@@ -117,3 +117,14 @@
 - [ ] 기동 때 새 계열이 0 으로 보인다.
 - [ ] 기존 지표 이름·라벨 키가 그대로이고, 대시보드·알림 규칙 확인 결과가 PR 설명에 있다.
 - [ ] `./gradlew spotlessCheck build` 가 통과한다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-08, 250건 한도 정리).
+
+- PR: [heymoa-server#341](https://github.com/team-minswon/heymoa-server/pull/341), dev `df420bad`(squash 병합, 2026-10-05).
+- 된 것: 확정 전에 버려진 발화를 `transcription.gap.duration` 의 새 kind(`queue_overflow`·`discarded_partial`)로 센다. 길이는 발화의 `endedAtMs - startedAtMs` 다. 워치독이 30초 창 만료로 닫은 세션을 `transcription.reattach.completed{reason=abandoned, slo=missed}` 로 센다.
+- 설계와 달라진 것: 새 kind 는 DB·응답의 `TranscriptGap.Kind` 에 넣지 않고 지표 enum 에만 뒀다. 포기 판정에 `session.interrupted` 이유 값은 쓰지 않았다(새로고침 재시작이 섞인다).
+- 대시보드·알림 영향(Grafana 읽기 전용 확인, 2026-10-05): 지표 이름·라벨 키는 그대로이고 라벨 값만 늘었다. 대시보드 재부착 달성률 패널은 `reason!="server_reattach"` 쪽에 `abandoned` 가 들어가 수치가 내려간다(의도한 변화). `gap_duration_total` 을 쓰는 패널·알림은 없고 알림 규칙 4개는 두 지표를 쓰지 않는다.
+- 검증: `./gradlew spotlessCheck build` 와 dev 를 합친 조합 검증을 통과했다. 운영 배포·지표 실측은 이슈에 기록되지 않았다.
+- 남은 것: 시작 요청이 창 만료 세션을 먼저 닫는 경로(`OpenSessionTakeover`)는 세지 않았다(지표가 좋게 나오는 쪽 오차). 글자 보존 분모의 정의는 docs 에서 찾지 못했고 `observability.md`·`slo.md` 의 문구 수정은 사람의 docs PR 몫으로 남았다.

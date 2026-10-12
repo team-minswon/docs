@@ -62,3 +62,13 @@ flowchart LR
 - [x] kick 이 보내는 동안 poller 는 같은 행을 집지 못한다
 - [x] 풀이 가득 차도 제출이 예외 없이 버려진다
 - [x] `./gradlew spotlessCheck build` 통과
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-08, 250건 한도 정리).
+
+- PR: [heymoa-server#316](https://github.com/team-minswon/heymoa-server/pull/316), 병합 `45455f59`(2026-10-01). 로컬 `./gradlew spotlessCheck build` 2365건과 CI `Build and format` 통과. PRO-47 아웃박스·큐 규격은 docs main `7b4529f` 로 갱신했다.
+- 설계와 달라진 것: 처음에는 executor 직접 제출로 만들었다가 사용자 요청으로 `@Async` 로 바꿨고, 풀이 가득 찼을 때 WARN 으로 남기는 거부 핸들러와 MDC 전파를 더했다. 이 저장소에서 `@Async`/`@EnableAsync` 를 쓰는 첫 곳이다(기존 관례는 AFTER_COMMIT 리스너가 executor 에 직접 제출).
+- 시험: 커밋 후 발행·PUBLISHED, 전용 풀 스레드에서 실행, 롤백이면 미발행, 트랜잭션 밖 저장이면 미시도, 미룬 행 미발행, kick 이 보내는 동안 poller 가 못 집음, 풀이 가득 차도 제출이 던지지 않음. 시험을 먼저 써서 빨간 것을 확인한 뒤 구현했다. spec·plan 은 구현 전에 쓰지 않았다.
+- 운영: 이슈 종료 시점에 운영 배포는 하지 않았다. 배포 뒤 확인할 것은 초대 메일이 poller 주기보다 빨리 도착하는지, 로그에 「아웃박스 즉시 발행 실패」·「즉시 발행을 버립니다」 WARN 이 없는지다. 문제가 있으면 `OUTBOX_KICK_ENABLED=false`. kick 이 실제로 poller 보다 빠른지는 배포 뒤에야 확인된다.
+- 안 한 것: `codex exec review --base dev` 는 돌리지 않았다. 후속 후보(이슈 미생성)는 위 「범위 밖」의 SQS 클라이언트 API 타임아웃과 `MdcTaskDecorator`·`AnalysisDispatchExecutorConfig` 합치기다.

@@ -54,3 +54,14 @@ ai는 바꾸지 않는다. 오류 코드와 상태가 같아서 배포 순서 �
 ## 열린 질문
 
 없음.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-07, 250건 한도 정리).
+
+- 운영: server `heymoa-server:69`(이미지 `70d24678`)로 배포했다. APP-831 과 같은 배포이고 2/2 롤아웃을 마쳤다.
+- 검증: `./gradlew spotlessCheck build` 2,552건 실패 0. `clean openapi3` 산출물은 경로 78개이고 해당 경로 블록이 docs 사본과 같다. lab 연속 완료 시험에서 server 로그 `ProjectAnalysisRequestSupersededException 404 GET /internal/v1/project-analyses/…: 더 새 요청에 밀려 처리하지 않습니다.` 가 64건으로 ai 의 「밀려 지웁니다」 64건과 같았다. ai 의 「요청 없음이 아닌 404」 재수신 WARN 과 옛 이름(`ProjectAnalysisRequestNotFoundException`) 로그는 0건이었다.
+- 설계와 달라진 것은 없다. ai 는 바꾸지 않았고 배포 순서 제약도 없었다.
+- 미확인: 운영에서 새 로그를 직접 보지 못했다(밀림은 연속 변경이 있을 때만 나온다). 이 예외 이름으로 건 Loki 검색·알람이 있으면 같이 고쳐야 하는데 그런 규칙은 확인하지 못했다.
+- 후속: 밀림 로그 수준은 INFO 그대로다. 소음이 거슬리면 구분된 지금 이름으로 DEBUG 로 낮춘다(이슈 없음).
+- plan 은 server 저장소 `docs/issues/APP-832-superseded-analysis-log/plan.md`(브랜치 `refactor/app-832/superseded-analysis-log`). 우선순위는 Low 였다(사용자 영향 없이 로그 가독성만 걸린다). 관련: APP-662(예외 핸들러의 ERROR·WARN 소음 정비).

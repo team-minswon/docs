@@ -51,3 +51,12 @@ lib/auth/api.ts의 logout은 AbortController를 이용해 응답 헤더와 본�
 - [x] 응답 헤더와 본문 대기 시한 초과는 성공으로 처리하지 않고 타이머를 해제한다.
 - [x] 실패 후 오류 안내와 재시도가 가능하며 성공하면 익명 홈을 새 문서로 연다.
 - [x] 녹음 리소스 정리·조회 취소·세션 게이트와 기존 웹·데스크톱 회귀가 보존된다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-07, 250건 한도 정리).
+
+- 반영: heymoa-web dev 로컬 squash `c3631dc`. 원격 기능 브랜치·PR 없이 로컬 squash 로 통합하고 기존 Git 기반 배포(main·dev push 뒤 Vercel 자동 배포)를 유지했다. 이 커밋은 main·dev `366e80b` 에 들어 있어 [qa.md](../../docs/qa.md) 의 「이전 통합·설치 후보 확인」에 적힌 그 운영 배포(READY)에 실렸다(git 으로 확인).
+- 통합 검증(main·dev `160f2a1`): 단위 2,085개·157파일, lint, typecheck, Next 웹 빌드, Chromium E2E 87개, 데스크톱 회귀 93개, Mac arm64 패키징 allowlist 가 통과했다. 같은 완료 댓글을 APP-905·908·909·911 에 남겼다. 독립 통합 리뷰는 수정할 추가 결함을 찾지 못했으나 리뷰 자체는 환경 제약으로 테스트를 실행하지 못해, 위 결과는 실행 로그를 따로 확인한 것이다. 로그(로컬): `/Users/kms/.cache/heymoa-harness/pro55-combined-gates.log`·`pro55-native-final2.log`·`pro55-combined-review2.log`.
+- 이 spec 은 누락돼 있던 것을 구현 `c3631dc` 와 대조해 나중에 채웠다. 실제 검증한 성공 기준만 체크했고, 실제 Mac·Windows 의 체감 지연은 미실측으로 남겼다(열린 질문).
+- 이 이슈로 운영 배포 완료나 실제 Mac·Windows 사용자 QA 완료를 판단하지 않는다.

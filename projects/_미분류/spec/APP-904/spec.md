@@ -2,7 +2,7 @@
 
 > AI가 정밀 판정으로 제외한 후보의 사유를 서버가 원래 이름으로 기록한다.
 
-- 갱신: 2026-10-05
+- 갱신: 2026-10-07
 - 이슈: [APP-904](https://linear.app/minswon/issue/APP-904)
 - 프로젝트: 없음. 운영 경고를 고치는 독립 이슈다.
 - 영향받는 서비스: heymoa-server
@@ -40,3 +40,14 @@ AI 판정 기준, 이미 UNKNOWN으로 저장된 행의 복구, 새 API와 DB �
 - 모르는 사유 요청은 기존 UNKNOWN fallback으로 처리한다.
 - 전체 검증과 코드 리뷰 후 PR을 병합한다.
 - 운영 ECS가 병합 SHA 이미지로 안정화된다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-07, 250건 한도 정리).
+
+- 증상의 근거: CloudWatch 에서 run `0RTV7QE63QBPK` 의 `screened_precision=1` 과 정상 `PROCESSED` 를 확인했다.
+- 구현: heymoa-server PR #348, dev `6bb2958a`(2026-10-05). `TranscriptAnalysisDropReason` 에 `SCREENED_PRECISION` 을 더하고 기존 UNKNOWN fallback 은 유지했다. plan 은 server 저장소 `docs/issues/APP-904-screened-precision/plan.md`. 생성 계약(`contracts/specs/openapi3-server.yml`)은 83개 경로 그대로이고 `DropReason` 만 바뀌었다. public 계약이 해당 스키마를 참조하지 않아 web 변경은 없다.
+- 검증: 수정 전에는 HTTP 요청 회귀 시험이 실패하는 것을 확인했고, 수정 후 `./gradlew clean spotlessCheck build openapi3` 에서 테스트 2,746개가 실패 없이 통과했다. 코드 리뷰에서 기능상 결함은 찾지 못했다.
+- 운영: `heymoa-server:78` 로 배포했다(Deploy run 37322971291 성공). 운영 SHA 에서 배포 SHA 까지 APP-904 하나만 들어갔다. ECS COMPLETED, 새 이미지 태스크 2개 RUNNING·HEALTHY, ALB 대상 둘 healthy, 새 태스크 로그에 ERROR 없음.
+- 미확인: 배포 뒤 실제 새 `SCREENED_PRECISION` 입력이 들어온 것까지는 확인하지 않았다(요청 처리·저장은 로컬 회귀 시험으로 검증했다). 과거 UNKNOWN 행은 원문 사유가 없어 복구하지 않았다.
+- 우선순위는 Medium 이었다(처리 실패 없이 사유 기록과 경고에만 영향을 준다). 관련: APP-768(새 버림 사유를 server 가 400 으로 거절하던 건), APP-773(실시간 명제 분류의 추출·정밀 판정 2단계화).

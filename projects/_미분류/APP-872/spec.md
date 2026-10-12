@@ -131,3 +131,12 @@ OTel 카운터는 `add(0, attributes)` 로 계열을 만든다. 기동 때 라�
 - [ ] 임대 만료 인수(재시작·중단) · busy · TERMINAL 재배달 · 본문 없음 재전송이 각각 `heymoa.analysis_run.event` 를 1 올린다 — 두 lane 단위 시험
 - [ ] 「회의 분석 실행 시작」·「회의 분석 종결」·「프로젝트 분석 실행 시작」·「프로젝트 분석 종결」 로그에 `request_id=` 가 있다 — 단위·통합 시험
 - [ ] `uv run ruff check . && uv run mypy && uv run lint-imports --cache-dir .cache/import-linter && uv run pytest` 통과
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-07, 250건 한도 정리).
+
+- 구현: heymoa-ai PR #251, dev `4ba425b3`(2026-10-05). 브랜치 `feat/app-872/queue-call-timeouts-metrics` 는 APP-871 브랜치 위에 쌓았고 APP-871 이 dev 에 들어간 뒤 PR 을 열었다. plan 과 교차 리뷰 기록은 ai 저장소 `docs/issues/APP-872-queue-call-timeouts-metrics/{plan,review}.md`.
+- 구현 중 달라진 것 셋(codex 교차 리뷰 1회차 P2 세 건 수용)은 위 설계에 이미 반영했다. botocore `max_attempts` 는 첫 시도를 뺀 재시도 횟수라 정책의 `max_attempts` 를 `total_max_attempts` 로 넘긴다. 연장 주기는 호출 시작 기준으로 고정하고 알림 불변식에 호출 상한을 더한다(`연장 주기 × 알림 횟수 + 호출 상한 < 가시성`, 안 더하면 셋째 실패 확정이 재가시와 겹쳤다). 인수 사건은 잠근 행이 아직 RUNNING 이었을 때만 센다(잠그기 전에 다른 태스크가 종결한 행은 `callback_resent`). 2회차는 전체 범위 P1·P2 없음.
+- 검증: ruff·mypy·import-linter 통과, `tests/unit` 3,757건 통과, 관련 통합 137건 통과. 5건 실패는 `test_task_definitions.py`(BSD sed 비호환)이고 이전부터다. 전체 pytest 를 한 번에 돌리면 다른 세션의 pytest 와 시험 DB 를 같이 써서 시간 초과가 나 단위와 통합으로 나눠 돌렸다.
+- 미확인: 이슈 종료(2026-10-05) 시점에는 배포 전이라 운영 동작을 확인하지 못했다. 이후 ai Deploy run 37282244962(SHA `de02d341`, td `heymoa-ai:49`, 2026-10-05)부터 운영에 나갔다(워크플로 기록). 운영 동작 확인은 이슈에 기록되지 않았다.

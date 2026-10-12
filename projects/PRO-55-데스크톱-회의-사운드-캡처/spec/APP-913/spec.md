@@ -56,3 +56,13 @@ macOS는 마이크가 아직 결정되지 않은 경우에만 `askForMediaAccess
 - 완료 뒤 재실행은 웹으로 바로 이동하며 저장된 승인 상태를 사용하지 않는다.
 - 기존 쿠키·인증 callback·녹음 종료 보호와 브라우저 웹 동작을 유지한다.
 - native·실제 renderer·타입·패키지 검증과 독립 리뷰 증거를 남긴다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-07, 250건 한도 정리).
+
+- 반영: heymoa-web 로컬 squash `edd97c9`(작업 브랜치 `feature/app-913/desktop-first-run-onboarding` @ `ec1d909` 와 같은 변경)가 dev·main `497c8d9` 에 들어갔고 Vercel production 은 같은 SHA 로 READY 다. squash 전 구현 단계에서는 원격 push·PR·Release·Action 을 하지 않았다. 통합 수치와 설치 앱 확인은 [qa.md](../../docs/qa.md) 의 「첫 실행 안내·메뉴 상태 통합」 절이 소유한다.
+- 구현 시점 검증: native 전체 100개(실제 Chromium 온보딩 검사 포함), native build·typecheck, Mac arm64 패키지 allowlist(app.asar 1,106,085 bytes)가 통과했다. 최종 독립 리뷰는 결함이 없었고 리뷰어도 관련 13개 검사를 통과시켰다. 통합 시점의 수치(웹 2,090·E2E 87·native 105 등)는 qa.md 에 있다.
+- activate·second-instance 가 온보딩을 건너뛰지 못한다는 것은 실제 main entry 를 실행하는 회귀 검사로 확인했다(위 「실패와 되돌리기」).
+- 구현 단계에서는 현재 녹음 중인 앱을 교체·재시작하지 않았다. 실제 설치 앱의 OS 승인 요청과 Windows 실제 기기 검증은 APP-896 범위로 남겼다(위 「열린 질문」).
+- 우선순위는 신규 사용자 경험 개선이라 Medium 이었다. 선행은 없고 후속은 APP-896 의 실제 Windows 권한 QA 다.

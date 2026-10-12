@@ -59,3 +59,15 @@ DB migration은 기존 체크포인트 형식을 바꾸지 않는다. 구 AI로 
 - [x] AI 검사와 독립 리뷰를 통과하며 APP-883 결합 종료 검사를 기록한다
 
 검증 범위: 실제 Valkey·PostgreSQL 집중 121개와 강제 종료 후 자연 만료·새 실행 소유권 인수 확장 11개를 통과했다. 승인 쓰기 검증은 통제된 제공자가 독립 PostgreSQL 트랜잭션으로 완료한 1행·1호출을 확인하고, 이후 AI 체크포인트 쓰기가 거절되는지 검사한다. 별도 제품 영수증 저장소는 현재 구현에서 확인되지 않았으며 그 저장 경로의 검증을 주장하지 않는다. 신규 19개 경계 케이스는 격리한 결함 주입 소스에서 각각 실패하는 것도 확인했다. 서버 결합 검사에서는 실제 heartbeat 자식의 SIGKILL·자연 만료 후 약 60.1초에 지원 턴만 실패 정산되는 것을 확인했다. AI 전체 4,264개 테스트(1 xfail·유료 평가 등 1,685개 제외), ruff·format·mypy·import 검사, 기존 서버와의 pair 35개를 통과했다. 최종 독립 리뷰는 P1·P2 지적이 없었다. 강제 계약 검사에 사용한 `3ffd10c`의 OpenAPI가 현재 계약과 바이트 단위로 같은 것도 확인했다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-08, 250건 한도 정리).
+
+- PR: [heymoa-ai#253](https://github.com/team-minswon/heymoa-ai/pull/253) → dev `81c1dd34ed55a109a69d7954c40b88b076af59a0`. 계약·검증 결과는 [docs#171](https://github.com/team-minswon/docs/pull/171) → main `14d8966495bcff5b05c86a3f4487d3de5b425529`(APP-882·883). 최종 로컬 체크포인트는 `8499308288c290b270cede2ffa493d316e7a93fe`이고 실행 코드·테스트 검증 대상은 `ee0a09086409d95460f18dd29e86407ecee9b2c0` 이다.
+- 배경 수치: 구현 전에는 ai 가 SIGKILL·OOM 으로 죽어도 server 워치독만 마지막 프레임 이후 침묵(약 300초 + 1초)으로 알아챘고, 대화별 Valkey 락은 hold 300초에 갱신·펜싱이 없어 중지 후 재전송이 최대 240초 BUSY 가 됐다. Valkey 가 안 될 때는 접수 202 인데 ai 가 락·프레임을 못 써 301초 좀비 턴과 대화 409 가 생겼다. 시간 사다리는 drain 95 < ai stopTimeout 120 < 턴 상한 280 < 락 300 = 워치독 300 이다. 설계는 「SQS 임대/연장」 세션의 검토 초안(락 TTL 90·갱신 15초, 락 상실 시 취소와 쓰기 epoch 검사, 하트비트는 별도 키, 생존과 진전 시계 분리)을 입력으로 썼다.
+- 된 것: compare-token 갱신 실패 시 실행을 한 번 취소한다. Postgres 체크포인트 담당 행과 커밋 직전 임대 검사로 오래된 checkpoint·blob·pending write 를 거절한다. 승인된 외부 쓰기와 영수증에는 이 DB 검사를 적용하지 않는다. 하트비트는 스트림과 별도 키·실행 UUID 이고 첫 기록이 성공해야 202 를 반환하며, 같은 실행의 활성 키를 덮어쓰지 않고 종료·승인 대기에서 compare-token 으로 정리한다. 지원 여부는 접수 응답의 선택 UUID 로 알린다(구 ai 응답과 구분). 내부 UUID 계약과 낡은 ERD 설명을 구현에 맞췄고, 기존 macOS dry-run 치환 실패도 최소 수정했다.
+- 정책: 기본 잠금 TTL 300초와 서버 watchdog OFF 를 유지한다. 짧은 잠금 정책은 모든 AI 태스크 전환을 확인한 뒤의 후속 정책 변경이다. 운영 배포·전량 교체 확인·짧은 잠금 활성화는 이 이슈에서 하지 않았다.
+- 검증 상세: Ruff 검사/형식, mypy(1,244개 파일), 의존 계약 12개 통과. `REQUIRE_CONTRACT_TESTS=1 DOCS_CONTRACT_REF=3ffd10c2d1755e76d17bb97f7ea4e7a915f1e640 uv run pytest -q --tb=short` 로 4,264 통과·1 예상 실패(141.54초). 현재 코드로 AI 이미지를 명시 재빌드한 서버·AI pair 검사 35 통과(186.65초, 첫 낡은 이미지 기동 실패는 성공으로 세지 않았다). Claude 최종 전체 범위 `918ec148..068bf046` 리뷰는 P1·P2 없음. 앞선 리뷰에서 정상 heartbeat 종료 오판과 선택 fence 등록·문서 불일치를 고쳤다.
+- 승인 쓰기: 통제된 provider 의 독립 DB 완료 기록 1행·호출 1회를 유지하면서 잠금 상실 뒤 후속 checkpoint 가 거절됐다. 별도 운영 영수증 저장소가 검증됐다는 뜻은 아니다.
+- 기록 위치: ai 저장소 `docs/issues/APP-882-chat-lease-fencing/plan.md`·`review.md`·`docs/design/erd.md`.
