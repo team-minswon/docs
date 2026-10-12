@@ -62,7 +62,7 @@ sequenceDiagram
 ### 계약 (ai ↔ server, 10-12 server 세션 합의 · 사용자 최소안 확정)
 
 - **입력** `inputs.priorNotes`: 같은 프로젝트에서 이번 노트보다 먼저 시작했고 회의가 끝난 노트. server 가 각 노트의 주제 행(`topicId`·제목·완료·소속 명제, APP-1054)에 그 노트 sections 의 설명·결론을 합친 것과 명제(참조·종류·내용·상태·근거 줄)로 요청 본문에 싣는다. 노트별 조회를 따로 두지 않는다 — 요청 스냅숏 하나가 판정의 기준이다. 노트 수·명제당 근거 줄 수는 server 설정값이고 ai 정책과 맞춘다. 전사 원문은 싣지 않는다. 승인 여부와 무관하다.
-- **이번 노트의 주제**: 안건은 회의 중 확정 일꾼만 만들고, 회의 뒤 분석의 첫 단계가 꼬리 확정(APP-1054 PUT topics)이다. 회의 간 연결은 그 뒤에 돌아 이번 노트의 `topicId` 를 그 응답에서 쓴다. `RELATIONS_RETRY` 처럼 꼬리 확정을 다시 하지 않는 요청은 `GET /internal/v1/notes/{noteId}/topics` 로 읽는다. 재시도 요청에도 server 가 같은 조립으로 `priorNotes` 를 싣는다.
+- **이번 노트의 주제**: 안건은 회의 중 확정 일꾼만 만들고, 회의 뒤 분석의 첫 단계가 회의 뒤 확정(APP-1054, GET topics → 전부로 다시 확정 → PUT topics)이다. 회의 간 연결은 그 뒤에 돌고, 이번 노트의 `topicId` 는 요청 종류와 상관없이 늘 `GET /internal/v1/notes/{noteId}/topics` 로 읽는다(`RELATIONS_RETRY` 도 같은 길). 재시도 요청에도 server 가 같은 조립으로 `priorNotes` 를 싣는다.
 - **출력** callback `RELATIONS`: `meetingLinks[]`(source 이번 명제 참조 · target 노트와 명제 참조 · kind · 이번 쪽 근거 sequence · reason 한 줄), `agendaLinks[]`(source 이번 노트 `topicId` · target 노트와 `topicId`). 둘 다 없는 옛 callback 도 받는다.
 - **저장**: 별도 원장을 두지 않는다. callback 본문(원문 그대로 저장됨)에만 싣는다. 노트의 연결은 그 노트에서 RELATIONS 를 가장 최근에 요청한 곳의 callback 에서 읽으므로(server `ReadMeetingAnalysisFlowHandler.latestRelations`) 재분석이 곧 교체다. server 는 새 두 목록을 기존 범위 검사(callback 전체 거절)에서 빼고 source 쪽만 기존 규칙으로 본다. target 은 쓸 때 검사하지 않고, 읽을 때 같은 프로젝트 노트에서 못 찾으면 그 연결을 내지 않는다. kind 는 ai 계약에서 7개 enum 으로 묶는다(ai 가 원본이고, 오타가 화면에 나가지 않게 한다). server 는 문자열로 받아 그대로 낸다.
 - **고치기**: 되돌리기 기록을 두지 않는다. 틀린 연결은 재분석으로 교체한다.
