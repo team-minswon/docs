@@ -103,6 +103,13 @@ heymoa-web이 무엇을 어느 분석 도구로 보내는지, 유입 경로를 �
 | `onboarding_completed` | 「시작하기」 필수 세 단계를 막 마침 | | — |
 | `onboarding_dismissed` | 「시작하기」를 닫음 | | `done` (닫을 때 마친 단계 수) |
 | `onboarding_reopened` | 「시작 안내 다시 보기」 | | — |
+| `speaker_assigned` | 스크립트의 화자를 사람에게 이음 (`assignNoteSpeaker` · `assignSegmentSpeaker`). 연결을 지우거나 「참석자 중에 없다」로 두면 세지 않는다 | | — |
+| `review_item_edited` | 회의 정리 결과에 항목을 더하거나 고침 (`createMeetingReviewItem` · `updateMeetingReviewItem`) | | `action` (`created` · `updated`) |
+| `tool_call_resolved` | 챗봇의 외부 실행 제안을 승인하거나 거절함 (`resolveToolApproval`) | | `decision` (`APPROVED` · `REJECTED`) |
+| `task_completed` | 할 일을 완료 상태로 저장함 (`updateProjectTask`). 이미 완료된 할 일의 내용만 고쳐도 다시 센다 | | `workspace_id` |
+| `analysis_requested` | 「다시 분석」 (`requestAnalysis`) | | — |
+| `agent_disconnected` | 내 AI 앱(MCP) 연결을 회수함 (`revokeAgentDelegation`) | | — |
+| `integration_disconnected` | Linear · GitHub 연동을 끊음 (`disconnectWorkspaceIntegration`) | | `workspace_id`, `provider` |
 
 도구가 스스로 보내는 것:
 
@@ -124,18 +131,11 @@ heymoa-web이 무엇을 어느 분석 도구로 보내는지, 유입 경로를 �
 
 PostHog는 한 번이라도 들어온 이벤트만 고르는 목록에 보여 준다. 운영에서 아직 아무도 하지 않은 행동의 이벤트는 insight에서 고를 수 없다.
 
-### 아직 이벤트가 없는 행동 (web 후보)
+### 이벤트로 바꾸지 않은 요청
 
-API 계약(`openapi3.yml`, heymoa-web `ad42643` 기준)의 변경 요청(POST · PUT · PATCH · DELETE) 53개 가운데 이벤트로 바꾸는 것은 위 표의 12개다. 나머지 가운데 [제품 지표](../../../product/definition/metrics.md)를 재는 데 쓸 만한 것은 아래다. 아직 보내지 않는다.
+API 계약(`openapi3.yml`, heymoa-web `ad42643` 기준)의 변경 요청(POST · PUT · PATCH · DELETE) 53개 가운데 21개를 이벤트로 바꾼다. 나머지(회의 · 프로젝트 삭제, 멤버 내보내기 · 나가기, 안건 · 참석자 편집, 로그인 갱신, 알림 읽음 등)는 아직 이벤트가 없다. [제품 지표](../../../product/definition/metrics.md)에 새 사건이 필요해지면 위 표와 `MUTATION_EVENTS`에 더한다.
 
-| 후보 | 어느 요청 | 무엇을 재나 |
-|---|---|---|
-| `speaker_assigned` | `assignNoteSpeaker` · `assignNoteSpeakers` · `assignSegmentSpeaker` | 화자 분리 뒤 사람이 화자를 정리하는가 |
-| `review_item_edited` | `createMeetingReviewItem` · `updateMeetingReviewItem` | 자동 정리 결과를 사람이 고치는가 (지표 원칙: 열람 · 수정 · 재사용을 따로 센다) |
-| `tool_call_resolved` | `resolveToolApproval` (승인 · 거절을 속성으로) | 챗봇의 외부 실행 제안을 받아들이는가 |
-| `task_completed` | `updateProjectTask` 중 완료로 바꾼 경우 | 회의에서 나온 할 일이 실제로 끝나는가 |
-| `analysis_requested` | `requestAnalysis` | 「다시 분석」을 얼마나 누르나 (분석 실패 · 불만의 신호) |
-| `agent_disconnected` · `integration_disconnected` | `revokeAgentDelegation` · `disconnectWorkspaceIntegration` | 연결한 뒤 끊는가 |
+속성은 enum만 싣는다. 처리방침 7조가 적은 범위(회원 · 워크스페이스 식별자, 사용한 기능)를 넘지 않도록 note_id · chat_id 같은 새 식별자는 보내지 않는다.
 
 서버만 아는 사건은 5절의 제안이다.
 
