@@ -2,7 +2,7 @@
 
 > **변경 요약**: 프롬프트를 고치면 배포하거나 Langfuse UI를 거쳐야 하고, 고친 프롬프트로 실시간부터 회의 뒤 분석까지 다시 돌려 보려면 컨테이너를 띄워 회의 길이만큼 기다려야 한다 → lab에서 프롬프트 후보를 API로 등록하고, 그 버전으로 회의 한 벌을 실시간 lane부터 프로젝트 분석까지 순서대로 빠르게 돌린 뒤, 단계별 산출과 루브릭 판정을 보고서 한 장으로 읽는다
 
-- 영향받는 제품·서비스: `heymoa-ai`, heymoa-lab(개발·실험 환경), Grafana Cloud, Langfuse(제거)
+- 영향받는 제품·서비스: `heymoa-ai`, `heymoa-lab`(개발·실험 환경, 새 GitHub 저장소), Grafana Cloud, Langfuse(제거)
 - 변경되는 계약: `contracts/specs/openapi3-ai.yml`(내부 프롬프트 경로와 내부 배치 실행 경로 추가. 경로 이름은 spec이 정한다)
 - 근거 문서: [ADR-0009 Langfuse 선택](../../adr/0009-langfuse-over-langsmith.md), [ADR-0014 프롬프트를 Langfuse로](../../adr/0014-prompts-in-langfuse.md), [ADR-0017 OTLP 직접 전송](../../adr/0017-direct-otlp-push.md), [공통 품질 원칙](../../product/definition/quality.md)
 
@@ -50,7 +50,7 @@ flowchart LR
 - 실행마다 단계별 산출, 판정, 루브릭 원문과 해시를 담은 보고서 한 장이 lab 저장소(S3)에 남는다. 루브릭이 다른 결과끼리는 비교하지 않는다.
 - 동의받은 내부 운영 회의를 화자 가명화와 식별 패턴 제거를 거친 데이터셋으로 만들어 재생하고, 정답 없이 계열이 다른 판정자 둘로 채점한다.
 - 운영 프롬프트의 정본은 `prompts.yml` 하나다. 배포만 운영 프롬프트 버전을 바꾸고, Langfuse 의존은 남지 않는다.
-- heymoa-lab의 환경 구성과 실행 지휘를 `team-minswon`의 private 저장소로 옮긴다. 이 저장소의 작업은 Linear 이슈로 추적하지 않는다.
+- heymoa-lab의 환경 구성과 실행 지휘를 GitHub `team-minswon/heymoa-lab` private 저장소로 옮긴다. 저장소 등록은 이 프로젝트의 이슈로 추적하고, 등록 뒤 lab 안의 일상 손질은 하네스처럼 이슈 없이 한다.
 
 ## 안 하는 것
 
@@ -88,6 +88,7 @@ flowchart LR
 - [ ] 동의된 내부 운영 회의 데이터셋을 기록된 배치 경계와 규칙 재계산 경계 두 방식으로 재생한다
 - [ ] 운영 ai에 Langfuse 패키지·설정·배포 단계가 남아 있지 않고, 운영 프롬프트 활성 버전이 배포 커밋의 `prompts.yml`과 같다
 - [ ] 배치 실행이 중간에 실패하면 보고서와 실행 조회에서 멈춘 단계와 사유를 확인할 수 있다
+- [ ] heymoa-lab의 환경 구성과 실행 지휘가 `team-minswon/heymoa-lab` private 저장소에 있고, 비밀값은 저장소에 없다
 
 ## 열린 결정
 

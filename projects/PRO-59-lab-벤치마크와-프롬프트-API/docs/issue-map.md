@@ -3,7 +3,7 @@
 > 이 문서는 검토된 초안 ID와 Linear APP 번호의 대응을 관리합니다. 상태·담당·일정은
 > Linear에서만 관리합니다.
 
-모든 초안의 대상 레포는 `heymoa-ai`다. heymoa-lab 저장소 이관은 Linear로 추적하지 않으므로 여기에 없다.
+I01~I05의 대상 레포는 `heymoa-ai`이고, I06은 새 GitHub 저장소 `heymoa-lab`이다. I06은 다른 초안과 선행 관계가 없다.
 
 ## 구현 순서
 
@@ -17,6 +17,7 @@ flowchart LR
     I03 --> I04["PRO-59-I04 · 배치 실행 채점과<br/>단계별 보고서"]
     I03 --> I05["PRO-59-I05 · 운영 회의 정제 데이터셋과<br/>기록 경계 재생"]
     I04 --> I05
+    I06["PRO-59-I06 · heymoa-lab<br/>GitHub 저장소 등록"]
 ```
 
 ## 초안
@@ -28,6 +29,7 @@ flowchart LR
 | [`PRO-59-I03`](issues/PRO-59-I03-sequential-batch-run.md) | 회의 한 벌을 운영 서비스 그대로 실시간 lane부터 프로젝트 분석까지 기다림 없이 돌린다 | heymoa-ai | PRO-59-I01 | 미발행 |
 | [`PRO-59-I04`](issues/PRO-59-I04-batch-report.md) | lab 명령 하나로 실행·채점·보고서까지 나오고 단계별 산출과 루브릭을 읽는다 | heymoa-ai | PRO-59-I03 | 미발행 |
 | [`PRO-59-I05`](issues/PRO-59-I05-ops-meeting-dataset.md) | 동의된 내부 운영 회의를 정제해 기록 경계와 규칙 경계로 재생한다 | heymoa-ai | PRO-59-I03, PRO-59-I04 | 미발행 |
+| [`PRO-59-I06`](issues/PRO-59-I06-lab-github-repo.md) | lab의 환경 구성과 실행 지휘가 private GitHub 저장소에 기록되고 비밀값은 빠진다 | heymoa-lab | 없음 | 미발행 |
 
 I02와 I03은 서로 기다리지 않는다. 둘 다 I01 뒤에 나란히 할 수 있다.
 
@@ -38,3 +40,4 @@ I02와 I03은 서로 기다리지 않는다. 둘 다 I01 뒤에 나란히 할 �
 | PRO-59-I02 | I01이 운영 배포 한 번 이상 안정([`rollout.md`](rollout.md) 1단계 확대 조건) |
 | PRO-59-I03 | 배치에서 프로젝트 분석의 프로젝트 문맥을 무엇으로 채울지(spec) |
 | PRO-59-I05 | 내부 회의를 가르는 기준과 운영 회의 데이터셋 보존 기간 |
+| PRO-59-I06 | lab 인스턴스 안의 파일 목록(사람이 SSM으로 떠야 한다) |
