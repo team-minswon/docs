@@ -11,6 +11,7 @@
 | [`security.md`](security.md) | 운영 회의를 lab 데이터셋으로 옮길 때와 운영 프롬프트를 쓸 때 무엇을 막나 |
 | [`observability.md`](observability.md) | Langfuse 대신 Grafana에서 프롬프트 버전과 실패를 어떻게 보나 |
 | [`rollout.md`](rollout.md) | 프롬프트 원천 전환과 Langfuse 제거를 어떤 순서로 내보내고 어떻게 되돌리나 |
+| [`issue-map.md`](issue-map.md) | 구현 이슈 초안 다섯 개와 선행 관계 |
 
 ## 관계
 
@@ -22,7 +23,7 @@ flowchart LR
     ARCH --> OBS["observability.md"]
     CONTRACT --> ROLL["rollout.md"]
     OBS --> ROLL
-    CONTRACT & SEC & ROLL --> ISSUES["이슈 지도 · 구현 순서"]
+    CONTRACT & SEC & ROLL --> ISSUES["issue-map.md · 구현 순서"]
 ```
 
 ## 아직 정하지 않은 것
