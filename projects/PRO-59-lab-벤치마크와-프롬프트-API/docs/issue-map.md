@@ -24,12 +24,12 @@ flowchart LR
 
 | 초안 | 제품 결과 | 대상 레포 | 선행 초안 | Linear |
 |---|---|---|---|---|
-| [`PRO-59-I01`](issues/PRO-59-I01-prompt-versions-api.md) | ai가 자기 DB에서 프롬프트 버전을 읽고, lab은 후보를 등록하고, 운영 활성 버전은 배포만 바꾼다 | heymoa-ai | 없음 | 미발행 |
-| [`PRO-59-I02`](issues/PRO-59-I02-remove-langfuse-grafana-labels.md) | Langfuse 의존이 0이 되고 Grafana에서 버전별 호출·토큰을 본다 | heymoa-ai | PRO-59-I01 | 미발행 |
-| [`PRO-59-I03`](issues/PRO-59-I03-sequential-batch-run.md) | 회의 한 벌을 운영 서비스 그대로 실시간 lane부터 프로젝트 분석까지 기다림 없이 돌린다 | heymoa-ai | PRO-59-I01 | 미발행 |
-| [`PRO-59-I04`](issues/PRO-59-I04-batch-report.md) | lab 명령 하나로 실행·채점·보고서까지 나오고 단계별 산출과 루브릭을 읽는다 | heymoa-ai | PRO-59-I03 | 미발행 |
-| [`PRO-59-I05`](issues/PRO-59-I05-ops-meeting-dataset.md) | 동의된 내부 운영 회의를 정제해 기록 경계와 규칙 경계로 재생한다 | heymoa-ai | PRO-59-I03, PRO-59-I04 | 미발행 |
-| [`PRO-59-I06`](issues/PRO-59-I06-lab-github-repo.md) | lab의 환경 구성과 실행 지휘가 private GitHub 저장소에 기록되고 비밀값은 빠진다 | heymoa-lab | 없음 | 미발행 |
+| [`PRO-59-I01`](issues/PRO-59-I01-prompt-versions-api.md) | ai가 자기 DB에서 프롬프트 버전을 읽고, lab은 후보를 등록하고, 운영 활성 버전은 배포만 바꾼다 | heymoa-ai | 없음 | [APP-1082](https://linear.app/minswon/issue/APP-1082) |
+| [`PRO-59-I02`](issues/PRO-59-I02-remove-langfuse-grafana-labels.md) | Langfuse 의존이 0이 되고 Grafana에서 버전별 호출·토큰을 본다 | heymoa-ai | PRO-59-I01 | [APP-1083](https://linear.app/minswon/issue/APP-1083) |
+| [`PRO-59-I03`](issues/PRO-59-I03-sequential-batch-run.md) | 회의 한 벌을 운영 서비스 그대로 실시간 lane부터 프로젝트 분석까지 기다림 없이 돌린다 | heymoa-ai | PRO-59-I01 | [APP-1084](https://linear.app/minswon/issue/APP-1084) |
+| [`PRO-59-I04`](issues/PRO-59-I04-batch-report.md) | lab 명령 하나로 실행·채점·보고서까지 나오고 단계별 산출과 루브릭을 읽는다 | heymoa-ai | PRO-59-I03 | [APP-1085](https://linear.app/minswon/issue/APP-1085) |
+| [`PRO-59-I05`](issues/PRO-59-I05-ops-meeting-dataset.md) | 동의된 내부 운영 회의를 정제해 기록 경계와 규칙 경계로 재생한다 | heymoa-ai | PRO-59-I03, PRO-59-I04 | [APP-1086](https://linear.app/minswon/issue/APP-1086) |
+| [`PRO-59-I06`](issues/PRO-59-I06-lab-github-repo.md) | lab의 환경 구성과 실행 지휘가 private GitHub 저장소에 기록되고 비밀값은 빠진다 | heymoa-lab | 없음 | [APP-1087](https://linear.app/minswon/issue/APP-1087) |
 
 I02와 I03은 서로 기다리지 않는다. 둘 다 I01 뒤에 나란히 할 수 있다.
 
