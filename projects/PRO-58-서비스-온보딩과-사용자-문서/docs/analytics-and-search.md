@@ -41,7 +41,7 @@ heymoa-web과 heymoa-server가 무엇을 어느 분석 도구로 보내는지, �
 
 ### 공개 페이지 (sitemap)
 
-`https://heymoa.app/sitemap.xml`에 여섯 개가 있다. 모두 서버가 미리 그린 정적 HTML(`force-static`)이라 검색 엔진이 내용을 읽을 수 있다.
+`https://heymoa.app/sitemap.xml`에 여섯 개가 있다. 모두 서버가 미리 그린 HTML로 나가서 검색 엔진이 내용을 읽을 수 있다. 랜딩을 뺀 다섯은 `force-static`이고, 랜딩은 요청 시점 값을 읽지 않아 정적으로 그려진다.
 
 | 경로 | 무엇 |
 |---|---|
@@ -177,7 +177,7 @@ Vercel 대시보드 → heymoa.app을 배포하는 웹 프로젝트 → 위쪽 �
 
 ### 이벤트로 바꾸지 않은 요청
 
-API 계약(`openapi3.yml`, heymoa-web `ad42643` 기준)의 변경 요청(POST · PUT · PATCH · DELETE) 53개 가운데 21개를 이벤트로 바꾼다. 나머지(회의 · 프로젝트 삭제, 멤버 내보내기 · 나가기, 안건 · 참석자 편집, 로그인 갱신, 알림 읽음 등)는 아직 이벤트가 없다. [제품 지표](../../../product/definition/metrics.md)에 새 사건이 필요해지면 위 표와 `MUTATION_EVENTS`에 더한다.
+API 계약(`openapi3.yml`, heymoa-web `origin/dev` 기준)의 변경 요청(POST · PUT · PATCH · DELETE) 50개 가운데 21개를 이벤트로 바꾼다. 나머지(회의 · 프로젝트 삭제, 멤버 내보내기 · 나가기, 참석자 편집, 로그인 갱신, 알림 읽음 등)는 아직 이벤트가 없다. [제품 지표](../../../product/definition/metrics.md)에 새 사건이 필요해지면 위 표와 `MUTATION_EVENTS`에 더한다.
 
 속성은 enum만 싣는다. 처리방침 7조가 적은 범위(회원 · 워크스페이스 식별자, 사용한 기능)를 넘지 않도록 note_id · chat_id 같은 새 식별자는 보내지 않는다.
 
