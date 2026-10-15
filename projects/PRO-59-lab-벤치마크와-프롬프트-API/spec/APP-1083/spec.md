@@ -46,20 +46,21 @@ Langfuse를 부르거나 Langfuse를 위해서만 있는 것을 모두 지운다
 
 ### 모델 호출 기록기
 
-Langfuse 콜백이 붙던 자리에 LangChain 콜백 하나(`observability/` 아래)를 둔다. 모델 호출 하나가 끝날 때마다 아래 세 메트릭을 남긴다. 실패한 호출도 센다.
+Langfuse 콜백이 붙던 자리에 기록기를 둔다. 둘로 나뉜다. LangChain 콜백 `ModelCallRecorder`(`infrastructure/llm/call_recorder.py`)가 호출의 시작과 끝을 받고, LangChain을 모르는 `ModelCallObserver`(`infrastructure/observability/model_calls.py`)가 메트릭과 span을 그린다. 계측 계층은 그래프 프레임워크를 import하지 못한다(import-linter 계약 "계측 계층에 그래프 프레임워크 금지"). 모델 호출 하나가 끝날 때마다 아래 세 메트릭을 남긴다. 실패·취소된 호출도 센다.
 
 | 메트릭 | 라벨 | 값 |
 |---|---|---|
-| `heymoa.model.call` | `prompt`, `prompt_version`, `model`, `outcome` | 호출 수 |
+| `heymoa.model.call` | `prompt`, `prompt_version`, `model`, `outcome`(`ok`·`error`·`cancelled`), `error_type`(예외 이름, 실패가 아니면 `none`) | 호출 수 |
 | `heymoa.model.tokens` | `prompt`, `prompt_version`, `model`, `kind`(`input`·`cache_read`·`cache_write`·`output`·`reasoning`) | 토큰 |
 | `heymoa.model.cost` | `prompt`, `prompt_version`, `model` | 실비(USD). 게이트웨이 `usage.cost` |
 
 - 토큰은 `GatewayUsage`(`infrastructure/llm/usage.py`)로 접은 값을 쓴다. 캐시 적중률은 Grafana에서 `cache_read ÷ input` 으로 계산한다.
 - **프롬프트 이름·버전은 호출 metadata로 흐른다.** `ResolvedPrompt` 가 이름을 갖고, 프롬프트를 쓰는 호출 자리(`call_linked`·실시간 `invoke.py`)가 `config.metadata` 에 이름과 버전을 싣는다. 기록기는 시작 콜백에서 run id별로 받아 두었다가 끝 콜백에서 쓴다. 프롬프트 없이 부르는 호출(코드 질문만 쓰는 판정 등)은 `prompt="none"` 이다.
-- 버전 라벨은 `ResolvedPrompt.version` 의 짧은 해시다. 길이는 기록기 상수가 정한다. 시계열을 줄이려는 것이고 충돌 확률이 이름 안에서만 의미가 있어서 짧아도 된다.
+- 버전 라벨은 `ResolvedPrompt.version` 의 짧은 해시다. 길이는 기록기 상수(`_VERSION_LABEL_LENGTH`)가 정한다. 시계열을 줄이려는 것이고 충돌 확률이 이름 안에서만 의미가 있어서 짧아도 된다.
 - **라벨은 호출 수·토큰·비용 카운터에만 단다.** 지연 히스토그램에는 달지 않는다(observability.md의 시계열 한도 결정).
-- **실비를 어디서 받는지는 plan이 정한다.** LangChain이 비스트리밍 응답의 `response_metadata` 에 `usage.cost` 를 남기는지, 스트리밍 마지막 조각에 남는지를 먼저 확인한다. 둘 다 아니면 게이트웨이 httpx 클라이언트의 응답 훅에서 읽는다. 받지 못한 호출은 비용 카운터를 올리지 않는다. 0으로 세면 "공짜"로 읽힌다.
-- 모델 호출 span 속성(모델·토큰·프롬프트 이름·버전)은 지금 떠 있는 span에 단다. 본문은 싣지 않는다. 지금 운영 trace는 zero-code OTel 계측(FastAPI·httpx)이 낸다.
+- **실비는 게이트웨이 httpx transport에서 받는다.** LangChain은 응답 metadata에 `usage.cost` 를 남기지 않는다. 게이트웨이 클라이언트에 transport 래퍼(`infrastructure/llm/cost_tap.py`)를 달아, 응답 바이트를 모으지 않고 그대로 넘기면서 사용량 줄의 응답 id와 `usage.cost` 를 상한 있는 장부(`CostLedger`)에 둔다. 기록기는 끝 콜백에서 응답 id로 꺼낸다. 본문 해석 규칙은 벤치마크(`benchmarks/budget/reading.py`)와 같은 함수(`llm/usage.py` 의 `response_holders`)를 쓴다. 받지 못한 호출은 비용 카운터를 올리지 않는다. 0으로 세면 "공짜"로 읽힌다.
+- **취소된 호출도 끝을 낸다.** LangChain의 `agenerate` 는 바깥 작업이 취소되면 끝·오류 콜백을 부르지 않는다. 게이트웨이 모델 클래스(`infrastructure/llm/gateway_chat.py` 의 `GatewayChatOpenAI`)가 취소를 잡아 오류 콜백을 부르고 다시 올린다. 그래도 끝 소식이 오지 않는 호출을 대비해, 열린 호출은 상한(`_PENDING_CAPACITY`)을 넘으면 오래된 것부터 세지 않고 span만 닫는다.
+- **호출마다 `model_call` span 하나를 직접 연다.** 떠 있는 span이 있으면 그 아래, 없으면 뿌리로 남는다. 백그라운드 lane 호출에는 떠 있는 span이 없고, httpx 자동 계측 span은 응답 헤더에서 끝나 토큰을 못 담기 때문이다. 속성은 프롬프트 이름·버전·모델·토큰이고 본문은 싣지 않는다.
 
 ### Grafana
 
@@ -101,7 +102,8 @@ Langfuse 콜백이 붙던 자리에 LangChain 콜백 하나(`observability/` 아
 
 | 실패 | 감지 | 영향 | 복구 |
 |---|---|---|---|
-| 기록기가 예외를 낸다 | 단위 테스트, 짝 검사 | 콜백 예외가 모델 호출을 끊으면 채팅·분석이 멈춘다 | 기록기는 예외를 삼키고 경고만 남긴다(기존 `TurnMetrics` 규칙과 같다) |
+| 기록기가 예외를 낸다 | 단위 테스트, 짝 검사 | 콜백 예외가 모델 호출을 끊으면 채팅·분석이 멈춘다 | LangChain 콜백 관리자가 예외를 삼키고 경고만 남긴다(`raise_error` 기본값). 관측이 망가져도 답이 그대로 돌아오는 것을 테스트가 고정한다 |
+| 호출이 취소돼 끝 콜백이 안 온다 | 단위 테스트 | `cancelled` 를 못 세고 열린 호출이 쌓인다 | `GatewayChatOpenAI` 가 오류 콜백을 대신 부른다. 그 밖의 경로는 열린 호출 상한이 막는다 |
 | 버전 라벨로 시계열이 한도를 넘는다 | 활성 시계열 80% 경고, cardinality 대시보드 | 메트릭이 거부된다 | 버전 라벨을 뺀 배포로 되돌리거나 짧은 해시 길이를 줄인다 |
 | 실비가 안 잡힌다 | `heymoa.model.cost` 가 0으로 남는데 호출 수는 오른다 | 비용 패널이 비어 보인다 | plan이 정한 수집 자리를 고친다. 호출·토큰 계측과는 따로 돈다 |
 | 지운 패키지를 아직 import하는 자리가 남는다 | 기동 실패, 검사 넷 | 배포 실패 | 서비스 교체 전에 멈춘다(배포 순서) |
@@ -111,16 +113,16 @@ Langfuse 콜백이 붙던 자리에 LangChain 콜백 하나(`observability/` 아
 
 ## 열린 질문
 
-- [ ] 실비 수집 자리: LangChain 응답 metadata와 게이트웨이 httpx 응답 훅 가운데 어디서 `usage.cost` 를 받는지. plan이 가짜 게이트웨이 응답으로 확인한다
+- [x] 실비 수집 자리: 게이트웨이 httpx transport다. LangChain은 응답 metadata에 `usage.cost` 를 남기지 않는다(plan에서 가짜 게이트웨이 응답으로 확인)
 - [ ] 버전 라벨을 단 뒤의 활성 시계열 증가분: 배포 뒤 cardinality 조회로 잰다. 지금 값을 숫자로 옮기지 않는다
 
 ## 성공 기준
 
-- [ ] 위 grep 이 0건이다
-- [ ] 모델 호출 하나가 끝나면 `heymoa.model.call`·`heymoa.model.tokens` 가 프롬프트 이름·버전 라벨과 함께 오른다(테스트)
-- [ ] 캐시 읽기 토큰이 응답에 있으면 `kind=cache_read` 로 따로 오른다(테스트)
-- [ ] 게이트웨이 응답에 `usage.cost` 가 있으면 `heymoa.model.cost` 가 그 값만큼 오르고, 없으면 오르지 않는다(테스트)
-- [ ] 기록기가 실패해도 모델 호출 결과가 그대로 돌아온다(테스트)
-- [ ] 평가 경로가 Langfuse 키와 상관없이 `prompts.yml` 을 읽는다
-- [ ] 운영 개요 ai 행에 패널 넷이 있고, live context 토큰 패널이 새 메트릭으로 그려진다
-- [ ] 검사 넷과 `pair` 짝 검사를 통과한다
+- [x] 위 grep 이 0건이다
+- [x] 모델 호출 하나가 끝나면 `heymoa.model.call`·`heymoa.model.tokens` 가 프롬프트 이름·버전 라벨과 함께 오른다(테스트)
+- [x] 캐시 읽기 토큰이 응답에 있으면 `kind=cache_read` 로 따로 오른다(테스트)
+- [x] 게이트웨이 응답에 `usage.cost` 가 있으면 `heymoa.model.cost` 가 그 값만큼 오르고, 없으면 오르지 않는다(테스트)
+- [x] 기록기가 실패해도 모델 호출 결과가 그대로 돌아온다(테스트)
+- [x] 평가 경로가 Langfuse 키와 상관없이 `prompts.yml` 을 읽는다
+- [ ] 운영 개요 ai 행에 패널 넷이 있고, live context 토큰 패널이 새 메트릭으로 그려진다. 새 메트릭은 운영 배포 뒤에 생기므로 PRO-59 배포 때 적용한다
+- [x] 검사 넷과 `pair` 짝 검사를 통과한다
