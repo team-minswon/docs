@@ -5,7 +5,7 @@ info:
   title: "Heymoa AI Internal API"
   description: |
     heymoa-server → heymoa-ai 내부 API 계약이다.
-    heymoa-ai는 내부 전용 서비스로, 이 API는 heymoa-server만 호출한다.
+    heymoa-ai는 내부 전용 서비스로, 이 API는 heymoa-server만 호출한다. 예외는 프롬프트 경로(`Prompts`)이고 lab이 부른다.
     브라우저·외부 트래픽은 절대 도달하지 않는다 (public edge/CORS 없음).
 
     원칙:
@@ -36,13 +36,15 @@ info:
     대칭으로 가려면 server 의 ai 호출 둘(`AgentChatSseClient`, `analysis` 클라이언트)이 헤더를
     실어야 하므로, **먼저 정한 뒤 양쪽을 같은 변경으로 맞춘다** — 여기만 고치면 모든 호출이
     401이 된다. (server 의 채팅 클라이언트는 PRO-44 에서 `AgentChatAiClient` 가 됐다.)
-  version: "3.4.0"
+  version: "3.5.0"
 servers:
   - url: "/"
     description: "내부 네트워크의 heymoa-ai 인스턴스"
 tags:
   - name: "AgentChats"
     description: "agent 채팅 (202 + Valkey Stream)"
+  - name: "Prompts"
+    description: "프롬프트 버전 조회와 lab 후보 등록 (APP-1082)"
   - name: "MeetingAnalyses"
     description: "회의 요약·프로젝트 대비·회의 간 연결·할 일 담당"
 paths:
@@ -213,6 +215,57 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "503":
           description: "종료 중이라 새 턴을 받지 않는다"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /internal/v1/prompts:
+    get:
+      tags:
+        - "Prompts"
+      summary: "이름별 활성 버전·본문과 버전·활성화 이력"
+      description: |
+        ai DB 의 프롬프트 버전을 돌려준다(APP-1082). 본문은 활성 버전에만 싣는다.
+        활성 버전은 배포가 일회성 태스크로 이 커밋의 `prompts.yml` 을 활성화한 것이다 — 활성화하는 HTTP 경로는 없다.
+        활성화된 적 없는 이름은 `activeVersion`·`activeText` 가 null 이다. 세 표를 한 시점에서 읽는다.
+      operationId: "listPrompts"
+      responses:
+        "200":
+          description: "프롬프트 목록"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PromptCatalogResponse"
+        "400":
+          description: "payload 검증 실패"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags:
+        - "Prompts"
+      summary: "lab 프롬프트 후보 등록. 활성 버전은 바꾸지 않는다"
+      description: |
+        **lab ai 에서만 열린다**(`LAB_ROUTES_ENABLED`, 기본 꺼짐). 운영 ai 에는 이 경로가 없다.
+        같은 이름에 같은 본문이 이미 있으면 새로 만들지 않고 그 버전과 `created: false` 를 돌려준다.
+        버전 식별자는 UTF-8 본문의 sha256(`sha256:<hex64>`)이다.
+      operationId: "registerPrompt"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterPromptRequest"
+      responses:
+        "200":
+          description: "등록된 버전"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisteredPromptResponse"
+        "400":
+          description: "payload 검증 실패"
           content:
             application/json:
               schema:
@@ -1391,3 +1444,102 @@ components:
       - itemId
       - revision
       type: object
+    RegisterPromptRequest:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "name"
+        - "text"
+      properties:
+        name:
+          type: "string"
+          minLength: 1
+          description: "`prompts.yml` 의 키. `/` 가 들어간다(예: live/context)"
+        text:
+          type: "string"
+          minLength: 1
+    RegisteredPromptResponse:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "name"
+        - "version"
+        - "created"
+      properties:
+        name:
+          type: "string"
+        version:
+          type: "string"
+          description: "sha256:<hex64>"
+        created:
+          type: "boolean"
+          description: "false 면 같은 본문의 버전이 이미 있었다"
+    PromptCatalogResponse:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "prompts"
+      properties:
+        prompts:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/PromptWire"
+    PromptWire:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "name"
+        - "activeVersion"
+        - "activeText"
+        - "versions"
+        - "activations"
+      properties:
+        name:
+          type: "string"
+        activeVersion:
+          type: ["string", "null"]
+        activeText:
+          type: ["string", "null"]
+        versions:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/PromptVersionWire"
+        activations:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/PromptActivationWire"
+    PromptVersionWire:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "version"
+        - "origin"
+        - "registeredAt"
+      properties:
+        version:
+          type: "string"
+        origin:
+          $ref: "#/components/schemas/PromptOrigin"
+        registeredAt:
+          type: "string"
+          format: "date-time"
+    PromptOrigin:
+      type: "string"
+      enum:
+        - "yml"
+        - "lab"
+    PromptActivationWire:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "version"
+        - "deployCommit"
+        - "activatedAt"
+      properties:
+        version:
+          type: "string"
+        deployCommit:
+          type: "string"
+        activatedAt:
+          type: "string"
+          format: "date-time"
