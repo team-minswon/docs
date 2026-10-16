@@ -18,7 +18,7 @@
 
 ## 설계
 
-**요청과 사용자 결과.** 요청 A는 SUMMARY, 화자 분리 뒤 요청 B는 RELATIONS·ITEM_ENRICHMENT다. 영역 배정은 server 소유이며 AI는 지정된 영역만 실행한다. 제목이 비었을 때 헤드라인으로 채우기와 `lead` 저장은 APP-1151, 화면 변경은 APP-1152가 맡는다.
+**요청과 사용자 결과.** 요청 A는 SUMMARY, 화자 분리 뒤 요청 B는 RELATIONS·ITEM_ENRICHMENT다. 영역 배정은 server 소유이며 AI는 지정된 영역만 실행한다. 회의 밖 안건 연결을 위해 SUMMARY 요청에도 `priorNotes`가 필요하다. 제목이 비었을 때 헤드라인으로 채우기와 `lead` 저장은 APP-1151, 화면 변경은 APP-1152가 맡는다.
 
 ```mermaid
 flowchart LR
