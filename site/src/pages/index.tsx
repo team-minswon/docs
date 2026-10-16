@@ -34,7 +34,7 @@ const SECTIONS = [
     href: "/flows/",
     items: [
       { label: "회의 처리 흐름", href: "/flows/meeting-lifecycle/" },
-      { label: "AI Agent 실행 구조", href: "/flows/ai-agent/" },
+      { label: "AI 실행 구조", href: "/flows/ai-agent/" },
     ],
   },
   {
