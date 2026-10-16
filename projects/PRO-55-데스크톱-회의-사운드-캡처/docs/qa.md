@@ -165,6 +165,14 @@ main·dev `497c8d9e596801550e793b81030207b0aaa8ee2f`는 local squash 후 main fa
 | 5 · APP-896 | 위 Mac 결과와 실제 Intel Mac·Windows, Zoom/Webex·권한 거부·Bluetooth·sleep/wake·종료 수용 | OS별 설치·실행·인증·입력·종료 증거표. Windows CI 패키징 성공을 실제 Windows 사용 검증으로 바꾸지 않음 |
 | 독립 · [APP-910](../spec/APP-910/spec.md) | 인증된 전사 조회의 TTFB·HTTP 지연·DB 스팬·발화 수·응답 바이트 측정 | [측정 절차](../spec/APP-910/docs/measurement-plan.md)에 따른 동일 요청의 비용 분리. 현재 호출 가능한 도구 목록에 Grafana MCP가 없으며 브라우저 로그인만으로 조회 완료를 주장하지 않음 |
 
+## 웹 다운로드 고정 주소와 릴리스 검증
+
+APP-1157부터 제품의 설치 파일 링크는 heymoa-web의 `lib/desktop/downloads.ts`를 공유한다. Next.js의 `app/(static)/download/app/route.ts`가 OS·CPU 허용 목록에 맞는 GitHub 최신 정식 릴리스의 고정 파일명으로 임시 연결한다. 설치 파일은 GitHub가 전달하며 Spring 서버는 관여하지 않는다. 웹에 앱 버전이나 버전별 설치 파일 주소를 복사하지 않는다. Mac은 Apple Silicon만 제공하고 CPU 선택 메뉴를 두지 않는다. Intel·그 밖의 잘못된 입력은 설치 안내로 보낸다.
+
+데스크톱 CI는 버전별 설치 파일과 같은 바이트의 고정 파일명을 준비하고 최종 체크섬에 포함한다. 모든 플랫폼의 버전별 파일·고정 파일·체크섬을 draft에 올린 뒤 정식 공개하고 Latest로 지정한다. `release-manifest.mjs`가 공개 파일의 크기·해시와 고정 파일·원본의 일치를 검증한다. 최초 전환에서는 기존 공개 릴리스의 고정 파일 검증을 먼저 마친 뒤 웹을 배포한다.
+
+Homebrew는 Apple Silicon 아키텍처 요구사항과 버전별 ARM ZIP·해시를 사용한다(APP-1158). 고정 주소는 앱 자동 업데이트 또는 Cask 버전 갱신을 대신하지 않는다. Intel 신규 배포와 CI는 중단하되 과거 파일·검증 기록과 이미 설치된 앱은 삭제하지 않는다. 구체적인 파일명과 명령은 구현 저장소의 공통 목록·`apps/desktop/docs/release.md`가 소유한다. 이 변경은 앱 바이너리의 캡처 코드나 실기기 검증 범위를 바꾸지 않는다.
+
 ## 프로젝트 마감 범위 확정
 
 2026-10-06 사용자가 Windows 실기기 검증을 취소하고 완료한 작업을 기준으로 프로젝트를 마감하도록 요청했다. 이 요청을 기존의 전체 OS 수용 조건보다 우선하여 적용한다. Windows 설치 파일·checksum·CI 결과는 유지하되 실제 Windows 설치·로그인·캡처·종료 검증은 취소한다.

@@ -36,7 +36,7 @@
 
 | id | 제목 | 다루는 것 |
 |---|---|---|
-| `install` | 설치 | 지원 환경(macOS 14.2 이상 Apple Silicon·Intel, Windows 11 x64)과 그 밖에서 앱이 꺼지는 이유, 파일 이름으로 고르기, DMG·EXE, Homebrew, 서명·공증 없음과 실행 허용, SmartScreen, `SHA256SUMS` |
+| `install` | 설치 | 신규 배포 지원 환경(macOS 14.2 이상 Apple Silicon, Windows 11 x64), 고정 다운로드 주소와 DMG·EXE, Apple Silicon 전용 Homebrew, Mac 서명·공증과 Windows 미서명·SmartScreen, `SHA256SUMS`. Intel 신규 배포는 중단하며 과거 파일은 보존한다. |
 | `first-run` | 첫 실행과 로그인 | 「HeyMoa 시작하기」 창, 마이크 상태 세 가지, 컴퓨터 소리는 첫 녹음 때 확인, 브라우저를 거치는 로그인, 5분 시간 초과 |
 | `recording` | 회의 녹음 | 마이크와 컴퓨터 소리 함께 기록, 화상회의 상대방 소리(앱별 확인은 진행 중), 입력 끊김 안내, 창 닫기는 숨기기 |
 | `menubar` | 메뉴 막대와 트레이 | 지난 시간 표시, 타임라인 거르기, 「갱신이 멈췄습니다」, 상태 줄(「전송 대기」·「앱 종료 대기」·「녹음 상태 확인 불가」 등) 읽는 법 |

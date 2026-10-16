@@ -20,7 +20,7 @@ flowchart LR
 
 웹을 현재 레포 루트에 유지하고 `apps/desktop` workspace를 추가합니다. 운영 웹을 HTTPS URL로 열어 웹 기능을 복제하거나 앱에 Next 서버를 포함하지 않습니다. Electron 메인은 캡처 권한·화면 요청·창·트레이·종료 보호를 담당하며 remote renderer는 기존 AudioContext와 worklet에서 마이크와 시스템 입력을 같은 시간축으로 믹싱합니다.
 
-지원 기준은 macOS 14.2 이상 Apple Silicon·Intel과 Windows 11 x64입니다. Electron은 I01 spec 시점의 지원되는 안정 버전을 정확히 고정하고 해당 버전의 OS 요구사항과 캡처 동작을 확인합니다. Windows 10·Windows ARM·특정 앱 캡처는 초기 지원으로 광고하지 않습니다.
+신규 배포의 지원 기준은 macOS 14.2 이상 Apple Silicon과 Windows 11 x64입니다. Intel Mac 신규 다운로드·빌드·Homebrew 설치는 제공하지 않으며 과거 Intel 릴리스 파일과 당시 검증 기록은 보존합니다. Electron은 지원되는 안정 버전을 정확히 고정하고 해당 버전의 OS 요구사항과 캡처 동작을 확인합니다. Windows 10·Windows ARM·특정 앱 캡처는 지원으로 광고하지 않습니다.
 
 ## 경계와 불변식
 
