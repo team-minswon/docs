@@ -35,6 +35,10 @@ const SECTIONS = [
     items: [
       { label: "회의 처리 흐름", href: "/flows/meeting-lifecycle/" },
       { label: "AI 실행 구조", href: "/flows/ai-agent/" },
+      { label: "회의 중 실시간 처리", href: "/flows/ai-live/" },
+      { label: "에이전트 채팅", href: "/flows/ai-chat/" },
+      { label: "회의 뒤 분석", href: "/flows/ai-analysis/" },
+      { label: "AI 평가 방법론과 실험", href: "/flows/ai-evaluation/" },
     ],
   },
   {
