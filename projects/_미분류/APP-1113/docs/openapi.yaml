@@ -1,0 +1,73 @@
+# 검토용 제안 — 정본이 아니다.
+# 정본은 heymoa-server 코드에서 나오는 contracts/specs/openapi3-server.yml 이고, 구현이 끝나면 그쪽에 반영된다.
+# 이번 변경을 검토하는 데 필요한 경로와 스키마만 담았다. 공통 봉투(AppResponse)는 정본을 따른다.
+openapi: 3.0.3
+info:
+  title: 회의록 메일 공유 (APP-1113 제안)
+  version: proposal
+paths:
+  /v1/notes/{noteId}/share-mails:
+    post:
+      operationId: sendNoteShareMail
+      tags: [notes]
+      summary: 회의록 PDF 를 첨부해 메일로 보낸다
+      description: |
+        web 이 만든 회의록 PDF 를 받아 검증한 뒤, 받는 사람마다 첨부 메일을 보낸다.
+        발송은 비동기다 — 202 는 접수를 뜻하고, 수신 성공을 보장하지 않는다.
+        그 노트를 열람할 수 있는 워크스페이스 멤버만 부를 수 있다.
+      parameters:
+        - name: noteId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, recipients]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: 회의록 PDF. 파일 앞부분이 %PDF- 여야 한다. 크기 상한은 서버 상수가 정한다
+                recipients:
+                  type: array
+                  minItems: 1
+                  items: { type: string, format: email }
+                  description: 받는 사람 주소. 워크스페이스 밖 주소도 된다. 중복은 서버가 합친다
+                message:
+                  type: string
+                  description: 보낸 사람이 남기는 말. 본문 틀에 이스케이프돼 들어간다
+                include:
+                  type: array
+                  items:
+                    type: string
+                    enum: [AGENDA_LOG, TRANSCRIPT]
+                  description: PDF 에 넣은 붙임. 발송 기록용이며 서버는 PDF 내용을 해석하지 않는다
+            encoding:
+              file:
+                contentType: application/pdf
+      responses:
+        "202":
+          description: 접수됨
+          content:
+            application/json:
+              schema:
+                type: object
+                description: AppResponse 봉투의 data
+                required: [mailId]
+                properties:
+                  mailId: { type: string, description: 발송 요청 식별자 }
+        "400":
+          description: |
+            입력 오류. error.code 는 다음 중 하나다.
+            SHARE_MAIL_NOT_PDF · SHARE_MAIL_FILE_TOO_LARGE · SHARE_MAIL_TOO_MANY_RECIPIENTS ·
+            SHARE_MAIL_INVALID_RECIPIENT · SHARE_MAIL_MESSAGE_TOO_LONG
+        "403":
+          description: 그 노트를 열람할 수 없다 (기존 노트 접근 오류 코드를 쓴다)
+        "404":
+          description: 노트가 없다 (기존 코드)
+        "429":
+          description: 요청자별 발송 빈도 초과. error.code = SHARE_MAIL_RATE_LIMITED
