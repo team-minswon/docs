@@ -100,3 +100,14 @@
 - [ ] 시작 직후 모든 `end` 시리즈와 `cancel_watch_failure` 가 0 으로 보인다.
 - [ ] 상한 도달 시험에서 `end{reason=timeout}`, 쓰기 거절 시험에서 `end{reason=stopped_write}` 가 오른다.
 - [ ] ai 레포 검증 게이트가 통과한다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-07, 250건 한도 정리).
+
+- 구현: heymoa-ai PR #249, dev `9dd123d8`(2026-10-05). 포트 `TurnObserver`(`application/interfaces/turn_observer.py`), OTel 구현 `ChatTurnObserver`(`infrastructure/observability/chat_turns.py`), 시험 `tests/unit/application/chatbot/test_turn_metrics.py`. 브랜치 `feat/app-880/chat-stop-metrics`, plan 은 ai 저장소 `docs/issues/APP-880-chat-stop-metrics/plan.md`. 설계는 사용자에게 물을 수 없는 무인 실행에서 열린 결정을 코드 근거로 보수적으로 정했다.
+- 이슈 본문과 달라진 것은 위 설계에 이미 반영했다. 「중지 요청이 닿은 시각」은 ai 가 취소 키를 본 순간으로 풀어 히스토그램에 감시 주기 대기가 들어가지 않는다. 「취소 키를 못 본 채 끝난 턴」은 종료 이유 `stopped_write`·`timeout` 으로 따로 센다(`timeout` 에는 느린 턴이 섞인다). 히스토그램의 0 먼저 등록은 뺐다.
+- 안 된 것: server 가 취소 키를 쓴 시각부터 재는 확장은 하지 않았다. SLI 를 「중지 요청에서 ai 의 생성 중단까지」로 정의하려면 필요하고 위 열린 질문으로 남았다. 히스토그램 버킷은 표본이 없어 OTel 기본값이라 운영 값을 본 뒤 재검토한다. 사람 검토·peer review 는 하지 않았다.
+- 검증: dev(APP-871 포함) 위에서 ruff·mypy·lint-imports 와 단위 3,729건 통과.
+- 운영: ai Deploy run 37282244962(SHA `de02d341`, td `heymoa-ai:49`, 2026-10-05)부터 운영에 나갔다(워크플로 기록). 새 지표의 운영 노출 확인은 이슈에 기록되지 않았다.
+- 이후: 종료 이유에 `lease_lost` 가 더해졌다(APP-882, `turn_observer.py`). 위 설계의 `reason` 닫힌 집합은 APP-880 시점의 것이다.

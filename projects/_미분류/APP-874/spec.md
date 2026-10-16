@@ -130,3 +130,13 @@ Flyway 가 새 태스크 기동 때 열을 더한다. 열이 NULL 허용이고 �
 - [ ] 기동 직후 `analysis.request.expired`·`analysis.callback.late` 가 `kind` 마다 0 으로 있다.
 - [ ] 마이그레이션이 빈 DB 와 기존 데이터 DB 에 모두 적용된다.
 - [ ] `./gradlew spotlessCheck build` 가 통과한다.
+
+## 구현 기록
+
+Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-10-07, 250건 한도 정리).
+
+- 구현: heymoa-server PR #340, dev `103d08b9`(2026-10-05). 마이그레이션 `V20261005_1448`. 브랜치 `feat/app-874/analysis-request-expiry-record`, plan 은 server 저장소 `docs/issues/APP-874-analysis-request-expiry-record/plan.md`.
+- 구현 중 달라진 두 곳(codex 교차 리뷰 P2 두 건 수용, 커밋 `74c3da97`)은 위 설계에 이미 반영했다. 둘 다 행과 카운터가 다른 수를 가리키게 하는 경합이었고, 이 이슈의 목적(12분 SLI 의 분모)이 그 수의 정확성이라 고쳤다. 만료 UPDATE 는 `callback_body is null`(회의는 `rejected_at is null` 도)을 같은 문장에서 확인한다. 카운터 `analysis.request.expired`·`analysis.callback.late` 는 트랜잭션 안이 아니라 `afterCommit` 에서 올린다.
+- 시험: `RecordExpiredAnalysisRequestsHandlerIT` 에 「후보를 읽은 뒤 callback·거절이 먼저 커밋되면 `markExpired` 0·`expired_at` NULL」과 「스윕 롤백이면 카운터 불변, 재실행에서 +1」을, 두 callback IT 에 「늦은 callback 롤백이면 카운터 불변·`late_callback_at` NULL, 재시도에서 +1」을 더했다. `./gradlew spotlessCheck build` 2,634건 통과(dev `2c11eeb1` 위로 rebase 한 뒤). 교차 리뷰 2회차에서 더 나온 결함은 없다.
+- 미확인: 이슈 종료(2026-10-05) 시점에는 배포 전이었다. 배포 뒤 확인할 것은 마이그레이션 `V20261005_1448` 적용과 만료 기록 카운터 노출이다. 이후 server Deploy run 37279457443(SHA `49df99e6`, 2026-10-05)에 포함돼 운영에 나갔다(워크플로 기록). 마이그레이션 적용과 카운터 노출 확인은 이슈에 기록되지 않았다.
+- 관련: APP-871(ai 쪽 만료 뒤 재전송), APP-875, APP-879.

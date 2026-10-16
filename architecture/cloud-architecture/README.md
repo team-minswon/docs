@@ -1,12 +1,14 @@
 # 클라우드 아키텍처 (CA)
 
-갱신: 2026-09-29
+갱신: 2026-10-07
 
 화면과 애플리케이션의 책임은 각각 [정보 아키텍처](../information-architecture/)와 [애플리케이션 아키텍처](../application-architecture/)에 있다. 여기서는 서비스가 어느 네트워크 경계에 놓이고 외부와 어떤 길로 통신하는지만 다룬다.
 
 ## 전체 구성
 
 <Diagram id="ca-current" caption="AWS 구성" />
+
+2026-10-07 판은 [2026-09-29 판](2026-09-29.md)과 견주어 브라우저·SQS 노드가 생기고 Cloudflare·GitHub Actions 노드가 빠졌으며, 서비스 이름에 버전(RDS PostgreSQL 18.4, Valkey 9.1)이 붙지 않는다. 이 그림은 그림 원본에서 가져왔고 AWS 콘솔로 다시 대조하지 않았다 — 미확인.
 
 ## 요청 상한 — server 앞 Service Connect
 
