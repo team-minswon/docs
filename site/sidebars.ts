@@ -27,7 +27,7 @@ function sectionDoc(
   dir: string,
   name: string,
   label: string,
-  state: "현재" | "목표",
+  state: "현재" | "목표" | "코드 기준",
 ): SidebarItem | null {
   const abs = path.join(DOCS, dir, name);
   if (!existsSync(abs)) return null;
@@ -91,7 +91,11 @@ const sidebars: SidebarsConfig = {
   flows: [
     { type: 'doc', id: 'flows/index', label: '개요' },
     sectionDoc('flows', 'meeting-lifecycle', '회의 처리 흐름', '목표'),
-    sectionDoc('flows', 'ai-agent', 'AI Agent 실행 구조', '목표'),
+    sectionDoc('flows', 'ai-agent', 'AI 실행 구조', '코드 기준'),
+    sectionDoc('flows', 'ai-live', '회의 중 실시간 처리', '코드 기준'),
+    sectionDoc('flows', 'ai-chat', '에이전트 채팅', '코드 기준'),
+    sectionDoc('flows', 'ai-analysis', '회의 뒤 분석', '코드 기준'),
+    sectionDoc('flows', 'ai-evaluation', 'AI 평가 방법론과 실험', '코드 기준'),
   ].filter((item): item is SidebarItem => item !== null),
 
   adr: [
