@@ -618,6 +618,12 @@ components:
           - $ref: '#/components/schemas/MeetingProposalReferenceBody'
           - type: 'null'
           default: null
+        taskStatus:
+          description: ACTION_ITEM에 연결된 실제 업무 상태다. server가 원본 명제 참조로 조회한다. 생략 또는 null은 상태 미상이며 명제의 CLOSED로 완료를 추정하지 않는다. COMPLETED인 할 일은 관계 후보의 양쪽에서 제외한다. 다른 명제 종류는 생략하거나 null로 보낸다.
+          anyOf:
+          - $ref: '#/components/schemas/ProjectTaskStatus'
+          - type: 'null'
+          default: null
       required:
       - reference
       - kind
@@ -965,6 +971,12 @@ components:
                 type: string
               status:
                 type: string
+              taskStatus:
+                description: ACTION_ITEM에 연결된 실제 업무 상태다. 현재 명제의 taskStatus와 의미가 같으며 생략 또는 null은 미상이다. 다른 명제 종류는 생략하거나 null로 보낸다.
+                anyOf:
+                - $ref: '#/components/schemas/ProjectTaskStatus'
+                - type: 'null'
+                default: null
               evidence:
                 items:
                   additionalProperties: false
