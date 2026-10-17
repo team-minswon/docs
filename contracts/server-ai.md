@@ -1,6 +1,6 @@
 # server ↔ ai 인터페이스
 
-> 갱신일 **2026-08-31** · 기준: [openapi3-ai.yml](specs/openapi3-ai.yml) · [asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) · [openapi3-server.yml](specs/openapi3-server.yml)
+> 갱신일 **2026-10-17** · 기준: [openapi3-ai.yml](specs/openapi3-ai.yml) · [asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) · [openapi3-server.yml](specs/openapi3-server.yml)
 > 공통 규칙(인증·오류·식별자·시간)은 [common-conventions.md](common-conventions.md)에 있다.
 > 흐름의 시퀀스 원문은 [agent-chat-flow.md](agent-chat-flow.md)가 정본이다. 여기서는 **경계 규칙만** 적는다.
 
@@ -100,6 +100,14 @@ sequenceDiagram
 - 대화 full state는 ai의 LangGraph checkpointer가 `chatId` 기준으로 유지한다. **server는 히스토리를 다시 보낼 필요가 없고**, ai에는 히스토리 조회 API가 없다 — 표시·히스토리용 사본은 tee한 server 쪽에만 있다.
 
 **push와 pull이 흐름마다 다른 것은 의도다.** 분석은 한 번에 끝나는 배치라 payload가 자연스럽고, 채팅은 멀티턴이라 매번 실어 보내면 checkpoint가 전사로 부풀고 진행 중 회의의 최신 상태도 반영되지 않는다.
+
+APP-1159 구현 브랜치는 기존 pull 경로를 유지하면서 `/query/` 내부 읽기 계약을 추가한다.
+기존 턴·카드·소속 가드가 적용되고, 의미 검색의 후보 순위는 AI가 정하며 server는 원본 조건과
+설정 한도 안에서 그 순서를 보존한다. 각 원본의 페이지 위치·미확인 범위는
+[server 생성 계약](specs/openapi3-server.yml)이 정본이다. 회의 연결은 출발 회의의 outgoing이며
+기존 주변 연결 조회와 의미가 다르다. 실제 HTTP 기록의 봉투·개별 값·재시도는 AI 담당자가
+대조했지만, 새 전체 페이지 DTO와 adapter의 서버 호출 전환은 APP-1160에 남아 있다.
+서버 응답 기록 대조를 실제 AI 연동 완료로 해석하지 않는다. 이 계약은 아직 미병합·미배포다.
 
 ### 4. 인증 비대칭
 
