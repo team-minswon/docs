@@ -136,3 +136,267 @@ flowchart TD
 - [ ] `LeaseRenewalPolicy` 가 `every × 3 > ttl` 을, `AnalysisQueuePolicy` 가 `ttl ≥ visibility − extend_every` 를 거절한다 — 정책 단위 시험
 - [ ] 관측 클래스를 만들기만 해도 `heymoa.analysis_run.lease_renewal` 네 값이 0 이다 — InMemoryMetricReader 단위 시험
 - [ ] `uv run ruff check . && uv run mypy && uv run lint-imports --cache-dir .cache/import-linter && uv run pytest` 통과
+
+---
+
+## Linear 원문 보존 (2026-10-18)
+
+갱신: 2026-10-18
+
+[PRD](prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-873/분석-실행-임대-갱신-일꾼-사망-뒤-인수를-가시성-재노출-시각으로-당김)
+
+삭제 전 조회한 기록이다. 본문·댓글의 완료 주장과 수치·설계가 현재에도 유효한지는 미확인이다. 사용자 정의 태그와 서식을 그대로 보존하기 위해 원문을 코드 블록에 넣었다. 첨부 파일 자체는 내려받지 않았고 첨부 링크·메타데이터를 보존했다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+분석 실행 임대(`claimed_until`)는 claim 때 한 번만 적고(회의 360초·프로젝트 150초) 이후 갱신하지 않습니다. 일꾼이 죽으면 SQS 메시지는 마지막 가시성 연장 뒤 120초에 다시 보이지만, 그때 임대가 남아 있으면 두 번째 수신자는 busy로 돌려보내고 메시지는 다시 120초 숨습니다. 그래서 수신이 120초 간격 격자 위에서만 일어나고 인수 시각이 임대 만료 뒤 첫 수신으로 정해집니다. 계산상 죽은 뒤 인수까지 회의 331\~480초, 프로젝트 211\~240초가 걸립니다(운영에서 일꾼 사망은 아직 없었습니다). 회의는 server의 12분 한도(`createdAt` 기준)와 겹치면 완료가 한도를 넘길 수 있습니다.
+
+임대가 만료됐다는 사실만으로는 인수가 일어나지 않고, 복제 메시지나 연장 중단이 있어야 합니다. 그래서 임대를 짧게 잡고 일하는 프로세스가 직접 갱신하면 복구가 가시성 재노출 시각(마지막 연장 + 120초)으로 당겨지고 오탐 인수 위험은 낮습니다. 임대만 줄이고 갱신하지 않으면 300초까지 가는 정상 실행이 중간에 빼앗기므로 안 됩니다.
+
+## 하는 것
+
+- [ ] 임대 TTL을 75초로, 갱신 주기를 15초로 줄입니다(정책 파일 값). 실행하는 프로세스 안의 갱신 태스크가 `claimed_until`을 DB 시계로 늘립니다. 갱신 조건은 `claimed_by`가 자기 owner이고 상태가 RUNNING인 행이며, 임대가 이미 만료됐어도 아직 자기 소유이면 갱신합니다.
+- [ ] 갱신이 0행이면 임대를 잃은 것이므로 자기 실행을 즉시 취소합니다. DB 오류는 TTL 안에서 재시도하고, 연속 실패가 TTL에 가까워지면 쓰기를 멈춥니다.
+- [ ] 기동 검증 `lease_seconds > run_timeout_seconds`를 갱신형 불변식으로 바꿉니다. 갱신 주기의 3배 이상이 TTL이어야 하고, 갱신 루프가 SQS 연장 루프와 독립이므로 TTL은 `가시성 − 연장 주기`(90초) 미만이어야 합니다.
+- [ ] 설정 플래그로 갱신을 끄면 현행 임대(회의 360·프로젝트 150, 갱신 없음)로 즉시 되돌아갑니다. 플래그 기본값은 켜짐입니다.
+- [ ] 지표: 갱신 성공·실패·소유권 상실 카운터, 갱신 간격, 임대 여유를 큐별로 기록하고 0으로 먼저 등록합니다.
+- [ ] 통합 시험(DB와 SQS 테스트 환경): 갱신 중 일꾼이 죽으면 다른 일꾼이 가시성 재노출 시각 근처에 인수하고, 갱신 실패·소유권 상실이면 자기 실행이 멈추며, 플래그를 끄면 현행 동작이 유지됩니다.
+
+## 안 하는 것
+
+* SQS 가시성 값과 연장 주기는 바꾸지 않습니다.
+* 채팅 락, 전사 색인 버전 비교, SQS 대체와 DLQ 변경은 범위 밖입니다.
+* 한 판 기한(회의 300초·프로젝트 90초)은 바꾸지 않습니다.
+
+## 위험과 열린 질문
+
+* DB가 TTL보다 오래 끊기면 임대가 만료됩니다. 이때 인수가 일어나려면 같은 요청의 복제 메시지가 있어야 하므로 중복 LLM 비용은 생겨도 결과는 소유 토큰이 지킵니다.
+* 이벤트 루프가 TTL보다 오래 멈추면 갱신과 SQS 연장이 같이 멈춰 일꾼이 죽은 것으로 취급됩니다. 부하 중 루프 지연 실측은 한산한 구간뿐이라 가설입니다. 플래그로 되돌릴 수 있어야 합니다.
+
+## 완료 기준
+
+- [ ] 위 통합 시험이 통과합니다.
+- [ ] 기동 직후 갱신 카운터가 0으로 나타납니다.
+- [ ] `uv run ruff check . && uv run mypy && uv run lint-imports --cache-dir .cache/import-linter && uv run pytest`가 통과합니다.
+
+---
+
+* 선행: 분석 큐 가시성 연장 호출의 시한과 재시도 이슈(<issue id="c7011c55-73d8-484f-adc8-515adb0f1493" href="https://linear.app/minswon/issue/APP-872/분석-큐-가시성-연장-호출의-시한과-재시도-인수busy연장-실패-지표">APP-872</issue>)
+* 후속: 없음
+```
+
+### Linear 댓글 원문
+
+#### 댓글 ffc9e0a3-3a79-4730-8756-de2b481ac365
+
+```json
+{
+  "id": "ffc9e0a3-3a79-4730-8756-de2b481ac365",
+  "attachments": [],
+  "createdAt": "2026-10-05T08:38:32.056Z",
+  "updatedAt": "2026-10-05T08:38:32.030Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+ai PR #252 squash 머지 완료 (dev `918ec148`). docs 명세 main `22bbf71`.
+- 결정 반영: 환경변수 플래그 `ANALYSIS_LEASE_RENEWAL_ENABLED` 는 두지 않습니다(사용자 결정). 갱신은 항상 켜지고 되돌림은 이미지 되돌림입니다. spec·ADR·plan 에 정정으로 남겼습니다.
+- 검증: ruff·mypy·import-linter 통과, tests/unit 3801 통과(5 실패는 `test_task_definitions.py` BSD sed 비호환, 이전부터), tests/integration 427 통과. codex 교차 리뷰 6회차 합의.
+- 미확인: 포화 구간 이벤트 루프 정지 분포. 배포 후 `lease_renewal.interval` 히스토그램과 `outcome=lost` 로 봅니다.
+```
+
+#### 댓글 2a7a3051-1981-4f18-871c-0dfcf0f92d4e
+
+```json
+{
+  "id": "2a7a3051-1981-4f18-871c-0dfcf0f92d4e",
+  "attachments": [],
+  "createdAt": "2026-10-05T08:29:41.792Z",
+  "updatedAt": "2026-10-05T08:29:41.744Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+**③ 설계 변경(구현·교차 리뷰에서 확정)** — spec 브랜치 `docs/app-873/lease-renewal @ 9313aae` 에 반영했습니다.
+
+- `renew_claim` 은 자기가 종결한 행(TERMINAL)을 그대로 둡니다. 결과를 저장한 뒤 callback 을 보내는 사이 갱신이 돌아도 소유권을 잃은 것이 아닙니다 — 충돌로 보면 callback 이 취소됐습니다(codex 1회차 P1).
+- 확인 불가 판정은 횟수가 아니라 **시간**입니다: 마지막 성공 갱신의 시작 시각(첫 번째는 claim 쓰기 시작) 뒤 `ttl − every` 가 지나도록 못 늘렸으면 멈춥니다. 갱신 쓰기는 따로 띄워 남은 확인 시간만 기다리고(보관소는 취소 뒤 자리 정리까지 돌아오지 않아 `fail_after` 로는 못 멈춤), 블록이 어떻게 끝나든 미완료 쓰기를 취소하며, 잠도 남은 예산 안에서 잡니다(2~5회차).
+- 지표 `lease_renewal{outcome}` 에 `timed_out`(쓰기가 시한까지 안 돌아옴)을 더했습니다. 임대 여유는 따로 재지 않고 `ttl − 간격` 으로 읽습니다.
+- lane 정책의 `lease_seconds` 와 기존 검증(임대 > 한 판 기한)은 「갱신을 끈 임대」의 것으로 남깁니다.
+
+구현 브랜치 `feat/app-873/lease-renewal`(push 됨, APP-872 `cfe108c4` 위). 교차 리뷰 6회차 전체 범위 `P1·P2 없음`(`docs/issues/APP-873-lease-renewal/review.md`). 검사 넷은 이 환경에서 원래 실패하는 배포 스크립트 시험 5건 외 통과.
+```
+
+#### 댓글 28146c06-e036-4824-8dca-d3330af2f6df
+
+```json
+{
+  "id": "28146c06-e036-4824-8dca-d3330af2f6df",
+  "attachments": [],
+  "createdAt": "2026-10-05T06:33:18.717Z",
+  "updatedAt": "2026-10-05T06:33:18.691Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+**① 착수**
+
+브랜치 `feat/app-873/lease-renewal` ← `feat/app-872/queue-call-timeouts-metrics @ b86eedac`. plan: `docs/issues/APP-873-lease-renewal/plan.md`(push 됨).
+
+순서
+1. `LeaseRenewalPolicy`(TTL·주기, `every × 3 ≤ ttl`)와 `AnalysisQueuePolicy.lease_renewal`(`ttl < visibility − extend_every`), 플래그 `ANALYSIS_LEASE_RENEWAL_ENABLED`
+2. DTO `renew_claim`(자기 소유 + RUNNING, 만료 여부 무관)
+3. `run_claims.renewing_lease` 갱신 루프와 두 실행 서비스 배선(Conflict → 생성 취소·busy, 연속 실패 `ttl − every` → 중단)
+4. 지표(`lease_renewal{outcome}`·간격 히스토그램 0 선등록)·조립·ADR 교체
+5. DB 통합 시험(사망 뒤 인수 시각·소유권 상실·롤링 판정식)
+
+PR 은 APP-872 가 `dev` 에 들어간 뒤 감독이 엽니다.
+```
+
+#### 댓글 eeb509e2-4b61-40a5-bb69-21157ed15a51
+
+```json
+{
+  "id": "eeb509e2-4b61-40a5-bb69-21157ed15a51",
+  "attachments": [],
+  "createdAt": "2026-10-05T06:05:57.111Z",
+  "updatedAt": "2026-10-05T06:05:57.052Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+**② 설계 확정**
+
+spec: docs `docs/app-873/lease-renewal` 브랜치 `projects/_미분류/APP-873/spec.md` @ `439c62d`
+
+정한 것
+- 갱신 임대 값(TTL 75·주기 15)은 APP-872 의 `analysis_queue` 절 안 `lease_renewal`(`LeaseRenewalPolicy`)에 둡니다. 불변식 `every × 3 ≤ ttl` 과 `ttl < visibility − extend_every` 를 같은 절의 validator 가 기동 때 거부합니다.
+- 플래그 `ANALYSIS_LEASE_RENEWAL_ENABLED`(기본 켜짐). 끄면 claim 이 기존 `lease_seconds`(회의 360·프로젝트 150)로 적고 갱신 태스크가 없어 코드 경로가 지금과 같습니다. 그래서 두 lane 의 `lease_seconds` 와 기존 검증 `lease_seconds > 한 판 기한` 은 「갱신을 끈 임대」의 것으로 남깁니다 — 갱신이 켜지면 TTL 은 한 판 기한과 무관합니다(spec 에 명시).
+- 갱신은 `_run` 안의 task group 에서 `runs.update(run_id, renew_claim(owner, DB now + ttl))` 로 돌립니다. DTO `renew_claim` 은 `_require_owner` + RUNNING 만 보고 만료 여부는 묻지 않습니다(자기 소유면 되찾음). Conflict 는 소유권 상실로 생성을 취소해 busy 로 끝나고, DB 오류는 다음 주기에 재시도하되 연속 실패가 `ttl − every` 에 이르면 생성을 멈춥니다.
+- 지표 `heymoa.analysis_run.lease_renewal{outcome=renewed|failed|lost|unconfirmed}` 와 갱신 간격 히스토그램(0 선등록). 임대 여유는 `ttl − 간격` 으로 읽어 따로 재지 않습니다.
+- 롤링 공존은 인수 판정식(`claimed_until < DB now()`)이 양쪽 같아 안전합니다. 표로 적었고 통합 시험으로 봅니다. 2026-09-29 임대 ADR 은 superseded 로 바꾸고 새 ADR 을 더합니다.
+
+일부러 안 하는 것
+- SQS 가시성·연장 주기·한 판 기한 변경, 갱신을 루프 밖 스레드로 빼기, 알람 규칙.
+
+브랜치는 APP-872 브랜치 위에 쌓습니다.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-873",
+  "uuid": "460341ae-fb27-4254-854b-579fcafdb871",
+  "title": "분석 실행 임대 갱신 — 일꾼 사망 뒤 인수를 가시성 재노출 시각으로 당김",
+  "priority": {
+    "value": 2,
+    "name": "High"
+  },
+  "url": "https://linear.app/minswon/issue/APP-873/분석-실행-임대-갱신-일꾼-사망-뒤-인수를-가시성-재노출-시각으로-당김",
+  "gitBranchName": "feature/app-873-분석-실행-임대-갱신-일꾼-사망-뒤-인수를-가시성",
+  "createdAt": "2026-10-05T05:42:57.862Z",
+  "updatedAt": "2026-10-05T23:35:43.531Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-05T08:38:26.821Z",
+  "startedAt": "2026-10-05T05:53:03.343Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-ai",
+    "Improvement"
+  ],
+  "attachments": [
+    {
+      "id": "4c32ef1b-1901-4f42-8bd3-59fbb1b8d9d7",
+      "title": "[APP-873] 분석 실행 임대 갱신 — 일꾼 사망 뒤 인수를 가시성 재노출 시각으로 당김",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-ai/pull/252"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "1a84957b-42f3-41b0-a825-cb56849ce7b3",
+        "name": "Backlog",
+        "type": "backlog"
+      },
+      "startedAt": "2026-10-05T05:42:57.862Z",
+      "endedAt": "2026-10-05T05:53:03.370Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-05T05:53:03.370Z",
+      "endedAt": "2026-10-05T08:38:26.840Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-05T08:38:26.840Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "김민수",
+  "createdById": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "assignee": "김민수",
+  "assigneeId": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "696183c3-d16d-46db-be01-647f95ad40f6",
+  "relations": {
+    "blocks": [],
+    "blockedBy": [],
+    "relatedTo": [],
+    "duplicateOf": null
+  }
+}
+```

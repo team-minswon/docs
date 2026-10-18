@@ -144,3 +144,186 @@ Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 �
 - 접수 응답(dispatch) 거절은 기록하지 않는다. ai 가 이미 돌고 있어 정상 콜백이 뒤에 올 수 있다.
 - 같은 PR 에서 `analysis.request-timeout` 을 PT30M → PT7M 으로 줄였다(ai 한 판 기한 300초(APP-735) + 2분). 이 값은 뒤에 이 spec 이 PT12M 으로 올렸다.
 - server#283 `51fba4f5`, 2026-09-27 23:17 KST 운영 배포(`08f405d7`, deploy run 36325377653 SHA 의 조상)에 함께 실려 나갔다. 운영에서 동작을 따로 확인하지는 않았다.
+
+---
+
+## Linear 원문 보존 (2026-10-18)
+
+갱신: 2026-10-18
+
+[PRD](prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-752/회의-분석-요청을-큐로-보내기-직접-호출-제거-대기-상한-12분)
+
+삭제 전 조회한 기록이다. 본문·댓글의 완료 주장과 수치·설계가 현재에도 유효한지는 미확인이다. 사용자 정의 태그와 서식을 그대로 보존하기 위해 원문을 코드 블록에 넣었다. 첨부 파일 자체는 내려받지 않았고 첨부 링크·메타데이터를 보존했다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+server 는 분석 요청 본문(전사 전체 포함, 한 시간 회의 약 0.5\~2MB)을 `meeting_analysis_requests` 에 보관한 뒤 요청 스레드·전용 실행기에서 ai 로 곧바로 POST 합니다. 전송이 실패하거나 ai 가 자리 부족으로 버려도 다시 보내는 주체가 없고, 조회 때 계산하는 7분 상한(`analysis.request-timeout`)이 지나면 「분석 실패」가 됩니다. 재배포 때 실행기 큐에 남은 요청도 버려집니다.
+
+이 이슈가 끝나면 요청은 요청 행과 같은 트랜잭션의 아웃박스로 남아 큐로 나가고, ai 가 자리가 날 때 꺼내 본문을 되묻습니다. 큐에서 기다리는 시간까지 덮도록 상한을 늘립니다.
+
+## 하는 것
+
+- [ ] 자동·수동 요청 모두 요청 행과 같은 트랜잭션에 아웃박스 이벤트를 쓴다(메시지는 요청 ID 만). 새 destination 과 큐 이름 설정
+- [ ] 내부 `GET /internal/v1/meeting-analyses/{requestId}` — 보관한 본문을 준다. 없으면 404. 계약 문서화 테스트와 docs 미러
+- [ ] ai 로 보내던 직접 POST 경로와 응답 기록을 걷는다(run 연결은 콜백 수신이 한다)
+- [ ] `analysis.request-timeout` 을 대기 SLO(5분, 임시) + ai 한 판 기한(300초) + 여유로 올린다(약 12분)
+- [ ] 종결 로그에 요청부터 걸린 시간(`elapsedSeconds`)을 싣는다(SLI)
+
+## 안 하는 것
+
+* 결과 수신 방식 변경. 콜백은 그대로다
+* 프로젝트 분석의 큐 이전
+* 요청이 없는 끝난 회의를 다시 판정하는 스케줄러(따로 판단)
+
+## 완료 기준
+
+- [ ] 동시 12노트 종료 판에서 12개 모두 결과가 나고, 요청→실행 시작 대기가 5분 안
+- [ ] 아웃박스 행 `FAILED` 0, 큐·DLQ 가 0 으로 돌아온다
+- [ ] 큐 메시지·DLQ·로그에 전사 본문이 없다
+- [ ] `./gradlew spotlessCheck build` · `./gradlew clean openapi3` 통과, 계약 미러 반영
+
+---
+
+* 선행: <issue id="b5cdffb7-a535-4df0-b584-d81655fd1a9e" href="https://linear.app/minswon/issue/APP-751/회의-분석-요청을-sqs-에서-자리가-날-때만-꺼내-처리하는-ai-소비자">APP-751</issue>(ai 소비자), <issue id="6ce9f572-a50e-4ee6-a6df-ec2f52438e96" href="https://linear.app/minswon/issue/APP-711/노트를-지워도-녹음과-ai-행이-남고-ai-가-지워진-노트를-error-로-남겨-알람이-울린다">APP-711</issue>(큐·IAM)
+* 기준: docs `projects/PRO-51-실시간-전사-끊김-복구/docs/slo.md` 「회의 분석」
+```
+
+### Linear 댓글 원문
+
+#### 댓글 a6d50236-5744-419c-90c2-655181442631
+
+```json
+{
+  "id": "a6d50236-5744-419c-90c2-655181442631",
+  "attachments": [],
+  "createdAt": "2026-09-29T09:52:35.308Z",
+  "updatedAt": "2026-09-29T09:52:35.257Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+운영 반영 · 동시 12노트 판 통과 (2026-09-29)
+
+- server td:60 (dev `397a51c1`, server#298) 18:37 · ai:31(`c2ef9a4a`, ai#192 — 롤링 중 옛 태스크의 경로 없음 404 에 메시지를 버리지 않도록 `MEETING_ANALYSIS_REQUEST_NOT_FOUND` 404 만 버림) 18:22
+- codex 지적(롤링 중 404 유실)은 ai#192 로 막고 server 를 배포했다
+- 판: 원고 4 · 쉼 없음 4 · 세 화자 4, 6분 녹음 뒤 18:49:02 에 12개 동시 종료 → 요청 12건이 자리 10(두 대 × 5)을 넘김
+  - **12 / 12 결과**(한 건은 EVALUATION 영역 `INVALID_OUTPUT` — LLM 출력 검증, 큐와 무관)
+  - 큐 대기 `queued_ms`: 10건 0.6 ~ 5.2초, 넘친 2건 49.5 · 51.3초 → **p95 ≈ 51초**(기준 ≤ 5분)
+  - 요청→종결 `elapsedSeconds` 54 ~ 68초, 기다린 2건 115초(상한 12분)
+  - 큐 · DLQ 0 · 0(18:51:57), ERROR 0, 메시지·로그에 본문 없음
+- 예전 경로였다면 넘친 2건은 ACCEPTED 로 버려져 7분 뒤 「분석 실패」
+- 기록 `실시간-전사-장애복구/운영검증/기록/20260929-APP-752-동시12/판정.md`
+
+남은 것: 아웃박스 `FAILED` 행 확인, docs spec(#121) 완료 기준 체크 · 머지
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-752",
+  "uuid": "83a8a3c5-a4e7-4779-b918-0392c01a5f92",
+  "title": "회의 분석 요청을 큐로 보내기 — 직접 호출 제거 · 대기 상한 12분",
+  "priority": {
+    "value": 2,
+    "name": "High"
+  },
+  "url": "https://linear.app/minswon/issue/APP-752/회의-분석-요청을-큐로-보내기-직접-호출-제거-대기-상한-12분",
+  "gitBranchName": "feature/app-752-회의-분석-요청을-큐로-보내기-직접-호출-제거-대기",
+  "createdAt": "2026-09-29T06:23:34.728Z",
+  "updatedAt": "2026-09-29T11:43:06.368Z",
+  "archivedAt": null,
+  "completedAt": "2026-09-29T09:58:32.799Z",
+  "startedAt": "2026-09-29T06:43:24.947Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-server",
+    "Improvement"
+  ],
+  "attachments": [
+    {
+      "id": "38efb0b0-f8c1-460c-a18d-270cd0baa1f2",
+      "title": "[APP-752] 회의 분석 요청을 큐로 보내고 대기 상한을 12분으로",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-server/pull/298"
+    },
+    {
+      "id": "1de0af72-d328-4e41-8e98-d0fb88930fdf",
+      "title": "[APP-752] 회의 분석 요청 큐 spec · 내부 본문 조회 계약 미러",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/121"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "1a84957b-42f3-41b0-a825-cb56849ce7b3",
+        "name": "Backlog",
+        "type": "backlog"
+      },
+      "startedAt": "2026-09-29T06:23:34.728Z",
+      "endedAt": "2026-09-29T06:43:24.958Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-09-29T06:43:24.958Z",
+      "endedAt": "2026-09-29T09:58:32.811Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-09-29T09:58:32.811Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "김민수",
+  "createdById": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "assignee": "김민수",
+  "assigneeId": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "f7d3137b-2703-4c4e-bee9-dcf68d952b97",
+  "relations": {
+    "blocks": [],
+    "blockedBy": [
+      {
+        "id": "APP-751",
+        "title": "회의 분석 요청의 큐 소비 전환 — 자리가 날 때 처리"
+      }
+    ],
+    "relatedTo": [
+      {
+        "id": "APP-756",
+        "title": "큐 전환 뒤 회의 분석이 몰리거나 배포가 겹치면 프로젝트 분석이 버려지고 요청이 DLQ로 사라집니다"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

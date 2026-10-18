@@ -90,3 +90,303 @@ flowchart TD
 - [ ] Claude Code 탭의 명령이 `claude mcp add --transport http --scope user heymoa <주소>`, Codex 탭이 `codex mcp add heymoa --url <주소>` 이고, 어느 탭에도 토큰이 없다(컴포넌트 시험)
 - [ ] 「개인 토큰 만들기」가 지금처럼 토큰 폼을 연다(e2e)
 - [ ] `pnpm test:run && pnpm verify`·`pnpm test:e2e` 가 통과한다
+
+---
+
+## Linear 원문 보존 (2026-10-18)
+
+갱신: 2026-10-18
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-1031/외부-에이전트-연결-안내-카드의-앱별-단계-개편-web)
+
+삭제 전 조회한 기록이다. 본문·댓글의 완료 주장과 수치·설계가 현재에도 유효한지는 미확인이다. 사용자 정의 태그와 서식을 그대로 보존하기 위해 원문을 코드 블록에 넣었다. 첨부 파일 자체는 내려받지 않았고 첨부 링크·메타데이터를 보존했다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 제품 결과
+
+설정 › 계정 › 외부 에이전트의 「새 연결」에서 사용자가 자기가 쓰는 앱 하나를 고르면, 그 앱에 HeyMoa 를 연결하는 단계만 번호 순서로 보고 따라 할 수 있다. 연결이 끝나면 어디서 확인하고 끊는지도 안다.
+
+## 왜 필요한가
+
+<issue id="4018f3c0-9121-4c23-aaf6-6d96807329f1" href="https://linear.app/minswon/issue/APP-933/운영-oauth-연결-안내-켜기와-안내-한-갈래로-정리-web">APP-933</issue> 으로 운영에서 OAuth 안내 카드가 기본이 됐다. 그런데 이 카드는 지금 사용자가 따라 하기 어렵다.
+
+* 네 가지 앱(Claude Code·Codex·[claude.ai](<http://claude.ai>)·ChatGPT)의 설명이 한꺼번에 펼쳐져 있다.
+* 「등록 → `/mcp` 인증 → 브라우저에서 허락」 순서가 한 문단에 섞여 있다.
+* 「에이전트」·「MCP 주소」 같은 말을 설명 없이 쓴다.
+* Claude Code 기본 명령이 그 폴더에서만 등록돼, 다른 폴더에서 열면 heymoa 가 보이지 않는다.
+* [claude.ai](<http://claude.ai>) 는 어디를 눌러야 하는지 단계가 없다.
+
+## 하는 것
+
+- [ ] 카드 맨 위에서 「어떤 앱에서 쓰시나요?」로 앱 하나를 고르는 탭(Claude 앱·[claude.ai](<http://claude.ai>) / Claude Code / Codex / ChatGPT)을 두고, 고른 앱의 번호 단계만 보인다. 기본 탭은 Claude 앱·[claude.ai](<http://claude.ai>) 다
+- [ ] 앱마다 1·2·3 단계로 무엇을 누르고 무엇을 붙여 넣는지 적고, 붙여 넣을 값은 복사 칸으로 둔다
+- [ ] 「이미 있다고 나올 때」·「브라우저가 안 열릴 때」 같은 예외는 「잘 안 될 때」 안에 접는다
+- [ ] Claude Code 기본 명령에 `--scope user` 를 넣어 어느 폴더에서나 쓰이게 한다
+- [ ] Claude 앱 탭에 「같은 계정이면 Claude Code 에도 들어온다」를 적는다
+- [ ] 카드 아래에 「연결되면 아래 목록에 나타나고 여기서 끊을 수 있다」를 두고, 개인 토큰은 「서버·CI 처럼 브라우저가 없는 곳」 링크로 남긴다
+
+## 안 하는 것
+
+* 연결 방식·server 동작 변경 — 안내 문구와 배치만 바꾼다
+* 도움말 문서(연결 단계·권한·문제 해결 전체 설명) — <issue id="68c6d8ab-60fd-480b-b25c-7d487e95eac5" href="https://linear.app/minswon/issue/APP-1025/외부-에이전트mcp를-연결하는-방법과-쓸-수-있는-도구를-사용자에게-설명하는-가이드가-없다">APP-1025</issue>(PRO-58)
+* 클라이언트가 연결을 지울 때 HeyMoa 연결도 끊기게 하기 — 클라이언트들이 회수 요청을 보내지 않아(Claude Code `mcp remove`·Codex·[claude.ai](<http://claude.ai>)) 이번 범위가 아니다
+
+## 완료 기준
+
+- [ ] 「새 연결」을 누르면 앱 고르기 탭과 기본 탭의 번호 단계가 보이고, 탭을 바꾸면 그 앱의 단계만 보인다(컴포넌트 시험·e2e)
+- [ ] Claude Code 탭의 명령이 `claude mcp add --transport http --scope user heymoa <주소>` 이고, 어느 탭에도 토큰이 들어가지 않는다(컴포넌트 시험)
+- [ ] 「개인 토큰 만들기」가 지금처럼 토큰 폼을 연다(e2e)
+- [ ] `pnpm test:run && pnpm verify`·`pnpm test:e2e` 가 통과한다
+
+## 의존 관계
+
+* 선행: 없음(<issue id="4018f3c0-9121-4c23-aaf6-6d96807329f1" href="https://linear.app/minswon/issue/APP-933/운영-oauth-연결-안내-켜기와-안내-한-갈래로-정리-web">APP-933</issue> 운영 반영 뒤)
+* 후속: 없음
+
+## 관련 문서
+
+* PRD: docs `projects/PRO-54-외부-에이전트-연결/prd.md` — 「연결 방식」, 「정한 것」 6
+* 이전 안내: docs `projects/PRO-54-외부-에이전트-연결/spec/APP-889/spec.md`, `spec/APP-933/spec.md`
+```
+
+### Linear 댓글 원문
+
+#### 댓글 21b60906-db28-47e0-9141-503b16facd59
+
+```json
+{
+  "id": "21b60906-db28-47e0-9141-503b16facd59",
+  "attachments": [],
+  "createdAt": "2026-10-09T05:10:48.416Z",
+  "updatedAt": "2026-10-09T05:16:55.151Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+머지: [1e754b7](https://github.com/team-minswon/heymoa-web/commit/1e754b7c08a0804c22b9572bd14318126f584337)
+- web `dev`: PRO `pro-54/외부-에이전트-연결` 에 squash 한 뒤 fast-forward 했습니다.
+- `main` 도 같은 커밋으로 fast-forward 했고, Vercel Production 배포가 성공했습니다(2026-10-09 14:10 KST).
+- 운영 화면은 사용자가 확인했습니다.
+
+**된 것**
+- 설정 › 계정 › 외부 에이전트의 「새 연결」 안내
+  - 앱 카드 네 장(Claude 앱 · Claude Code · Codex · ChatGPT)으로 앱을 고르고, 고른 앱의 단계만 번호 타임라인으로 보입니다.
+  - 기본은 Claude 앱입니다.
+- 명령은 옅은 블록 안에 복사 아이콘을 둡니다. 예외는 「잘 안 될 때」를 눌러야 펼쳐집니다.
+- Claude Code 명령에 `--scope user` 가 들어갑니다.
+  - 2단계는 「터미널에서 `claude` 를 실행하고 `/mcp` → heymoa → 인증」입니다.
+- 카드 안에서 「에이전트」·「MCP」를 쓰지 않습니다. 개인 토큰 폼으로 가는 길은 그대로입니다.
+- 검증
+  - 컴포넌트 시험: 탭별 명령을 그대로 비교하고, 토큰·「에이전트」·「MCP」가 없음을 봅니다.
+  - e2e: 기본 탭과 Claude Code 탭 전환을 봅니다.
+  - 전체 관문: test:run 2,139, verify, e2e 92, OAuth e2e 4
+  - codex 리뷰 2회 모두 지적이 없었습니다.
+  - MSW 화면을 데스크톱과 375px 에서 확인했고, 운영 화면은 사용자가 확인했습니다.
+
+**안 된 것**
+- 모바일에서는 명령이 카드보다 길어 `--` 나 주소 끝에서 줄이 바뀝니다. 복사 버튼으로 통째로 복사되니 붙여 넣기에는 문제가 없습니다.
+
+**설계와 달라진 것**
+- 앱 고르기의 모양이 spec 의 탭 줄이 아니라 아이콘이 있는 카드 네 장입니다.
+  - 탭 기능(키보드 이동, 한 번에 하나만 보임)은 그대로입니다.
+  - 운영 화면을 본 사용자가 시안 셋 중 카드판을 골랐습니다.
+- Claude Code 2단계에 「터미널에서 `claude` 를 실행하고」를 더했습니다. 데스크톱 앱의 Code 탭과 헷갈린다는 피드백 때문입니다.
+```
+
+#### 댓글 4ae9027e-3c72-440a-84c8-f8b8e70ca505
+
+```json
+{
+  "id": "4ae9027e-3c72-440a-84c8-f8b8e70ca505",
+  "attachments": [],
+  "createdAt": "2026-10-09T04:45:19.432Z",
+  "updatedAt": "2026-10-09T04:45:19.404Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+착수합니다. spec: docs `projects/PRO-54-외부-에이전트-연결/spec/APP-1031/spec.md` @ `afe5e8b`
+
+- 순서:
+  1. `agent-oauth-guide.tsx` 를 앱 고르기 탭과 번호 단계로 바꾸고, 컴포넌트 시험을 탭별 비교로 바꿉니다.
+  2. e2e 에서 기본 탭과 Claude Code 탭을 봅니다.
+  3. MSW 화면에서 네 탭과 좁은 폭을 확인합니다.
+- 브랜치: web `pro-54/외부-에이전트-연결`(`dev` `50c6c90` 에서 새로) 아래 `feat/app-1031/agent-guide-tabs`
+- plan: 이 브랜치의 `docs/issues/APP-1031-agent-guide-tabs/plan.md`
+```
+
+#### 댓글 87aba6a2-1ce2-4336-9faf-0c8cef472230
+
+```json
+{
+  "id": "87aba6a2-1ce2-4336-9faf-0c8cef472230",
+  "attachments": [],
+  "createdAt": "2026-10-09T04:42:18.660Z",
+  "updatedAt": "2026-10-09T04:42:18.550Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+설계를 정했습니다. spec: [docs#200](https://github.com/team-minswon/docs/pull/200) — `projects/PRO-54-외부-에이전트-연결/spec/APP-1031/spec.md`
+
+**정한 것**
+- 「새 연결」 안내 카드를 「어떤 앱에서 쓰시나요?」 탭(Claude 앱·claude.ai / Claude Code / Codex / ChatGPT)으로 바꿉니다. 고른 앱의 번호 단계만 보이고, 기본 탭은 Claude 앱·claude.ai 입니다.
+- 예외(이미 있음, 브라우저가 안 열림)는 탭마다 「잘 안 될 때」 안에 접습니다.
+- Claude Code 기본 명령에 `--scope user` 를 넣습니다.
+- 카드 안에서 「에이전트」·「MCP」라는 말을 쓰지 않고, 끝에 「연결되면 아래 목록에 나타나고 여기서 끊을 수 있다」를 둡니다.
+
+**일부러 안 하는 것**
+- 연결 방식·server·개인 토큰 폼 변경
+- 자세한 도움말 문서(APP-1025)
+- 클라이언트에서 지울 때 HeyMoa 연결도 끊기게 하기 — Claude Code `mcp remove`·Codex·claude.ai 가 회수 요청을 보내지 않습니다.
+
+결정은 운영 화면을 본 사용자 피드백과 한 화면 시안으로 확인했습니다.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-1031",
+  "uuid": "fd8affa8-93a6-494f-ad2f-261d839f48d9",
+  "title": "외부 에이전트 연결 안내 카드의 앱별 단계 개편 (web)",
+  "priority": {
+    "value": 0,
+    "name": "No priority"
+  },
+  "url": "https://linear.app/minswon/issue/APP-1031/외부-에이전트-연결-안내-카드의-앱별-단계-개편-web",
+  "gitBranchName": "feature/app-1031-외부-에이전트-연결-안내-카드의-앱별-단계-개편-web",
+  "createdAt": "2026-10-09T04:38:24.029Z",
+  "updatedAt": "2026-10-09T05:50:56.198Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-09T04:43:14.413Z",
+  "startedAt": "2026-10-09T04:42:15.679Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-web",
+    "Improvement"
+  ],
+  "attachments": [
+    {
+      "id": "ead6d1fd-d709-4d64-ba2e-b91bd1b0457c",
+      "title": "[APP-1031] 외부 에이전트 연결 안내 카드의 앱별 단계 설계",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/200"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-09T04:38:24.029Z",
+      "endedAt": "2026-10-09T04:42:15.679Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-09T04:42:15.679Z",
+      "endedAt": "2026-10-09T04:43:14.413Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-09T04:43:14.413Z",
+      "endedAt": "2026-10-09T04:43:23.664Z"
+    },
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-09T04:43:23.664Z",
+      "endedAt": "2026-10-09T04:45:18.309Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-09T04:45:18.309Z",
+      "endedAt": "2026-10-09T05:10:49.965Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-09T05:10:49.965Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "한지원",
+  "createdById": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+  "assignee": "한지원",
+  "assigneeId": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+  "project": "[PRO-54] 외부 에이전트 연결",
+  "projectId": "9c293be4-c07f-45c0-adc9-66ee94e28a77",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "696183c3-d16d-46db-be01-647f95ad40f6",
+  "relations": {
+    "blocks": [],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-933",
+        "title": "운영 OAuth 연결 안내 켜기와 안내 한 갈래로 정리 (web)"
+      },
+      {
+        "id": "APP-1040",
+        "title": "외부 에이전트 동의·초대 화면의 옛 머리글과 설정 메뉴 이름 정리 (web)"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

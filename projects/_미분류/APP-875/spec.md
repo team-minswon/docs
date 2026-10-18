@@ -96,3 +96,266 @@ SQS `SendMessage` 요청 하나에만 SDK 의 호출 전체 시한(`apiCallTimeo
 - [ ] 기동 직후 레지스트리에 `outbox.pending.oldest_age_seconds` 게이지와 `outbox.send.failed`·`outbox.republished` 카운터(값 0)가 있다.
 - [ ] `0RSQB39CHT4ZV` 워크스페이스에서 난 지표가 `traffic=test` 로 분류된다.
 - [ ] `./gradlew spotlessCheck build` 가 통과한다.
+
+---
+
+## Linear 원문 보존 (2026-10-18)
+
+갱신: 2026-10-18
+
+[PRD](prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-875/아웃박스-sqs-전송-호출의-시한과-정체-관측-시험-워크스페이스-목록)
+
+삭제 전 조회한 기록이다. 본문·댓글의 완료 주장과 수치·설계가 현재에도 유효한지는 미확인이다. 사용자 정의 태그와 서식을 그대로 보존하기 위해 원문을 코드 블록에 넣었다. 첨부 파일 자체는 내려받지 않았고 첨부 링크·메타데이터를 보존했다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+회의 분석과 프로젝트 요약 요청은 server의 아웃박스(`PublishOutboxHandler`)가 단일 poller로 DB 트랜잭션 안에서 SQS로 전송합니다. SQS 호출 한 건이 매달리면 그 뒤의 모든 분석 발행이 같이 밀리는데, 호출 시한과 정체를 보는 지표가 없습니다. 아웃박스는 전송 뒤 `markPublished`를 하므로 전송 직후 죽거나 커밋이 실패하면 같은 메시지가 다시 발행될 수 있고, 그 빈도도 알 수 없습니다.
+
+또 하나는 관측 오염입니다. 사용자 트래픽 구분(`TestTraffic`)이 시험 워크스페이스 목록에 없는 워크스페이스를 모두 `USER`로 분류하는데, 목록 기본값이 옛 시험 워크스페이스 하나뿐입니다. 채팅 지표에서 user로 잡힌 완료 14건 중 7건이 시험 보조 워크스페이스(`0RSQB39CHT4ZV`) 사용이어서, 사용자 SLI가 시험 값으로 채워집니다.
+
+## 하는 것
+
+- [ ] 아웃박스 SQS 전송 호출에 호출 전체 시한과 시도 시한을 명시합니다(값은 설정으로 두고, 발행 poller 주기보다 짧게). 시한을 넘기면 그 건을 실패로 기록하고 다음 주기에 다시 시도합니다.
+- [ ] 지표를 추가합니다: 전송 소요 히스토그램, 아직 발행되지 않은(PENDING) 행의 최오래 나이 게이지, 전송 실패·시한 초과 카운터(0으로 먼저 등록), 같은 행의 재발행 카운터.
+- [ ] 시험 워크스페이스 목록 설정(`METRICS_TEST_WORKSPACE_IDS`의 기본값 또는 배포 설정)에 시험 보조 워크스페이스를 추가하고, 목록이 어떤 설정에서 오는지 문서화합니다.
+- [ ] 단위 시험을 추가합니다.
+
+## 안 하는 것
+
+* DB 트랜잭션과 SQS 전송을 분리하는 구조 변경은 하지 않습니다(별건으로 검토).
+* 알람 규칙과 대시보드는 범위 밖입니다.
+* 사용자 코호트를 시험·개발팀·고객 세 값으로 나누는 분류 변경은 하지 않습니다. 이번에는 시험 목록 갱신만 합니다.
+
+## 완료 기준
+
+- [ ] SQS 호출을 일부러 지연시키는 시험에서 시한이 지나면 호출이 끊기고 실패로 기록되며 다음 주기에 재시도됩니다.
+- [ ] PENDING 최오래 나이와 전송 소요 지표가 기동 직후 노출됩니다.
+- [ ] 갱신한 목록의 워크스페이스는 시험으로 분류됩니다.
+- [ ] `./gradlew spotlessCheck build`가 통과합니다.
+
+---
+
+* 선행: 없음
+* 후속: 없음
+```
+
+### Linear 댓글 원문
+
+#### 댓글 b6d1aa3d-212f-460b-ab93-d76c25b26fa4
+
+```json
+{
+  "id": "b6d1aa3d-212f-460b-ab93-d76c25b26fa4",
+  "attachments": [],
+  "createdAt": "2026-10-05T06:26:09.595Z",
+  "updatedAt": "2026-10-05T06:26:09.565Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+반영: https://github.com/team-minswon/heymoa-server/pull/342 (dev squash `2c11eeb1`), docs spec은 `main`에 `d17c1b3`로 반영했습니다.
+
+**된 것**
+- 아웃박스 SQS `SendMessage`에 호출 전체 시한과 시도 시한(`aws.sqs.send.*`, 기본 5초/2초)을 걸었고, 시한 초과는 `OutboxSendTimeoutException`으로 기록되어 다음 주기에 재시도됩니다. 로컬 지연 서버로 확인했습니다.
+- `outbox.send.duration`, `outbox.send.failed{reason}`, `outbox.republished`, `outbox.pending.oldest_age_seconds`를 추가했고 카운터는 기동 때 0으로 먼저 등록됩니다.
+- 시험 워크스페이스 prod 기본값에 시험 보조 워크스페이스를 추가했고, 목록 출처를 `deploy/app/README.md`에 적었습니다.
+- `./gradlew spotlessCheck build`가 통과했고 codex 교차 리뷰 P2 한 건(시한 0이 SDK 시한을 꺼 버리는 문제)을 고쳤습니다.
+
+**안 된 것**
+- 운영 배포와 배포 뒤 확인은 아직입니다. 배포 뒤 `outbox_send_failed_total{reason="timeout"}`이 늘지 않는지, `outbox.pending.oldest_age_seconds`가 노출되는지 확인해야 합니다(운영 SQS 지연이 시한보다 길면 정상 전송도 시한 초과로 실패해 FAILED로 격리될 수 있습니다).
+- 시한 기본값(5초/2초)은 잰 값이 아니라 poller 주기보다 짧게 둔 값입니다. 최오래 나이 조회의 실행 계획은 확인하지 못했습니다.
+- DB 트랜잭션과 SQS 전송을 분리하는 구조 변경은 하지 않았습니다.
+
+**설계와 달라진 것**
+- 게이지 이름을 `outbox.pending.oldest_age`에서 `outbox.pending.oldest_age_seconds`로 바꿨고, 같은 이름의 게이지가 이미 있으면 떼고 다시 등록합니다. 예외는 `RuntimeException`을 상속합니다. spec에 반영했습니다.
+```
+
+#### 댓글 a2f8ccd8-0558-4b5d-9954-4c6802fca358
+
+```json
+{
+  "id": "a2f8ccd8-0558-4b5d-9954-4c6802fca358",
+  "attachments": [],
+  "createdAt": "2026-10-05T06:00:38.210Z",
+  "updatedAt": "2026-10-05T06:00:38.183Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+③ 설계 변경
+
+- 게이지 이름을 spec 의 `outbox.pending.oldest_age` 에서 `outbox.pending.oldest_age_seconds` 로 바꿨습니다. `baseUnit` 으로 단위를 주면 OTel 내보내기에서 붙는 접미어를 확정하기 어려워, 기존 `contextclassification.publish.oldest_age_seconds` 처럼 이름에 단위를 넣었습니다.
+- `OutboxMetrics` 가 기동 때 같은 이름의 게이지가 이미 있으면 떼고 다시 등록합니다. 전역 레지스트리는 같은 이름의 첫 게이지를 남겨, 검사처럼 빈이 다시 뜨면 앞 인스턴스의 값을 읽기 때문입니다. 운영은 빈 하나라 동작이 같습니다.
+- `OutboxSendTimeoutException` 은 `BaseException` 이 아니라 `RuntimeException` 입니다. REST 로 나가지 않는 발행 스레드 전용 예외라 `GlobalExceptionHandler` 매핑 대상에 넣지 않았습니다.
+
+마감 때 spec 에 반영하겠습니다.
+```
+
+#### 댓글 17d1cb35-e94b-42df-8120-2e0da6b30cb0
+
+```json
+{
+  "id": "17d1cb35-e94b-42df-8120-2e0da6b30cb0",
+  "attachments": [],
+  "createdAt": "2026-10-05T05:50:35.616Z",
+  "updatedAt": "2026-10-05T05:50:35.598Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+① 착수
+
+브랜치 `feat/app-875/outbox-send-timeout` ← `dev`, plan `docs/issues/APP-875-outbox-send-timeout/plan.md` (`c069c133`).
+
+순서는 ① `SendMessage` 요청 단위 시한(지연 서버 시험으로 확인) → ② `OutboxMetrics` 와 poller 주기 끝 최오래 나이 갱신 → ③ prod 시험 목록·README 입니다. 먼저 리스너가 같은 `SqsAsyncClient` 를 쓰는 점과 SDK 의 요청 단위 시한 적용 경로를 소스로 확인했습니다.
+```
+
+#### 댓글 ca54b1e6-ef0c-409c-9cf2-603d7d553bb2
+
+```json
+{
+  "id": "ca54b1e6-ef0c-409c-9cf2-603d7d553bb2",
+  "attachments": [],
+  "createdAt": "2026-10-05T05:49:50.278Z",
+  "updatedAt": "2026-10-05T05:49:50.260Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+② 설계 확정
+
+spec: docs `docs/app-875/outbox-send-timeout` @ `6be54de` — `projects/_미분류/APP-875/spec.md`
+
+**정한 것**
+- SQS `SendMessage` 요청에만 SDK 호출 전체 시한·시도 시한을 겁니다. 자동 구성 SQS 클라이언트에 `SqsAsyncClientCustomizer` 로 `ExecutionInterceptor` 를 더해 요청 단위 override 로 넣습니다. 값은 `aws.sqs.send.*` 설정이고, 기동 때 `전체 < outbox.publish.interval`, `시도 ≤ 전체` 를 확인합니다.
+- 시한 초과는 `SqsMessageProducer` 가 `OutboxSendTimeoutException` 으로 바꿔 던지고, 핸들러는 지금처럼 `markFailed`(백오프 뒤 다음 주기 재시도)합니다.
+- 지표 `OutboxMetrics`: `outbox.send.duration`(타이머), `outbox.send.failed{reason=timeout|error}`·`outbox.republished`(0 선등록 카운터), `outbox.pending.oldest_age`(게이지, poller 주기 끝에 기준값 갱신).
+- prod 기본 `METRICS_TEST_WORKSPACE_IDS` 에 `0RSQB39CHT4ZV` 추가, 출처를 `deploy/app/README.md` 에 적습니다.
+
+**일부러 안 한 것**
+- 클라이언트 전체 시한(리스너 롱폴링이 같은 클라이언트라 잘립니다), 트랜잭션·전송 분리, 알람·대시보드, 분류 규칙 변경, 로그 문구 변경.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-875",
+  "uuid": "82d485e1-ac2a-456b-b56d-44fd7774f54e",
+  "title": "아웃박스 SQS 전송 호출의 시한과 정체 관측 · 시험 워크스페이스 목록",
+  "priority": {
+    "value": 3,
+    "name": "Medium"
+  },
+  "url": "https://linear.app/minswon/issue/APP-875/아웃박스-sqs-전송-호출의-시한과-정체-관측-시험-워크스페이스-목록",
+  "gitBranchName": "feature/app-875-아웃박스-sqs-전송-호출의-시한과-정체-관측-시험",
+  "createdAt": "2026-10-05T05:43:14.859Z",
+  "updatedAt": "2026-10-05T06:25:55.993Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-05T06:25:55.905Z",
+  "startedAt": "2026-10-05T05:49:54.276Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-server",
+    "Improvement"
+  ],
+  "attachments": [
+    {
+      "id": "79e5f22c-62fd-48b7-814f-412805c6d666",
+      "title": "[APP-875] 아웃박스 SQS 전송 호출의 시한과 정체 관측 · 시험 워크스페이스 목록",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-server/pull/342"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-05T05:43:14.859Z",
+      "endedAt": "2026-10-05T05:49:54.293Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-05T05:49:54.293Z",
+      "endedAt": "2026-10-05T06:25:55.981Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-05T06:25:55.981Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "김민수",
+  "createdById": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "assignee": "김민수",
+  "assigneeId": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "696183c3-d16d-46db-be01-647f95ad40f6",
+  "relations": {
+    "blocks": [
+      {
+        "id": "APP-881",
+        "title": "FAILED 아웃박스 행과 DEGRADED 회의 수 게이지"
+      }
+    ],
+    "blockedBy": [],
+    "relatedTo": [],
+    "duplicateOf": null
+  }
+}
+```

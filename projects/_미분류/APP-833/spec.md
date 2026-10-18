@@ -68,3 +68,248 @@ APP-831 뒤에도 접수가 끝내 실패하는 경로가 둘 있다. 둘 다 �
 ## 열린 질문
 
 없음. 간격과 횟수의 값은 구현에서 정하고 정본은 `AnalysisProperties`와 `application.yml`이다.
+
+---
+
+## Linear 원문 보존 (2026-10-18)
+
+갱신: 2026-10-18
+
+[PRD](prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-833/연속-완료로-요약-접수-재시도가-소진되면-요약이-다시-요청되지-않아-낡은-채-남습니다)
+
+삭제 전 조회한 기록이다. 본문·댓글의 완료 주장과 수치·설계가 현재에도 유효한지는 미확인이다. 사용자 정의 태그와 서식을 그대로 보존하기 위해 원문을 코드 블록에 넣었다. 첨부 파일 자체는 내려받지 않았고 첨부 링크·메타데이터를 보존했다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+[APP-831](<https://linear.app/minswon/issue/APP-831>) 은 요약 접수의 락 경합 재시도를 3회로 늘리고 소진을 WARN 으로 낮췄습니다. 운영에서 할 일 23건을 12초 안에 완료했을 때 ERROR 0건·요약 `SUCCEEDED` 로 끝났습니다(2026-10-02 10:10 KST). 그러나 lab 에서 동시 12로 60개를 완료하면 소진이 9건 나왔고, 마지막 변경의 접수가 3번 모두 지면 그 뒤 변경이 없는 한 요약을 다시 요청할 계기가 없어 요약이 낡은 채 남습니다. 소진은 WARN 이라 사람도 모릅니다. 큐가 차서 `TaskRejectedException` 으로 접수를 못 넘기는 기존 경로(`RequestProjectSummaryOnKnowledgeChanged.on`)도 같습니다.
+
+요약 요청(`RequestProjectSummaryHandler.request`)은 실행 시점의 최신 판을 읽고 이미 그 판으로 요청했으면 아무것도 하지 않는 멱등 동작입니다. 그래서 소진된 뒤 잠깐 있다가 다시 요청해도 안전합니다. 끝나면 마지막 변경의 요약은 접수 경합이나 큐 거부가 있었어도 변경이 멈춘 뒤 스스로 최신으로 따라갑니다.
+
+## 하는 것
+
+- [ ] 접수가 경합으로 소진되거나 큐가 거부하면 짧은 간격을 두고 정해진 횟수까지 다시 요청합니다. 간격과 횟수는 `AnalysisProperties` 에서 받습니다
+- [ ] 횟수를 다 쓰고도 못 하면 재요청을 포기했다고 WARN 으로 남깁니다
+- [ ] 다시 요청하는 일은 접수 executor 가 아니라 따로 둔 스케줄러가 때를 재서 executor 에 넘깁니다. 기다리는 동안 dispatch 스레드를 잡지 않습니다
+- [ ] 시험을 먼저 씁니다. 리스너 단위 시험(소진·큐 거부 시 재요청이 예약되고, 예약된 일이 돌면 다시 요청하며, 횟수를 넘으면 포기)과 lab 연속 완료 시험으로 최종 요약 판이 승인 판과 같음을 봅니다
+
+## 안 하는 것
+
+* 같은 프로젝트 접수의 직렬화·합치기
+* 소진 WARN 의 알람화(재요청이 소진을 닫으므로)
+* 재요청 간격 지수 증가
+
+## 완료 기준
+
+- [ ] 소진·큐 거부 때 재요청이 예약되고 횟수 제한을 지키는 시험이 통과합니다
+- [ ] `./gradlew spotlessCheck build` 가 통과합니다
+- [ ] lab 연속 완료 시험(할 일 60개 동시 12)에서 요약이 승인 판과 같은 판의 `SUCCEEDED` 로 끝납니다
+
+우선순위는 3 Medium 입니다. 사용자에게 보이는 것은 낡은 요약이고 드물게만 일어나지만 사람이 모르는 상태라 낮추지 않았습니다.
+
+---
+
+* 선행: 없음
+* 후속: 없음
+* 관련: [APP-831](<https://linear.app/minswon/issue/APP-831>)
+```
+
+### Linear 댓글 원문
+
+#### 댓글 1333bd59-13b8-4558-a9ff-ac80d64a5fb2
+
+```json
+{
+  "id": "1333bd59-13b8-4558-a9ff-ac80d64a5fb2",
+  "attachments": [],
+  "createdAt": "2026-10-02T01:49:05.569Z",
+  "updatedAt": "2026-10-02T01:49:05.529Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+PR: https://github.com/team-minswon/heymoa-server/pull/330 (dev `13f54d06`, 운영 td:70)
+
+**된 것**
+- 요약 접수가 경합 재시도(APP-831)를 다 쓰고도 지거나, 분석 큐가 가득 차 거부되면 2초 간격으로 최대 3번 다시 요청합니다. 요청 핸들러는 멱등이라(같은 승인 판이면 접수하지 않음) 다시 불러도 최신 판 하나로 수렴합니다.
+- 간격·횟수는 `analysis.summary-redispatch-delay`·`summary-redispatch-rounds`(기본 2초·3회)로 받고, 예약 전용 스레드 하나짜리 스케줄러 빈을 새로 뒀습니다.
+- 검증: 단위 시험 먼저 작성해 빨간 것을 확인한 뒤 구현했고 `./gradlew spotlessCheck build` 전체 통과(2,567건). IT 는 접수 3건 동시 실행 시 요약이 GENERATING 에서 SUCCEEDED 로 따라가는 것을 봅니다.
+- codex 적대 검토 반영: 스케줄러가 예약을 거부하는 경우도 ERROR 없이 WARN 으로 끝나게 했습니다.
+- 운영 관측(td:70, 시험 워크스페이스 프로젝트 하나, 할 일 60개 완료): 최근 30분 Loki 에서 「접수를 다시 요청합니다」 WARN 21건, 「포기」·「예약하지 못했습니다」 0건, ERROR 0건. 마지막 프로젝트 요약 생명주기 로그는 `summaryStatus=SUCCEEDED`였습니다.
+
+**안 된 것**
+- 계획의 완료 기준이던 lab 연속 완료 시험은 하지 않았습니다. 운영에서 시험하지 말라는 지시가 있어 lab 도 올리지 않았습니다. 위 운영 관측 한 번이 유일한 실환경 근거이고, 재요청 21건이 각각 최신 판까지 도달했는지는 건별로 추적하지 않았습니다.
+- 예약된 재요청은 프로세스 메모리라 약 2초 안에 그 태스크가 교체·종료되면 사라집니다(이 경우 APP-831 이전과 같은 상태로 돌아가며 다음 변경이 오면 수렴). 같은 승인 판에 접수 행이 중복되는 것은 기존 성질 그대로입니다.
+- 큐 압박(거부 경로)이 실제로 나는지는 관측하지 못했습니다. 코드와 단위 시험으로만 확인했습니다.
+
+**설계와 달라진 것**
+- 없습니다. (스케줄러 거부 처리는 spec 의 「큐 거부도 같은 경로」 안에서 보강한 것입니다.)
+```
+
+#### 댓글 8b6f667f-8ebb-4495-9853-e0cd32561227
+
+```json
+{
+  "id": "8b6f667f-8ebb-4495-9853-e0cd32561227",
+  "attachments": [],
+  "createdAt": "2026-10-02T01:15:13.789Z",
+  "updatedAt": "2026-10-02T01:15:13.771Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+① 착수
+
+브랜치 `fix/app-833/summary-redispatch` ← `dev`, plan 은 `docs/issues/APP-833-summary-redispatch/plan.md` 입니다.
+
+작업 순서
+1. 가짜 스케줄러로 소진·큐 거부 시 재요청 예약, 예약된 일의 재실행, 횟수 초과 시 포기를 확인하는 시험을 먼저 쓰고 빨간 것을 본 뒤 리스너·Properties·전용 스케줄러를 구현합니다.
+2. `./gradlew spotlessCheck build` 와 lab 연속 완료 시험(할 일 60개·동시 12)으로 요약 판이 승인 판과 같은지 DB 로 봅니다.
+
+마지막 관문은 `./gradlew spotlessCheck build` 입니다. 병합과 운영 배포는 이 이슈에서 따로 확인받고 진행합니다.
+```
+
+#### 댓글 6a88b5b5-4435-428f-9de5-1657978c2b01
+
+```json
+{
+  "id": "6a88b5b5-4435-428f-9de5-1657978c2b01",
+  "attachments": [],
+  "createdAt": "2026-10-02T01:14:43.402Z",
+  "updatedAt": "2026-10-02T01:14:43.375Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+② 설계 확정
+
+**정한 것**
+- 접수가 경합으로 소진되거나 큐가 거부하면 같은 이벤트로 `handler.request` 를 시간을 두고 다시 부릅니다. 이 메서드는 실행 시점의 최신 판을 읽고 이미 그 판으로 요청했으면 아무것도 안 하는 멱등 동작이라, 옛 이벤트의 재요청이 몇 번을 지든 마지막 변경 하나의 재요청만 살아남으면 요약은 최신으로 갑니다.
+- 두 실패를 `retryLater` 한 곳으로 모읍니다. 횟수 상한 미만이면 전용 스케줄러(스레드 하나)에 간격 뒤 재요청을 예약하고 WARN, 상한을 넘으면 포기 WARN 입니다. 간격·횟수는 `AnalysisProperties` 로 받고, 기다리는 동안 dispatch 스레드를 잡지 않습니다.
+- 시험을 먼저 씁니다. 가짜 스케줄러로 예약·실행·포기를 확인하고, lab 연속 완료 시험으로 최종 요약 판이 승인 판과 같은지 봅니다.
+
+**일부러 안 한 것**
+- 같은 프로젝트 접수의 직렬화·합치기, 간격 지수 증가, 소진 WARN 의 알람화.
+- 읽을 때 재요청, 낡은 요약 스위퍼(쓰기가 읽기 경로로 번지거나 중복 요청을 막아야 해서).
+
+**받아들인 위험**
+- 예약된 재요청은 프로세스 메모리에 있어 재배포로 사라집니다. 접수 executor 의 기존 한계와 같고, 이후 변경이나 `stale` 표시로 남습니다. APP-831 에서 "받아들인 위험"으로 남겼던 마지막 접수 소진은 이 이슈로 닫습니다.
+
+spec: docs 브랜치 `docs/app-833/summary-redispatch` @ `62f2720`
+`projects/_미분류/APP-833/spec.md`
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-833",
+  "uuid": "89b6f1ea-a3e2-45be-9b8e-38a677b1190b",
+  "title": "연속 완료로 요약 접수 재시도가 소진되면 요약이 다시 요청되지 않아 낡은 채 남습니다",
+  "priority": {
+    "value": 3,
+    "name": "Medium"
+  },
+  "url": "https://linear.app/minswon/issue/APP-833/연속-완료로-요약-접수-재시도가-소진되면-요약이-다시-요청되지-않아-낡은-채-남습니다",
+  "gitBranchName": "feature/app-833-연속-완료로-요약-접수-재시도가-소진되면-요약이-다시",
+  "createdAt": "2026-10-02T01:14:00.826Z",
+  "updatedAt": "2026-10-02T01:49:05.529Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-02T01:29:15.126Z",
+  "startedAt": "2026-10-02T01:14:45.907Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-server",
+    "Bug"
+  ],
+  "attachments": [
+    {
+      "id": "ef238da5-3f7f-4ccb-835d-f496a8001807",
+      "title": "[APP-833] 연속 완료로 요약 접수 재시도가 소진되면 요약이 다시 요청되지 않아 낡은 채 남습니다",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-server/pull/330"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-02T01:14:00.826Z",
+      "endedAt": "2026-10-02T01:14:45.932Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-02T01:14:45.932Z",
+      "endedAt": "2026-10-02T01:29:15.156Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-02T01:29:15.156Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "김민수",
+  "createdById": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "assignee": "김민수",
+  "assigneeId": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "f7d3137b-2703-4c4e-bee9-dcf68d952b97",
+  "relations": {
+    "blocks": [],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-831",
+        "title": "할 일 완료를 빠르게 연달아 누르면 프로젝트 요약 접수의 락 경합이 ERROR 알람이 됩니다"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

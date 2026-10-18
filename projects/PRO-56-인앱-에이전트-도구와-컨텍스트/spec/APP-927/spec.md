@@ -290,3 +290,333 @@ W3은 한 트랜잭션에서 검토를 한 번 잠그고, 각 항목의 최신 �
 - [x] 두 필드 전송 설정이 꺼진 상태에서 지금의 ai와 함께 채팅 턴과 승인 재개가 지금처럼 끝난다
 - [x] 내부 멤버 읽기 응답에 `email`이 없다
 - [x] `./gradlew spotlessCheck build`가 통과한다
+
+---
+
+## Linear 원문 보존 (2026-10-18)
+
+갱신: 2026-10-18
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-927/에이전트-쓰기용-내부-경로와-턴-노트-상태)
+
+삭제 전 조회한 기록이다. 본문·댓글의 완료 주장과 수치·설계가 현재에도 유효한지는 미확인이다. 사용자 정의 태그와 서식을 그대로 보존하기 위해 원문을 코드 블록에 넣었다. 첨부 파일 자체는 내려받지 않았고 첨부 링크·메타데이터를 보존했다.
+
+### Linear 이슈 본문 원문
+
+````markdown
+## 배경
+
+앱 안 에이전트가 heymoa 데이터를 바꿀 길이 없습니다. 검토 항목·할 일·화자 지정·회의 생성 서비스는 모두 있지만 공개 API로만 열려 있고, 내부 경로의 쓰기는 분석 결과 적용과 callback뿐입니다. 채팅 lane 계약도 「ai → server HTTP는 없다」고 정해 두었습니다. 에이전트는 노트의 분석·검토 흐름 상태도 모릅니다. 턴 요청에 노트 id만 실리기 때문입니다.
+
+이 작업이 끝나면 ai가 승인받은 쓰기를 요청자 이름으로 server에 보낼 수 있고, server는 화면 편집과 같은 서비스로 판정합니다. 턴 요청에는 턴을 시작할 때 찍은 노트 상태가 실립니다.
+
+```mermaid
+flowchart LR
+    AI["heymoa-ai"] ==>|"내부 쓰기<br/>requestedBy · 쓰기 키"| CTRL["내부 컨트롤러<br/>모양만 바꿈"]
+    CTRL --> SVC["기존 서비스<br/>권한 · 잠금 · 상태 · 버전 검사"]
+    MCP["MCP 쓰기<br/>PRO-54 후속"] -.-> SVC
+    TURN["턴 시작"] --> SNAP["USER 행에 노트 상태 저장"]
+    SNAP --> REQ["시작 · 재개 요청에 같은 값"]
+```
+
+## 하는 것
+
+- [ ] **계약 정본을 먼저 고칩니다.** `agent-chat-flow.md` §3 경계 규칙과 시퀀스, `openapi3-ai.yml` 턴·재개 요청의 노트 상태, `openapi3-server.yml`의 내부 쓰기 경로. 미러가 구현보다 먼저 docs `main`에 들어갑니다
+- [ ] **턴 노트 상태**: `SendAgentChatMessageService`가 턴을 만들 때 범위 노트마다 회의 진행 상태(`meetingStatus`)와 분석 흐름 상태(`ReadMeetingAnalysisFlowHandler`의 판정값)를 찍어 USER 행에 범위(`scope`)와 함께 저장합니다. `DispatchAgentChatHandler`의 시작 요청과 `ToolApprovalResolutionHandler`의 재개 요청은 이 저장값을 싣고, 재개 때 다시 판정하지 않습니다
+- [ ] **내부 쓰기 경로**: 아래 서비스를 `requestedBy` 사용자로 부르는 내부 컨트롤러를 모듈마다 둡니다. 판정은 서비스가 하고 컨트롤러는 모양만 바꿉니다
+
+  | 행동 | 부르는 서비스 |
+  | -- | -- |
+  | 검토 항목 수정 | `UpdateMeetingReviewItemService` |
+  | 할 일 생성·수정 | `CreateProjectTaskService` · `UpdateProjectTaskService` |
+  | 화자 지정(구간·라벨) | `AssignSegmentSpeakerService` · `AssignNoteSpeakerService` |
+  | 회의 생성 | `CreateNoteService` |
+  | 회의 결과 메일 | 아래 메일 경로 |
+- [ ] **같은 요청은 한 번만**: 쓰기 키가 같으면 두 번째 요청은 반영하지 않고 첫 결과를 돌려줍니다
+- [ ] **회의 결과 메일**: 초대 전용 `SendInvitationEmailHandler`·`SesInvitationEmailSender`를 메일 종류를 받는 발송기로 일반화하고, 새 outbox 이벤트로 `heymoa-outbound` 큐를 탑니다. 수신자는 워크스페이스 멤버와 그 회의 참석자만이고, 범위 밖 주소가 하나라도 섞이면 전부 거절합니다. 발신은 `no-reply@heymoa.app`, 회신 주소는 요청자입니다. 초대 메일처럼 발송 한도를 둡니다
+- [ ] **지표**: 메일 종류별 발송 성공·실패, 내부 쓰기 결과(성공·거절 코드별)
+
+## 안 하는 것
+
+* 채팅 쓰기 도구와 상황 블록 — ai 이슈 둘이 맡습니다
+* 승인 뒤 화면 갱신 — web 이슈가 맡습니다
+* MCP 쓰기 도구 — PRO-54 후속입니다. 여기서는 판정을 서비스에 두어 재사용할 수 있게만 합니다
+* 검토 확정의 내부 경로 — 에이전트는 확정하지 않습니다
+* 개인 메일 계정 발송과 바깥 주소 발송
+* 회의 생성 때 녹음 세션 만들기 — 노트까지만 만듭니다
+
+## 완료 기준
+
+- [ ] 계약 미러 커밋이 구현 PR보다 먼저 docs `main`에 있고, PR 본문에 그 SHA가 있습니다
+- [ ] API 테스트: 멤버가 아닌 요청자, 확정된 검토, 낡은 `expectedRevision`, 범위 밖 메일 수신자가 각각 공개 API와 같은 오류 코드로 거절됩니다
+- [ ] API 테스트: 같은 쓰기 키로 두 번 보내면 변경 이력과 outbox 이벤트가 하나씩만 생깁니다
+- [ ] 승인 대기 중에 분석 흐름 상태가 바뀌어도 재개 요청의 노트 상태는 턴 시작 때 값과 같습니다
+- [ ] 노트 상태 필드를 모르는 지금의 ai와 함께 돌아도 채팅 턴과 승인 재개가 지금처럼 끝납니다
+- [ ] 메일 DLQ를 다시 흘려도 발송 기록이 있는 메일은 다시 나가지 않습니다
+
+## 위험과 열린 질문
+
+* 쓰기 키를 어디에 기록할지(새 표, 승인 행), 노트 상태를 `scope` 항목에 붙일지 칸을 따로 둘지, 게스트 참석자가 받을 메일 범위는 spec에서 정합니다
+* 계약 원칙(§3)을 바꾸는 일이라 server 쪽 동의가 전제입니다
+
+---
+
+* 선행: 없음
+* 후속: <issue id="1b84f9bc-3bc8-4f1f-9cb7-3f85b8b352d8" href="https://linear.app/minswon/issue/APP-929/채팅-agent의-heymoa-쓰기-provider">APP-929</issue>
+* PRD: docs `projects/PRO-56-인앱-에이전트-도구와-컨텍스트/prd.md`
+* 프로젝트 문서: docs `projects/PRO-56-인앱-에이전트-도구와-컨텍스트/docs/` (architecture · contract · security · observability)
+* 우선순위: 프로젝트 안에서 가를 근거가 없어 Medium으로 두었습니다
+
+Source: PRO-56-I01 · docs `projects/PRO-56-인앱-에이전트-도구와-컨텍스트/docs/issues/PRO-56-I01-server-internal-writes-and-note-states.md` @ `5a5505e`
+````
+
+### Linear 댓글 원문
+
+#### 댓글 7f0a6e55-6ad2-4785-a43f-4ebcc75e03af
+
+```json
+{
+  "id": "7f0a6e55-6ad2-4785-a43f-4ebcc75e03af",
+  "attachments": [],
+  "createdAt": "2026-10-07T01:18:21.477Z",
+  "updatedAt": "2026-10-07T01:18:21.457Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+**⑤ 완료**
+
+- 구현: `e2d3d2b` → `pro-56/인앱-에이전트-도구와-컨텍스트`. APP 브랜치 커밋 17개를 squash로 합쳤고 PR은 없습니다.
+- spec: `ce103a2` → docs `docs/pro-56/specs`. 구현하면서 확정된 설계와 PRD "하는 것"을 함께 반영했습니다.
+- 계약 미러: docs `main` `aaccda3`
+  - `openapi3-server.yml`: 내부 경로 30개를 더했습니다. 다른 브랜치에서 들어온 공개 경로는 그대로 두었습니다.
+  - `agent-chat-flow.md`: §1.5와 §3을 고쳤습니다.
+  - 공개 경로가 바뀌지 않아 web 사본은 손댈 필요가 없습니다.
+- 검증: 마감 직전 `./gradlew spotlessCheck build`가 통과했습니다. 앞선 전체 실행에서는 테스트 2,978개가 모두 통과했습니다(실패 0, 건너뜀 0).
+
+**된 것**
+- 턴 노트 상태와 턴 시각: `noteStates`·`requestedAt`을 보내며, 설정 `agent-chat.turn-context.enabled`는 기본으로 꺼져 있습니다.
+- 승인 claim 때 사람이 고른 결정을 저장합니다.
+- 쓰기·읽기 가드(`@Around` aspect)를 두었습니다. 승인 하나는 요청 하나에만 쓰입니다(요청 해시). 실행 기록이 중복 실행을 막고 같은 요청에는 저장된 결과를 돌려줍니다. 가드가 빠진 경로는 누락 검사 테스트가 잡습니다.
+- 내부 읽기 경로를 열고 R1 할 일 필터, R2 노트 정리 현황을 더했습니다. 노트 컨텍스트에 `speakerAssigned`를 넣었고, 응답 어디에도 이메일 주소가 나가지 않습니다.
+- 쓰기 경로 16개를 열었습니다. 승인 뒤 충돌은 바꾼 필드만 덮어쓰고 `overwritten`으로 알립니다. 할 일 이력에는 `AGENT_CHAT`으로 남습니다.
+- 일괄 쓰기 W1~W3을 열었습니다. 상한은 50건이고 중복 항목은 거절합니다. W4·W5는 단건 경로가 그대로 일괄로 동작합니다.
+- 회의 결과 메일: 회의 전체 발송과 개인 발송을 지원합니다. outbox로 보내며 발송 시점에 멤버인지 다시 확인하고, 하루 한도를 넘으면 `NOTE_RESULT_MAIL_RATE_LIMITED`를 돌려줍니다.
+- 내부 쓰기 결과와 메일 발송 지표를 남깁니다.
+- 단계마다 리뷰와 레포 규칙 검증을 거쳤고, 마지막에 브랜치 전체 리뷰도 통과했습니다.
+
+**안 된 것**
+- R1 조회 실행 계획(`EXPLAIN`): dev DB에 접근하지 못했습니다. 프로젝트 PR(PRO-56 → `dev`) 때 남깁니다.
+- 기존 내부 읽기 경로(`/notes/{id}/context`, `/workspaces/{id}/notes`)는 아직 내부 토큰만으로 읽힙니다. spec에서 범위 밖으로 둔 부분이고, 후속 이슈로 다룰 대상입니다.
+- 일괄 요청은 DB 연결을 2개씩 잡습니다. 동시에 5건 이상 들어오면 연결 풀이 부족해질 수 있습니다.
+- 요청자가 워크스페이스를 떠난 뒤에도 결과 메일은 그 사람 이름으로 나갑니다.
+- 초대 메일 로그 문구가 바뀌었습니다. 대시보드나 Loki 쿼리가 이 문구를 쓰는지 확인이 필요합니다.
+- `product/`의 개인 문답 정의 문장은 담당자가 별도 PR로 고쳐야 합니다.
+
+**설계와 달라진 것**
+- 쓰기 가드를 인터셉터가 아니라 aspect로 만들었습니다. 인터셉터로는 응답을 저장하거나 그대로 재생할 수 없기 때문입니다.
+- 승인을 요청 해시에 묶었습니다. 보안 스캔에서 "승인 1회 사용 우회"가 지적돼 막았습니다.
+- 새 오류 코드가 하나에서 둘이 됐습니다: `AGENT_APPROVAL_INVALID`, `NOTE_RESULT_MAIL_RATE_LIMITED`.
+- 실행 기록에 5xx 응답은 저장하지 않습니다.
+- 검토 항목 생성도 버전을 받지 않습니다.
+- 위 내용은 모두 spec `ce103a2`에 반영했습니다.
+```
+
+#### 댓글 8405af3f-8be8-41cb-8444-37dc5ae5bd41
+
+```json
+{
+  "id": "8405af3f-8be8-41cb-8444-37dc5ae5bd41",
+  "attachments": [],
+  "createdAt": "2026-10-06T11:44:55.718Z",
+  "updatedAt": "2026-10-06T11:44:55.681Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+**① 착수**
+
+plan: `feat/app-927/agent-internal-api` @ `41484c4` — `docs/issues/APP-927-agent-internal-api/plan.md` (spec `39c649a` 기준)
+브랜치: APP `feat/app-927/agent-internal-api` ← PRO `pro-56/인앱-에이전트-도구와-컨텍스트` (이번에 `dev`에서 새로 만들었습니다)
+
+순서는 열 단계이고, 단계마다 커밋을 하나씩 올립니다. 기반부터 깔고 경로를 엽니다: 턴 노트 상태 → 승인 decision 저장 → 쓰기·읽기 가드와 실행 기록 → 할 일 이력 경로 → 읽기 경로 → R1·R2 → 쓰기와 바꾼 필드만 덮어쓰기 → 일괄 W1~W5 → 회의 결과 메일 → 지표. 마지막에 `./gradlew spotlessCheck build`를 돌리고, PR 전에 계약 미러를 docs `main`에 먼저 넣습니다.
+
+plan에서 정한 것:
+- 도구 이름은 server의 `AgentWriteOperation`이 정본이고, APP-929가 그 이름을 따릅니다. 사용자 결정입니다.
+- 일괄 쓰기 상한은 50건, 메일은 요청자당 하루 30회입니다.
+- 쓰기 가드는 spec이 말한 "인터셉터 한 곳"을 `@Around` aspect로 구현합니다. 인터셉터로는 응답 본문을 저장하거나 저장된 응답을 그대로 재생할 수 없어서입니다. 설계는 같고 수단만 다릅니다.
+```
+
+#### 댓글 55a30003-8d6f-4cab-a422-ee06c6ffbb03
+
+```json
+{
+  "id": "55a30003-8d6f-4cab-a422-ee06c6ffbb03",
+  "attachments": [],
+  "createdAt": "2026-10-06T11:37:06.775Z",
+  "updatedAt": "2026-10-06T11:37:06.685Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+**② 설계 확정**
+
+spec: docs 브랜치 `docs/app-927/agent-internal-api` @ `39c649a`
+경로: `projects/PRO-56-인앱-에이전트-도구와-컨텍스트/spec/APP-927/spec.md` (base `docs/pro-56/specs`)
+
+**범위가 넓어졌습니다.** 이슈 본문은 다섯 행동이었지만, 사용자가 화면에서 하는 일 대부분을 에이전트가 승인을 받아 할 수 있게 하기로 했습니다. PRD 문장은 finalize 때 고칩니다.
+
+**정한 것**
+- `/internal/v1`에 공개 경로를 거울처럼 옮겨 둡니다. 컨트롤러만 새로 만들고 서비스와 판정은 화면과 같은 것을 씁니다. 공개 API를 대신 부르는 위임 방식은 쓰지 않습니다.
+- 새 읽기 경로는 `requestedBy`와 `turnId`를 받습니다. 그 턴이 살아 있고 소유자가 요청자인지 확인합니다. 기존 내부 읽기 경로는 바꾸지 않습니다.
+- 쓰기는 `approvalId`가 꼭 있어야 합니다. `@ApprovedAgentWrite`와 인터셉터가 다섯 가지를 확인하고, 애너테이션이 빠진 쓰기 경로는 테스트가 빌드에서 막습니다.
+  - 승인됐는지(`RESOLVING`이면서 결정이 승인, 또는 `APPROVED`)
+  - 요청자가 승인 주인인지, 지금도 멤버인지
+  - 승인이 살아 있는 턴의 것인지
+  - 승인된 도구와 이 작업이 짝인지
+  - 이미 실행된 승인인지
+- 승인을 claim할 때 결정(decision)을 승인 행에 저장합니다. 지금은 `APPROVED`가 턴 정산 때에야 확정되기 때문입니다.
+- 실행 기록 표 `agent_chat_approval_executions(approval_id, item_key)`를 둡니다. 같은 승인이 다시 오면 서비스를 부르지 않고 첫 응답을 그대로 돌려줍니다.
+- 승인 뒤 충돌은 바꾼 필드만 덮어써서 풉니다. 최신 값 위에 승인된 필드만 얹고, 덮어쓴 필드는 응답의 `overwritten`으로 알립니다. 확정됨·권한 없음 같은 상태 규칙은 그대로 거절합니다.
+- 일괄 처리는 확정한 유스케이스에만 만듭니다.
+  - 읽기: R1 할 일 필터, R2 노트 정리 현황
+  - 쓰기: W1 할 일 일괄 수정(항목별 결과), W2 할 일 일괄 생성(항목별 결과), W3 검토 항목 일괄 수정(전부 반영 또는 전부 거절), W4·W5 화자·참석자 지정(기존 일괄 API를 옮김)
+- 회의 결과 메일
+  - 받는 사람 지정 방식은 둘입니다. 회의 전체 발송(카드에 보인 명단과 다르면 거절)과 멤버 개인 발송입니다.
+  - 이메일 주소로 보내는 길은 없습니다. 내부 멤버 읽기에서도 `email`을 뺍니다.
+  - 응답은 202 `QUEUED`이고, outbox로 보냅니다.
+- 턴의 USER 행에 `note_states` 칸을 두고, `requestedAt`은 그 행의 `created_at`을 Asia/Seoul로 바꿔 보냅니다. 시작 요청과 재개 요청에 같은 값을 실습니다.
+- 노트 컨텍스트의 전사 줄에 `speakerAssigned`를 더합니다.
+- 할 일 이력에 변경 경로(`MEMBER` / `AGENT_CHAT`)를 남깁니다.
+- 배포 순서: 경로는 server를 먼저, `noteStates`와 `requestedAt`은 ai를 먼저 배포합니다(ai 스키마가 extra=forbid라서). server에서 두 필드 전송은 설정으로 켭니다.
+
+**일부러 안 한 것**
+- 검토 확정, 녹음 시작, 회의 종료, 삭제, 워크스페이스·권한·초대·연동·위임 관리
+- server 쪽 쓰기 스위치. 쓰기를 끄는 것은 ai 스위치(APP-929)입니다.
+- 이슈 쪼개기. PR 하나를 커밋 순서(기반 → 읽기 → 쓰기 → 일괄 → 메일)로 나눠 리뷰합니다.
+
+**APP-928·929와 맞춘 것**
+- `noteStates`의 모양, `requestedAt`, `speakerAssigned`는 APP-928 spec(`251b450`)과 같습니다.
+- APP-929에서 ai가 재개 값에 approvalId를 실어 쓰기 도구까지 전달하기로 했습니다.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-927",
+  "uuid": "9ad0c19e-db86-47b7-a272-36737119eacd",
+  "title": "에이전트 쓰기용 내부 경로와 턴 노트 상태",
+  "priority": {
+    "value": 3,
+    "name": "Medium"
+  },
+  "url": "https://linear.app/minswon/issue/APP-927/에이전트-쓰기용-내부-경로와-턴-노트-상태",
+  "gitBranchName": "feature/app-927-에이전트-쓰기용-내부-경로와-턴-노트-상태",
+  "createdAt": "2026-10-06T10:33:35.226Z",
+  "updatedAt": "2026-10-09T17:49:12.607Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-07T01:18:19.430Z",
+  "startedAt": "2026-10-06T11:43:13.593Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-server",
+    "Feature"
+  ],
+  "attachments": [],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-06T10:33:35.226Z",
+      "endedAt": "2026-10-06T11:43:13.621Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-06T11:43:13.621Z",
+      "endedAt": "2026-10-07T01:18:19.450Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-07T01:18:19.450Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "이민형",
+  "createdById": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "assignee": "이민형",
+  "assigneeId": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "project": "[PRO-56] 인앱 에이전트 도구와 컨텍스트",
+  "projectId": "63a78939-3f66-4ad6-a11f-084c240ba211",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "696183c3-d16d-46db-be01-647f95ad40f6",
+  "relations": {
+    "blocks": [
+      {
+        "id": "APP-929",
+        "title": "채팅 agent의 heymoa 쓰기 provider"
+      }
+    ],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-1049",
+        "title": "인앱 에이전트 내부 경로 — 모듈 구조 위 재구현과 dev 병합"
+      },
+      {
+        "id": "APP-1030",
+        "title": "docs 계약 사본(web·WebSocket·설명 문서)이 서버 계약과 어긋나 있다"
+      },
+      {
+        "id": "APP-928",
+        "title": "채팅 agent의 상태별 컨텍스트와 지시문 층"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

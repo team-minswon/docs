@@ -187,3 +187,294 @@ Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 �
 - 판단: 모델 출력 실패는 확률적이라 건마다 ERROR 를 두지 않고 메트릭으로 본다. 제안 값은 영역별 성공률 SLI, 영역마다 30일 99% SLO, 1시간 실패율 10% 초과이면서 3건 이상이면 #alert 경보, rule 은 라벨이 아니라 로그에만 둔다. SLO·경보가 실제로 걸렸는지는 미확인이다.
 - 남은 것: 배포 뒤 SUMMARY `INVALID_OUTPUT` 비율을 Loki 로 다시 재는 일. 이미 요약이 빈 회의는 다시 채우지 않는다.
 
+---
+
+## Linear 원문 보존 (2026-10-18)
+
+갱신: 2026-10-18
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-577/회의-명제-클러스터와-명제-기반-요약-영역)
+
+삭제 전 조회한 기록이다. 본문·댓글의 완료 주장과 수치·설계가 현재에도 유효한지는 미확인이다. 사용자 정의 태그와 서식을 그대로 보존하기 위해 원문을 코드 블록에 넣었다. 첨부 파일 자체는 내려받지 않았고 첨부 링크·메타데이터를 보존했다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+회의 뒤 명제 분석(`POST /internal/v1/meeting-analyses`)은 회의 안 연결 제안과 평가 두 영역을 내지만 요약이 없습니다. 요약은 전사 전체를 받는 구형 `/internal/v1/analyses` 만 내고, 그 경로는 요약 하나가 필요해도 요약·할 일·결정 세 섹션을 병렬로 돌립니다. 명제는 노드·엣지 구조로 이미 있지만 주제 단위로 묶이지 않아 화면이 그릴 수 있는 클러스터도, 그것을 골격으로 한 요약도 없습니다. 이 작업이 끝나면 회의 하나의 명제가 주제 클러스터로 묶여 화면이 그대로 그릴 수 있고, 클러스터를 골격으로 한 짧은 요약이 같은 실행에서 나옵니다.
+
+## 하는 것
+
+- [ ] 회의 명제와 관계 제안에서 주제 클러스터를 코드로 계산합니다(구조 계산에 모델을 쓰지 않습니다). 안건이 뿌리이고 나머지 관계로 이어 붙이며, 관계 없는 명제는 미분류로 따로 냅니다. 클러스터는 실제 명제·관계 참조로만 구성하고, 승인 항목 식별자를 대체하거나 배치를 새 관계의 근거로 쓰지 않습니다.
+- [ ] `meeting-analyses` 에 SUMMARY 영역을 더합니다. 결과는 클러스터 구조 + 회의 리드 문장 + 클러스터마다 단락이고, 문장마다 명제·관계 참조가 붙습니다. 골격은 코드가 채우고 모델은 서술만 씁니다.
+- [ ] 영역 요청·부분 보관·재생성·재전달의 기존 규칙을 그대로 탑니다. RELATIONS 결과를 입력으로 쓰므로 RELATIONS 실패면 SUMMARY 도 그 사유로 실패합니다. AI 소유 계약(`openapi3-ai.yml`)의 callback 에 새 영역을 반영합니다.
+- [ ] 관계 확장 조회와 `requestedByUserId` 왕복을 지나는 pair 케이스를 더합니다(<issue id="36891ff2-c39a-41c0-b23c-15e9d0251262" href="https://linear.app/minswon/issue/APP-565/승인-지식-후속-다단계-읽기-graph-retriever와-프로젝트-간-연결정제-제안">APP-565</issue> 가 남긴 것).
+
+## 안 하는 것
+
+* 회의 진행을 보는 평가 축 확장(안건 소화·결론 도달·집중도·실행 연결). 클러스터 위에 서는 후속 이슈로 냅니다.
+* 프로젝트 단위 커뮤니티 탐지·계층 요약과 global 읽기 도구. 회의 단위가 먼저이고 프로젝트 단위는 후속 이슈로 냅니다.
+* SUMMARY 결과의 서버 저장과 조회 계약, 화면 표시. 서버·web 이슈가 맡습니다. <issue id="ec3fc0a1-e0dd-4748-be17-ea1edbd29ee3" href="https://linear.app/minswon/issue/APP-569/프로젝트-간-연결다음-프로젝트정제-제안의-저장과-조회-계약">APP-569</issue> 의 정제 제안 보관과는 별개입니다.
+* 회의 유형별 틀. 입력에 유형이 없어 단일 틀로 시작합니다.
+* 구형 `/analyses` 삭제. 명제 경로를 켠 회의에서 안 부르는 것은 서버 몫이고 되돌리기 경로로 남깁니다.
+
+## 완료 기준
+
+- [ ] 합성 fixture(안건 둘, 결정·할 일·이슈·질문·현황·인사이트 섞임, 안건에 직접 안 붙은 할 일 포함)에서 클러스터가 명제·관계 참조만으로 구성되고 미분류가 따로 표시되며, 같은 입력에서 같은 출력이 나옵니다.
+- [ ] 요약의 모든 문장이 그 클러스터 안의 명제 참조를 갖고, 참조 없는 문장과 다른 클러스터의 참조는 검증에서 거절됩니다.
+- [ ] 문장 수·길이 상한은 출력 스키마가 막고 값은 `meeting-analysis.yml` 정책에 있습니다.
+- [ ] 기존 RELATIONS·EVALUATION 의 결과와 보관 형식이 바이트 단위로 같습니다.
+- [ ] 실시간 eval 의 명제 출력으로 만든 골든셋에서 같은 회의의 구형 overview 와 쌍대 비교한 결과와 미분류 비율이 기록됩니다.
+- [ ] pair 에서 관계 확장 조회 왕복이 통과합니다.
+
+## 위험과 열린 질문
+
+* 명제로 잡히지 않은 맥락은 클러스터에도 요약에도 없습니다. 실시간 lane 의 명제 회수율이 요약의 상한입니다.
+* 관계 제안 품질이 클러스터를 좌우합니다. 미분류 비율을 신호로 eval 에 남깁니다.
+* 명제 경로를 켠 회의에서 구형 `/analyses` 를 안 부를지, 그때 챗봇 노트 컨텍스트(overview·actionItems·decisions)를 무엇으로 갈아탈지는 서버와 정합니다.
+* 우선순위는 판단 근거가 없어 Medium 으로 둡니다.
+
+---
+
+* 선행: 없음 (AI 생성은 서버 없이 시작. 저장 계약은 서버 후속 이슈와 맞춥니다)
+* 후속: 평가 축 확장 이슈(미발행), 프로젝트 단위 커뮤니티 이슈(미발행)
+* PRD: docs `projects/PRO-34-회의-결과-확정과-프로젝트-연결/prd.md`
+* 근거: docs <issue id="995b79c1-f069-47e6-8bd2-d297ca8a5b16" href="https://linear.app/minswon/issue/APP-461/프로젝트-명제-연결개념-요약과-agent-맥락-조회">APP-461</issue> spec 「그래프 정제와 프로젝트 간 연결」·「Agentic RAG의 그래프 읽기」, <issue id="9c1a5404-13fa-4b0e-a28e-c60ae69d5ab1" href="https://linear.app/minswon/issue/APP-463/명제-기반-회의-맥락-보강-회의-안-연결-제안회의-평가">APP-463</issue> 의 `meeting-analyses` 영역 규칙
+```
+
+### Linear 댓글 원문
+
+#### 댓글 9657ed5c-655f-484d-975e-2a446c59f429
+
+```json
+{
+  "id": "9657ed5c-655f-484d-975e-2a446c59f429",
+  "attachments": [],
+  "createdAt": "2026-09-10T04:48:30.128Z",
+  "updatedAt": "2026-09-10T04:48:30.077Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+⑤ 완료
+
+반영: heymoa-ai `pro-34/meeting-results-project-links` @ `bc79ea93` · docs `docs/pro-34/specs` @ `6dc4eeb`
+
+**된 것**
+- 회의 명제와 관계에서 주제 클러스터를 코드로 계산합니다(안건 뿌리 + BELONGS_TO 를 뺀 union-find, 관계 없는 명제는 마지막 묶음, 다중 소속은 `also`). `test_meeting_clusters.py` 가 같은 입력·같은 출력과 골격 칸 배치를 봅니다.
+- `meeting-analyses` 의 SUMMARY 영역이 클러스터 구조 + 헤드라인 + 리드 + 클러스터별 단락을 냅니다. 문장마다 명제·관계 참조가 붙고, 참조 없는 문장·다른 클러스터의 라벨·표에 없는 라벨은 `screen_summary` 가 거절해 영역이 INVALID_OUTPUT 으로 끝납니다.
+- RELATIONS → SUMMARY 순서를 타고 RELATIONS 실패면 SUMMARY 도 같은 사유로 실패합니다. EVALUATION 은 영향받지 않습니다. 기존 두 영역의 보관 본문은 digest 고정 테스트가 바이트로 지킵니다.
+- 계약 미러(`openapi3-ai.yml`)에 영역 enum·`maxItems` 3·`MeetingSummaryBody` 와 하위 스키마를 더했습니다. `tests/contracts.py` 가 대조 ref 를 `DOCS_CONTRACT_REF` 로 받게 바꿨습니다 — 미러가 main 보다 먼저 PRO 에 들어가는 흐름이라 필요했습니다.
+- APP-565 가 남긴 관계 확장 조회 왕복과 `requestedByUserId` 경로를 짝 검사로 덮었습니다(`tests/e2e/pair/test_knowledge_lane.py`).
+- 검증: 검사 넷 3355 passed(`DOCS_CONTRACT_REF=origin/docs/pro-34/specs`), 짝 검사 20 passed, 요약 smoke eval 여섯 회의 14 passed·4 skipped(나눌 묶음 없음)·관계 없는 묶음 비율 0.17.
+
+**안 된 것**
+- SUMMARY 결과의 서버 저장·조회와 timeline `headline` 표시, 챗봇 노트 컨텍스트 전환은 서버 몫입니다. 이슈 번호가 아직 열려 있습니다.
+- 구형 `/analyses` 는 끄지 않았습니다. web·챗봇이 함께 갈아타야 하고 회의를 가릴 스위치가 없습니다.
+- Langfuse 에 `meeting/summary` 프롬프트 등록은 PRO-34 → `dev` 때 관계·평가·실시간 프롬프트와 함께 한 번에 합니다.
+- 회의 진행 평가 축 확장과 프로젝트 단위 커뮤니티 탐지는 후속 이슈(미발행)입니다.
+
+**설계와 달라진 것**
+- **실시간 lane 의 AGENDA 를 시작 선언으로 좁혔습니다.** 첫 회차는 AGENDA 를 통째로 뺐는데, 실측에서 안건이 있던 회의 셋의 안건이 전부 실시간의 시작 선언이었고 명제 100% 가 그 아래 붙었습니다. 되살리되 `LiveContextPolicy.agenda_window_utterances` 밖의 근거로 만든 AGENDA 는 `AGENDA_OUT_OF_WINDOW` 로 버립니다. 근거는 [ADR](https://github.com/team-minswon/heymoa-ai/blob/pro-34/meeting-results-project-links/docs/decisions/2026-09-10-agenda-is-user-set-topics-are-summary-output.md) 에 있습니다.
+- **큰 묶음의 분할 층을 더했습니다.** 안건 A1 아래 29 명제가 한 묶음이 되어 모델이 단락을 여럿으로 내다 요약이 거절됐습니다. `MeetingCluster.center` 와 `SummaryLimits.max_cluster_members` 를 두고, 나뉜 묶음은 같은 `cluster` 로 단락 여럿을 받습니다. 명제 소속은 필드로 받지 않고 **문장 인용에서 도출**합니다 — 목록을 따로 받았더니 같은 결정이 두 주제에 들어가 덮음 검사에 죽었습니다.
+- **관계 어휘를 넓혔습니다.** RESOLVES 가 질문도 받고(원장 `resolves` 와 같은 뜻) EXPLAINS(인사이트 → 이슈·질문)를 더했습니다. cycle 은 단언으로 막지 않고 그래프 층이 순위 낮은 관계를 내립니다.
+- **멤버가 아닌 조회 주체의 404 를 `ACCESS_DENIED` 로 옮겼습니다.** 서버는 존재를 숨기려 404 `WORKSPACE_NOT_FOUND` 로 답하는데 어댑터가 그것을 `INVALID_RESPONSE`(계약 오류)로 보고 있었습니다. 짝 검사에서만 드러났습니다. 서버 계약 `openapi3-server.yml` 의 지식 조회 셋은 이 404 를 응답에 적지 않았습니다 — 서버 몫입니다.
+
+PRO-34 에는 APP-464(web)·APP-569·APP-563(server)이 남아 있어 PRO → `dev` 는 아직 하지 않았습니다.
+```
+
+#### 댓글 5383f590-83b8-4aa2-989f-dd588bee6514
+
+```json
+{
+  "id": "5383f590-83b8-4aa2-989f-dd588bee6514",
+  "attachments": [],
+  "createdAt": "2026-09-09T23:53:38.842Z",
+  "updatedAt": "2026-09-09T23:53:38.817Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+① 착수
+
+- spec: docs `docs/app-577/meeting-summary-region` @ `212b28e` — 오늘 결정(헤드라인·골격 칸·그래프 층 입력·RELATIONS 동반 요청·관계 참조 삼중항)을 반영했습니다.
+- plan: heymoa-ai `feat/app-577/meeting-summary-region` 의 `docs/issues/APP-577-meeting-summary-region/plan.md`. base 는 `pro-34/meeting-results-project-links`(`14748935`, APP-579 포함)입니다.
+- 순서: ① 계약 미러(docs PR) → ② 영역 값·DTO·정책 → ③ 클러스터 계산(코드) → ④ 출력 스키마·렌더·어댑터 → ⑤ 생성 순서·선별 → ⑥ 보관·callback·접수 → ⑦ smoke eval(여섯 회의) → ⑧ pair.
+- 먼저 확인할 것: 게이트웨이 strict 스키마가 문장 상한(`maxLength`·`maxItems`)을 받는지 ④ 에서 smoke 한 건으로 봅니다. 거절하면 상한 검사를 선별로 옮기고 spec 을 고칩니다.
+- 마지막 관문: 검증 전문 한 번 + eval 결과를 squash 본문에 기록한 뒤 `/moa:finalize APP-577`.
+```
+
+#### 댓글 31aeec88-6c34-4784-80a0-6a6defd7cd25
+
+```json
+{
+  "id": "31aeec88-6c34-4784-80a0-6a6defd7cd25",
+  "attachments": [],
+  "createdAt": "2026-09-09T22:17:55.667Z",
+  "updatedAt": "2026-09-09T22:17:55.630Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+② 설계 확정
+
+spec: docs `docs/app-577/meeting-summary-region` @ `3d1c86a`, `projects/PRO-34-회의-결과-확정과-프로젝트-연결/spec/APP-577/spec.md` (base `docs/pro-34/specs`)
+
+**정한 것**
+- `meeting-analyses` 에 SUMMARY 영역을 더합니다. 결과는 코드가 계산한 클러스터 구조(명제·관계 참조만, 안건 뿌리 + 관계 union-find, 미분류 따로) + 회의 리드 + 클러스터별 단락(문장마다 명제·관계 참조)입니다. 새 노드·엣지를 만들지 않아 화면은 그래프에 주석으로 얹습니다.
+- 입력은 명제·관계·인용 발화이고 전사 전체는 안 씁니다. 상한은 출력 스키마가 막고 값은 `meeting-analysis.yml` 정책입니다. 단일 틀.
+- RELATIONS → SUMMARY 순서이고 RELATIONS 실패면 SUMMARY 도 그 사유로 실패합니다. 기존 두 영역의 결과·보관 형식은 바이트 단위로 유지합니다.
+- 판정: 실시간 lane 출력을 굳힌 회의 셋(APP-579 smoke fixture) + 실측 6건으로 골든셋, judge 는 등급 기준선, 구형 overview 와 쌍대 비교. 미분류 비율 기준선 0.23.
+
+**일부러 안 한 것**
+- 평가 축 확장, 프로젝트 단위 커뮤니티·global 읽기(후속 이슈), 서버 저장·화면(서버·web 이슈), 구형 `/analyses` 끄기(web·챗봇이 같이 읽고 회의를 가릴 스위치가 없어 SUMMARY 가 쌓인 뒤 한 번에 전환), 회의 유형별 틀.
+
+**전제** — 실측에서 관계 생성이 운영 모델에서 전부 실패하던 것을 APP-579 가 고쳤습니다. 이 spec 은 그 위에 섭니다.
+
+다음: `/moa:plan APP-577` (새 세션, `--ref docs/app-577/meeting-summary-region`).
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-577",
+  "uuid": "d5438acd-2503-4c4b-ac02-e6c2f05a97e7",
+  "title": "회의 명제 클러스터와 명제 기반 요약 영역",
+  "priority": {
+    "value": 3,
+    "name": "Medium"
+  },
+  "url": "https://linear.app/minswon/issue/APP-577/회의-명제-클러스터와-명제-기반-요약-영역",
+  "gitBranchName": "feature/app-577-회의-명제-클러스터와-명제-기반-요약-영역",
+  "createdAt": "2026-09-09T21:34:10.890Z",
+  "updatedAt": "2026-09-15T13:49:47.952Z",
+  "archivedAt": null,
+  "completedAt": "2026-09-10T04:48:37.011Z",
+  "startedAt": "2026-09-09T23:51:26.303Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-ai",
+    "Feature"
+  ],
+  "attachments": [],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-09-09T21:34:10.890Z",
+      "endedAt": "2026-09-09T23:51:26.328Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-09-09T23:51:26.328Z",
+      "endedAt": "2026-09-10T04:48:37.035Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-09-10T04:48:37.035Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "이민형",
+  "createdById": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "assignee": "이민형",
+  "assigneeId": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "project": "[PRO-34] 회의 결과 확정과 프로젝트 연결",
+  "projectId": "0b1f2bfb-dc90-44c3-bdd9-158251cae8c2",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "08dcd848-26c0-4f17-8c0d-863746397bfc",
+  "relations": {
+    "blocks": [],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-563",
+        "title": "회의 뒤 분석 흐름의 서버 계기와 이력 — 화자 분리 완료 요청 · 담당·기한 구조화 · 검토에서 고르는 확정 · 구형 분석 생성 제거"
+      },
+      {
+        "id": "APP-464",
+        "title": "회의 뒤 검토 화면 — 요약 · 그래프 · 섹션별 항목 관리 · 수정 기록 · 전체 할 일"
+      },
+      {
+        "id": "APP-463",
+        "title": "명제 기반 회의 맥락 보강 — 회의 안 연결 제안·회의 평가"
+      },
+      {
+        "id": "APP-461",
+        "title": "프로젝트 명제 연결·개념 요약과 agent 맥락 조회"
+      },
+      {
+        "id": "APP-565",
+        "title": "승인 지식 후속 — 다단계 읽기 Graph Retriever와 프로젝트 간 연결·정제 제안"
+      },
+      {
+        "id": "APP-569",
+        "title": "회의 뒤 분석의 AI 판정 — 담당·기한 매핑 · 충돌 리트리버 · 회의 간 관계 연결 · 커뮤니티"
+      },
+      {
+        "id": "APP-603",
+        "title": "회의 요약의 안건 단위 전환"
+      },
+      {
+        "id": "APP-605",
+        "title": "에이전트 채팅 lane 고도화 — 탐색 구조 · 한국어 검색 · 웹과 Guardrail"
+      },
+      {
+        "id": "APP-595",
+        "title": "pro-34 AI 구현의 dev 반영 — PRO-46 충돌 해결 · AI 계약 대조 정리 · 흐름 기반 벤치마크·루브릭 · 전체 전사 대비 요약 손실 측정"
+      },
+      {
+        "id": "APP-592",
+        "title": "검토 화면 서버 계약 보강 — 회의 요약 조회 · 분석 제안 내용과 선택 · 이슈·질문 담당·기한"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

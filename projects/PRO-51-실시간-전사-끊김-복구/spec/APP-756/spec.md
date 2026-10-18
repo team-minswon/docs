@@ -146,3 +146,247 @@ flowchart TD
 | 종료 상한 | ECS `stopTimeout` 120초 | 설계 C |
 | 받기 실패 ERROR | 5분 | 설계 E |
 | 받기 횟수 ERROR | `ApproximateReceiveCount` ≥ 10 | 설계 B |
+
+---
+
+## Linear 원문 보존 (2026-10-18)
+
+갱신: 2026-10-18
+
+[PRD](prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-756/큐-전환-뒤-회의-분석이-몰리거나-배포가-겹치면-프로젝트-분석이-버려지고-요청이-dlq로-사라집니다)
+
+삭제 전 조회한 기록이다. 본문·댓글의 완료 주장과 수치·설계가 현재에도 유효한지는 미확인이다. 사용자 정의 태그와 서식을 그대로 보존하기 위해 원문을 코드 블록에 넣었다. 첨부 파일 자체는 내려받지 않았고 첨부 링크·메타데이터를 보존했다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+<issue id="b5cdffb7-a535-4df0-b584-d81655fd1a9e" href="https://linear.app/minswon/issue/APP-751/회의-분석-요청의-큐-소비-전환-자리가-날-때-처리">APP-751</issue>·752 로 회의 분석 요청이 큐를 거치게 된 뒤, 부작용을 검토하다 다섯 가지 문제를 찾았습니다. 기준은 docs `PRO-51/docs/slo.md` 「회의 분석」입니다. A1 은 접수한 요청이 끝나거나 「분석 실패」로 보여야 한다는 규칙이고, A2 는 본문이 큐·로그에 없어야 한다는 규칙입니다. 대기 시간 목표는 p95 5분 이하, 상한은 12분입니다. DLQ 는 여러 번 처리에 실패한 메시지가 옮겨 가는 큐인데, 읽는 사람이 없어 옮겨 가면 조용히 사라집니다.
+
+## 바뀐 것
+
+| \# | 증상 | 고친 것 |
+| -- | -- | -- |
+| A | 회의 분석이 쌓이면 빈 자리가 모두 큐 소비자에게 가서, HTTP 프로젝트 분석이 전부 「자리 부족」으로 버려졌습니다. 한가할 때도 소비자가 자리 하나를 쥐었습니다 | 프로젝트 분석은 큐 적체와 상관없이 자리 하나 이상을 늘 얻습니다. 소비자는 한가할 때 공유 자리를 쥐지 않습니다 |
+| B | 잠금에 막힌 중복 수신, 정상 종료 되돌림, 배포 중 404 도 받기 횟수 5를 써서, 배포가 두 번 연달아 나면 DLQ 로 갔습니다 | `maxReceiveCount` 를 5에서 20으로 올렸습니다. 받기 횟수가 10 이상이면 ERROR 로 알립니다 |
+| C | 종료 신호 뒤에도 소비자가 새 분석을 시작했다가 끊겨 LLM 을 두 번 썼습니다. 받기 도중 취소되면 메시지가 120초 가려지고 종료가 최대 20초 늦어졌습니다 | 종료 신호를 받으면 소비자가 먼저 새 받기를 멈춥니다. 고아 받기가 가져온 메시지는 곧바로 다시 보이게 합니다 |
+| D | 12분을 넘겨 「분석 실패」로 보인 요청도 ai 가 끝까지 돌렸고, 재요청이 하나 더 쌓였습니다 | server 가 최신 요청이 아니거나 12분을 넘긴 요청에는 404 `MEETING_ANALYSIS_REQUEST_NOT_FOUND` 를 줍니다. ai 는 이 코드면 메시지를 버립니다 |
+| E | 받기가 계속 실패해도 첫 번만 WARN 이라, 분석이 모두 멈춰도 Slack 알림이 없었습니다 | 받기가 5분 넘게 계속 실패하면 ERROR 를 한 번 남기고, 회복하면 INFO 를 남깁니다 |
+
+## 결과
+
+* 운영 반영: ai #194 `b0dffb36`(ai:32, 09-29 20:00 KST), server <pull-request id="40cb4c34-f657-4343-a372-801b947c94a1" href="https://linear.app/minswon/review/app-756-상한을-넘겼거나-새-요청에-밀린-분석-요청은-본문을-주지-않기-39fdce6d580d">team-minswon/heymoa-server#299</pull-request> → dev `aba32cd9`(td:61, 20:13 KST).
+* 운영 시험: 12노트를 동시에 종료한 뒤 ai 태스크 하나를 SIGTERM 으로 내렸습니다. 멈춘 태스크는 돌던 분석 2건을 마치고 66초에 종료했습니다. 12건 모두 종결(40\~131초)했고, 요청마다 실행은 하나, 큐 대기는 최대 74.6초, DLQ 는 0건이었습니다.
+* codex 재검토를 세 번 돌려 지적을 고쳤습니다. 드물고 피해가 작아 받아들인 것: 성공한 요청의 중복 메시지로 LLM 을 한 번 더 부르는 경우, 인스턴스 시계 차, 종료 직전 결과를 보낸 뒤 색인 중 90초 상한.
+
+## 남은 것
+
+- [ ] 12분 상한 되돌림 경로는 운영에서 일어나지 않아 단위 시험으로만 확인했습니다.
+- [ ] lab 재확인: 옛 코드에서 SIGTERM 되돌림 뒤 다른 자리가 메시지를 받아 간 채 죽어 120초 지연된 현상(추정)이 #194 로 막히는지 미확인입니다.
+- [ ] 프로젝트 분석 요청과 함께 돌리는 12노트 시험, 시험 도중 배포를 두 번 연달아 내는 시험: 미확인
+
+---
+
+* PR: ai #194 `b0dffb36` · server <pull-request id="40cb4c34-f657-4343-a372-801b947c94a1" href="https://linear.app/minswon/review/app-756-상한을-넘겼거나-새-요청에-밀린-분석-요청은-본문을-주지-않기-39fdce6d580d">team-minswon/heymoa-server#299</pull-request> · docs #123 · docs #124
+* 관련: <issue id="b5cdffb7-a535-4df0-b584-d81655fd1a9e" href="https://linear.app/minswon/issue/APP-751/회의-분석-요청의-큐-소비-전환-자리가-날-때-처리">APP-751</issue> · <issue id="83a8a3c5-a4e7-4779-b918-0392c01a5f92" href="https://linear.app/minswon/issue/APP-752/회의-분석-요청을-큐로-보내기-직접-호출-제거-대기-상한-12분">APP-752</issue> · <issue id="6b311bc2-20e9-4fa6-b185-69a0a44a87d3" href="https://linear.app/minswon/issue/APP-766/db-연결중복on-정리와-실시간-관계-켜기-실행-임대-연결-소스-주입-관계-이력-증분-관계-스위치">APP-766</issue> · <issue id="34ea7f5e-7689-41b0-a71e-52697baa4d9d" href="https://linear.app/minswon/issue/APP-761/실시간-lane-지연확장-게이트-스마트-배칭-fargate-자동-확장">APP-761</issue>
+
+>>> 이전 본문
+
+## 배경
+
+<issue id="b5cdffb7-a535-4df0-b584-d81655fd1a9e" href="https://linear.app/minswon/issue/APP-751/%ED%9A%8C%EC%9D%98-%EB%B6%84%EC%84%9D%EC%9D%84-%ED%81%90%EC%97%90%EC%84%9C-%EB%B0%9B%EC%95%84-ai-%EC%9E%90%EB%A6%AC%EA%B0%80-%EB%82%A0-%EB%95%8C-%EC%B2%98%EB%A6%AC-%EB%AA%B0%EB%A0%A4%EB%8F%84-%EC%8B%A4%ED%8C%A8-%EB%8C%80%EC%8B%A0-%EB%8C%80%EA%B8%B0">APP-751</issue>·752 운영 반영 뒤 사이드이펙트 검토(2026-09-29)에서 나온 것. 기준은 docs `PRO-51/docs/slo.md` 「회의 분석」 — **A1** 접수한 요청은 끝나거나 「분석 실패」로 보인다(조용히 머무르지 않는다) · **A2** 본문은 큐·로그에 없다 · 대기 p95 ≤ 5분 · 상한 12분.
+
+| \# | 무엇이 새나 | 어긋나는 기준 |
+| -- | -- | -- |
+| A | 큐에 회의 분석이 쌓이면 빈 자리가 전부 소비자에게 가 HTTP 프로젝트 분석이 100% 「자리 부족」 → `ACCEPTED` 로 버려진다(751 전에는 없음). 한가할 때도 long poll 이 자리 하나를 쥔다 | 프로젝트 분석의 A1 |
+| B | 잠금에 막힌 중복 수신 · 정상 종료 되돌리기 · 배포 중 경로 없음 404 도 SQS 받기 횟수(5)를 쓴다 → 배포 두 번 연달아면 DLQ, DLQ 는 읽는 이가 없어 조용히 사라짐 | A1 |
+| C | SIGTERM 뒤 채팅 턴 드레인 동안 소비자가 새 분석을 시작했다 끊겨 LLM 을 두 번 쓴다. 받기 도중 취소되면 고아 스레드가 받은 메시지를 120초 가리고 종료가 최대 20초 늦어진다 | 비용 · 대기 p95 |
+| D | 12분 넘어 「분석 실패」로 보인 요청도 ai 가 끝까지 돌리고, 재요청이 하나 더 쌓여 밀릴수록 일이 두 배 | 대기 p95 · 비용 |
+| E | 받기 실패는 첫 번만 WARN, 이후 DEBUG — IAM · 큐 설정이 틀어져 분석이 전부 멈춰도 Slack 알림 없음 | 「다 막지 말고 실패는 알린다」 |
+
+## 하는 것
+
+- [ ] A (ai) 프로젝트 분석은 큐 적체와 상관없이 자리 하나 이상을 늘 얻는다. 소비자는 한가할 때 공유 자리를 쥐지 않는다
+- [ ] B (ai · 인프라) 실패가 아닌 되돌림이 DLQ 로 몰지 않게 — `maxReceiveCount` 5 → 20, 독 메시지는 앱의 `restarted` 한 번이 막는다. 받기 횟수가 높아지면(≥10) ERROR 로 알린다
+- [ ] C (ai) SIGTERM 즉시 분석 소비자가 새로 받기를 멈춘다(드레인보다 먼저). 고아 받기가 가져온 메시지는 곧바로 가시성 0. 종료를 받기가 붙잡지 않는다
+- [ ] D (server) 본문 조회는 그 노트의 최신 요청이 아니거나 상한(12분)을 넘긴 요청이면 404 `MEETING_ANALYSIS_REQUEST_NOT_FOUND` — ai 는 이미 이 코드면 메시지를 버린다
+- [ ] E (ai) 받기가 5분 넘게 계속 실패하면 ERROR 한 번(회복 때 INFO)
+
+## 완료 기준
+
+- [ ] 각 항목 단위(먼저 빨강) · verify / `./gradlew spotlessCheck build` 통과
+- [ ] 기준 대조표(기준 → 막는 코드 → 시험)를 spec 에
+- [ ] 운영: 동시 12노트 종료 판을 **프로젝트 분석 요청과 함께** 돌려 둘 다 결과, 판 도중 ai 배포 두 번 연달아 → DLQ 0 · 12/12 결과
+
+---
+
+* 선행: <issue id="b5cdffb7-a535-4df0-b584-d81655fd1a9e" href="https://linear.app/minswon/issue/APP-751/%ED%9A%8C%EC%9D%98-%EB%B6%84%EC%84%9D%EC%9D%84-%ED%81%90%EC%97%90%EC%84%9C-%EB%B0%9B%EC%95%84-ai-%EC%9E%90%EB%A6%AC%EA%B0%80-%EB%82%A0-%EB%95%8C-%EC%B2%98%EB%A6%AC-%EB%AA%B0%EB%A0%A4%EB%8F%84-%EC%8B%A4%ED%8C%A8-%EB%8C%80%EC%8B%A0-%EB%8C%80%EA%B8%B0">APP-751</issue> · <issue id="83a8a3c5-a4e7-4779-b918-0392c01a5f92" href="https://linear.app/minswon/issue/APP-752/%ED%9A%8C%EC%9D%98-%EB%B6%84%EC%84%9D-%EC%9A%94%EC%B2%AD%EC%9D%84-%ED%81%90%EB%A1%9C-%EB%B3%B4%EB%82%B4%EA%B8%B0-%EC%A7%81%EC%A0%91-%ED%98%B8%EC%B6%9C-%EC%A0%9C%EA%B1%B0-%EB%8C%80%EA%B8%B0-%EC%83%81%ED%95%9C-12%EB%B6%84">APP-752</issue>
+
+>>>
+```
+
+### Linear 댓글 원문
+
+#### 댓글 00581d2c-8fbf-4d72-a529-7ebdd9f13179
+
+```json
+{
+  "id": "00581d2c-8fbf-4d72-a529-7ebdd9f13179",
+  "attachments": [],
+  "createdAt": "2026-10-01T15:44:44.260Z",
+  "updatedAt": "2026-10-01T15:44:44.233Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+정리: 제목과 본문을 쉬운 말로 다시 썼습니다. 이전 본문은 맨 아래 접힌 절에 그대로 있습니다.
+```
+
+#### 댓글 4b2b42d8-11ba-479d-a795-0d62ed9bb889
+
+```json
+{
+  "id": "4b2b42d8-11ba-479d-a795-0d62ed9bb889",
+  "attachments": [],
+  "createdAt": "2026-09-29T11:16:51.358Z",
+  "updatedAt": "2026-09-29T11:16:51.299Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+운영 반영·검증 (09-29 20:16 KST)
+
+- ai #194 `b0dffb36` 운영 20:00:09(ai:32). server #299 → dev `aba32cd9` td:61 20:13:49. codex 재검토 셋 차례, 지적 고침. 받아들인 것(드물고 피해 작음): 성공한 요청의 중복 메시지 LLM 한 번 더 · 인스턴스 시계 차 · 종료 직전 결과 보낸 뒤 색인 중 90초 상한.
+- 운영 12노트: 20:00:47 동시 종료 → 처리 8 · 대기 4(대당 4 자리) → 20:01:18 ai 태스크 하나 stop-task(SIGTERM). 멈춘 태스크는 돌던 분석 2건을 끝까지 마치고 66초에 종료(90초 상한 안). **12/12 종결**(40~131초), 요청마다 run 하나, 큐 대기 최대 74.6초, DLQ 0.
+- 상한 되돌림 경로는 운영에서 일어나지 않음 — 단위 시험만.
+- lab(옛 ai 코드): SIGTERM 되돌림 뒤 다른 대기 자리가 받아 간 채 죽어 120초 지연(추정). #194(받기 먼저 멈춤)로 막히는지 lab 재확인 예정.
+- docs spec: team-minswon/docs#123 · 계약 #124 열림.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-756",
+  "uuid": "10daefac-5314-46c0-8469-1afa7271b890",
+  "title": "큐 전환 뒤 회의 분석이 몰리거나 배포가 겹치면 프로젝트 분석이 버려지고 요청이 DLQ로 사라집니다",
+  "priority": {
+    "value": 2,
+    "name": "High"
+  },
+  "url": "https://linear.app/minswon/issue/APP-756/큐-전환-뒤-회의-분석이-몰리거나-배포가-겹치면-프로젝트-분석이-버려지고-요청이-dlq로-사라집니다",
+  "gitBranchName": "feature/app-756-큐-전환-뒤-회의-분석이-몰리거나-배포가-겹치면",
+  "createdAt": "2026-09-29T10:15:29.722Z",
+  "updatedAt": "2026-10-01T15:44:43.317Z",
+  "archivedAt": null,
+  "completedAt": "2026-09-29T10:50:52.315Z",
+  "startedAt": "2026-09-29T10:15:29.855Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-ai",
+    "heymoa-server",
+    "Bug"
+  ],
+  "attachments": [
+    {
+      "id": "24054124-d63b-4ca5-abfd-08803ee25a3e",
+      "title": "[APP-756][APP-751] 계약: ai 회의 분석 HTTP 접수 제거 · 본문 GET 404 조건 · 큐 메시지 둘",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/124"
+    },
+    {
+      "id": "852b94ff-e26f-4370-a55b-09ee4d458b2b",
+      "title": "[APP-755][APP-756][APP-757] spec 셋 · [APP-754] Service Connect 요청 상한 기록",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/123"
+    },
+    {
+      "id": "2e62d7f3-5a0a-4953-b152-db4115f33b15",
+      "title": "[APP-756] 회의 분석 큐 방어 — 프로젝트 분석 자리 · 받기 횟수 · 종료 순서 · 알림",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-ai/pull/194"
+    },
+    {
+      "id": "a87513ef-0b2d-473c-abe5-bc96321fa4a4",
+      "title": "[APP-756] 상한을 넘겼거나 새 요청에 밀린 분석 요청은 본문을 주지 않기",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-server/pull/299"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-09-29T10:15:29.722Z",
+      "endedAt": "2026-09-29T10:50:52.339Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-09-29T10:50:52.339Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "김민수",
+  "createdById": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "assignee": "김민수",
+  "assigneeId": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "f7d3137b-2703-4c4e-bee9-dcf68d952b97",
+  "relations": {
+    "blocks": [],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-752",
+        "title": "회의 분석 요청을 큐로 보내기 — 직접 호출 제거 · 대기 상한 12분"
+      },
+      {
+        "id": "APP-751",
+        "title": "회의 분석 요청의 큐 소비 전환 — 자리가 날 때 처리"
+      },
+      {
+        "id": "APP-766",
+        "title": "모델 호출 중 DB 연결 점유 해소 — 실행 임대 · 관계 이력 증분 조회"
+      },
+      {
+        "id": "APP-761",
+        "title": "실시간 lane 지연과 확장 — 스마트 배칭 · Fargate 자동 확장"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```
