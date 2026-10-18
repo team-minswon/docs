@@ -26927,13 +26927,13 @@ components:
                     properties:
                       noteId:
                         type: "string"
-                        description: "뒤 회의 노트 id"
+                        description: "출발 회의 노트 id"
                         nullable: false
                         example: "0HZX2K7M9Q4AF"
                         pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
                       agendaId:
                         type: "string"
-                        description: "뒤 회의 안건 id"
+                        description: "출발 안건 id"
                         nullable: false
                         example: "0K9GVJT2C4A02"
                         pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
@@ -26945,13 +26945,13 @@ components:
                     properties:
                       noteId:
                         type: "string"
-                        description: "앞 회의 노트 id"
+                        description: "같은 회의 또는 이전 회의 노트 id"
                         nullable: false
                         example: "0K9GVJT2C4N01"
                         pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
                       agendaId:
                         type: "string"
-                        description: "앞 회의 안건 id"
+                        description: "같은 회의의 앞 안건 또는 이전 회의 안건 id"
                         nullable: false
                         example: "0K9GVJT2C4A01"
                         pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
