@@ -1208,6 +1208,9 @@ paths:
                             name: "민수"
                             image: "https://cdn.example.com/avatars/hong.png"
                           due: "2026-09-18"
+                        decisions:
+                        - targetId: "0K9GVJT2C4Q21"
+                          decision: "KEEP"
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -3361,6 +3364,9 @@ paths:
                               name: "민수"
                               image: "https://cdn.example.com/avatars/hong.png"
                             due: "2026-09-18"
+                          decisions:
+                          - targetId: "0K9GVJT2C4Q21"
+                            decision: "KEEP"
                       target:
                         kind: "REVIEW_ITEM"
                         id: "0HZX2K7M9Q4AN"
@@ -5554,6 +5560,9 @@ paths:
                               name: "민수"
                               image: "https://cdn.example.com/avatars/hong.png"
                             due: "2026-09-18"
+                          decisions:
+                          - targetId: "0K9GVJT2C4Q21"
+                            decision: "KEEP"
                       target:
                         kind: "MEETING_REVIEW"
                         id: "0HZX2K7M9Q4AF"
@@ -5817,6 +5826,9 @@ paths:
                               name: "민수"
                               image: "https://cdn.example.com/avatars/hong.png"
                             due: "2026-09-18"
+                          decisions:
+                          - targetId: "0K9GVJT2C4Q21"
+                            decision: "KEEP"
                       target:
                         kind: "REVIEW_ITEM"
                         id: "0HZX2K7M9Q4AN"
@@ -9607,6 +9619,13 @@ paths:
                             name: "민수"
                             image: "https://cdn.example.com/avatars/hong.png"
                           due: "2026-09-18"
+                        decisions:
+                        - targetId: "0K9GVJT2C4Q21"
+                          decision: "KEEP"
+                        - targetId: "0K9GVJT2C4Q22"
+                          decision: "END"
+                        - targetId: "0K9GVJT2C4Q23"
+                          decision: "APPLIED"
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -12552,6 +12571,13 @@ paths:
                             name: "민수"
                             image: "https://cdn.example.com/avatars/hong.png"
                           due: "2026-09-18"
+                        decisions:
+                        - targetId: "0K9GVJT2C4Q21"
+                          decision: "KEEP"
+                        - targetId: "0K9GVJT2C4Q22"
+                          decision: "END"
+                        - targetId: "0K9GVJT2C4Q23"
+                          decision: "APPLIED"
                     error: null
         "400":
           description: "잘못된 요청"
@@ -14757,6 +14783,13 @@ paths:
                             name: "민수"
                             image: "https://cdn.example.com/avatars/hong.png"
                           due: "2026-09-18"
+                        decisions:
+                        - targetId: "0K9GVJT2C4Q21"
+                          decision: "KEEP"
+                        - targetId: "0K9GVJT2C4Q22"
+                          decision: "END"
+                        - targetId: "0K9GVJT2C4Q23"
+                          decision: "APPLIED"
                     error: null
         "409":
           description: "요청 상태 충돌"
@@ -16132,6 +16165,7 @@ components:
                     required:
                     - "citations"
                     - "content"
+                    - "decisions"
                     - "edited"
                     - "included"
                     - "itemId"
@@ -16412,6 +16446,30 @@ components:
                         nullable: true
                         example: "2026-09-18"
                         format: "date"
+                      decisions:
+                        type: "array"
+                        description: "사람이 저장한 선택. 현재 제안에서 사라진 대상도 포함하므로 재조회 뒤 null\
+                          \ PATCH로 해제할 수 있습니다"
+                        items:
+                          type: "object"
+                          properties:
+                            decision:
+                              type: "string"
+                              description: "저장된 선택. APPLIED는 이미 적용한 옛 이력입니다"
+                              nullable: false
+                              enum:
+                              - "END"
+                              - "KEEP"
+                              - "APPLIED"
+                            targetId:
+                              type: "string"
+                              description: "저장된 선택의 대상 노드 또는 할 일 ID"
+                              nullable: false
+                              example: "0K9GVJT2C4Q21"
+                              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                          required:
+                          - "targetId"
+                          - "decision"
                       replacements:
                         type: "array"
                         description: "최신 분석이 제안한 대체(끝낼 옛 노드). 끝내려면 decisions 로 END\
@@ -18313,6 +18371,7 @@ components:
                     required:
                     - "citations"
                     - "content"
+                    - "decisions"
                     - "edited"
                     - "included"
                     - "itemId"
@@ -18593,6 +18652,30 @@ components:
                         nullable: true
                         example: "2026-09-18"
                         format: "date"
+                      decisions:
+                        type: "array"
+                        description: "사람이 저장한 선택. 현재 제안에서 사라진 대상도 포함하므로 재조회 뒤 null\
+                          \ PATCH로 해제할 수 있습니다"
+                        items:
+                          type: "object"
+                          properties:
+                            decision:
+                              type: "string"
+                              description: "저장된 선택. APPLIED는 이미 적용한 옛 이력입니다"
+                              nullable: false
+                              enum:
+                              - "END"
+                              - "KEEP"
+                              - "APPLIED"
+                            targetId:
+                              type: "string"
+                              description: "저장된 선택의 대상 노드 또는 할 일 ID"
+                              nullable: false
+                              example: "0K9GVJT2C4Q21"
+                              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                          required:
+                          - "targetId"
+                          - "decision"
                       replacements:
                         type: "array"
                         description: "최신 분석이 제안한 대체(끝낼 옛 노드). 끝내려면 decisions 로 END\
@@ -19722,6 +19805,7 @@ components:
                     required:
                     - "citations"
                     - "content"
+                    - "decisions"
                     - "edited"
                     - "included"
                     - "itemId"
@@ -20002,6 +20086,30 @@ components:
                         nullable: true
                         example: "2026-09-18"
                         format: "date"
+                      decisions:
+                        type: "array"
+                        description: "사람이 저장한 선택. 현재 제안에서 사라진 대상도 포함하므로 재조회 뒤 null\
+                          \ PATCH로 해제할 수 있습니다"
+                        items:
+                          type: "object"
+                          properties:
+                            decision:
+                              type: "string"
+                              description: "저장된 선택. APPLIED는 이미 적용한 옛 이력입니다"
+                              nullable: false
+                              enum:
+                              - "END"
+                              - "KEEP"
+                              - "APPLIED"
+                            targetId:
+                              type: "string"
+                              description: "저장된 선택의 대상 노드 또는 할 일 ID"
+                              nullable: false
+                              example: "0K9GVJT2C4Q21"
+                              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                          required:
+                          - "targetId"
+                          - "decision"
                       replacements:
                         type: "array"
                         description: "최신 분석이 제안한 대체(끝낼 옛 노드). 끝내려면 decisions 로 END\
@@ -23983,6 +24091,7 @@ components:
                 required:
                 - "citations"
                 - "content"
+                - "decisions"
                 - "edited"
                 - "included"
                 - "itemId"
@@ -24263,6 +24372,30 @@ components:
                     nullable: true
                     example: "2026-09-18"
                     format: "date"
+                  decisions:
+                    type: "array"
+                    description: "사람이 저장한 선택. 현재 제안에서 사라진 대상도 포함하므로 재조회 뒤 null PATCH로\
+                      \ 해제할 수 있습니다"
+                    items:
+                      type: "object"
+                      properties:
+                        decision:
+                          type: "string"
+                          description: "저장된 선택. APPLIED는 이미 적용한 옛 이력입니다"
+                          nullable: false
+                          enum:
+                          - "END"
+                          - "KEEP"
+                          - "APPLIED"
+                        targetId:
+                          type: "string"
+                          description: "저장된 선택의 대상 노드 또는 할 일 ID"
+                          nullable: false
+                          example: "0K9GVJT2C4Q21"
+                          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                      required:
+                      - "targetId"
+                      - "decision"
                   replacements:
                     type: "array"
                     description: "최신 분석이 제안한 대체(끝낼 옛 노드). 끝내려면 decisions 로 END 를 저\
