@@ -9,6 +9,7 @@
 - 근거 계약·ADR: [계약 소유 경계](../../../../contracts/README.md), [server 계약](../../../../contracts/specs/openapi3-server.yml), heymoa-ai `docs/decisions/2026-10-01-dag-flows-use-langgraph.md`
 - 읽은 문서: docs `origin/main @ a16a4e0`, `origin/docs/pro-48/specs @ 67e46d3`; heymoa-ai `origin/dev @ 7f55dfddc`, `origin/pro-48/명제-관계-온톨로지-재정립 @ a2f75416d`
 - 확인된 결정: 사용자 제공 `~/heymoa-experiments/final-summary/HANDOFF-APP-604.md`의 「사용자 확정 결정」 전부와 이 대화의 후속 결정. 실험은 근거로만 읽는다.
+- 구현 이해 자료: [요약·관계의 병렬 처리와 시간순 안건 연결](docs/artifact.html). 검증 범위·미완료 실험과 고정된 구현 검토 기록을 함께 확인한다.
 
 ## 문제
 
@@ -110,6 +111,8 @@ T1~T4의 기존 입력·정답·manifest·결과를 비교 근거로 보존한�
 AI rollback 동안 먼저 배포된 server는 옛 배정·칸을 계속 받는다. DB 칼럼·테이블 삭제는 없다. 이미 저장된 요약·관계와 사람 승인은 rollback으로 삭제·재분류하지 않으며 server 검토·재분석으로 정정한다. web 이관과 AI 재전송이 끝나기 전에는 옛 칸을 제거하지 않는다.
 
 ## 열린 질문
+
+후속 안건 연결 실험의 마감 범위는 사용자가 확정한 완료25회의다. 마지막1회의는 누적 예산 상한으로 미완료이며 추가 유료 실험 없이 미검증으로 남긴다. 완료 표본의 연결 누락과 제품 검색 성능·독립 의미 품질을 검증하지 않은 한계도 구현 이해 자료에 보존한다.
 
 제품 동작의 미확정 결정은 없다. 변경된 구성의 실험 결과로 검색·묶음·추론 정책을 선택하되 제품 의미와 호환·배포 순서는 유지한다. 이를 바꾸어야 하면 사용자에게 묻는다. 과금 실행은 승인 범위·누적 비용 상한을 확인한 뒤 진행한다.
 
