@@ -143,3 +143,277 @@ Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 �
 - 결과: 29/29, 10분 23초 → 2분 23초. 시험 환경만 바뀌어 운영 배포는 없다. pair 는 여전히 CI 밖이다.
 - `ANALYSIS_AI_BASE_URL` 은 server 채팅(`AgentChatAiClient`)이 써서 남겼다.
 - 남은 관찰: fake-model 출력으로 프로젝트 분석 CONCEPT_SUMMARY 생성 WARNING 이 난다. 시험은 통과하고 원인은 미확인.
+
+---
+
+## Linear 원문 보존 (2026-10-18)
+
+갱신: 2026-10-18
+
+[PRD](prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-751/회의-분석-요청의-큐-소비-전환-자리가-날-때-처리)
+
+삭제 전 조회한 기록이다. 본문·댓글의 완료 주장과 수치·설계가 현재에도 유효한지는 미확인이다. 사용자 정의 태그와 서식을 그대로 보존하기 위해 원문을 코드 블록에 넣었다. 첨부 파일 자체는 내려받지 않았고 첨부 링크·메타데이터를 보존했다.
+
+### Linear 이슈 본문 원문
+
+````markdown
+## 배경
+
+회의 분석은 server 가 ai 에 `POST /internal/v1/meeting-analyses` 로 직접 보내고, ai 가 그 자리에서 실행했습니다. ai 한 대의 분석 자리(동시에 돌 수 있는 분석 수, 회의·프로젝트 합산 5)가 차면 요청은 실행되지 않고 `ACCEPTED` 에 머물렀습니다. server 는 다시 보내지 않아 7분 뒤 화면에 「분석 실패」가 떴습니다. 30일 Loki 기록에서 실행 시작 78건 중 자리 부족 9건이 모두 실행되지 않았습니다. ai 배포로 도는 실행이 죽어도 같은 일이 났습니다.
+
+## 바뀐 것
+
+```mermaid
+flowchart LR
+    subgraph before["전"]
+        A1["server"] -->|"직접 POST"| A2["ai 분석 자리"]
+        A2 -->|"자리 없음"| A3["ACCEPTED 에 머묾"]
+        A3 --> A4["7분 뒤 분석 실패"]
+    end
+    subgraph after["후"]
+        B1["server"] -->|"요청 ID 발행"| B2["SQS 큐"]
+        B2 -->|"자리가 날 때 꺼냄"| B3["ai 소비자"]
+        B3 -->|"본문 되묻기"| B1
+        B3 -->|"결과 콜백 성공 뒤 삭제"| B2
+    end
+```
+
+* ai 는 분석 자리를 먼저 잡은 뒤에만 큐 `heymoa-meeting-analysis` 에서 메시지를 하나씩 받습니다. 자리가 없으면 요청은 큐에서 기다립니다.
+* 메시지에는 요청 ID 만 있고, 본문은 server `GET /internal/v1/meeting-analyses/{requestId}` 로 되묻습니다.
+* 처리 중에는 30초마다 가시성(다른 소비자에게 안 보이는 시간)을 120초로 늘리고, 결과 콜백이 성공한 뒤에만 메시지를 지웁니다.
+* 끊긴 실행은 한 번 처음부터 다시 돕니다(`restarted` 열, 마이그레이션 0019). 우리 종료(SIGTERM)로 끊긴 실행은 재시작 횟수를 쓰지 않습니다.
+* 요청 없음 404(`MEETING_ANALYSIS_REQUEST_NOT_FOUND`)만 메시지를 버리고, 경로 없음 404 는 다시 받습니다(#192). 옛 HTTP 접수 경로는 지웠습니다(#193).
+
+## 결과
+
+* 운영 반영: ai:30, 2026-09-29 18:09 KST, dev `08dd31c5`. 배포 뒤 두 태스크가 새 큐를 long poll 했고 WARN·ERROR 는 0건이었습니다.
+* 검증: 단위 시험 2,881건, 통합 시험 407건, ruff·mypy·lint-imports 통과.
+* 로그 키는 `queued_ms` 로 정했습니다. slo.md 의 `queuedMs` 를 이 이름에 맞춥니다.
+* 대가: 큐가 한가해도 소비자가 자리 하나를 쥐고 기다려, HTTP 프로젝트 분석 자리가 대당 4로 줄었습니다. 이 문제는 <issue id="10daefac-5314-46c0-8469-1afa7271b890" href="https://linear.app/minswon/issue/APP-756/회의-분석-큐가-몰리거나-배포가-겹치면-프로젝트-분석이-버려지고-요청이-dlq-로-사라진다">APP-756</issue> 이 다뤘습니다.
+* 운영 12노트 동시 종료와 태스크 중단 시험은 <issue id="10daefac-5314-46c0-8469-1afa7271b890" href="https://linear.app/minswon/issue/APP-756/회의-분석-큐가-몰리거나-배포가-겹치면-프로젝트-분석이-버려지고-요청이-dlq-로-사라진다">APP-756</issue> 에서 12/12 결과로 확인했습니다.
+
+## 남은 것
+
+- [ ] lab 에서 자리를 2로 줄이고 노트 8개를 동시에 종료하는 시험: 미확인
+- [ ] 요청 본문이 큐·DLQ·로그에 실리지 않는지 확인: 미확인
+
+---
+
+* PR: #191 `08dd31c5` · #192 `c2ef9a4a` · #193 `eb91800f` · docs #120 · docs #124
+* 관련: <issue id="6ce9f572-a50e-4ee6-a6df-ec2f52438e96" href="https://linear.app/minswon/issue/APP-711/노트를-지워도-녹음-파일과-ai-데이터가-남고-지울-때마다-알람이-울립니다">APP-711</issue>(선행) · <issue id="83a8a3c5-a4e7-4779-b918-0392c01a5f92" href="https://linear.app/minswon/issue/APP-752/회의-분석-요청을-큐로-보내기-직접-호출-제거-대기-상한-12분">APP-752</issue>(server 쪽 큐 발행) · <issue id="10daefac-5314-46c0-8469-1afa7271b890" href="https://linear.app/minswon/issue/APP-756/회의-분석-큐가-몰리거나-배포가-겹치면-프로젝트-분석이-버려지고-요청이-dlq-로-사라진다">APP-756</issue>
+* 기준: docs `projects/PRO-51-실시간-전사-끊김-복구/docs/slo.md` 「회의 분석」
+
+>>> 이전 본문
+
+## 배경
+
+회의 분석은 server 가 `POST /internal/v1/meeting-analyses` 로 보내고 ai 가 BackgroundTasks 로 돌립니다. ai 한 대의 분석 자리(`LimitedSingleFlight`, 회의·프로젝트 분석 합산 5)가 차면 `claim` 이 곧바로 끝나 run 이 `ACCEPTED` 로 머물고 결과를 보내지 않습니다. server 는 다시 보내지 않아 7분(`analysis.request-timeout`) 뒤 화면이 「분석 실패」가 됩니다. 30일 Loki: 실행 시작 78 · 자리 부족 9, 9건 모두 실행 안 됨(09-28 12노트 시험). ai 배포로 도는 실행이 죽어도 같습니다.
+
+이 이슈가 끝나면 ai 는 분석 요청을 큐에서 **자리가 있을 때만** 꺼내고, 자리가 없으면 요청이 큐에서 기다립니다. 실행 중 ai 가 죽으면 메시지가 다시 나타나 다른 태스크가 이어 받습니다.
+
+## 하는 것
+
+- [ ] 분석 요청 큐 소비자: 자리를 먼저 잡은 뒤에만 받는다(long poll). 메시지에는 요청 ID 만 있고 본문은 server `GET /internal/v1/meeting-analyses/{requestId}` 로 되묻는다
+- [ ] 처리 중 가시성을 연장하고, 결과 콜백이 성공한 뒤에만 메시지를 지운다. 같은 요청이 두 번 와도 run(`request_id`)·잠금으로 한 번만 돈다 — 잠금에 막힌 쪽은 메시지를 지우지 않는다
+- [ ] 이미 `TERMINAL` 인 요청이 다시 오면 보관한 결과를 다시 보내고 지운다. 끊긴 `RUNNING` 은 처음부터 다시(이어받기 한 번)
+- [ ] server 가 404(요청·노트 삭제)를 주면 INFO 로 지운다
+- [ ] 로그 「회의 분석 실행 시작」에 큐 대기 `queuedMs` 를 싣는다(SLI)
+- [ ] HTTP 접수 경로는 server 가 옮겨 간 뒤 지운다(같은 PR 에서 기능 스위치로 끄거나 후속)
+
+## 안 하는 것
+
+* 결과를 큐로 돌려보내기. 결과는 지금처럼 HTTP 콜백이고, 콜백 실패는 메시지가 다시 나타나 재전송된다
+* 프로젝트 분석의 큐 이전. 같은 자리를 쓰지만 HTTP 로 남긴다(자리 경합은 소비자가 자리를 먼저 잡아 막는다)
+* 자리 수·오토스케일 조정(「LLM 자리 늘리기」 대기 항목)
+
+## 완료 기준
+
+- [ ] lab 에서 자리를 2로 줄이고 노트 8개를 동시에 종료하면 8개 모두 결과가 난다(기준 코드에서는 일부가 `ACCEPTED` 로 남는 것을 먼저 재현)
+- [ ] 분석 중 ai 태스크를 내리면 그 요청이 다른 태스크에서 다시 돌아 결과가 난다
+- [ ] 요청 본문(전사)이 큐·DLQ·로그에 실리지 않는다
+- [ ] verify(`ruff`·`mypy`·`lint-imports`·`pytest`) 통과, 시계에 고정한 시험 없음
+
+---
+
+* 선행: <issue id="6ce9f572-a50e-4ee6-a6df-ec2f52438e96" href="https://linear.app/minswon/issue/APP-711/%EB%85%B8%ED%8A%B8%EB%A5%BC-%EC%A7%80%EC%9B%8C%EB%8F%84-%EB%85%B9%EC%9D%8C%EA%B3%BC-ai-%ED%96%89%EC%9D%B4-%EB%82%A8%EA%B3%A0-ai-%EA%B0%80-%EC%A7%80%EC%9B%8C%EC%A7%84-%EB%85%B8%ED%8A%B8%EB%A5%BC-error-%EB%A1%9C-%EB%82%A8%EA%B2%A8-%EC%95%8C%EB%9E%8C%EC%9D%B4-%EC%9A%B8%EB%A6%B0%EB%8B%A4">APP-711</issue>(ai 큐 소비 바닥 · 큐·DLQ·IAM)
+* 후속: server 쪽 요청 발행 이슈
+* 기준: docs `projects/PRO-51-실시간-전사-끊김-복구/docs/slo.md` 「회의 분석」 — 불변식 A1·A2, 대기 p95 ≤ 5분(임시)
+
+>>>
+````
+
+### Linear 댓글 원문
+
+#### 댓글 c918f3ea-ad73-4afe-95d7-73020db3380b
+
+```json
+{
+  "id": "c918f3ea-ad73-4afe-95d7-73020db3380b",
+  "attachments": [],
+  "createdAt": "2026-10-01T15:44:31.435Z",
+  "updatedAt": "2026-10-01T15:44:31.409Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+정리: 제목과 본문을 쉬운 말로 다시 썼습니다. 이전 본문은 맨 아래 접힌 절에 그대로 있습니다.
+```
+
+#### 댓글 621944f0-25e3-4907-a026-32fe9f4666aa
+
+```json
+{
+  "id": "621944f0-25e3-4907-a026-32fe9f4666aa",
+  "attachments": [],
+  "createdAt": "2026-09-29T09:10:43.924Z",
+  "updatedAt": "2026-09-29T09:10:43.437Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+운영 반영 — ai:30 (2026-09-29 18:09 KST, dev `08dd31c5`, ai#191)
+
+- 큐 `heymoa-meeting-analysis`(가시성 120초 · 5회 → `heymoa-meeting-analysis-dlq`)와 IAM(server 보내기 · ai 받기)은 17:41 에 만들었다
+- 자리를 먼저 잡고 한 개씩 long poll, 30초마다 가시성 120초 연장, 결과 콜백이 성공한 뒤 삭제. 끊긴 실행은 한 번 처음부터(`restarted` 열, 마이그레이션 0019)
+- codex 지적 반영: 우리 종료(SIGTERM)로 끊긴 실행은 재시작 횟수를 쓰지 않고 ACCEPTED 로 돌린 뒤 가시성 0 — 배포 두 번 연달아에도 결과가 난다
+- 로그 키는 `queued_ms`(같은 줄 `lag_ms` 에 맞춤). slo.md 의 `queuedMs` 는 이 이름으로 맞춘다
+- 검증: 단위 2,881 (12.6초) · 통합 407 (69.9초), ruff · mypy · lint-imports 통과
+- 배포 뒤: 두 태스크가 새 큐를 long poll(빈 수신 5분 28회), WARN · ERROR 0
+- 대가: 큐가 한가해도 자리 하나를 쥐고 기다려 HTTP 프로젝트 분석 자리는 대당 4
+
+남은 것: server 롤링 중 옛 태스크의 경로 없음 404 에 메시지를 버리지 않도록 `MEETING_ANALYSIS_REQUEST_NOT_FOUND` 404 만 버리는 후속 PR → 그다음 APP-752 배포, 동시 12노트 판
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-751",
+  "uuid": "b5cdffb7-a535-4df0-b584-d81655fd1a9e",
+  "title": "회의 분석 요청의 큐 소비 전환 — 자리가 날 때 처리",
+  "priority": {
+    "value": 2,
+    "name": "High"
+  },
+  "url": "https://linear.app/minswon/issue/APP-751/회의-분석-요청의-큐-소비-전환-자리가-날-때-처리",
+  "gitBranchName": "feature/app-751-회의-분석-요청의-큐-소비-전환-자리가-날-때-처리",
+  "createdAt": "2026-09-29T06:23:20.647Z",
+  "updatedAt": "2026-10-01T15:48:10.248Z",
+  "archivedAt": null,
+  "completedAt": "2026-09-29T09:58:30.933Z",
+  "startedAt": "2026-09-29T06:43:22.581Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-ai",
+    "Improvement"
+  ],
+  "attachments": [
+    {
+      "id": "f032b93b-acfd-4073-b780-d0066136dfbc",
+      "title": "[APP-756][APP-751] 계약: ai 회의 분석 HTTP 접수 제거 · 본문 GET 404 조건 · 큐 메시지 둘",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/124"
+    },
+    {
+      "id": "d7e16255-f0ca-4b5f-bbb0-f15ce641d83f",
+      "title": "[APP-751] 옛 HTTP 분석 접수 경로 제거",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-ai/pull/193"
+    },
+    {
+      "id": "983b7680-55a3-4d89-ab6c-3e138ffb71bd",
+      "title": "[APP-751] 요청 없음 404 만 버리고 경로 없음 404 는 다시 받기",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-ai/pull/192"
+    },
+    {
+      "id": "9ca6d65a-2290-4645-9c42-67f73de41ee1",
+      "title": "[APP-751] 회의 분석 큐 소비 spec",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/120"
+    },
+    {
+      "id": "943fb60e-a36c-47dc-87c2-fe2a4504dea9",
+      "title": "[APP-751] 회의 분석을 큐에서 자리가 날 때만 꺼내 처리",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-ai/pull/191"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "1a84957b-42f3-41b0-a825-cb56849ce7b3",
+        "name": "Backlog",
+        "type": "backlog"
+      },
+      "startedAt": "2026-09-29T06:23:20.647Z",
+      "endedAt": "2026-09-29T06:43:22.590Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-09-29T06:43:22.590Z",
+      "endedAt": "2026-09-29T09:58:30.959Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-09-29T09:58:30.959Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "김민수",
+  "createdById": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "assignee": "김민수",
+  "assigneeId": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "f7d3137b-2703-4c4e-bee9-dcf68d952b97",
+  "relations": {
+    "blocks": [
+      {
+        "id": "APP-752",
+        "title": "회의 분석 요청을 큐로 보내기 — 직접 호출 제거 · 대기 상한 12분"
+      }
+    ],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-756",
+        "title": "큐 전환 뒤 회의 분석이 몰리거나 배포가 겹치면 프로젝트 분석이 버려지고 요청이 DLQ로 사라집니다"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

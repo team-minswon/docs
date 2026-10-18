@@ -211,3 +211,499 @@ AI 가 보낸 결과(회의·프로젝트 분석의 접수 응답과 callback)�
 - [ ] 이슈·질문 항목에 담당·기한을 넣어 추가·수정하면 검토 조회와 확정 뒤 동결 검토본 조회에 나오고, 결정·안건·현황·인사이트에 넣으면 400 이다
 - [ ] 이슈·질문을 확정해도 할 일이 생기지 않고, 내부 지식 조회에서 그 노드의 담당·기한은 null 이다
 - [ ] 노트 멤버가 아니면 요약·검토 조회가 404, 회의 시작자가 아니면 선택·담당 저장이 403, 확정된 검토본에 선택을 저장하면 409 다
+
+---
+
+## Linear 원문 보존 (2026-10-18)
+
+갱신: 2026-10-18
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-592/검토-화면-서버-계약-보강-회의-요약-조회-분석-제안-내용과-선택-이슈질문-담당기한)
+
+삭제 전 조회한 기록이다. 본문·댓글의 완료 주장과 수치·설계가 현재에도 유효한지는 미확인이다. 사용자 정의 태그와 서식을 그대로 보존하기 위해 원문을 코드 블록에 넣었다. 첨부 파일 자체는 내려받지 않았고 첨부 링크·메타데이터를 보존했다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+회의 뒤 검토 화면(<issue id="76c576d3-e0c7-4a6b-ad62-81865c1c4334" href="https://linear.app/minswon/issue/APP-464/회의-뒤-분석-검토-화면-흐름-상태-충돌-표시-담당기한-사람-수정-revision-저장-반영">APP-464</issue>)은 항목을 결정 · 할 일 · 이슈·질문 · 참고 섹션으로 관리하고, 요약 보기와 그래프 보기 둘로 봅니다. 지금 공개 계약으로 그리려면 `meeting-review` 계약에 세 군데가 비어 있습니다. 셋 다 같은 계약을 고치므로 한 이슈로 묶어 web 이 계약 미러를 한 번만 갱신하게 합니다.
+
+**1. 요약을 읽을 곳이 없습니다.** AI 의 회의 분석은 SUMMARY 영역(<issue id="d5438acd-2503-4c4b-ac02-e6c2f05a97e7" href="https://linear.app/minswon/issue/APP-577/회의-명제-클러스터와-명제-기반-요약-영역">APP-577</issue>)으로 주제 묶음(`clusters`)과 주제별 문단(`paragraphs`)을 내고, 서버는 그 결과를 콜백 원문(`meeting_analysis_requests.callback_body`)으로 보관합니다. 그런데 공개 경로가 없습니다. `MeetingAnalysisCallbackReader` 는 챗봇 맥락에 쓰려고 `headline` · `lead` 만 꺼냅니다. <issue id="4fdd276d-87b3-42bd-a49e-69195b0691a1" href="https://linear.app/minswon/issue/APP-563/회의-뒤-분석-흐름의-서버-계기와-이력-화자-분리-완료-요청-담당기한-구조화-검토에서-고르는-확정-구형-분석-생성-제거">APP-563</issue> spec 의 표시 규칙은 검토 가능부터 확정 뒤까지 「포함 항목과 SUMMARY」를 보인다고 정했지만 web 이 읽을 곳이 없습니다. 요약 보기(개요 · 주제별 항목 묶음 · 연결된 항목)와 그래프 보기(주제별로 뭉친 항목과 관계)가 모두 이 응답으로 그려집니다.
+
+**2. 분석 제안을 처리할 수 없습니다.** 검토 조회는 항목마다 대체 제안(`replacements`, 이전 결정을 끝낼지)과 기존 할 일 변경 제안(`taskChanges`, 기존 할 일을 바꿀지)을 싣습니다(<issue id="4fdd276d-87b3-42bd-a49e-69195b0691a1" href="https://linear.app/minswon/issue/APP-563/회의-뒤-분석-흐름의-서버-계기와-이력-화자-분리-완료-요청-담당기한-구조화-검토에서-고르는-확정-구형-분석-생성-제거">APP-563</issue>). 두 가지가 비어 있습니다.
+
+* 끝낼 이전 결정이 무엇인지 모릅니다. `ReplacementResponse` 는 `target{itemId, revision}` · `kind` · `label` · `reason` 뿐입니다. 사람이 끝낼지 고르려면 그 결정의 내용과 어느 회의에서 확정됐는지가 보여야 합니다. 할 일 변경은 `taskId` 로 할 일 목록에서 찾을 수 있지만, 지식 노드는 공개 조회로 id 하나를 읽을 방법이 없습니다.
+* 고른 결과가 남지 않습니다. 대체 선택은 확정 본문 `endNodeIds` 로만 전달되어, 확정 전에 새로고침하거나 다른 참석자가 열면 처음 상태로 돌아갑니다. 할 일 변경은 할 일 API 로 반영하면 할 일 이력에 남지만, 「유지」를 골랐다는 사실은 남지 않아 같은 제안이 계속 열린 채로 보입니다.
+
+**3. 이슈·질문에 담당 · 기한을 둘 수 없습니다.** 할 일처럼 이슈·질문도 누가 언제까지 풀지를 검토에서 정해야 확정 뒤 주인 없는 미해결 이슈가 남지 않습니다. 지금 서버는 할 일이 아닌 항목의 담당 · 기한을 거절합니다. 검토 항목 표에는 담당 · 기한 칸이 이미 있지만, 확정 뒤 담당 · 기한은 `project_tasks` 에만 있어 이슈 노드에는 둘 곳이 없습니다.
+
+이 이슈가 끝나면 web 이 노트 하나의 회의 요약을 주제 묶음과 항목 참조까지 읽고, 사람이 항목 옆에서 이전 결정의 내용을 보고 끝내기 · 유지, 반영 · 유지를 골라 그 선택이 누가 열어도 같게 보이며, 이슈·질문에 담당과 기한을 정해 확정 뒤 지식 조회에서도 볼 수 있습니다.
+
+## 하는 것
+
+### 1. 회의 요약 조회
+
+- [ ] `GET /v1/notes/{noteId}/meeting-review/summary` 를 둡니다. 노트 멤버가 읽습니다
+- [ ] 검토본을 만든 분석 요청의 SUMMARY 영역을 읽어 내립니다. 확정 뒤에는 동결 검토본의 요청을 읽습니다
+  * `headline`
+  * `lead[{ text, clusters: [ordinal] }]`
+  * `paragraphs[{ ordinal, topic, sentences: [{ text, proposals: [ref], relations: [rel] }], slots, open: [ref] }]`
+  * `clusters[{ ordinal, agenda, center, members: [{ proposal: ref, kind, uncertain }], relations: [rel], also: [ref], signals }]`
+  * `ref = { proposalId, revision }`, `rel = { source: ref, target: ref, kind }`
+- [ ] 영역 상태를 함께 내립니다: `SUCCEEDED` · `FAILED` · `NOT_AVAILABLE`(검토본이 없거나 SUMMARY 를 요청하지 않은 노트). RELATIONS 만 성공하고 SUMMARY 가 실패한 노트가 있으므로, 실패를 404 로 뭉개지 않습니다
+- [ ] 참조 모양은 검토 항목의 `originalProposalRef` 와 맞춥니다. web 이 요약 참조와 검토 항목을 이것으로 잇습니다
+
+### 2. 분석 제안의 내용과 선택
+
+- [ ] `replacements[].target` 에 이전 노드의 `kind` · `content`, 그 노드를 확정한 노트(`noteId` · `noteTitle`), 확정 시각을 싣습니다. 콜백 수신 검증이 쓰는 `ProjectKnowledgeRepository.findNode` 와 같은 조회로 채웁니다
+- [ ] 이전 노드가 그사이 다른 확정으로 끝났으면 종료 시각을 함께 내립니다
+- [ ] 제안마다 사람의 선택을 검토본에 저장합니다
+  * 대체: `END` · `KEEP` · 아직 안 고름(`null`)
+  * 할 일 변경: `APPLIED` · `KEEP` · 아직 안 고름(`null`)
+- [ ] 선택은 `PATCH /v1/notes/{noteId}/meeting-review/items/{itemId}` 로 받고, 항목 수정과 같은 CAS(`expectedReviewVersion` · `expectedItemRevision`)를 씁니다. 제안은 대상 id(대체는 `itemId`, 할 일 변경은 `taskId`)로 가리킵니다
+- [ ] 검토 조회의 `replacements[]` · `taskChanges[]` 에 `decision` 을 싣습니다
+- [ ] 확정 때 `endNodeIds` 와 저장된 `END` 선택을 맞춥니다(방식은 열린 질문)
+
+### 3. 이슈·질문의 담당 · 기한
+
+- [ ] kind 가 `ACTION_ITEM` · `ISSUE` · `QUESTION` 이면 검토 항목 추가 · 수정에서 담당 · 기한을 받습니다. 그 밖의 kind 는 지금처럼 거절합니다
+- [ ] 확정할 때 이슈·질문 노드에 담당 · 기한을 저장합니다. 할 일로 승격하지 않습니다
+- [ ] 지식 조회(목록 · 이력 · 관계 확장 끝점)에 이슈·질문의 담당 · 기한을 싣습니다. 화자 참조 담당은 할 일과 같은 규칙으로 풉니다
+
+### 공통
+
+- [ ] `openapi3-server.yml` 에 한 번에 반영합니다
+- [ ] 셋은 서로 의존하지 않으므로 커밋은 나눠도 됩니다. 요약 조회가 web 요약 · 그래프 보기를 가장 크게 막으니 먼저 합니다
+
+## 안 하는 것
+
+### 1. 회의 요약 조회
+
+* 사람이 검토에서 항목을 고쳐도 요약 글을 다시 만들지 않습니다. 요약은 분석 때의 글입니다
+* 그래프 좌표를 계산하지 않습니다. 배치는 web 이 합니다
+* 요약 재생성 요청과 프로젝트 개념 요약 공개 경로는 넣지 않습니다
+
+### 2. 분석 제안의 내용과 선택
+
+* 할 일 변경을 확정 트랜잭션에서 반영하지 않습니다. <issue id="4fdd276d-87b3-42bd-a49e-69195b0691a1" href="https://linear.app/minswon/issue/APP-563/회의-뒤-분석-흐름의-서버-계기와-이력-화자-분리-완료-요청-담당기한-구조화-검토에서-고르는-확정-구형-분석-생성-제거">APP-563</issue> 결정대로 web 이 할 일 API 로 반영하고, 여기서는 반영했다는 선택만 남깁니다
+* 사람이 제안과 다르게 고친 담당 · 기한 · 상태를 검토본에 따로 저장하지 않습니다. 실제 값과 바꾼 사람은 할 일 이력이 남깁니다
+* 선택 이력 표를 두지 않습니다. 현재 선택만 남깁니다(<issue id="4fdd276d-87b3-42bd-a49e-69195b0691a1" href="https://linear.app/minswon/issue/APP-563/회의-뒤-분석-흐름의-서버-계기와-이력-화자-분리-완료-요청-담당기한-구조화-검토에서-고르는-확정-구형-분석-생성-제거">APP-563</issue> 에서 검토 항목 수정 이력 표를 기각한 것과 같은 이유)
+
+### 3. 이슈·질문의 담당 · 기한
+
+* AI 가 이슈·질문의 담당 · 기한을 매핑하지 않습니다. 사람이 검토에서 정합니다
+* 확정 뒤 이슈·질문의 담당 · 기한을 고치는 API 는 넣지 않습니다. 필요해지면 따로 냅니다
+* 결정 · 현황 · 인사이트 · 안건에는 받지 않습니다
+
+## 완료 기준
+
+### 1. 회의 요약 조회
+
+- [ ] SUMMARY 성공 콜백을 받은 노트를 조회하면 콜백의 `clusters` · `paragraphs` · `lead` 가 빠짐없이 나옵니다
+- [ ] SUMMARY 만 실패한 노트는 `FAILED`, 분석 전 노트와 구형 결과만 있는 노트는 `NOT_AVAILABLE` 입니다
+- [ ] 분석을 다시 요청해 검토본이 새 요청을 가리키면 새 요약이, 확정 뒤에는 동결 검토본의 요약이 나옵니다
+- [ ] 노트 멤버가 아니면 거부됩니다
+
+### 2. 분석 제안의 내용과 선택
+
+- [ ] 대체 제안이 붙은 항목을 조회하면 이전 결정의 내용 · 출처 노트 · 확정 시각이 나옵니다
+- [ ] 선택을 저장한 뒤 다른 사용자로 조회해도 같은 선택이 나오고, 오래된 판으로 저장하면 409 입니다
+- [ ] 할 일 변경을 `APPLIED` 로 저장해도 할 일은 바뀌지 않습니다(반영은 할 일 API 만 합니다)
+- [ ] 확정 본문의 종료 노드와 저장된 `END` 선택이 어긋나는 경우가 정한 방식대로 처리됩니다
+
+### 3. 이슈·질문의 담당 · 기한
+
+- [ ] 이슈·질문 항목에 담당 · 기한을 넣어 추가 · 수정하면 거절되지 않고 검토 조회에 나옵니다. 결정에 넣으면 지금처럼 거절됩니다
+- [ ] 확정 뒤 지식 조회에서 그 이슈의 담당 · 기한이 나오고, 화자에 이름을 붙이면 담당 표시가 그 이름으로 나옵니다
+- [ ] 이슈·질문을 확정해도 할 일이 생기지 않습니다
+
+## 위험과 열린 질문
+
+### 1. 회의 요약 조회
+
+* 검토 조회(`getMeetingReview`)에 필드로 싣는 방법도 있습니다. 검토본은 저장마다 판이 오르고 참석자가 다시 읽지만 요약은 분석 요청마다 한 번 정해지므로, 경로를 따로 두는 쪽을 제안합니다
+* 콜백 원문을 그대로 공개 계약으로 굳히면 AI 계약(`openapi3-ai.yml`)의 SUMMARY 가 바뀔 때 공개 계약도 같이 바뀝니다. 그대로 넘길지 서버 DTO 로 한 번 옮길지 정합니다
+
+### 2. 분석 제안의 내용과 선택
+
+* **확정 본문** `endNodeIds` **를 남길지.** 남기면 저장된 선택과 대조해 어긋나면 거절하고, 빼면 확정이 저장된 `END` 를 그대로 씁니다. 빼는 쪽이 이중 전달이 없지만 확정 계약이 한 번 더 바뀝니다
+* 제안은 콜백 원문에만 있고 표로 풀지 않습니다(<issue id="4fdd276d-87b3-42bd-a49e-69195b0691a1" href="https://linear.app/minswon/issue/APP-563/회의-뒤-분석-흐름의-서버-계기와-이력-화자-분리-완료-요청-담당기한-구조화-검토에서-고르는-확정-구형-분석-생성-제거">APP-563</issue>). 선택을 제안 id 를 키로 한 별도 행에 둘지 항목 행에 둘지는 이 원칙과 맞춰 정합니다
+* 할 일 API 반영은 성공했는데 `APPLIED` 저장이 실패하면 제안이 열린 채 남습니다. web 은 할 일의 현재 판이 제안 대상 판보다 올랐는지로 보조 표시할 수 있습니다
+
+### 3. 이슈·질문의 담당 · 기한
+
+* 서버를 바꾸지 않는 대안은 이슈에서 「할 일로 만들기」입니다. 지금 계약으로 이슈 내용의 할 일 항목을 추가하면 되지만, 원래 이슈와 새 할 일의 연결이 남지 않아 이슈가 풀렸는지 따라갈 수 없습니다
+* 노드 표에 칼럼을 더합니다. <issue id="4fdd276d-87b3-42bd-a49e-69195b0691a1" href="https://linear.app/minswon/issue/APP-563/회의-뒤-분석-흐름의-서버-계기와-이력-화자-분리-완료-요청-담당기한-구조화-검토에서-고르는-확정-구형-분석-생성-제거">APP-563</issue> · <issue id="bbfc0bdb-cc36-4061-a94c-7e6438db880d" href="https://linear.app/minswon/issue/APP-570/pro-34-스키마마이그레이션-통일-jsonb-참조-해체-옛-관례-적용-v46v57-을-하나로">APP-570</issue> 관례대로 운영 전 마이그레이션에 합칠지 새 버전으로 낼지 정합니다
+
+---
+
+* 선행: 없음
+* 후속: <issue id="76c576d3-e0c7-4a6b-ad62-81865c1c4334" href="https://linear.app/minswon/issue/APP-464/회의-뒤-분석-검토-화면-흐름-상태-충돌-표시-담당기한-사람-수정-revision-저장-반영">APP-464</issue> (요약 · 그래프 보기, 항목에 붙은 제안, 이슈·질문 섹션)
+* 관련: <issue id="d5438acd-2503-4c4b-ac02-e6c2f05a97e7" href="https://linear.app/minswon/issue/APP-577/회의-명제-클러스터와-명제-기반-요약-영역">APP-577</issue> (SUMMARY 영역 생성), <issue id="4fdd276d-87b3-42bd-a49e-69195b0691a1" href="https://linear.app/minswon/issue/APP-563/회의-뒤-분석-흐름의-서버-계기와-이력-화자-분리-완료-요청-담당기한-구조화-검토에서-고르는-확정-구형-분석-생성-제거">APP-563</issue> (표시 규칙 · 콜백 원문 정본 · 분석 제안 · 할 일 반영 결정), <issue id="bbfc0bdb-cc36-4061-a94c-7e6438db880d" href="https://linear.app/minswon/issue/APP-570/pro-34-스키마마이그레이션-통일-jsonb-참조-해체-옛-관례-적용-v46v57-을-하나로">APP-570</issue> (마이그레이션 관례)
+* 합친 이슈: <issue id="2c4af952-c7aa-4287-abe8-97cb4e37782d" href="https://linear.app/minswon/issue/APP-593/검토-조회의-분석-제안-대체-대상-내용-끝내기반영-선택-저장">APP-593</issue> (분석 제안), <issue id="7754f7a7-6fee-4143-99ca-2efb75170504" href="https://linear.app/minswon/issue/APP-594/이슈질문-검토-항목의-담당기한">APP-594</issue> (이슈·질문 담당 · 기한) — 취소
+* PRD: docs `projects/PRO-34-회의-결과-확정과-프로젝트-연결/prd.md` — docs `docs/pro-34/specs` @ `6e7e7ff`
+* 근거: server `pro-34/회의-결과-확정과-프로젝트-연결` @ `079e8a82`
+  * 요약: `MeetingAnalysisCallbackReader.kt:45`, `MeetingReviewController.kt:28`
+  * 분석 제안: `MeetingReviewResponse.kt:53-65`
+  * 담당 · 기한 거절: `AddMeetingReviewItemService.kt:39`, `UpdateMeetingReviewItemService.kt:29`
+* APP 브랜치 base: `pro-34/회의-결과-확정과-프로젝트-연결`
+```
+
+### Linear 댓글 원문
+
+#### 댓글 ccb529ff-6a8f-450b-9f2b-5180c9486071
+
+```json
+{
+  "id": "ccb529ff-6a8f-450b-9f2b-5180c9486071",
+  "attachments": [],
+  "createdAt": "2026-09-14T12:15:31.778Z",
+  "updatedAt": "2026-09-14T12:24:30.431Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+반영: server `pro-34/회의-결과-확정과-프로젝트-연결` @ `c6132752` ([PR #208](https://github.com/team-minswon/heymoa-server/pull/208)) · docs `docs/pro-34/specs` @ `18be01a`(spec·계약 미러), `043fe3a`(코드리뷰 뒤 spec 보완)
+
+**된 것**
+- `GET /v1/notes/{noteId}/meeting-review/summary` — 보관한 SUMMARY 를 주제·검토 항목 ID·관계 이름과 근거로 다시 조립해 노트 멤버에게 냅니다. 상태는 `SUCCEEDED`·`FAILED`·`NOT_AVAILABLE`, 멤버가 아니면 404 입니다 (`MeetingReviewControllerApiTest`·`MeetingReviewSummaryFactoryTest`)
+- 분석 제안의 선택 — 검토 항목 `PATCH` 의 `decisions` 로 대체 `END`·`KEEP`, 할 일 변경 `APPLIED`·`KEEP` 을 저장합니다. 다른 멤버의 조회에도 같은 `decision` 과 대체 대상의 내용·출처 회의·확정 시각·종료 시각이 나옵니다. 오래된 판은 409, 제안에 없는 대상·종류에 안 맞는 값은 400 입니다 (`MeetingReviewServiceIT`·`MeetingReviewControllerApiTest`)
+- 확정 본문에서 `endNodeIds` 를 뺐습니다. 포함 항목에 저장된 `END` 노드를 끝내고, 다른 확정이 먼저 끝낸 노드는 건너뛰어 첫 확정을 유지합니다. 제외 항목의 `END`·`KEEP`·고르지 않은 대체는 끝내지 않습니다 (`ApproveMeetingReviewServiceIT`)
+- 이슈·질문 검토 항목이 담당·기한을 받습니다. 결정에 주면 400 이고, 이슈를 확정해도 할 일이 생기지 않습니다
+- AI 결과(접수 응답·callback) 거절이 공통 예외 하나로 모였습니다. WARN 한 줄에 분석 요청 ID·깨진 불변식·깨진 필드 경로가 남고 필드 값·본문은 남지 않습니다. SUMMARY 도 수신 때 참조·`ordinal` 짝·관계 키·RELATIONS 성공을 검사하고, 목록의 null 원소도 필드 경로로 거절합니다 (`MeetingAnalysisCallbackReaderTest`)
+- 검증: `./gradlew clean openapi3` 243 클래스 · 1559 건 실패 0, 계약 69경로(`/summary` +1, 삭제 0) · `./gradlew spotlessCheck build` 통과 · PR CI(Build and format) 통과. 코드리뷰 1회차 P2 2건 반영(PR 코멘트)
+
+**안 된 것**
+- 이슈 본문의 「확정 뒤 지식 조회에 이슈·질문 담당·기한」은 하지 않았습니다. 지식 조회 네 경로가 모두 `/internal/v1/**` 이고 heymoa-ai `ApprovedItem` 이 할 일이 아닌 항목의 담당을 거절해, 담당·기한은 확정된 노드에만 저장하고 AI 로 보내지 않습니다(spec 결정). AI 가 쓸 곳이 생기면 AI 불변식과 함께 따로 냅니다
+- web 계약 사본 갱신과 `pnpm orval` 은 APP-464 가 합니다
+- server·ai pro-34 를 같은 시점에 병합해야 합니다. 서버의 AI 결과 읽기가 모르는 필드와 목록의 null 원소를 거절합니다
+- 코드리뷰 P3 중 확정이 끝낼 노드를 대상마다 읽는 질의는 두었습니다(확정 한 번의 대상이 몇 개)
+- docs `contracts/README.md` 의 `openapi3-server.yml` 상태 행이 「68경로 · APP-563」에 머물러 있습니다. 마감 스크립트의 쓰기 범위 밖이라 고치지 않았습니다
+- spec 성공 기준 체크박스는 채우지 않았습니다
+
+**설계와 달라진 것**
+- 포함 항목에 저장된 `END` 가 현재 대체 제안에 없거나 노드가 없으면, 확정이 교집합으로 조용히 거르지 않고 500 으로 멈춥니다(③ 댓글, spec 반영)
+- 코드리뷰 뒤 AI 결과 리더가 목록의 null 원소를 거절하고, 개념 요약 요청 본문 재읽기 실패가 503 에서 500 이 됐습니다(③ 댓글, spec `043fe3a` 반영)
+```
+
+#### 댓글 2122b807-46d7-45b5-becd-3fcbc0781f8d
+
+```json
+{
+  "id": "2122b807-46d7-45b5-becd-3fcbc0781f8d",
+  "attachments": [],
+  "createdAt": "2026-09-14T12:22:53.377Z",
+  "updatedAt": "2026-09-14T12:22:53.343Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+**③ 설계와 다르게 간 것 — 코드리뷰 뒤 반영이 spec 에 빠짐**
+
+PR #208 코드리뷰 1회차 수정(`f3b4bd69`)에서 spec 에 없던 동작 둘이 생겼습니다. docs 체크포인트를 그 커밋보다 먼저 올려서 병합된 spec(`18be01a`)에 빠졌습니다.
+
+- **AI 결과 리더가 목록의 null 원소도 거절합니다.** `lead:[null]`·`members:[null]` 은 NPE 로 500 이 났습니다. 이제 `heymoaAiReader` 가 Jackson 오류로 거절해 필드 경로를 든 400 이 됩니다(예: `SUMMARY.lead[1]`). heymoa-ai 출력에 걸리는 제약이 하나 늘었고, 모르는 필드 거절과 같은 성질이라 server·ai 동시 병합 조건도 같습니다.
+- **보관한 개념 요약 요청 본문을 다시 읽다 실패하면 503 이 아니라 불변식 위반 500 입니다**(`ProjectSummaryRequestReader`). spec 은 이 규칙이 걸리는 곳으로 `MeetingAnalysisRequestReader` 만 적었습니다.
+
+spec 은 `docs/pro-34/specs` 를 base 로 새 docs 브랜치에서 고쳐 넣습니다.
+```
+
+#### 댓글 fdd02578-6f88-478d-a492-3fdacad12696
+
+```json
+{
+  "id": "fdd02578-6f88-478d-a492-3fdacad12696",
+  "attachments": [],
+  "createdAt": "2026-09-14T11:44:25.122Z",
+  "updatedAt": "2026-09-14T11:44:25.103Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+**③ 설계와 다르게 간 것 — 확정의 종료 적용**
+
+spec 의 모듈·실패 표는 「확정의 종료 적용」을 *저장된 `END` 와 현재 제안의 교집합을 끝낸다, 실패 없음* 으로 적었습니다. 구현은 교집합으로 조용히 거르지 않습니다. 포함 항목에 저장된 `END` 가 현재 대체 제안에 없거나 그 노드가 이 프로젝트에 없으면 불변식 위반(`check`, 500)으로 멈춥니다. 이미 끝난 노드를 건너뛰는 것은 그대로입니다.
+
+**이유**
+- 선택은 저장할 때 그 항목의 현재 제안만 받습니다(`DECISION_TARGET_UNKNOWN` 400).
+- 검토본이 생긴 뒤에는 재분석이 막혀 제안이 바뀌지 않습니다. 재요청은 흐름 상태가 `ANALYSIS_FAILED`·`NOT_REQUESTED` 일 때만 받습니다(`RequestMeetingAnalysisService`).
+- 그래서 어긋남은 정상 흐름에서 생기지 않습니다. 생기면 조용히 빼기보다 드러내는 편이 spec 원칙(불변식은 받는 경계에서 검사하고, 그 뒤는 `check`)과 맞습니다.
+
+반영 커밋 `184c58db`. spec 은 마감에서 고칩니다.
+```
+
+#### 댓글 4af05378-a502-4948-bb27-bde07d206bff
+
+```json
+{
+  "id": "4af05378-a502-4948-bb27-bde07d206bff",
+  "attachments": [],
+  "createdAt": "2026-09-14T10:45:21.221Z",
+  "updatedAt": "2026-09-14T10:45:21.193Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+③ 설계 변경: AI 결과 거절을 공통 예외로 모으고 관측성을 보완합니다. spec `docs/app-592/review-contract` @ `fb7cadd`
+
+1단계를 구현하다가 AI 결과 거절에서 두 가지 문제를 찾아, 이 이슈에서 함께 정리하기로 했습니다.
+- **사유 코드가 필드마다 붙어 있었습니다.** 회의 분석 55개, 프로젝트 분석 37개입니다. 이 코드는 로그에만 쓰이는데, 필드가 늘 때마다 enum도 늘었습니다.
+- **거절 로그 한 줄에 어느 분석 요청인지가 없었습니다.** Jackson 형식 오류는 어느 필드가 깨졌는지도 남지 않았습니다.
+
+**바뀐 것**
+- AI 결과(접수 응답·콜백) 거절을 `AiResultInvalidException` 하나로 모읍니다. 이 예외는 분석 요청 ID, 깨진 불변식, 깨진 필드 경로를 들고, 기존 핸들러가 WARN 한 줄로 남깁니다. 응답은 지금처럼 400이고, 필드 값과 Jackson 원래 메시지는 남기지 않습니다.
+- 사유 enum에는 서버가 기대는 불변식만 남깁니다. 회의 쪽은 9개, 프로젝트 쪽은 3개입니다. DTO의 모양 규칙은 코드 없이 필드 경로로 남습니다.
+- SUMMARY DTO는 서버가 기대지 않는 품질 규칙(공백, 최솟값, 빈 목록)을 두지 않고 `ordinal` 짝만 봅니다. AI 계약은 `minLength: 1`인데 서버가 `@NotBlank`로 받으면, 공백 문장 하나로 콜백 전체가 거절되던 문제가 함께 사라집니다.
+- 서버가 쓴 요청 본문이나 수신이 검사해 저장한 콜백 원문을 다시 읽다 실패하면, AI 거절(400)이 아니라 불변식 위반(500)입니다.
+- 회의 분석 접수 응답이 거절되면 전송 실패 WARN이 규칙과 경로를 남깁니다. 지표는 더하지 않고, 로그 한 줄을 LogQL로 셉니다.
+
+plan 1단계도 같이 넓혔습니다.
+```
+
+#### 댓글 269d799e-e50a-4ca2-9ef5-c3fa76bf85e1
+
+```json
+{
+  "id": "269d799e-e50a-4ca2-9ef5-c3fa76bf85e1",
+  "attachments": [],
+  "createdAt": "2026-09-14T10:12:28.690Z",
+  "updatedAt": "2026-09-14T10:12:28.594Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+① 착수
+
+plan: server `feat/app-592/review-contract` @ `f36cb88b` — `docs/issues/APP-592-review-contract/plan.md` (spec `docs/app-592/review-contract` @ `ce36060`, base `pro-34/회의-결과-확정과-프로젝트-연결` @ `079e8a82`)
+
+순서는 수신에서 표면 쪽으로 갑니다. ① SUMMARY 수신 검증과 `endsTarget` 도착 규칙 → ② 요약 조회 → ③ 이슈·질문 담당·기한 → ④ 제안 선택 저장(V46 제자리 수정) → ⑤ 대체 대상 내용 → ⑥ 확정이 저장된 `END`로 끝냄(`endNodeIds` 제거) → ⑦ 문서화와 `clean openapi3` 대조.
+
+한 단계씩 코드를 확인받고 넘어갑니다. 마지막 관문은 `./gradlew spotlessCheck build`이고, 계약 미러는 `/moa:finalize`에서 옮깁니다.
+```
+
+#### 댓글 7345e89e-eaa4-4b4c-8f16-83697ca4b316
+
+```json
+{
+  "id": "7345e89e-eaa4-4b4c-8f16-83697ca4b316",
+  "attachments": [],
+  "createdAt": "2026-09-14T10:07:32.175Z",
+  "updatedAt": "2026-09-14T10:07:32.138Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+③ 설계 보완 — spec `docs/app-592/review-contract` @ `ce36060` (앞 커밋 `842417c`)
+
+plan을 쓰려고 spec을 코드와 대조하다가, SUMMARY 수신 검증에서 빠진 불변식 둘을 찾아 spec에 넣었습니다. 방향은 그대로이고 "불변식은 받는 경계에서 400, 조회는 `check`만" 원칙을 채운 것입니다.
+
+- **SUMMARY가 성공이면 같은 콜백의 RELATIONS도 성공이어야 합니다.** RELATIONS가 실패한 콜백에는 검토본이 만들어지지 않습니다. 이 규칙이 없으면 요약은 `SUCCEEDED`인데 참조를 풀 검토 항목이 없어 조립이 500이 됩니다. APP-577은 AI 쪽에서 이를 보장한다고 정했지만 서버는 확인하지 않고 있었습니다.
+- **클러스터와 문단의 `ordinal`이 짝이 맞아야 합니다.** 조건은 세 가지입니다. 두 ordinal 집합이 같아야 하고, 헤드라인·리드가 가리키는 번호가 그 안에 있어야 하며, 클러스터가 없으면 헤드라인은 null이어야 합니다. AI 계약은 이 짝을 스키마 설명으로만 적었고 스키마가 강제하지 않습니다. 기존 테스트 fixture(`GetInternalNoteContextServiceIT.SUMMARY`)가 클러스터 없이 `headline.clusters:[1]`을 갖고 있어, 구현 때 함께 고칩니다.
+
+검토용 `docs/openapi.yaml`의 문장 관계 설명도 서버가 보장하는 범위("같은 콜백 RELATIONS 결과의 키")로 바로잡았습니다.
+```
+
+#### 댓글 063d4452-1e9d-460c-b001-daaf4cb1cecd
+
+```json
+{
+  "id": "063d4452-1e9d-460c-b001-daaf4cb1cecd",
+  "attachments": [],
+  "createdAt": "2026-09-14T09:56:10.931Z",
+  "updatedAt": "2026-09-14T09:56:10.897Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+② 설계 확정
+
+spec: docs `docs/app-592/review-contract` @ `842417c` — [spec.md](https://github.com/team-minswon/docs/blob/docs/app-592/review-contract/projects/PRO-34-회의-결과-확정과-프로젝트-연결/spec/APP-592/spec.md) · 검토용 계약 제안 [docs/openapi.yaml](https://github.com/team-minswon/docs/blob/docs/app-592/review-contract/projects/PRO-34-회의-결과-확정과-프로젝트-연결/spec/APP-592/docs/openapi.yaml) (base `docs/pro-34/specs` @ `6e7e7ff`)
+
+**정한 것**
+- **회의 요약 조회**: `GET /v1/notes/{noteId}/meeting-review/summary`, 노트 멤버가 읽습니다. 최신 분석 요청의 SUMMARY를 읽습니다. 재요청은 분석 실패·요청 전에만 받으므로, 검토 가능해진 뒤와 확정 뒤에는 최신 요청이 곧 검토본의 요청입니다. 상태는 `SUCCEEDED`·`FAILED`·`NOT_AVAILABLE`이고, FAILED의 오류 코드는 싣지 않습니다.
+- **응답은 화면 어휘로 다시 조립합니다.** 클러스터와 문단을 `topics[]` 하나로 합치고, 명제 참조를 모두 검토 항목 `itemId`로 풉니다. `slots`는 `outline`이 되고, 관계에는 RELATIONS의 이름·이유·판정·근거를 붙입니다. 정보는 빼지 않고, 항목 내용은 싣지 않습니다. 풀리지 않는 참조는 불변식 위반으로 500입니다.
+- **SUMMARY는 콜백을 받을 때 엄격하게 검증합니다.** 모양, 명제 참조 범위, 관계 키가 RELATIONS에 있는지를 봅니다. 공개 조회에는 불변식 `check`만 남깁니다. `endsTarget` 도착이 할 일이면 콜백에서 거절하는 규칙도 더합니다.
+- **대체 대상 내용**: `target`에 `kind`·`content`·`noteId`·`noteTitle`·`approvedAt`·`endedAt`을 싣습니다. 읽기 전용 DAO 질의 하나로 읽습니다.
+- **선택 저장**: 항목 자식 표 `meeting_review_item_decisions`에 저장하고 V46을 제자리에서 고칩니다. `PATCH …/items/{itemId}`의 `decisions:[{targetId, decision|null}]`로 받습니다. 대체는 `END`·`KEEP`, 할 일 변경은 `APPLIED`·`KEEP`입니다. 저장하면 항목 판과 검토본 판이 오르고 `edited`는 그대로입니다.
+- **확정 본문에서 `endNodeIds`를 뺍니다.** 포함 항목의 현재 대체 제안 중 `END`로 저장된 대상만 끝내고, 이미 끝난 노드는 건너뜁니다. 그래서 `NODE_NOT_CURRENT`는 지웁니다.
+- **이슈·질문 담당·기한**: `ACTION_ITEM`·`ISSUE`·`QUESTION`에서 받고, 규칙은 한 곳에 둡니다. 저장 칸이 이미 있어 **마이그레이션이 필요 없습니다.**
+- **모듈과 실패 경계**를 나눴습니다. 수신 검증(400) / 요약 조립(불변식 500, 검토 조회와 무관) / 대체 대상 조회(불변식 500) / 선택 검증(400) / CAS(409).
+- **권한**은 새로 만들지 않습니다. 요약·검토 조회는 노트 멤버(비멤버 404), 선택·담당 저장은 기존 검토 쓰기 권한(비시작자 403, 확정 뒤 409)입니다.
+
+**일부러 안 하는 것**
+- 이슈·질문 담당·기한을 AI 쪽 지식 조회와 개념 요약 입력에는 싣지 않습니다. heymoa-ai `ApprovedItem`이 할 일이 아닌 항목의 담당을 거절하기 때문입니다. web은 확정 뒤에도 동결 검토본에서 봅니다.
+- 요약 재생성, 그래프 좌표, 할 일 변경의 확정 트랜잭션 반영, 선택 이력 표, SUMMARY 오류 코드 공개는 넣지 않습니다.
+
+**이슈 본문과 달라진 것**
+- 하는 것의 「지식 조회(목록·이력·관계 확장 끝점)에 싣습니다」를 뺐습니다. 지식 조회 네 경로가 모두 internal(AI 전용)이고 AI가 그 값을 거절하기 때문입니다.
+- 「노드 표 칼럼이 늘어납니다」는 사실이 아니었습니다. `meeting_review_items`에 칸이 이미 있습니다.
+- 열린 질문 `endNodeIds`는 제거로 닫았습니다.
+- 완료 기준 「노트 멤버가 아니면 세 경로 모두 거부」는 경로별로 나눴습니다(조회 404 / 쓰기 403·409).
+
+**남은 위험**
+- AI의 SUMMARY 출력이 `openapi3-ai.yml`과 다르면 콜백 전체가 거절됩니다. server·ai pro-34는 같은 시점에 병합해야 합니다.
+- 옛 web이 확정 본문에 `endNodeIds`를 보내면 조용히 무시됩니다(공개 요청은 모르는 필드를 무시합니다). APP-464가 착수 전이라 web은 새 계약으로 바로 구현하면 됩니다.
+
+다음은 `/moa:plan APP-592`입니다.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-592",
+  "uuid": "eac30d77-6217-400e-9b0d-d54e3c8f34f4",
+  "title": "검토 화면 서버 계약 보강 — 회의 요약 조회 · 분석 제안 내용과 선택 · 이슈·질문 담당·기한",
+  "priority": {
+    "value": 2,
+    "name": "High"
+  },
+  "url": "https://linear.app/minswon/issue/APP-592/검토-화면-서버-계약-보강-회의-요약-조회-분석-제안-내용과-선택-이슈질문-담당기한",
+  "gitBranchName": "feature/app-592-검토-화면-서버-계약-보강-회의-요약-조회-분석-제안",
+  "createdAt": "2026-09-14T09:27:05.764Z",
+  "updatedAt": "2026-09-14T13:46:02.419Z",
+  "archivedAt": null,
+  "completedAt": "2026-09-14T12:14:56.696Z",
+  "startedAt": "2026-09-14T10:08:40.715Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-server",
+    "Feature"
+  ],
+  "attachments": [
+    {
+      "id": "42145bb7-b5e0-44b2-b7ef-2a432f8f80ae",
+      "title": "[APP-592] 검토 화면 서버 계약 보강 — 회의 요약 조회 · 분석 제안 내용과 선택 · 이슈·질문 담당·기한",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-server/pull/208"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-09-14T09:27:05.764Z",
+      "endedAt": "2026-09-14T10:08:40.733Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-09-14T10:08:40.733Z",
+      "endedAt": "2026-09-14T12:14:56.723Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-09-14T12:14:56.723Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "이민형",
+  "createdById": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "assignee": "이민형",
+  "assigneeId": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "project": "[PRO-34] 회의 결과 확정과 프로젝트 연결",
+  "projectId": "0b1f2bfb-dc90-44c3-bdd9-158251cae8c2",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "3c8f74f4-c44c-4494-9c40-707df374c0e7",
+  "relations": {
+    "blocks": [
+      {
+        "id": "APP-464",
+        "title": "회의 뒤 검토 화면 — 요약 · 그래프 · 섹션별 항목 관리 · 수정 기록 · 전체 할 일"
+      }
+    ],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-570",
+        "title": "PRO-34 스키마·마이그레이션 통일 — JSONB 참조 해체, 옛 관례 적용, V46~V57 을 하나로"
+      },
+      {
+        "id": "APP-577",
+        "title": "회의 명제 클러스터와 명제 기반 요약 영역"
+      },
+      {
+        "id": "APP-563",
+        "title": "회의 뒤 분석 흐름의 서버 계기와 이력 — 화자 분리 완료 요청 · 담당·기한 구조화 · 검토에서 고르는 확정 · 구형 분석 생성 제거"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

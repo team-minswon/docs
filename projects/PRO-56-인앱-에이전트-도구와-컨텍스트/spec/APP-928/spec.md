@@ -233,3 +233,313 @@ profile마다 `orchestrator`의 모델과 강도를 둔다. `meeting`은 처음�
 - [x] 첫 글자 지연 p95가 `profiles.yml`의 되돌리는 신호를 넘지 않고, 거짓 부재가 바꾸기 전보다 늘지 않는다. 같은 표본과 같은 회차 수로 잰다. 같은 시각 기준선과 견줘 거짓 부재 16·18(p=0.80), 첫 글자 p95 5743·5476ms([측정 보고서](docs/measurement.md))
 - [x] 측정 보고서가 이 spec 폴더의 `docs/`에 남는다. 캐시 비율과 여러 단계 관계 질문은 관찰값이다
 - [x] heymoa-ai 검사 넷(ruff, mypy, import-linter, pytest)이 통과한다
+
+---
+
+## Linear 원문 보존 (2026-10-18)
+
+갱신: 2026-10-18
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-928/채팅-agent의-상태별-컨텍스트와-지시문-층)
+
+삭제 전 조회한 기록이다. 본문·댓글의 완료 주장과 수치·설계가 현재에도 유효한지는 미확인이다. 사용자 정의 태그와 서식을 그대로 보존하기 위해 원문을 코드 블록에 넣었다. 첨부 파일 자체는 내려받지 않았고 첨부 링크·메타데이터를 보존했다.
+
+### Linear 이슈 본문 원문
+
+````markdown
+## 배경
+
+채팅 agent의 profile 하나가 지시문, 턴 앞 컨텍스트, 도구를 한꺼번에 정합니다. 지시문은 `chat/note`·`chat/project`·`chat/workspace` 세 벌이 각 80줄 안팎이고 대부분 겹치며, 세 profile의 도구 목록은 같습니다. profile은 `ChatPolicy.select_profile`이 `(noteIds 유무, projectIds 유무)`로만 골라서 회의 중과 검토 중을 가르지 못합니다. 기동 검사 `_reject_unreachable_profiles`도 이 조합 넷만 봐서, 지금 구조에 profile을 하나 더하면 기동이 막힙니다.
+
+이 작업이 끝나면 노트 상태가 컨텍스트 블록, 안내 절, 모델 강도를 고르고 도구 목록은 상태와 무관하게 같아집니다. server 변경 없이 바로 시작합니다. 노트 상태 필드가 오지 않으면 지금처럼 범위로 고릅니다.
+
+```mermaid
+flowchart TB
+    subgraph 지금
+        P1["profile"] --> A1["지시문 세 벌"]
+        P1 --> B1["지도"]
+        P1 --> C1["도구"]
+    end
+    subgraph 바뀐 뒤
+        S2["노트 상태"] --> P2["profile"]
+        P2 --> A2["기본 지시문 + 안내 절"]
+        P2 --> B2["상황 블록 + 보조 블록"]
+        P2 --> M2["모델 강도"]
+        C2["도구 · 고정"]
+    end
+```
+
+## 하는 것
+
+- [ ] **상태로 고르기**: 턴 요청의 노트 상태(선택 필드)를 `ChatTurn`으로 받습니다. profile 조건에 「회의 중인 노트가 있다」, 「검토 가능한 노트가 있다」 축을 더하고, 순서를 회의 중 → 검토 → 노트 → 프로젝트 → 워크스페이스로 둡니다. 기동 검사가 새 축까지 포함해 안 골라지는 profile을 막습니다
+- [ ] **도구 고정**: profile이 도구 묶음을 고르지 않게 합니다. 오케스트레이터에 묶이는 도구와 provider 목록이 모든 profile에서 같습니다. 연동 키가 없는 provider를 숨기는 기존 규칙(`connected_providers`)은 남깁니다
+- [ ] **상황 블록**: 지도(`TurnMap`) 앞에 요청자, 지금 시각, 범위 노트별 회의 진행 상태와 분석 흐름 상태를 싣습니다. 회의 진행 상태는 이미 지도에 있으니 분석 흐름 상태를 더합니다. 고정된 지시문과 도구 뒤에 두어 캐시가 맞게 합니다
+- [ ] **보조 블록**: 정책 파일에 컨텍스트 소스를 선언하고 profile이 이름으로 고릅니다. 회의 중이면 최근 확정 전사 몇 줄, 검토 가능이면 검토 요약·이름 없는 화자 수·담당·기한이 빈 할 일 수입니다. 줄 수와 글자 수는 정책 값입니다
+- [ ] **지시문 통합**: 세 벌을 기본 지시문 한 벌과 상태별 안내 절로 합칩니다. 맡기지 않는 구조의 `chat/scoped`도 같은 방식으로 맞춥니다
+- [ ] **측정**: 바꾸기 전과 후를 같은 표본으로 잽니다. 첫 글자 지연, 오케스트레이터 호출의 캐시 읽기 토큰 비율, 한 턴의 `project_knowledge_hop` 호출 수(두 번 넘게 부른 턴의 비율과 그 턴의 지연·정답 여부)를 보고서 한 장으로 남깁니다
+
+## 안 하는 것
+
+* 쓰기 도구와 `heymoa` provider — <issue id="1b84f9bc-3bc8-4f1f-9cb7-3f85b8b352d8" href="https://linear.app/minswon/issue/APP-929/채팅-agent의-heymoa-쓰기-provider">APP-929</issue>가 맡습니다
+* 노트 상태를 실어 보내는 server 변경 — <issue id="9ad0c19e-db86-47b7-a272-36737119eacd" href="https://linear.app/minswon/issue/APP-927/에이전트-쓰기용-내부-경로와-턴-노트-상태">APP-927</issue>이 맡습니다
+* 관계 조회 재귀 쿼리와 여러 단계 한 번에 읽기 — 이 이슈의 측정을 보고 따로 정합니다
+* 화면 식별 값(`surface`)
+
+## 완료 기준
+
+- [ ] 단위 테스트: 노트 상태 조합마다 기대한 profile이 골라지고, 상태 필드가 없으면 지금과 같은 profile이 골라집니다
+- [ ] 단위 테스트: 모든 profile에서 오케스트레이터에 묶이는 도구 이름 목록이 같습니다
+- [ ] 같은 노트를 회의 중과 검토 가능 상태로 물으면 상황 블록과 안내 절이 다릅니다. 렌더된 지시문을 테스트로 비교합니다
+- [ ] 지시문 파일에서 profile별 중복 본문이 사라집니다
+- [ ] 첫 글자 지연이 `profiles.yml`의 되돌리는 신호를 넘지 않습니다. 바꾸기 전 기준선과 같은 표본·같은 회차 수로 잽니다
+- [ ] 측정 보고서가 남습니다. 캐시 비율과 여러 단계 관계 질문은 관찰값이고 관문이 아닙니다
+- [ ] 검사 넷이 통과합니다
+
+## 위험과 열린 질문
+
+* 그래프가 지금 profile마다 따로 컴파일되고(`runner._graph_for`) 대화 하나가 checkpoint 하나를 씁니다. 도구가 고정되면 그래프를 하나로 두고 지시문·블록·모델만 실행 때 고르는 편이 재개 때 그래프가 어긋날 여지를 없앱니다. 모델 강도를 실행 때 바꿀 수 있는지와 함께 spec에서 정합니다
+* 회의 중 profile의 모델은 실측으로 고릅니다
+* 지시문을 합치면 답의 품질이 바뀔 수 있습니다. 기존 채팅 eval을 같은 셋으로 돌려 거짓 부재가 늘지 않는지 봅니다
+
+---
+
+* 선행: 없음
+* 후속: <issue id="1b84f9bc-3bc8-4f1f-9cb7-3f85b8b352d8" href="https://linear.app/minswon/issue/APP-929/채팅-agent의-heymoa-쓰기-provider">APP-929</issue>
+* PRD: docs `projects/PRO-56-인앱-에이전트-도구와-컨텍스트/prd.md`
+* 프로젝트 문서: docs `projects/PRO-56-인앱-에이전트-도구와-컨텍스트/docs/` (architecture · contract · observability)
+* 우선순위: 프로젝트 안에서 가를 근거가 없어 Medium으로 두었습니다
+
+Source: PRO-56-I02 · docs `projects/PRO-56-인앱-에이전트-도구와-컨텍스트/docs/issues/PRO-56-I02-ai-state-context-layers.md` @ `5a5505e`
+````
+
+### Linear 댓글 원문
+
+#### 댓글 93ec9162-e6ee-44c5-8d29-6b713e528c17
+
+```json
+{
+  "id": "93ec9162-e6ee-44c5-8d29-6b713e528c17",
+  "attachments": [],
+  "createdAt": "2026-10-09T23:22:53.840Z",
+  "updatedAt": "2026-10-09T23:22:53.814Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+## ⑤ 완료
+
+- 코드: `pro-56/인앱-에이전트-도구와-컨텍스트` 에 squash `59f983c3` (APP 브랜치와 트리 동일)
+- docs: `docs/pro-56/specs` 에 `a605d0f` — spec(측정 절·열린 질문 해소·성공 기준 전부 체크), measurement 리포트, 계약 사본
+- 검증: 전체 게이트 통과 (계약 테스트는 `DOCS_CONTRACT_REF=origin/docs/pro-56/specs` 기준 8/8)
+
+### 측정 (같은 시간대, 공통 140턴)
+| | 거짓 없음 | 첫 글자 p95 |
+|---|---|---|
+| 기준 `9559bdf` | 16 | 5743 ms |
+| 새 지시문 `5722832a` | 18 | 5476 ms |
+
+거짓 없음 차이는 유의하지 않음(p=0.80), 첫 글자 지연 퇴행 없음(짝 중앙값 −20 ms). 회의 effort 는 medium 유지.
+
+### 후속
+- 두 계열 채점(2-family grading)
+- 화면 항목 2건: 「요약」 문구, 단계 카드의 회의 이름
+```
+
+#### 댓글 0b6cd528-e3c5-4783-86d2-2ca56fc58210
+
+```json
+{
+  "id": "0b6cd528-e3c5-4783-86d2-2ca56fc58210",
+  "attachments": [],
+  "createdAt": "2026-10-06T11:34:14.689Z",
+  "updatedAt": "2026-10-06T11:34:14.661Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+**① 착수**
+
+plan: `feat/app-928/state-context-layers` @ `d4af62de` — `docs/issues/APP-928-state-context-layers/plan.md` (spec `251b450` 기준)
+
+순서는 아래와 같고, 단계마다 커밋 하나입니다.
+1. 바꾸기 전 기준선(TTFT p95, 거짓 부재, 캐시 비율)을 chat-agent-pool-201로 잽니다.
+2. 턴 요청에 `noteStates`와 `requestedAt`을 받습니다.
+3. profile 고르기를 네 축으로 바꿉니다.
+4. 도구를 카탈로그 한 벌로 고정합니다.
+5. 그래프를 하나로 합치고 모델을 턴마다 고릅니다.
+6. 지시문을 기본 지시문과 안내 절로 나눕니다.
+7. 상황 블록을 이력 뒤에 넣습니다.
+8. 보조 블록 두 소스를 넣습니다.
+9. 바꾼 뒤 측정하고, `meeting` profile 강도를 조정합니다.
+
+spec 이후 바뀐 것은 없습니다. 열린 질문 두 개는 답이 났습니다.
+- 측정 표본: 기존 케이스를 복제해 상태만 붙입니다.
+- 시간대: server가 `requestedAt`을 +09:00으로 싣습니다.
+
+PRO 브랜치 `pro-56/인앱-에이전트-도구와-컨텍스트`를 `dev`에서 새로 만들었습니다.
+```
+
+#### 댓글 a97ef155-2ddd-483a-ba0f-fe351ad73154
+
+```json
+{
+  "id": "a97ef155-2ddd-483a-ba0f-fe351ad73154",
+  "attachments": [],
+  "createdAt": "2026-10-06T11:25:42.074Z",
+  "updatedAt": "2026-10-06T11:25:42.015Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+**② 설계 확정**
+
+spec: docs `docs/app-928/state-context-layers` @ `8040c92` — `projects/PRO-56-인앱-에이전트-도구와-컨텍스트/spec/APP-928/spec.md` (계약 제안 `docs/openapi.yaml`)
+
+**정한 것**
+- 턴·재개 요청에 선택 필드 `noteStates: [{noteId, meetingStatus, analysisFlowStatus}]`를 더합니다. 값은 server 공개 계약 문자열을 그대로 받고, ai는 enum으로 묶지 않습니다. 필드가 없으면 지금처럼 범위로만 고릅니다.
+- profile은 다섯 개이고, 처음 맞는 것을 고릅니다.
+  - 회의 중: `meetingStatus`가 IN_PROGRESS 또는 PAUSED
+  - 검토: `analysisFlowStatus`가 REVIEWABLE
+  - 노트 → 프로젝트 → 워크스페이스
+  - `analysisFlowStatus`로는 회의 진행을 판정하지 않습니다.
+- 도구는 카탈로그 한 벌로 고정합니다(meetings, knowledge 탐색과 linear, github). 프로젝트가 없을 때 knowledge를 숨기는 규칙과 연동 키 규칙은 범위 규칙이라 그대로 둡니다.
+- 채팅 그래프를 하나로 합칩니다. 안내 절, 보조 블록, 모델 강도는 턴마다 profile에서 읽습니다. 그래서 승인 재개 때 profile이 바뀌어도 그래프가 어긋나지 않습니다.
+- 지시문은 `chat/base`와 profile별 `chat/guide/<profile>`로 나눕니다.
+- 상황 블록과 보조 블록은 이력 뒤, 이번 질문 앞에 둡니다. checkpoint에는 저장하지 않습니다. 시각과 최근 전사가 턴마다 바뀌어도 이력 캐시는 유지됩니다.
+- 보조 블록은 둘입니다. 회의 중에는 최근 확정 전사를, 검토에는 분석 개요와 이름 없는 화자 수, 담당·기한이 빈 승인 할 일 수를 싣습니다. 이름 없는 화자는 APP-927이 더하는 `speakerAssigned`로 셉니다.
+- 회의 중 profile의 모델 강도는 note와 같은 값으로 시작합니다. 첫 글자 지연과 거짓 부재를 잰 뒤 정합니다.
+- 배포는 **ai가 먼저**입니다. ai 요청 스키마가 모르는 필드를 거절(`extra="forbid"`)하기 때문입니다. server 담당과 합의했습니다.
+
+**일부러 안 한 것**
+- 검토 요약과 할 일 담당·기한을 server 구조화 값으로 싣는 일: APP-927 내부 읽기 경로가 배포된 뒤 후속 이슈에서 소스 자료만 바꿉니다.
+- 쓰기 도구와 heymoa provider: APP-929
+- 화면 식별 값(`surface`), 관계 조회 재귀 쿼리
+
+**열린 질문**
+- 회의 중·검토 상태의 측정 표본을 어디서 얻을지
+- 상황 블록 시각의 시간대
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-928",
+  "uuid": "6e5220e8-de2f-4262-a54c-12aca6df318c",
+  "title": "채팅 agent의 상태별 컨텍스트와 지시문 층",
+  "priority": {
+    "value": 3,
+    "name": "Medium"
+  },
+  "url": "https://linear.app/minswon/issue/APP-928/채팅-agent의-상태별-컨텍스트와-지시문-층",
+  "gitBranchName": "feature/app-928-채팅-agent의-상태별-컨텍스트와-지시문-층",
+  "createdAt": "2026-10-06T10:33:36.521Z",
+  "updatedAt": "2026-10-09T23:22:54.911Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-09T23:22:54.889Z",
+  "startedAt": "2026-10-06T11:32:38.840Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-ai",
+    "Feature"
+  ],
+  "attachments": [
+    {
+      "id": "841d5d0d-03b4-46e4-a968-4efc0d78b848",
+      "title": "[APP-928] 채팅 agent의 상태별 컨텍스트와 지시문 층",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-ai/pull/257"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-06T10:33:36.521Z",
+      "endedAt": "2026-10-06T11:32:38.860Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-06T11:32:38.860Z",
+      "endedAt": "2026-10-09T23:22:54.906Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-09T23:22:54.906Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "이민형",
+  "createdById": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "assignee": "이민형",
+  "assigneeId": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "project": "[PRO-56] 인앱 에이전트 도구와 컨텍스트",
+  "projectId": "63a78939-3f66-4ad6-a11f-084c240ba211",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "696183c3-d16d-46db-be01-647f95ad40f6",
+  "relations": {
+    "blocks": [
+      {
+        "id": "APP-929",
+        "title": "채팅 agent의 heymoa 쓰기 provider"
+      }
+    ],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-927",
+        "title": "에이전트 쓰기용 내부 경로와 턴 노트 상태"
+      },
+      {
+        "id": "APP-1049",
+        "title": "인앱 에이전트 내부 경로 — 모듈 구조 위 재구현과 dev 병합"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```
