@@ -618,6 +618,12 @@ components:
           - $ref: '#/components/schemas/MeetingProposalReferenceBody'
           - type: 'null'
           default: null
+        taskStatus:
+          description: ACTION_ITEM에 연결된 실제 업무 상태다. server가 원본 명제 참조로 조회한다. 생략 또는 null은 상태 미상이며 명제의 CLOSED로 완료를 추정하지 않는다. COMPLETED인 할 일은 관계 후보의 양쪽에서 제외한다. 다른 명제 종류는 생략하거나 null로 보낸다.
+          anyOf:
+          - $ref: '#/components/schemas/ProjectTaskStatus'
+          - type: 'null'
+          default: null
       required:
       - reference
       - kind
@@ -800,30 +806,17 @@ components:
       description: workspaceId·requestedBy 는 서버 지식 조회의 권한 문맥이고 requestedBy 는 회의 시작자다. 결과를 바꾸지 않으므로 inputs 밖에 두며
         inputVersion 에 들어가지 않는다.
     MeetingLinkBody:
-      description: 이번 노트 명제 → 앞선 노트 명제. 약한 관계는 보내지 않는다. server 는 target 을 조회 때 같은 프로젝트에서 못 찾으면 내지 않는다.
+      description: 이번 명제의 이어짐이다(APP-604). 새 생성은 SUCCEEDS를 전송하며 대상 종료 효과가 없다. 같은 회의·이전 회의 명제와 승격 항목을 대상으로 한다. 옛 보관 결과의 강한 관계도 재전송 중에는 받는다. server가 대상을 못 찾으면 그 항목만 버린다.
       additionalProperties: false
       properties:
         source:
           $ref: '#/components/schemas/MeetingProposalReferenceBody'
         target:
-          additionalProperties: false
-          properties:
-            noteId:
-              $ref: '#/components/schemas/MeetingTsidWire'
-            proposalId:
-              $ref: '#/components/schemas/MeetingTsidWire'
-            revision:
-              type: integer
-              exclusiveMinimum: 0
-          required:
-          - noteId
-          - proposalId
-          - revision
-          type: object
+          $ref: '#/components/schemas/MeetingLinkTargetBody'
         kind:
           type: string
           pattern: ^[A-Z][A-Z0-9_]*$
-          description: 바꿈 SUPERSEDES·CANCELS, 닫음 COMPLETES·RESOLVES. server 는 문자열로 받아 그대로 낸다.
+          description: 새 생성의 약한 이어짐은 SUCCEEDS다. 옛 보관 결과의 SUPERSEDES·CANCELS·COMPLETES·RESOLVES도 전환 중 재전송한다. server는 문자열을 보존한다.
         evidenceSequences:
           items:
             type: integer
@@ -840,8 +833,43 @@ components:
       - evidenceSequences
       - reason
       type: object
+    MeetingLinkTargetBody:
+      description: 회의 명제는 noteId·proposalId·revision, 승격 항목은 type APPROVED·itemId·revision으로 가리킨다. noteId가 현재 노트면 같은 회의 명제다. 같은 프로젝트의 대상만 허용한다.
+      oneOf:
+      - additionalProperties: false
+        properties:
+          noteId:
+            $ref: '#/components/schemas/MeetingTsidWire'
+          proposalId:
+            $ref: '#/components/schemas/MeetingTsidWire'
+          revision:
+            type: integer
+            exclusiveMinimum: 0
+        required: [noteId, proposalId, revision]
+        type: object
+      - $ref: '#/components/schemas/ProjectApprovedReferenceBody'
+    MeetingConflictBody:
+      description: 강한 관계 하나다(APP-604). 조건표를 통과한 충돌·대체·취소·해결만 전송하며 약한 이어짐은 meetingLinks에 둔다. 구체적인 대체 방안을 명시한 경우만 SUPERSEDES이며 대안 없는 철회는 CANCELS다. 같은 쌍을 양쪽 목록에 중복 전송하지 않는다. 관계 제안만으로 대상 상태나 사람 승인을 바꾸지 않는다.
+      additionalProperties: false
+      properties:
+        source:
+          $ref: '#/components/schemas/MeetingProposalReferenceBody'
+        target:
+          $ref: '#/components/schemas/MeetingLinkTargetBody'
+        kind:
+          type: string
+          enum: [CONFLICTS_WITH, SUPERSEDES, CANCELS, RESOLVES]
+        evidenceSequences:
+          type: array
+          items:
+            type: integer
+        reason:
+          type: string
+          minLength: 1
+      required: [source, target, kind, evidenceSequences, reason]
+      type: object
     AgendaLinkBody:
-      description: 이번 노트 안건 → 앞선 노트 안건(이어짐 한 갈래). source 는 agendaId 와 ref 중 정확히 하나이고, ref 는 같은 요청 sections 에 있어야 풀린다. 어기면 server 가 그 연결만 버린다.
+      description: 이번 안건이 이어받는 바로 앞 안건 하나다(APP-604). source와 target은 각각 agendaId와 ref 중 정확히 하나만 값이 있다. target.noteId가 현재 노트면 같은 회의의 앞선 안건이다. ref는 같은 SUMMARY sections에서 푼다. 자기 연결·뒤 안건 연결·순환·안건별 복수 연결을 내지 않으며 잘못된 대상은 그 연결만 버린다.
       additionalProperties: false
       properties:
         source:
@@ -862,10 +890,16 @@ components:
             noteId:
               $ref: '#/components/schemas/MeetingTsidWire'
             agendaId:
-              $ref: '#/components/schemas/MeetingTsidWire'
+              anyOf:
+              - $ref: '#/components/schemas/MeetingTsidWire'
+              - type: 'null'
+            ref:
+              anyOf:
+              - type: string
+                maxLength: 100
+              - type: 'null'
           required:
           - noteId
-          - agendaId
           type: object
       required:
       - source
@@ -910,6 +944,11 @@ components:
                 items:
                   $ref: '#/components/schemas/MeetingPriorStatementBody'
                 type: array
+              previous:
+                description: 이 안건의 바로 앞 안건이다. 옛 server가 생략하거나 null이면 알려진 연결이 없다. ancestors는 이 참조를 priorNotes 안에서 따라가며 얻는다.
+                anyOf:
+                - $ref: '#/components/schemas/MeetingPriorAgendaLinkBody'
+                - type: 'null'
             required:
             - agendaId
             - title
@@ -932,6 +971,12 @@ components:
                 type: string
               status:
                 type: string
+              taskStatus:
+                description: ACTION_ITEM에 연결된 실제 업무 상태다. 현재 명제의 taskStatus와 의미가 같으며 생략 또는 null은 미상이다. 다른 명제 종류는 생략하거나 null로 보낸다.
+                anyOf:
+                - $ref: '#/components/schemas/ProjectTaskStatus'
+                - type: 'null'
+                default: null
               evidence:
                 items:
                   additionalProperties: false
@@ -968,6 +1013,16 @@ components:
       - agendas
       - proposals
       type: object
+    MeetingPriorAgendaLinkBody:
+      description: 저장된 지난 안건의 바로 앞 안건 참조다. priorNotes에 없는 조상은 추측하거나 다른 프로젝트에서 보충하지 않는다.
+      additionalProperties: false
+      properties:
+        noteId:
+          $ref: '#/components/schemas/MeetingTsid'
+        agendaId:
+          $ref: '#/components/schemas/MeetingTsid'
+      required: [noteId, agendaId]
+      type: object
     MeetingPriorStatementBody:
       description: 앞선 노트 안건의 설명·결론·남은 일 한 문장이다. 회의 간 연결은 text 만 읽는다.
       additionalProperties: false
@@ -983,27 +1038,38 @@ components:
       - proposalIds
       type: object
     MeetingRelationsBody:
-      description: 프로젝트 대비다. 회의 안 관계는 실시간 흐름이 server 원장에 쌓으므로 여기 싣지 않는다.
+      description: 화자 분리 뒤 요청 B의 충돌·해결·이어짐이다(APP-604). 요청 A는 SUMMARY만, 요청 B는 RELATIONS·ITEM_ENRICHMENT다. 전환 중 server는 옛 배정도 받는다. 같은 회의 명제는 뒤 명제마다 강한 관계 중 가장 최근 앞 명제 하나만 연결하고 강한 관계가 없을 때만 가장 최근 SUCCEEDS 하나를 남긴다. server는 AI가 고른 대상과 종류를 보존한다. 완료된 할 일·실행·구체화·중복은 판정에서 제외하며 취소에 한해 뒤 결정→앞 할 일을 허용한다.
       additionalProperties: false
       properties:
         projectRelations:
           items:
             $ref: '#/components/schemas/MeetingProjectRelationBody'
           type: array
+          deprecated: true
+          description: 새 생성은 빈 목록이다. 옛 보관분의 재전송은 원래 내용을 유지한다.
         taskChanges:
           items:
             $ref: '#/components/schemas/MeetingTaskChangeBody'
           type: array
+          deprecated: true
+          description: 새 생성은 빈 목록이다. 옛 보관분의 재전송은 원래 내용을 유지한다.
+        conflicts:
+          items:
+            $ref: '#/components/schemas/MeetingConflictBody'
+          type: array
+          default: []
+          description: 엄격한 조건표를 통과한 강한 관계다. 일부만 해결했거나 명시적 배제·대체가 없으면 강한 관계 대신 meetingLinks의 SUCCEEDS로 전송한다.
         meetingLinks:
           items:
             $ref: '#/components/schemas/MeetingLinkBody'
           type: array
-          description: 이번 노트 명제 → 앞선 노트 명제의 강한 관계다(APP-827). 앞선 노트가 없거나 연결 호출이 실패하면 빈 목록이다.
+          description: 같은 대상을 계속 다루는 약한 이어짐도 서버 저장을 위해 전송한다(APP-604). 새 생성은 SUCCEEDS를 사용하며 상태 종료 효과가 없다. 빈 목록만으로 판정 성공이나 충돌 없음을 뜻하지 않는다.
         agendaLinks:
           items:
             $ref: '#/components/schemas/AgendaLinkBody'
           type: array
-          description: 이번 노트 안건 → 앞선 노트 안건의 이어짐이다(APP-827). 새 안건은 같은 요청 SUMMARY 의 sections ref 로 가리킨다.
+          deprecated: true
+          description: SUMMARY로 옮겼다(APP-604). 새 생성은 빈 목록이며 옛 보관분만 원래 내용을 재전송한다.
       required:
       - projectRelations
       - taskChanges
@@ -1215,7 +1281,7 @@ components:
       - result
       type: object
     MeetingSummaryBody:
-      description: 안건 요약이다. 안건은 확정(APP-1054)이 정하고, 요약은 안건마다 설명·결론·남은 것을 문장으로 쓴다. 문장은 근거 명제 참조만 담고 새 명제를 만들지 않는다. server 는 가장 최근 SUMMARY 요청의 callback 일 때 이 sections 로 노트 안건 행을 교체한다.
+      description: 요청 A의 회의록 헤드라인·정리·안건 요약과 안건 연결이다(APP-604). 회의록 정리는 abstract이며 server의 lead가 된다. 세부 결정·할 일은 명제 카드가 보여 준다. server는 가장 최근 SUMMARY callback일 때 sections로 노트 안건을 교체하고 같은 callback의 ref를 풀어 agendaLinks를 저장한다. 계약→server 동시 수용→ai→web→server 옛 칸 제거 순서로 배포한다.
       additionalProperties: false
       properties:
         asOfSequence:
@@ -1225,12 +1291,25 @@ components:
           anyOf:
           - type: string
           - type: 'null'
-          description: 회의 한 줄 요약(평문)이다. 섹션이 없으면(명제가 없거나 「안건 없음」으로 확정한 회의) null 일 수 있다. 섹션이 있으면 비지 않는다.
+          description: 회의 내용을 구별하는 제목감이다. server는 노트 제목이 비었을 때만 제목으로 쓴다. 섹션이 없으면 null일 수 있고 섹션이 있으면 비지 않는다.
+        abstract:
+          anyOf:
+          - type: string
+            minLength: 1
+          - type: 'null'
+          description: 이 회의에서 무엇을 논의했는지 핵심을 설명하는 두세 문장이다. 안건 연결은 넣지 않는다. 옛 callback은 생략할 수 있고 빈 회의·생성 실패는 null일 수 있다.
+        agendaLinks:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgendaLinkBody'
+          default: []
+          description: 같은 회의·이전 회의를 합쳐 source마다 바로 앞 단계 하나만 남긴 안건 사슬이다.
         decisions:
           items:
             $ref: '#/components/schemas/MeetingSummarySentenceBody'
           type: array
-          description: 회의 전체의 최종 결정이다. 같은 대상을 여러 번 정했으면 마지막 결정만 남는다. 어느 안건에도 없는 명제도 가리킬 수 있다.
+          deprecated: true
+          description: 새 생성은 빈 목록이다. 전환 중 옛 보관분 재전송만 원래 내용을 유지한다.
         sections:
           items:
             $ref: '#/components/schemas/MeetingSummarySectionBody'
@@ -1271,21 +1350,26 @@ components:
           items:
             $ref: '#/components/schemas/MeetingSummarySentenceBody'
           type: array
-          description: 해석이 실패하면 빈 목록일 수 있다.
+          deprecated: true
+          description: 제목과 summary로 간소화했다(APP-604). 새 생성은 빈 목록이며 옛 보관분은 원래 내용을 유지한다.
         conclusions:
           items:
             $ref: '#/components/schemas/MeetingSummarySentenceBody'
           type: array
+          deprecated: true
+          description: 새 생성은 빈 목록이다. 결정·할 일은 명제 카드가 보여 준다.
         summary:
           anyOf:
           - type: string
             maxLength: 1000
           - type: 'null'
-          description: 안건 한 줄 요약(한 문장, 40자 안팎). 못 만들면 null 이다. server 는 빈 문자열도 null 로 저장한다(APP-1074).
+          description: 사용자가 이해할 안건의 핵심 요약이다(APP-604). 문장 수 제약이 없으며 모든 명제를 담지 않는다. 못 만들면 null이고 server는 빈 문자열도 null로 저장한다.
         openItems:
           items:
             $ref: '#/components/schemas/MeetingSummarySentenceBody'
           type: array
+          deprecated: true
+          description: 새 생성은 빈 목록이다. 열린 질문·이슈는 명제 카드가 보여 준다.
       required:
       - agendaId
       - ref
