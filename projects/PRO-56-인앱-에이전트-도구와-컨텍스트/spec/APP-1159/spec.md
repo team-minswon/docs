@@ -2,11 +2,11 @@
 
 > 질문에 필요한 자료를 권한과 원본 조건으로 좁혀 읽고, 연결 경로와 근거 및 확인하지 못한 범위를 함께 반환한다.
 
-- 갱신: 2026-10-17
+- 갱신: 2026-10-18
 - 이슈: [APP-1159](https://linear.app/minswon/issue/APP-1159)
 - 프로젝트: [PRO-56 인앱 에이전트 도구와 컨텍스트](../../prd.md)
 - 영향받는 서비스: heymoa-server · heymoa-ai
-- 계약 변경: server 내부 조회 REST 추가. 기존 조회 계약은 유지한다.
+- 계약 변경: `/internal/v2/.../query/...` 내부 조회 REST 추가. 사용 중인 v1 조회 계약은 유지하고 현재 정본과 맞지 않는 옛 사전 안건 CRUD는 제거한다.
 - 근거 계약·ADR: [계약 소유와 동기화 방향](../../../../contracts/README.md) · [server와 AI 경계](../../../../contracts/server-ai.md)
 - 읽은 문서: docs `origin/main @ a16a4e0`
 
@@ -80,7 +80,11 @@ callback은 기존 Reader로 해석한다. 최근 요청의 RELATIONS가 실패�
 
 ### 코드 배치와 호환성
 
-새 내부 Controller와 DTO는 `api`, 유스케이스·공유 Handler·조회 포트는 `core`의 에이전트 컨텍스트 도메인, 원본 조건과 페이지를 적용하는 DAO는 `persistence`에 둔다. 기존 서비스 사이의 직접 호출을 추가하지 않는다. 공유할 로직은 Handler로 내린다. 모듈 의존 방향과 기존 API 소비자는 유지한다.
+새 채팅 조회는 `/internal/v2/.../query/...`로 발행한다. 사용 중이거나 현재 원본으로 유효한 기존 `/internal/v1/...` 경로·요청·응답은 유지하며 v1에 새 query 별칭이나 리다이렉트를 추가하지 않는다. 기존 AI의 Graph는 v1의 `truncated`·`truncatedAtHop` 계약을 계속 사용한다. v2의 목표 조건·종료 사유·continuation은 APP-1160의 전용 DTO와 이어 읽기로 소비한다. API 버전은 원본 데이터의 approvalVersion·revision과 별개다.
+
+새 내부 Controller와 DTO는 `api`, 유스케이스·공유 Handler·조회 포트는 `core`의 에이전트 컨텍스트 도메인, 원본 조건과 페이지를 적용하는 DAO는 `persistence`에 둔다. 기존 서비스 사이의 직접 호출을 추가하지 않는다. 공유할 로직은 Handler로 내린다. 모듈 안에서 버전별 Service·DAO를 복제하지 않으며, 조건 계산과 투영, v2 안의 프로젝트 승인 판 검사, v1·v2 승인 Graph의 BFS는 기존 Handler와 원본별 DAO에서 공유한다. 원본 명제의 판 키·사건 순번 기반 BFS와 v1의 멤버 검사·승인 판 검사는 각 경계에 유지한다. 전체 viewer와 헤더 페이지, 사건 증분 피드와 관계 탐색, 주변 연결과 outgoing처럼 범위·목적이 다른 조회는 각각 유지한다. 모듈 의존 방향과 기존 API 소비자는 유지한다.
+
+옛 사전 안건의 content·createdBy 기반 채팅 GET(turnId)·생성·단건 수정·삭제는 현재 정본 안건을 누락하므로 경로와 전용 처리 코드를 제거한다. 정본 안건 GET/PUT와 공개 GET, 기존 DB 행은 유지한다. 단순히 소비 코드에서 호출을 찾지 못한 유효한 v1 조회는 제거하지 않는다. 승인 지식의 기존 세 커서(afterItemId·afterRelationId·afterEvidenceId)는 approvalVersion 없이 재개하면 400으로 거절하고 판 변경은 기존 409로 알린다.
 
 server 계약을 먼저 추가하고 AI의 APP-1160이 이후 적용한다. 새 내부 API의 문서화 테스트에서 REST 계약을 생성해 공용 docs에 반영한다. 의미 검색의 모델 선택과 AI 도구 실행 루프는 이번 server 구현에서 바꾸지 않는다.
 
@@ -118,7 +122,7 @@ AI의 질문 분류·의미 검색·모델과 재정렬기 선택·후보 보충
 - [x] 동명이인·미지정 화자·발언자와 담당자·노트 카드 밖 원문을 구분한다.
 - [x] `spotlessCheck build`, `clean openapi3`, 생성 계약 검증과 AI pair 검사 결과를 실제 실행 여부와 함께 남긴다.
 
-검증은 서버의 실제 DB·HTTP 및 전체 테스트 3,527건, 최종 생성 계약과 AI 담당자의 HTTP 기록
+검증은 서버의 실제 DB·HTTP 및 전체 테스트, 최종 생성 계약과 AI 담당자의 HTTP 기록
 소비자 대조까지 수행했다. 합성 자료에서 제한 조회의 반환량·응답량 감소를 확인했으며,
 실행 계획의 정렬·전체 개수 집계는 여전히 허용 범위의 행을 읽는다. 반환 한도를 검사량의 상한으로
 해석하지 않는다. AI는 기존 봉투와 개별 값을 파싱했지만 신규 전체 페이지 DTO·이어 읽기는
