@@ -1,0 +1,1349 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NOTE_DELETION_RECONNECTION result — implementation review proposal",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "operationId": {
+      "$ref": "#/$defs/MeetingTsid"
+    },
+    "inputVersion": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "projectId": {
+      "$ref": "#/$defs/MeetingTsid"
+    },
+    "baseApprovalVersion": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "outcome": {
+      "enum": [
+        "COMPLETED",
+        "PARTIAL",
+        "UNKNOWN"
+      ]
+    },
+    "assessments": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Assessment"
+      }
+    },
+    "removeLinks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Assessment"
+      }
+    },
+    "upsertLinks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/UpsertLink"
+      }
+    },
+    "unresolvedLinks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/LinkKey"
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "complete": {
+          "type": "boolean"
+        },
+        "expectedLinks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "assessedLinks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknownLinks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "candidateCoverageComplete": {
+          "type": "boolean"
+        },
+        "assessedCandidateScopeRefs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "complete",
+        "expectedLinks",
+        "assessedLinks",
+        "unknownLinks",
+        "candidateCoverageComplete",
+        "assessedCandidateScopeRefs"
+      ]
+    }
+  },
+  "required": [
+    "operationId",
+    "inputVersion",
+    "projectId",
+    "baseApprovalVersion",
+    "outcome",
+    "assessments",
+    "removeLinks",
+    "upsertLinks",
+    "unresolvedLinks",
+    "coverage"
+  ],
+  "$defs": {
+    "AgendaBody": {
+      "properties": {
+        "agendaId": {
+          "$ref": "#/$defs/MeetingTsid"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "title": "Title"
+        },
+        "completed": {
+          "type": "boolean",
+          "title": "Completed"
+        },
+        "proposalIds": {
+          "items": {
+            "$ref": "#/$defs/MeetingTsid"
+          },
+          "type": "array",
+          "title": "Proposalids"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "agendaId",
+        "title",
+        "completed",
+        "proposalIds"
+      ],
+      "title": "AgendaBody"
+    },
+    "AgendaEnd": {
+      "properties": {
+        "noteId": {
+          "$ref": "#/$defs/MeetingTsid"
+        },
+        "agendaId": {
+          "$ref": "#/$defs/MeetingTsid"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "noteId",
+        "agendaId"
+      ],
+      "title": "AgendaEnd"
+    },
+    "ApplyStatus": {
+      "type": "string",
+      "enum": [
+        "IN_PROGRESS",
+        "APPLIED",
+        "PARTIAL_RECORDED",
+        "REJECTED_OUTPUT",
+        "REJECTED_STALE",
+        "REJECTED_INVALID"
+      ],
+      "title": "ApplyStatus"
+    },
+    "ApprovedEnd": {
+      "properties": {
+        "itemId": {
+          "$ref": "#/$defs/MeetingTsid"
+        },
+        "revision": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "title": "Revision"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "itemId",
+        "revision"
+      ],
+      "title": "ApprovedEnd"
+    },
+    "ApprovedItemBody": {
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/KnowledgeReferenceBody"
+        },
+        "kind": {
+          "$ref": "#/$defs/ProposalKind"
+        },
+        "content": {
+          "type": "string",
+          "title": "Content"
+        },
+        "current": {
+          "type": "boolean",
+          "title": "Current"
+        },
+        "taskStatus": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TaskStatus"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "assignee": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/_KnowledgeAssigneeBody"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "due": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Due"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/KnowledgeTsid"
+          },
+          "type": "array",
+          "title": "Evidence"
+        }
+      },
+      "type": "object",
+      "required": [
+        "reference",
+        "kind",
+        "content",
+        "current",
+        "taskStatus",
+        "evidence"
+      ],
+      "title": "ApprovedItemBody"
+    },
+    "CitationRole": {
+      "type": "string",
+      "enum": [
+        "SUPPORTS",
+        "REFUTES",
+        "CONDITIONS",
+        "RETRACTS",
+        "REFERENCES"
+      ],
+      "title": "CitationRole"
+    },
+    "CloseReason": {
+      "type": "string",
+      "enum": [
+        "RETRACTED",
+        "RESOLVED"
+      ],
+      "title": "CloseReason"
+    },
+    "KnowledgeReferenceBody": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "APPROVED",
+          "title": "Type"
+        },
+        "itemId": {
+          "$ref": "#/$defs/KnowledgeTsid"
+        },
+        "revision": {
+          "type": "integer",
+          "maximum": 9223372036854776000,
+          "minimum": 1,
+          "title": "Revision"
+        }
+      },
+      "type": "object",
+      "required": [
+        "type",
+        "itemId",
+        "revision"
+      ],
+      "title": "KnowledgeReferenceBody"
+    },
+    "KnowledgeTsid": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{13}$"
+    },
+    "MeetingInputBody": {
+      "properties": {
+        "noteId": {
+          "$ref": "#/$defs/MeetingTsid"
+        },
+        "projectId": {
+          "$ref": "#/$defs/MeetingTsid"
+        },
+        "read": {
+          "$ref": "#/$defs/_SourceReadBody"
+        },
+        "proposals": {
+          "items": {
+            "$ref": "#/$defs/_MeetingProposalBody"
+          },
+          "type": "array",
+          "title": "Proposals"
+        },
+        "utterances": {
+          "items": {
+            "$ref": "#/$defs/_MeetingUtteranceBody"
+          },
+          "type": "array",
+          "title": "Utterances"
+        },
+        "speakers": {
+          "items": {
+            "$ref": "#/$defs/_MeetingSpeakerBody"
+          },
+          "type": "array",
+          "title": "Speakers"
+        },
+        "analysisDate": {
+          "type": "string",
+          "format": "date",
+          "title": "Analysisdate"
+        },
+        "approvalVersion": {
+          "$ref": "#/$defs/_NonNegative"
+        },
+        "participants": {
+          "items": {
+            "$ref": "#/$defs/_MeetingParticipantBody"
+          },
+          "type": "array",
+          "title": "Participants"
+        },
+        "agendas": {
+          "items": {
+            "$ref": "#/$defs/_MeetingAgendaBody"
+          },
+          "type": "array",
+          "title": "Agendas"
+        },
+        "priorNotes": {
+          "items": {
+            "$ref": "#/$defs/_PriorNoteBody"
+          },
+          "type": "array",
+          "title": "Priornotes",
+          "default": []
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "noteId",
+        "projectId",
+        "read",
+        "proposals",
+        "utterances",
+        "speakers",
+        "analysisDate",
+        "approvalVersion",
+        "participants",
+        "agendas"
+      ],
+      "title": "MeetingInputBody"
+    },
+    "MeetingTsid": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{13}$"
+    },
+    "ParticipantKind": {
+      "type": "string",
+      "enum": [
+        "USER",
+        "GUEST"
+      ],
+      "title": "ParticipantKind",
+      "description": "회의를 넘어 같은 사람을 가리키는 식별자의 종류입니다."
+    },
+    "ProposalEnd": {
+      "properties": {
+        "noteId": {
+          "$ref": "#/$defs/MeetingTsid"
+        },
+        "proposalId": {
+          "$ref": "#/$defs/MeetingTsid"
+        },
+        "revision": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "title": "Revision"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "noteId",
+        "proposalId",
+        "revision"
+      ],
+      "title": "ProposalEnd"
+    },
+    "ProposalKind": {
+      "type": "string",
+      "enum": [
+        "AGENDA",
+        "DECISION",
+        "ACTION_ITEM",
+        "ISSUE",
+        "QUESTION",
+        "STATUS_REPORT",
+        "INSIGHT"
+      ],
+      "title": "ProposalKind"
+    },
+    "ProposalStatus": {
+      "type": "string",
+      "enum": [
+        "OPEN",
+        "CLOSED"
+      ],
+      "title": "ProposalStatus"
+    },
+    "TargetBody": {
+      "properties": {
+        "inputs": {
+          "$ref": "#/$defs/MeetingInputBody"
+        },
+        "currentAgendas": {
+          "items": {
+            "$ref": "#/$defs/AgendaBody"
+          },
+          "type": "array",
+          "title": "Currentagendas"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "inputs",
+        "currentAgendas"
+      ],
+      "title": "TargetBody"
+    },
+    "TaskStatus": {
+      "type": "string",
+      "enum": [
+        "OPEN",
+        "COMPLETED",
+        "CANCELLED"
+      ],
+      "title": "TaskStatus"
+    },
+    "_AppliedRangeBody": {
+      "properties": {
+        "runId": {
+          "$ref": "#/$defs/MeetingTsid"
+        },
+        "fromSequence": {
+          "$ref": "#/$defs/_Positive"
+        },
+        "toSequence": {
+          "$ref": "#/$defs/_Positive"
+        },
+        "status": {
+          "$ref": "#/$defs/ApplyStatus"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "runId",
+        "fromSequence",
+        "toSequence",
+        "status"
+      ],
+      "title": "_AppliedRangeBody"
+    },
+    "_KnowledgeAssigneeBody": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/_PersonAssigneeBody"
+        },
+        {
+          "$ref": "#/$defs/_SpeakerLabelAssigneeBody"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "type",
+        "mapping": {
+          "GUEST": "#/components/schemas/_PersonAssigneeBody",
+          "SPEAKER_LABEL": "#/components/schemas/_SpeakerLabelAssigneeBody",
+          "USER": "#/components/schemas/_PersonAssigneeBody"
+        }
+      }
+    },
+    "_MeetingAgendaBody": {
+      "properties": {
+        "agendaId": {
+          "$ref": "#/$defs/MeetingTsid"
+        },
+        "content": {
+          "type": "string",
+          "title": "Content"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "agendaId",
+        "content"
+      ],
+      "title": "_MeetingAgendaBody"
+    },
+    "_MeetingParticipantBody": {
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/ParticipantKind"
+        },
+        "id": {
+          "$ref": "#/$defs/MeetingTsid"
+        },
+        "name": {
+          "type": "string",
+          "title": "Name"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "name"
+      ],
+      "title": "_MeetingParticipantBody"
+    },
+    "_MeetingProposalBody": {
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/_ProposalReferenceBody"
+        },
+        "kind": {
+          "$ref": "#/$defs/ProposalKind"
+        },
+        "content": {
+          "type": "string",
+          "title": "Content"
+        },
+        "status": {
+          "$ref": "#/$defs/ProposalStatus"
+        },
+        "closeReason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CloseReason"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/_OriginalCitationBody"
+          },
+          "type": "array",
+          "title": "Citations"
+        },
+        "resolves": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/_ProposalReferenceBody"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "taskStatus": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TaskStatus"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "reference",
+        "kind",
+        "content",
+        "status",
+        "closeReason",
+        "citations"
+      ],
+      "title": "_MeetingProposalBody"
+    },
+    "_MeetingSpeakerBody": {
+      "properties": {
+        "id": {
+          "type": "string",
+          "title": "Id"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "_MeetingSpeakerBody"
+    },
+    "_MeetingUtteranceBody": {
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/MeetingTsid"
+        },
+        "sequence": {
+          "$ref": "#/$defs/_Positive"
+        },
+        "text": {
+          "type": "string",
+          "title": "Text"
+        },
+        "speakerId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Speakerid"
+        },
+        "startedAtMs": {
+          "$ref": "#/$defs/_NonNegative"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "id",
+        "sequence",
+        "text",
+        "speakerId",
+        "startedAtMs"
+      ],
+      "title": "_MeetingUtteranceBody"
+    },
+    "_NonNegative": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "_OriginalCitationBody": {
+      "properties": {
+        "segmentId": {
+          "$ref": "#/$defs/MeetingTsid"
+        },
+        "role": {
+          "$ref": "#/$defs/CitationRole"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "segmentId",
+        "role"
+      ],
+      "title": "_OriginalCitationBody"
+    },
+    "_PersonAssigneeBody": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "USER",
+            "GUEST"
+          ],
+          "title": "Type"
+        },
+        "id": {
+          "$ref": "#/$defs/KnowledgeTsid"
+        },
+        "name": {
+          "type": "string",
+          "title": "Name"
+        }
+      },
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "name"
+      ],
+      "title": "_PersonAssigneeBody"
+    },
+    "_Positive": {
+      "type": "integer",
+      "exclusiveMinimum": 0
+    },
+    "_PriorAgendaBody": {
+      "properties": {
+        "agendaId": {
+          "$ref": "#/$defs/MeetingTsid"
+        },
+        "title": {
+          "type": "string",
+          "title": "Title"
+        },
+        "completed": {
+          "type": "boolean",
+          "title": "Completed"
+        },
+        "proposalIds": {
+          "items": {
+            "$ref": "#/$defs/MeetingTsid"
+          },
+          "type": "array",
+          "title": "Proposalids"
+        },
+        "description": {
+          "items": {
+            "$ref": "#/$defs/_PriorStatementBody"
+          },
+          "type": "array",
+          "title": "Description"
+        },
+        "conclusions": {
+          "items": {
+            "$ref": "#/$defs/_PriorStatementBody"
+          },
+          "type": "array",
+          "title": "Conclusions"
+        },
+        "openItems": {
+          "items": {
+            "$ref": "#/$defs/_PriorStatementBody"
+          },
+          "type": "array",
+          "title": "Openitems"
+        },
+        "previous": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/_PriorAgendaLinkBody"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "agendaId",
+        "title",
+        "completed",
+        "proposalIds",
+        "description",
+        "conclusions",
+        "openItems"
+      ],
+      "title": "_PriorAgendaBody"
+    },
+    "_PriorAgendaLinkBody": {
+      "properties": {
+        "noteId": {
+          "$ref": "#/$defs/MeetingTsid"
+        },
+        "agendaId": {
+          "$ref": "#/$defs/MeetingTsid"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "noteId",
+        "agendaId"
+      ],
+      "title": "_PriorAgendaLinkBody"
+    },
+    "_PriorEvidenceBody": {
+      "properties": {
+        "sequence": {
+          "$ref": "#/$defs/_Positive"
+        },
+        "speakerId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Speakerid"
+        },
+        "text": {
+          "type": "string",
+          "title": "Text"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "sequence",
+        "speakerId",
+        "text"
+      ],
+      "title": "_PriorEvidenceBody"
+    },
+    "_PriorNoteBody": {
+      "properties": {
+        "noteId": {
+          "$ref": "#/$defs/MeetingTsid"
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time",
+          "title": "Startedat"
+        },
+        "speakers": {
+          "items": {
+            "$ref": "#/$defs/_MeetingSpeakerBody"
+          },
+          "type": "array",
+          "title": "Speakers"
+        },
+        "agendas": {
+          "items": {
+            "$ref": "#/$defs/_PriorAgendaBody"
+          },
+          "type": "array",
+          "title": "Agendas"
+        },
+        "proposals": {
+          "items": {
+            "$ref": "#/$defs/_PriorProposalBody"
+          },
+          "type": "array",
+          "title": "Proposals"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "noteId",
+        "startedAt",
+        "speakers",
+        "agendas",
+        "proposals"
+      ],
+      "title": "_PriorNoteBody"
+    },
+    "_PriorProposalBody": {
+      "properties": {
+        "reference": {
+          "$ref": "#/$defs/_ProposalReferenceBody"
+        },
+        "kind": {
+          "$ref": "#/$defs/ProposalKind"
+        },
+        "content": {
+          "type": "string",
+          "title": "Content"
+        },
+        "status": {
+          "$ref": "#/$defs/ProposalStatus"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/_PriorEvidenceBody"
+          },
+          "type": "array",
+          "title": "Evidence"
+        },
+        "taskStatus": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TaskStatus"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "reference",
+        "kind",
+        "content",
+        "status",
+        "evidence"
+      ],
+      "title": "_PriorProposalBody"
+    },
+    "_PriorStatementBody": {
+      "properties": {
+        "text": {
+          "type": "string",
+          "title": "Text"
+        },
+        "proposalIds": {
+          "items": {
+            "$ref": "#/$defs/MeetingTsid"
+          },
+          "type": "array",
+          "title": "Proposalids"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "text",
+        "proposalIds"
+      ],
+      "title": "_PriorStatementBody"
+    },
+    "_ProposalReferenceBody": {
+      "properties": {
+        "proposalId": {
+          "$ref": "#/$defs/MeetingTsid"
+        },
+        "revision": {
+          "$ref": "#/$defs/_Positive"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "proposalId",
+        "revision"
+      ],
+      "title": "_ProposalReferenceBody"
+    },
+    "_SourceReadBody": {
+      "properties": {
+        "boundarySequence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/_NonNegative"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "meetingEnded": {
+          "type": "boolean",
+          "title": "Meetingended"
+        },
+        "speakersProcessed": {
+          "type": "boolean",
+          "title": "Speakersprocessed"
+        },
+        "applies": {
+          "items": {
+            "$ref": "#/$defs/_AppliedRangeBody"
+          },
+          "type": "array",
+          "title": "Applies"
+        },
+        "speakerSourceSegmentIds": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/MeetingTsid"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Speakersourcesegmentids"
+        },
+        "applyOrderKnown": {
+          "type": "boolean",
+          "title": "Applyorderknown",
+          "default": true
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "boundarySequence",
+        "meetingEnded",
+        "speakersProcessed",
+        "applies"
+      ],
+      "title": "_SourceReadBody"
+    },
+    "_SpeakerLabelAssigneeBody": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "SPEAKER_LABEL",
+          "title": "Type"
+        },
+        "noteId": {
+          "$ref": "#/$defs/KnowledgeTsid"
+        },
+        "label": {
+          "type": "string",
+          "title": "Label"
+        }
+      },
+      "type": "object",
+      "required": [
+        "type",
+        "noteId",
+        "label"
+      ],
+      "title": "_SpeakerLabelAssigneeBody"
+    },
+    "Endpoint": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ProposalEnd"
+        },
+        {
+          "$ref": "#/$defs/AgendaEnd"
+        },
+        {
+          "$ref": "#/$defs/ApprovedEnd"
+        }
+      ]
+    },
+    "LinkKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "linkRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expectedFingerprint": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "linkRef",
+        "expectedFingerprint"
+      ]
+    },
+    "Evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "noteId": {
+          "$ref": "#/$defs/MeetingTsid"
+        },
+        "segmentId": {
+          "$ref": "#/$defs/MeetingTsid"
+        }
+      },
+      "required": [
+        "noteId",
+        "segmentId"
+      ]
+    },
+    "ExistingLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "linkRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expectedFingerprint": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "storage": {
+          "enum": [
+            "CALLBACK",
+            "KNOWLEDGE"
+          ]
+        },
+        "analysisRequestId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MeetingTsid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/Endpoint"
+        },
+        "target": {
+          "$ref": "#/$defs/Endpoint"
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "supportNoteIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MeetingTsid"
+          }
+        },
+        "supportComplete": {
+          "type": "boolean"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          }
+        },
+        "dependsOnLinks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LinkKey"
+          }
+        }
+      },
+      "required": [
+        "linkRef",
+        "expectedFingerprint",
+        "storage",
+        "analysisRequestId",
+        "source",
+        "target",
+        "kind",
+        "supportNoteIds",
+        "supportComplete",
+        "evidence",
+        "dependsOnLinks"
+      ]
+    },
+    "CandidateScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scopeRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceNoteId": {
+          "$ref": "#/$defs/MeetingTsid"
+        },
+        "targetNoteIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MeetingTsid"
+          }
+        },
+        "targetItems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/KnowledgeReferenceBody"
+          }
+        },
+        "allowedKinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "scopeRef",
+        "sourceNoteId",
+        "targetNoteIds",
+        "targetItems",
+        "allowedKinds"
+      ]
+    },
+    "Assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "linkRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expectedFingerprint": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "decision": {
+          "enum": [
+            "KEEP",
+            "REMOVE",
+            "UNKNOWN"
+          ]
+        },
+        "reasonCode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          }
+        },
+        "dependsOnLinks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LinkKey"
+          }
+        },
+        "targetCoverage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TargetCoverage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "linkRef",
+        "expectedFingerprint",
+        "decision",
+        "reasonCode",
+        "reason",
+        "evidence",
+        "dependsOnLinks",
+        "targetCoverage"
+      ]
+    },
+    "TargetCoverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "const": "WHOLE_TARGET"
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          }
+        }
+      },
+      "required": [
+        "scope",
+        "rationale",
+        "evidence"
+      ]
+    },
+    "UpsertLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "candidateScopeRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "$ref": "#/$defs/Endpoint"
+        },
+        "target": {
+          "$ref": "#/$defs/Endpoint"
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          }
+        },
+        "dependsOnLinks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LinkKey"
+          }
+        },
+        "targetCoverage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TargetCoverage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "candidateScopeRef",
+        "source",
+        "target",
+        "kind",
+        "reason",
+        "evidence",
+        "dependsOnLinks",
+        "targetCoverage"
+      ]
+    }
+  }
+}

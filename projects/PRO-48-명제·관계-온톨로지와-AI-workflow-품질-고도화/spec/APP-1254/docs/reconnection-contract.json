@@ -1,0 +1,98 @@
+{
+  "status": "검토용 제안; 제품 경로 미적용",
+  "inputPath": "GET /internal/v1/note-deletion-operations/{operationId}/input",
+  "resultPath": "POST /internal/v1/note-deletion-operations/{operationId}/result",
+  "event": {
+    "eventType": "NOTE_DELETION_RECONNECTION_REQUESTED",
+    "operationId": "00000000000NX"
+  },
+  "input": {
+    "operationId": "00000000000NX",
+    "inputVersion": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "projectId": "0000000000069",
+    "baseApprovalVersion": 3,
+    "deletionGeneration": 1,
+    "deletedNoteIds": [
+      "0000000000036"
+    ],
+    "existingLinks": [
+      {
+        "linkRef": "callback:0",
+        "expectedFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "storage": "CALLBACK",
+        "analysisRequestId": "00000000000AA",
+        "kind": "SUCCEEDS",
+        "source": {
+          "noteId": "0000000000037",
+          "proposalId": "000000000009F",
+          "revision": 1
+        },
+        "target": {
+          "noteId": "0000000000036",
+          "proposalId": "000000000009E",
+          "revision": 1
+        },
+        "supportNoteIds": [
+          "0000000000036"
+        ],
+        "supportComplete": true,
+        "evidence": [],
+        "dependsOnLinks": []
+      }
+    ],
+    "survivingMeetings": [],
+    "inheritedItems": [],
+    "candidateScopes": []
+  },
+  "completed": {
+    "operationId": "00000000000NX",
+    "inputVersion": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "outcome": "COMPLETED",
+    "assessments": [
+      {
+        "linkRef": "callback:0",
+        "expectedFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "decision": "REMOVE",
+        "reasonCode": "DELETED_ENDPOINT",
+        "reason": "대상 회의가 삭제되었습니다.",
+        "evidence": [],
+        "dependsOnLinks": [],
+        "targetCoverage": null
+      }
+    ],
+    "removeLinks": [
+      {
+        "linkRef": "callback:0",
+        "expectedFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "decision": "REMOVE",
+        "reasonCode": "DELETED_ENDPOINT",
+        "reason": "대상 회의가 삭제되었습니다.",
+        "evidence": [],
+        "dependsOnLinks": [],
+        "targetCoverage": null
+      }
+    ],
+    "upsertLinks": [],
+    "unresolvedLinks": [],
+    "coverage": {
+      "complete": true,
+      "expectedLinks": 1,
+      "assessedLinks": 1,
+      "unknownLinks": 0,
+      "candidateCoverageComplete": true,
+      "assessedCandidateScopeRefs": []
+    },
+    "projectId": "0000000000069",
+    "baseApprovalVersion": 3
+  },
+  "rules": [
+    "existingLinks의 모든 linkRef가 assessments에 정확히 한 번 등장합니다.",
+    "removeLinks는 assessments REMOVE 집합과 linkRef/fingerprint가 같습니다.",
+    "COMPLETED는 UNKNOWN과 미판정 및 unresolvedLinks가 없고 coverage.complete=true입니다.",
+    "UNKNOWN/PARTIAL은 부분 적용하지 않으며 격리를 유지합니다.",
+    "WHOLE_TARGET 근거 없는 SUPERSEDES는 UNKNOWN/PARTIAL_SCOPE입니다.",
+    "입력 버전 불일치는 409이며 새 operation을 발급합니다.",
+    "survivingMeetings와 inheritedItems는 실험 v2와 제품 DTO를 대조합니다.",
+    "검토용 제품 스키마는 고정 실험 v2와 다릅니다. inputVersion/fingerprint는 모두 64자리 소문자 hex이며 v2 매핑 시 추가 provenance와 candidateScopes 필드를 명시적으로 처리합니다."
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NOTE_DELETION_RECONNECTION_REQUESTED",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "eventType": {
+      "const": "NOTE_DELETION_RECONNECTION_REQUESTED"
+    },
+    "operationId": {
+      "$ref": "#/$defs/MeetingTsid"
+    }
+  },
+  "required": [
+    "eventType",
+    "operationId"
+  ],
+  "$defs": {
+    "MeetingTsid": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{13}$"
+    }
+  }
+}
