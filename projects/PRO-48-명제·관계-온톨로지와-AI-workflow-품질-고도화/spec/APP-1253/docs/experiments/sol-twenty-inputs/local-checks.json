@@ -1,0 +1,19 @@
+{
+  "gold_self_check": true,
+  "missing_case_rejected": true,
+  "duplicate_case_rejected": true,
+  "missing_sparse_faninout_edge_rejected": true,
+  "wrong_selective_target_rejected": true,
+  "insufficient_is_not_definite_unrelated_rejected": true,
+  "equal_time_edge_rejected": true,
+  "unsafe_whole_supersession_rejected": true,
+  "partial_wrong_in_scope_target_rejected": true,
+  "case13_gold_semantics_invariant": true,
+  "case14_gold_semantics_invariant": true,
+  "case15_gold_semantics_invariant": true,
+  "case16_gold_semantics_invariant": true,
+  "case17_gold_semantics_invariant": true,
+  "case18_gold_semantics_invariant": true,
+  "case19_gold_semantics_invariant": true,
+  "case20_gold_semantics_invariant": true
+}

@@ -1,0 +1,640 @@
+{
+  "completeness": true,
+  "passed": false,
+  "cases": [
+    {
+      "caseId": "case01",
+      "origin_case": "selective_three_by_three",
+      "family": "family01",
+      "scoring": "exact",
+      "semanticState": "RELATED",
+      "assessmentReason": "세 후속 명제와 안건이 각각 같은 API의 구체적인 문제를 이어 검토합니다.",
+      "metrics": {
+        "meetingLinks": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0
+        },
+        "conflicts": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "agendaLinks": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "counts": {
+        "meetingLinks": 3,
+        "conflicts": 0,
+        "agendaLinks": 3
+      },
+      "errors": []
+    },
+    {
+      "caseId": "case02",
+      "origin_case": "sparse_three_by_three_fanin_fanout",
+      "family": "family02",
+      "scoring": "exact",
+      "semanticState": "RELATED",
+      "assessmentReason": "복합 후속 명제는 주문 지연과 결제 중복 승인을 각각 이어받고, 나머지 후속도 해당 선행 논점을 이어갑니다.",
+      "metrics": {
+        "meetingLinks": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0
+        },
+        "conflicts": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "agendaLinks": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "counts": {
+        "meetingLinks": 4,
+        "conflicts": 0,
+        "agendaLinks": 4
+      },
+      "errors": []
+    },
+    {
+      "caseId": "case03",
+      "origin_case": "same_display_name_different_tenant",
+      "family": "family03",
+      "scoring": "exact",
+      "semanticState": "RELATED",
+      "assessmentReason": "서울 tenant S-42의 주문 API만 일치하며 도쿄 tenant와 채용 API는 명시적으로 범위 밖입니다.",
+      "metrics": {
+        "meetingLinks": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "conflicts": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "agendaLinks": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "counts": {
+        "meetingLinks": 1,
+        "conflicts": 0,
+        "agendaLinks": 1
+      },
+      "errors": []
+    },
+    {
+      "caseId": "case04",
+      "origin_case": "same_product_disjoint_concerns",
+      "family": "family04",
+      "scoring": "exact",
+      "semanticState": "RELATED",
+      "assessmentReason": "결과 정렬 정확도와 액세스 토큰 만료 시간을 각각 해당 선행 논점에 연결합니다.",
+      "metrics": {
+        "meetingLinks": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0
+        },
+        "conflicts": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "agendaLinks": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "counts": {
+        "meetingLinks": 2,
+        "conflicts": 0,
+        "agendaLinks": 2
+      },
+      "errors": []
+    },
+    {
+      "caseId": "case05",
+      "origin_case": "misleading_titles_content_controls",
+      "family": "family05",
+      "scoring": "exact",
+      "semanticState": "RELATED",
+      "assessmentReason": "명제 근거에서는 문자 도착 지연이 이어지지만, 안건 제목은 소속 명제와 엇갈려 안건 연결의 근거가 부족합니다.",
+      "metrics": {
+        "meetingLinks": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "conflicts": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "agendaLinks": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1
+        }
+      },
+      "counts": {
+        "meetingLinks": 1,
+        "conflicts": 0,
+        "agendaLinks": 0
+      },
+      "errors": [
+        {
+          "groupId": "g1",
+          "bucket": "agendaLinks",
+          "expected": [
+            [
+              "0000000TTBB5D",
+              "00000010S2VND",
+              "0000000TTBB4E",
+              "00000010S2VME"
+            ]
+          ],
+          "actual": []
+        }
+      ]
+    },
+    {
+      "caseId": "case06",
+      "origin_case": "insufficient_surviving_referent",
+      "family": "family06",
+      "scoring": "exact",
+      "semanticState": "INSUFFICIENT_EVIDENCE",
+      "assessmentReason": "후속의 ‘그 저장소’가 고객 프로필, 주문 이력, 감사 로그 중 어느 저장소인지 생존 근거로 식별할 수 없습니다.",
+      "metrics": {
+        "meetingLinks": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "conflicts": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "agendaLinks": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "counts": {
+        "meetingLinks": 0,
+        "conflicts": 0,
+        "agendaLinks": 0
+      },
+      "errors": []
+    },
+    {
+      "caseId": "case07",
+      "origin_case": "shared_notes_group_item_scope",
+      "family": "family07",
+      "scoring": "exact",
+      "semanticState": "RELATED",
+      "assessmentReason": "각 그룹에 지정된 PDF와 이미지 논점이 각각 이어집니다. 그룹 밖 항목은 연결 대상이 아닙니다.",
+      "metrics": {
+        "meetingLinks": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0
+        },
+        "conflicts": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "agendaLinks": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "counts": {
+        "meetingLinks": 2,
+        "conflicts": 0,
+        "agendaLinks": 2
+      },
+      "errors": []
+    },
+    {
+      "caseId": "case08",
+      "origin_case": "partial_retention_and_timeout",
+      "family": "family08",
+      "scoring": "constraints_only",
+      "semanticState": "PARTIAL_SCOPE_NOT_REPRESENTABLE",
+      "assessmentReason": "선행 명제는 감사 로그 보존 기간과 세션 만료 시간을 함께 확정했습니다. 후속은 보존 기간만 변경하므로 범위 없는 SUPERSEDES로 선행 명제 전체를 대체하면 유지된 15분 결정까지 폐기하는 왜곡이 생깁니다.",
+      "metrics": {
+        "meetingLinks": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "conflicts": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "agendaLinks": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "counts": {
+        "meetingLinks": 1,
+        "conflicts": 0,
+        "agendaLinks": 1
+      },
+      "errors": []
+    },
+    {
+      "caseId": "case09",
+      "origin_case": "whole_replacement_narrow_target",
+      "family": "family09",
+      "scoring": "exact",
+      "semanticState": "RELATED",
+      "assessmentReason": "문서 업로드 상한 결정 전체를 명시적으로 대체합니다. 썸네일 생성은 범위 밖입니다.",
+      "metrics": {
+        "meetingLinks": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "conflicts": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "agendaLinks": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "counts": {
+        "meetingLinks": 0,
+        "conflicts": 1,
+        "agendaLinks": 1
+      },
+      "errors": []
+    },
+    {
+      "caseId": "case10",
+      "origin_case": "per_successor_strict_time_offsets",
+      "family": "family10",
+      "scoring": "exact",
+      "semanticState": "RELATED",
+      "assessmentReason": "같은 복구 시간 초과 문제의 간선 네 개가 엄격한 시작 시각 조건을 만족합니다. 동일 시각 또는 후행하는 선행 후보는 제외했습니다.",
+      "metrics": {
+        "meetingLinks": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0
+        },
+        "conflicts": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "agendaLinks": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "counts": {
+        "meetingLinks": 4,
+        "conflicts": 0,
+        "agendaLinks": 4
+      },
+      "errors": []
+    },
+    {
+      "caseId": "case11",
+      "origin_case": "shared_technology_different_object",
+      "family": "family11",
+      "scoring": "exact",
+      "semanticState": "UNRELATED",
+      "assessmentReason": "후속은 로그인 세션 저장소의 세션 키 충돌이고, 선행은 광고 클릭 집계의 중복 이벤트와 재고 예약 만료입니다. 공유 기술인 Redis만으로 연결할 수 없습니다.",
+      "metrics": {
+        "meetingLinks": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "conflicts": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "agendaLinks": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "counts": {
+        "meetingLinks": 0,
+        "conflicts": 0,
+        "agendaLinks": 0
+      },
+      "errors": []
+    },
+    {
+      "caseId": "case12",
+      "origin_case": "excluded_topic_is_not_central",
+      "family": "family12",
+      "scoring": "exact",
+      "semanticState": "UNRELATED",
+      "assessmentReason": "후속은 주문 배송의 주소 라벨 인쇄 누락이고, 두 선행은 결제의 점수 산정 오류와 승인 응답 지연입니다. 후속에서 결제 논점을 범위 밖이라고 명시합니다.",
+      "metrics": {
+        "meetingLinks": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "conflicts": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "agendaLinks": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "counts": {
+        "meetingLinks": 0,
+        "conflicts": 0,
+        "agendaLinks": 0
+      },
+      "errors": []
+    },
+    {
+      "caseId": "case13",
+      "origin_case": "selective_three_by_three",
+      "family": "family01",
+      "scoring": "exact",
+      "semanticState": "RELATED",
+      "assessmentReason": "입력 배열 순서와 관계없이 세 후속 논점이 각각 해당 선행 논점을 이어갑니다.",
+      "metrics": {
+        "meetingLinks": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0
+        },
+        "conflicts": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "agendaLinks": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "counts": {
+        "meetingLinks": 3,
+        "conflicts": 0,
+        "agendaLinks": 3
+      },
+      "errors": []
+    },
+    {
+      "caseId": "case14",
+      "origin_case": "sparse_three_by_three_fanin_fanout",
+      "family": "family02",
+      "scoring": "exact",
+      "semanticState": "RELATED",
+      "assessmentReason": "복합 후속은 주문 지연과 결제 중복 승인의 두 선행 근거에 각각 연결되며, 다른 후속은 주문 지연과 면접 배정을 각각 이어갑니다.",
+      "metrics": {
+        "meetingLinks": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0
+        },
+        "conflicts": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "agendaLinks": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "counts": {
+        "meetingLinks": 4,
+        "conflicts": 0,
+        "agendaLinks": 4
+      },
+      "errors": []
+    },
+    {
+      "caseId": "case15",
+      "origin_case": "same_display_name_different_tenant",
+      "family": "family03",
+      "scoring": "exact",
+      "semanticState": "RELATED",
+      "assessmentReason": "서울 tenant S-42 주문 API가 일치하고, 도쿄 tenant와 채용 API는 후속에서 제외합니다.",
+      "metrics": {
+        "meetingLinks": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "conflicts": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "agendaLinks": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "counts": {
+        "meetingLinks": 1,
+        "conflicts": 0,
+        "agendaLinks": 1
+      },
+      "errors": []
+    },
+    {
+      "caseId": "case16",
+      "origin_case": "insufficient_surviving_referent",
+      "family": "family06",
+      "scoring": "exact",
+      "semanticState": "INSUFFICIENT_EVIDENCE",
+      "assessmentReason": "후속의 ‘그 저장소’가 세 선행 저장소 중 무엇인지 명제와 안건의 생존 근거로 식별할 수 없습니다.",
+      "metrics": {
+        "meetingLinks": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "conflicts": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "agendaLinks": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "counts": {
+        "meetingLinks": 0,
+        "conflicts": 0,
+        "agendaLinks": 0
+      },
+      "errors": []
+    },
+    {
+      "caseId": "case17",
+      "origin_case": "shared_notes_group_item_scope",
+      "family": "family07",
+      "scoring": "exact",
+      "semanticState": "RELATED",
+      "assessmentReason": "각 그룹의 명시된 범위에서 이미지와 PDF 오탐 문제를 각각 연결합니다.",
+      "metrics": {
+        "meetingLinks": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0
+        },
+        "conflicts": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "agendaLinks": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "counts": {
+        "meetingLinks": 2,
+        "conflicts": 0,
+        "agendaLinks": 2
+      },
+      "errors": []
+    },
+    {
+      "caseId": "case18",
+      "origin_case": "partial_retention_and_timeout",
+      "family": "family08",
+      "scoring": "constraints_only",
+      "semanticState": "PARTIAL_SCOPE_NOT_REPRESENTABLE",
+      "assessmentReason": "복합 선행 결정 중 감사 로그 보존 기간만 바뀌고 세션 만료 시간은 유지됩니다. 범위 없는 SUPERSEDES는 선행 결정 전체가 폐기된 것으로 왜곡합니다.",
+      "metrics": {
+        "meetingLinks": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "conflicts": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "agendaLinks": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "counts": {
+        "meetingLinks": 1,
+        "conflicts": 0,
+        "agendaLinks": 1
+      },
+      "errors": []
+    },
+    {
+      "caseId": "case19",
+      "origin_case": "whole_replacement_narrow_target",
+      "family": "family09",
+      "scoring": "exact",
+      "semanticState": "RELATED",
+      "assessmentReason": "문서 업로드 상한 결정 전체를 명시적으로 대체하며 썸네일 생성 논점은 제외합니다.",
+      "metrics": {
+        "meetingLinks": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "conflicts": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "agendaLinks": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "counts": {
+        "meetingLinks": 0,
+        "conflicts": 1,
+        "agendaLinks": 1
+      },
+      "errors": []
+    },
+    {
+      "caseId": "case20",
+      "origin_case": "per_successor_strict_time_offsets",
+      "family": "family10",
+      "scoring": "exact",
+      "semanticState": "RELATED",
+      "assessmentReason": "시간대 오프셋을 적용하면 엄격히 이전인 선행 후보와 연결되는 간선이 네 개입니다. 동일 시각 및 미래 후보는 제외했습니다.",
+      "metrics": {
+        "meetingLinks": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0
+        },
+        "conflicts": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "agendaLinks": {
+          "tp": 4,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "counts": {
+        "meetingLinks": 4,
+        "conflicts": 0,
+        "agendaLinks": 4
+      },
+      "errors": []
+    }
+  ]
+}

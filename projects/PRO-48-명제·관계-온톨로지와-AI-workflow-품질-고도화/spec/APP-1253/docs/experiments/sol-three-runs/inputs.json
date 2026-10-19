@@ -1,0 +1,1730 @@
+{
+  "cases": [
+    {
+      "caseId": "case01",
+      "input": {
+        "requestId": "exp-sol-01",
+        "inputVersion": "frozen-v01",
+        "groups": [
+          {
+            "groupId": "g01",
+            "predecessors": [
+              {
+                "noteId": "000000000YTDN",
+                "proposalIds": [
+                  "000000000YTDP"
+                ],
+                "agendaIds": [
+                  "000000000YTDQ"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "000000000YTGS",
+                "proposalIds": [
+                  "000000000YTGT"
+                ],
+                "agendaIds": [
+                  "000000000YTGV"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "000000000YTDN",
+            "startedAt": "2026-10-01T09:00:00+00:00",
+            "proposals": [
+              {
+                "proposalId": "000000000YTDP",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "주문 API의 분당 요청 제한은 100건으로 하기로 팀이 결정했습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API의 분당 요청 제한은 100건으로 하기로 팀이 결정했습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000YTDQ",
+                "ordinal": 1,
+                "title": "주문 API 제한",
+                "proposalIds": [
+                  "000000000YTDP"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "000000000YTGS",
+            "startedAt": "2026-10-03T09:00:00+00:00",
+            "proposals": [
+              {
+                "proposalId": "000000000YTGT",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "주문 API의 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API의 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000YTGV",
+                "ordinal": 1,
+                "title": "주문 API 제한 재결정",
+                "proposalIds": [
+                  "000000000YTGT"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "case02",
+      "input": {
+        "requestId": "exp-sol-02",
+        "inputVersion": "frozen-v02",
+        "groups": [
+          {
+            "groupId": "g02",
+            "predecessors": [
+              {
+                "noteId": "000000000Z465",
+                "proposalIds": [
+                  "000000000Z466"
+                ],
+                "agendaIds": [
+                  "000000000Z467"
+                ]
+              },
+              {
+                "noteId": "000000000Z499",
+                "proposalIds": [
+                  "000000000Z49A"
+                ],
+                "agendaIds": [
+                  "000000000Z49B"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "000000000Z4CD",
+                "proposalIds": [
+                  "000000000Z4CE"
+                ],
+                "agendaIds": [
+                  "000000000Z4CF"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "000000000Z465",
+            "startedAt": "2026-10-01T09:00:00+00:00",
+            "proposals": [
+              {
+                "proposalId": "000000000Z466",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "주문 서비스 DB는 PostgreSQL로 정했습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 서비스 DB는 PostgreSQL로 정했습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000Z467",
+                "ordinal": 1,
+                "title": "주문 DB 선정",
+                "proposalIds": [
+                  "000000000Z466"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "000000000Z499",
+            "startedAt": "2026-10-02T09:00:00+00:00",
+            "proposals": [
+              {
+                "proposalId": "000000000Z49A",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "분석 서비스 DB는 PostgreSQL로 정했습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "분석 서비스 DB는 PostgreSQL로 정했습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000Z49B",
+                "ordinal": 1,
+                "title": "분석 DB 선정",
+                "proposalIds": [
+                  "000000000Z49A"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "000000000Z4CD",
+            "startedAt": "2026-10-04T09:00:00+00:00",
+            "proposals": [
+              {
+                "proposalId": "000000000Z4CE",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "지난 회의에서 선택한 그 DB는 PostgreSQL을 더는 쓰지 않고 MySQL로 바꾸기로 팀이 확정했습니다. 여기서는 어느 서비스의 DB인지 확인할 수 없습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "지난 회의에서 선택한 그 DB는 PostgreSQL을 더는 쓰지 않고 MySQL로 바꾸기로 팀이 확정했습니다. 여기서는 어느 서비스의 DB인지 확인할 수 없습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000Z4CF",
+                "ordinal": 1,
+                "title": "지난 회의에서 고른 DB 변경",
+                "proposalIds": [
+                  "000000000Z4CE"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "case03",
+      "input": {
+        "requestId": "exp-sol-03",
+        "inputVersion": "frozen-v03",
+        "groups": [
+          {
+            "groupId": "g03",
+            "predecessors": [
+              {
+                "noteId": "000000000ZDYN",
+                "proposalIds": [
+                  "000000000ZDYP"
+                ],
+                "agendaIds": [
+                  "000000000ZDYQ"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "000000000ZE1S",
+                "proposalIds": [
+                  "000000000ZE1T"
+                ],
+                "agendaIds": [
+                  "000000000ZE1V"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "000000000ZDYN",
+            "startedAt": "2026-10-01T09:00:00+00:00",
+            "proposals": [
+              {
+                "proposalId": "000000000ZDYP",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "결제 API의 분당 요청 제한은 100건으로 정했습니다. 주문 API는 범위가 아닙니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "결제 API의 분당 요청 제한은 100건으로 정했습니다. 주문 API는 범위가 아닙니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000ZDYQ",
+                "ordinal": 1,
+                "title": "결제 API 제한",
+                "proposalIds": [
+                  "000000000ZDYP"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "000000000ZE1S",
+            "startedAt": "2026-10-03T09:00:00+00:00",
+            "proposals": [
+              {
+                "proposalId": "000000000ZE1T",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "주문 API 분당 요청 제한을 200건으로 정했습니다. 결제 API 제한 변경은 논의하지 않았습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API 분당 요청 제한을 200건으로 정했습니다. 결제 API 제한 변경은 논의하지 않았습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000ZE1V",
+                "ordinal": 1,
+                "title": "주문 API 제한",
+                "proposalIds": [
+                  "000000000ZE1T"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "case04",
+      "input": {
+        "requestId": "exp-sol-04",
+        "inputVersion": "frozen-v04",
+        "groups": [
+          {
+            "groupId": "g04",
+            "predecessors": [
+              {
+                "noteId": "000000000ZQQ5",
+                "proposalIds": [
+                  "000000000ZQQ6"
+                ],
+                "agendaIds": [
+                  "000000000ZQQ7"
+                ]
+              },
+              {
+                "noteId": "000000000ZQT9",
+                "proposalIds": [
+                  "000000000ZQTA"
+                ],
+                "agendaIds": [
+                  "000000000ZQTB"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "000000000ZQXD",
+                "proposalIds": [
+                  "000000000ZQXE"
+                ],
+                "agendaIds": [
+                  "000000000ZQXF"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "000000000ZQQ5",
+            "startedAt": "2026-10-03T09:00:00+00:00",
+            "proposals": [
+              {
+                "proposalId": "000000000ZQQ6",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "결제 API 분당 요청 제한은 100건으로 정했습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "결제 API 분당 요청 제한은 100건으로 정했습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000ZQQ7",
+                "ordinal": 1,
+                "title": "결제 API 제한",
+                "proposalIds": [
+                  "000000000ZQQ6"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "000000000ZQT9",
+            "startedAt": "2026-10-01T09:00:00+00:00",
+            "proposals": [
+              {
+                "proposalId": "000000000ZQTA",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "주문 API 분당 요청 제한은 100건으로 정했습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API 분당 요청 제한은 100건으로 정했습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000ZQTB",
+                "ordinal": 1,
+                "title": "주문 API 제한",
+                "proposalIds": [
+                  "000000000ZQTA"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "000000000ZQXD",
+            "startedAt": "2026-10-04T09:00:00+00:00",
+            "proposals": [
+              {
+                "proposalId": "000000000ZQXE",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "주문 API 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다. 결제 API 제한은 그대로 둡니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다. 결제 API 제한은 그대로 둡니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000ZQXF",
+                "ordinal": 1,
+                "title": "주문 API 제한 재결정",
+                "proposalIds": [
+                  "000000000ZQXE"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "case05",
+      "input": {
+        "requestId": "exp-sol-05",
+        "inputVersion": "frozen-v05",
+        "groups": [
+          {
+            "groupId": "g05",
+            "predecessors": [
+              {
+                "noteId": "00000000101FN",
+                "proposalIds": [
+                  "00000000101FP"
+                ],
+                "agendaIds": [
+                  "00000000101FQ"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "00000000101JS",
+                "proposalIds": [
+                  "00000000101JT"
+                ],
+                "agendaIds": [
+                  "00000000101JV"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "00000000101FN",
+            "startedAt": "2026-10-01T09:00:00+00:00",
+            "proposals": [
+              {
+                "proposalId": "00000000101FP",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "주문 DB와 분석 DB는 모두 PostgreSQL을 쓰기로 팀이 결정했습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 DB와 분석 DB는 모두 PostgreSQL을 쓰기로 팀이 결정했습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000000101FQ",
+                "ordinal": 1,
+                "title": "주문·분석 DB 선정",
+                "proposalIds": [
+                  "00000000101FP"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "00000000101JS",
+            "startedAt": "2026-10-03T09:00:00+00:00",
+            "proposals": [
+              {
+                "proposalId": "00000000101JT",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "분석 DB만 PostgreSQL 대신 MySQL로 바꾸기로 팀이 결정했습니다. 주문 DB는 기존 PostgreSQL 결정을 그대로 유지합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "분석 DB만 PostgreSQL 대신 MySQL로 바꾸기로 팀이 결정했습니다. 주문 DB는 기존 PostgreSQL 결정을 그대로 유지합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000000101JV",
+                "ordinal": 1,
+                "title": "분석 DB만 변경",
+                "proposalIds": [
+                  "00000000101JT"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "case06",
+      "input": {
+        "requestId": "exp-sol-06",
+        "inputVersion": "frozen-v06",
+        "groups": [
+          {
+            "groupId": "g06-1",
+            "predecessors": [
+              {
+                "noteId": "00000000031R5",
+                "proposalIds": [
+                  "00000000031R6"
+                ],
+                "agendaIds": [
+                  "00000000031R7"
+                ]
+              },
+              {
+                "noteId": "00000000031V9",
+                "proposalIds": [
+                  "00000000031VA"
+                ],
+                "agendaIds": [
+                  "00000000031VB"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "00000000031YD",
+                "proposalIds": [
+                  "00000000031YE"
+                ],
+                "agendaIds": [
+                  "00000000031YF"
+                ]
+              },
+              {
+                "noteId": "000000000321H",
+                "proposalIds": [
+                  "000000000321J"
+                ],
+                "agendaIds": [
+                  "000000000321K"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "00000000031R5",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "00000000031R6",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "주문 API 분당 요청 제한을 100건으로 정했습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API 분당 요청 제한을 100건으로 정했습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000000031R7",
+                "ordinal": 1,
+                "title": "주문 API 분당 요청 제한을 100건으로 정했습니다.",
+                "proposalIds": [
+                  "00000000031R6"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "00000000031V9",
+            "startedAt": "2026-10-02T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "00000000031VA",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "결제 API 분당 요청 제한을 50건으로 정했습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "결제 API 분당 요청 제한을 50건으로 정했습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000000031VB",
+                "ordinal": 1,
+                "title": "결제 API 분당 요청 제한을 50건으로 정했습니다.",
+                "proposalIds": [
+                  "00000000031VA"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "00000000031YD",
+            "startedAt": "2026-10-04T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "00000000031YE",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "주문 API 분당 요청 제한을 기존 100건 대신 200건으로 바꿉니다. 결제 API는 논의하지 않았습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API 분당 요청 제한을 기존 100건 대신 200건으로 바꿉니다. 결제 API는 논의하지 않았습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000000031YF",
+                "ordinal": 1,
+                "title": "주문 API 분당 요청 제한을 기존 100건 대신 200건으로 바꿉니다. 결제 API는 논의하지 않았습니다.",
+                "proposalIds": [
+                  "00000000031YE"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "000000000321H",
+            "startedAt": "2026-10-05T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "000000000321J",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "결제 API 분당 요청 제한을 기존 50건 대신 80건으로 바꿉니다. 주문 API는 논의하지 않았습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "결제 API 분당 요청 제한을 기존 50건 대신 80건으로 바꿉니다. 주문 API는 논의하지 않았습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000321K",
+                "ordinal": 1,
+                "title": "결제 API 분당 요청 제한을 기존 50건 대신 80건으로 바꿉니다. 주문 API는 논의하지 않았습니다.",
+                "proposalIds": [
+                  "000000000321J"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "case07",
+      "input": {
+        "requestId": "exp-sol-07",
+        "inputVersion": "frozen-v07",
+        "groups": [
+          {
+            "groupId": "g07-1",
+            "predecessors": [
+              {
+                "noteId": "00000000063KD",
+                "proposalIds": [
+                  "00000000063KE"
+                ],
+                "agendaIds": [
+                  "00000000063KF"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "00000000063PH",
+                "proposalIds": [
+                  "00000000063PJ"
+                ],
+                "agendaIds": [
+                  "00000000063PK"
+                ]
+              }
+            ]
+          },
+          {
+            "groupId": "g07-2",
+            "predecessors": [
+              {
+                "noteId": "00000000063D5",
+                "proposalIds": [
+                  "00000000063D6"
+                ],
+                "agendaIds": [
+                  "00000000063D7"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "00000000063G9",
+                "proposalIds": [
+                  "00000000063GA"
+                ],
+                "agendaIds": [
+                  "00000000063GB"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "00000000063PH",
+            "startedAt": "2026-10-05T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "00000000063PJ",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "디자이너 채용 면접 절차를 다시 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "디자이너 채용 면접 절차를 다시 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000000063PK",
+                "ordinal": 1,
+                "title": "디자이너 채용 면접 절차를 다시 검토합니다.",
+                "proposalIds": [
+                  "00000000063PJ"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "00000000063KD",
+            "startedAt": "2026-10-02T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "00000000063KE",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "디자이너 채용 면접 절차를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "디자이너 채용 면접 절차를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000000063KF",
+                "ordinal": 1,
+                "title": "디자이너 채용 면접 절차를 검토합니다.",
+                "proposalIds": [
+                  "00000000063KE"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "00000000063G9",
+            "startedAt": "2026-10-04T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "00000000063GA",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "주문 API의 요청 제한을 다시 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API의 요청 제한을 다시 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000000063GB",
+                "ordinal": 1,
+                "title": "주문 API의 요청 제한을 다시 검토합니다.",
+                "proposalIds": [
+                  "00000000063GA"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "00000000063D5",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "00000000063D6",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "주문 API의 요청 제한을 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API의 요청 제한을 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000000063D7",
+                "ordinal": 1,
+                "title": "주문 API의 요청 제한을 검토합니다.",
+                "proposalIds": [
+                  "00000000063D6"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "000000000YGEX",
+            "startedAt": "2026-10-05T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "000000000YGEY",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "디자이너 채용 면접 절차를 다시 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "디자이너 채용 면접 절차를 다시 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000YGEZ",
+                "ordinal": 1,
+                "title": "디자이너 채용 면접 절차를 다시 검토합니다.",
+                "proposalIds": [
+                  "000000000YGEY"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "case08",
+      "input": {
+        "requestId": "exp-sol-08",
+        "inputVersion": "frozen-v08",
+        "groups": [
+          {
+            "groupId": "g08-1",
+            "predecessors": [
+              {
+                "noteId": "0000000009525",
+                "proposalIds": [
+                  "0000000009526"
+                ],
+                "agendaIds": [
+                  "0000000009527"
+                ]
+              },
+              {
+                "noteId": "0000000009559",
+                "proposalIds": [
+                  "000000000955A"
+                ],
+                "agendaIds": [
+                  "000000000955B"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "000000000958D",
+                "proposalIds": [
+                  "000000000958E"
+                ],
+                "agendaIds": [
+                  "000000000958F"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000000009525",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000009526",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "주문 API 분당 제한을 100건으로 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API 분당 제한을 100건으로 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "0000000009527",
+                "ordinal": 1,
+                "title": "주문 API 분당 제한을 100건으로 검토합니다.",
+                "proposalIds": [
+                  "0000000009526"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000009559",
+            "startedAt": "2026-10-02T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "000000000955A",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "주문 API의 순간 요청 제한을 20건으로 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API의 순간 요청 제한을 20건으로 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000955B",
+                "ordinal": 1,
+                "title": "주문 API의 순간 요청 제한을 20건으로 검토합니다.",
+                "proposalIds": [
+                  "000000000955A"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "000000000958D",
+            "startedAt": "2026-10-04T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "000000000958E",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "동일한 주문 API에서 분당 제한은 200건, 순간 제한은 40건으로 바꾸는 두 조건을 함께 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "동일한 주문 API에서 분당 제한은 200건, 순간 제한은 40건으로 바꾸는 두 조건을 함께 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000958F",
+                "ordinal": 1,
+                "title": "동일한 주문 API에서 분당 제한은 200건, 순간 제한은 40건으로 바꾸는 두 조건을 함께 재검토합니다.",
+                "proposalIds": [
+                  "000000000958E"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "case09",
+      "input": {
+        "requestId": "exp-sol-09",
+        "inputVersion": "frozen-v09",
+        "groups": [
+          {
+            "groupId": "g09-1",
+            "predecessors": [
+              {
+                "noteId": "000000000C6Q5",
+                "proposalIds": [
+                  "000000000C6Q6"
+                ],
+                "agendaIds": [
+                  "000000000C6Q7"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "000000000C6T9",
+                "proposalIds": [
+                  "000000000C6TA"
+                ],
+                "agendaIds": [
+                  "000000000C6TB"
+                ]
+              },
+              {
+                "noteId": "000000000C6XD",
+                "proposalIds": [
+                  "000000000C6XE"
+                ],
+                "agendaIds": [
+                  "000000000C6XF"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "000000000C6Q5",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "000000000C6Q6",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "주문 API 오류율 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API 오류율 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000C6Q7",
+                "ordinal": 1,
+                "title": "주문 API 오류율 문제를 검토합니다.",
+                "proposalIds": [
+                  "000000000C6Q6"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "000000000C6T9",
+            "startedAt": "2026-10-04T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "000000000C6TA",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "주문 API의 같은 오류율 문제를 운영 관점에서 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API의 같은 오류율 문제를 운영 관점에서 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000C6TB",
+                "ordinal": 1,
+                "title": "주문 API의 같은 오류율 문제를 운영 관점에서 재검토합니다.",
+                "proposalIds": [
+                  "000000000C6TA"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "000000000C6XD",
+            "startedAt": "2026-10-05T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "000000000C6XE",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "주문 API의 같은 오류율 문제를 테스트 관점에서 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API의 같은 오류율 문제를 테스트 관점에서 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000C6XF",
+                "ordinal": 1,
+                "title": "주문 API의 같은 오류율 문제를 테스트 관점에서 재검토합니다.",
+                "proposalIds": [
+                  "000000000C6XE"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "case10",
+      "input": {
+        "requestId": "exp-sol-10",
+        "inputVersion": "frozen-v10",
+        "groups": [
+          {
+            "groupId": "g10",
+            "predecessors": [
+              {
+                "noteId": "000000000C6Q5",
+                "proposalIds": [
+                  "000000000C6Q6"
+                ],
+                "agendaIds": [
+                  "000000000C6Q7"
+                ]
+              },
+              {
+                "noteId": "000000000V3Z1",
+                "proposalIds": [
+                  "000000000V3Z2"
+                ],
+                "agendaIds": [
+                  "000000000V3Z3"
+                ]
+              },
+              {
+                "noteId": "000000000V425",
+                "proposalIds": [
+                  "000000000V426"
+                ],
+                "agendaIds": [
+                  "000000000V427"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "000000000C6T9",
+                "proposalIds": [
+                  "000000000C6TA"
+                ],
+                "agendaIds": [
+                  "000000000C6TB"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "000000000C6Q5",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "000000000C6Q6",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "주문 API 오류율 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API 오류율 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000C6Q7",
+                "ordinal": 1,
+                "title": "주문 API 오류율 문제를 검토합니다.",
+                "proposalIds": [
+                  "000000000C6Q6"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "000000000C6T9",
+            "startedAt": "2026-10-04T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "000000000C6TA",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "주문 API의 같은 오류율 문제를 운영 관점에서 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API의 같은 오류율 문제를 운영 관점에서 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000C6TB",
+                "ordinal": 1,
+                "title": "주문 API의 같은 오류율 문제를 운영 관점에서 재검토합니다.",
+                "proposalIds": [
+                  "000000000C6TA"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "000000000C6XD",
+            "startedAt": "2026-10-05T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "000000000C6XE",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "주문 API의 같은 오류율 문제를 테스트 관점에서 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API의 같은 오류율 문제를 테스트 관점에서 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000C6XF",
+                "ordinal": 1,
+                "title": "주문 API의 같은 오류율 문제를 테스트 관점에서 재검토합니다.",
+                "proposalIds": [
+                  "000000000C6XE"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "000000000V3Z1",
+            "startedAt": "2026-10-04T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "000000000V3Z2",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "주문 API 오류율 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API 오류율 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000V3Z3",
+                "ordinal": 1,
+                "title": "주문 API 오류율 문제를 검토합니다.",
+                "proposalIds": [
+                  "000000000V3Z2"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "000000000V425",
+            "startedAt": "2026-10-20T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "000000000V426",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "주문 API 오류율 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API 오류율 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000V427",
+                "ordinal": 1,
+                "title": "주문 API 오류율 문제를 검토합니다.",
+                "proposalIds": [
+                  "000000000V426"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "case11",
+      "input": {
+        "requestId": "exp-sol-11",
+        "inputVersion": "frozen-v11",
+        "groups": [
+          {
+            "groupId": "g11",
+            "predecessors": [
+              {
+                "noteId": "000000000V3Z1",
+                "proposalIds": [
+                  "000000000V3Z2"
+                ],
+                "agendaIds": [
+                  "000000000V3Z3"
+                ]
+              },
+              {
+                "noteId": "000000000V425",
+                "proposalIds": [
+                  "000000000V426"
+                ],
+                "agendaIds": [
+                  "000000000V427"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "000000000C6T9",
+                "proposalIds": [
+                  "000000000C6TA"
+                ],
+                "agendaIds": [
+                  "000000000C6TB"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "000000000C6Q5",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "000000000C6Q6",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "주문 API 오류율 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API 오류율 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000C6Q7",
+                "ordinal": 1,
+                "title": "주문 API 오류율 문제를 검토합니다.",
+                "proposalIds": [
+                  "000000000C6Q6"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "000000000C6T9",
+            "startedAt": "2026-10-04T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "000000000C6TA",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "주문 API의 같은 오류율 문제를 운영 관점에서 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API의 같은 오류율 문제를 운영 관점에서 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000C6TB",
+                "ordinal": 1,
+                "title": "주문 API의 같은 오류율 문제를 운영 관점에서 재검토합니다.",
+                "proposalIds": [
+                  "000000000C6TA"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "000000000C6XD",
+            "startedAt": "2026-10-05T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "000000000C6XE",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "주문 API의 같은 오류율 문제를 테스트 관점에서 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API의 같은 오류율 문제를 테스트 관점에서 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000C6XF",
+                "ordinal": 1,
+                "title": "주문 API의 같은 오류율 문제를 테스트 관점에서 재검토합니다.",
+                "proposalIds": [
+                  "000000000C6XE"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "000000000V3Z1",
+            "startedAt": "2026-10-04T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "000000000V3Z2",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "주문 API 오류율 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API 오류율 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000V3Z3",
+                "ordinal": 1,
+                "title": "주문 API 오류율 문제를 검토합니다.",
+                "proposalIds": [
+                  "000000000V3Z2"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "000000000V425",
+            "startedAt": "2026-10-20T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "000000000V426",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "주문 API 오류율 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API 오류율 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000V427",
+                "ordinal": 1,
+                "title": "주문 API 오류율 문제를 검토합니다.",
+                "proposalIds": [
+                  "000000000V426"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "caseId": "case12",
+      "input": {
+        "requestId": "exp-sol-12",
+        "inputVersion": "frozen-v12",
+        "groups": [
+          {
+            "groupId": "g12",
+            "predecessors": [
+              {
+                "noteId": "00000000031R5",
+                "proposalIds": [
+                  "00000000031R6"
+                ],
+                "agendaIds": [
+                  "00000000031R7"
+                ]
+              },
+              {
+                "noteId": "00000000031V9",
+                "proposalIds": [
+                  "00000000031VA"
+                ],
+                "agendaIds": [
+                  "00000000031VB"
+                ]
+              }
+            ],
+            "successors": []
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "00000000031R5",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "00000000031R6",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "주문 API 분당 요청 제한을 100건으로 정했습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API 분당 요청 제한을 100건으로 정했습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000000031R7",
+                "ordinal": 1,
+                "title": "주문 API 분당 요청 제한을 100건으로 정했습니다.",
+                "proposalIds": [
+                  "00000000031R6"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "00000000031V9",
+            "startedAt": "2026-10-02T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "00000000031VA",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "결제 API 분당 요청 제한을 50건으로 정했습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "결제 API 분당 요청 제한을 50건으로 정했습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000000031VB",
+                "ordinal": 1,
+                "title": "결제 API 분당 요청 제한을 50건으로 정했습니다.",
+                "proposalIds": [
+                  "00000000031VA"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "00000000031YD",
+            "startedAt": "2026-10-04T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "00000000031YE",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "주문 API 분당 요청 제한을 기존 100건 대신 200건으로 바꿉니다. 결제 API는 논의하지 않았습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "주문 API 분당 요청 제한을 기존 100건 대신 200건으로 바꿉니다. 결제 API는 논의하지 않았습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000000031YF",
+                "ordinal": 1,
+                "title": "주문 API 분당 요청 제한을 기존 100건 대신 200건으로 바꿉니다. 결제 API는 논의하지 않았습니다.",
+                "proposalIds": [
+                  "00000000031YE"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "000000000321H",
+            "startedAt": "2026-10-05T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "000000000321J",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "결제 API 분당 요청 제한을 기존 50건 대신 80건으로 바꿉니다. 주문 API는 논의하지 않았습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 1,
+                    "text": "결제 API 분당 요청 제한을 기존 50건 대신 80건으로 바꿉니다. 주문 API는 논의하지 않았습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "000000000321K",
+                "ordinal": 1,
+                "title": "결제 API 분당 요청 제한을 기존 50건 대신 80건으로 바꿉니다. 주문 API는 논의하지 않았습니다.",
+                "proposalIds": [
+                  "000000000321J"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

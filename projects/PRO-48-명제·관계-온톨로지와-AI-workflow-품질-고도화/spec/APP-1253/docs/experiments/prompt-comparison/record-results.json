@@ -1,0 +1,2619 @@
+{
+  "experiment": "web-deletion-prompt-20261019-v1",
+  "mode": "record",
+  "base_sha": "40ddbee31bcb581c03c27cdff6846e1b436171ec",
+  "frozen_file_sha256": {
+    "inputs.json": "3c3836933aaa9b268c0de2c4d3af324f5354c981c5721c62e06b3c6ad9fe5217",
+    "plan.md": "a08ace7916a31a49669bf576647caebb59dfeb3af9e3aa61dbc740550006260f",
+    "prompt-manifest.json": "e7892510dded1ccf614faffa93f2ca2cafb60e2609761ccaeabbff7926e30f49",
+    "run.py": "7d4a292b6f0784b8575cf343be19d4eb77864cca4147ec9c3362f70dddf32867"
+  },
+  "prompts": {
+    "baseline:meeting/relation-candidate": {
+      "path": "prompts/baseline/relation-candidate.md",
+      "sha256": "2e22c84f1643d2f9c7ce374bafad5602654964e360fbc8ebd0cd053a2e26740a"
+    },
+    "baseline:meeting/relation-verify": {
+      "path": "prompts/baseline/relation-verify.md",
+      "sha256": "e40cba1e7a5fc5736b4167ac22633bf7f2e1aec585469f19ad310cf43c73c966"
+    },
+    "baseline:meeting/agenda-chain": {
+      "path": "prompts/baseline/agenda-chain.md",
+      "sha256": "3c7a95decf8b84915e4da8c1a95af909ca7b4aa0240a0c5ee6bad49f998f6a0a"
+    },
+    "deletion:meeting/relation-candidate": {
+      "path": "prompts/deletion/relation-candidate.md",
+      "sha256": "d291355f2306568eeb571b74609db1acbeb56da425bfebb05028536b873cfce3"
+    },
+    "deletion:meeting/relation-verify": {
+      "path": "prompts/deletion/relation-verify.md",
+      "sha256": "f5e50ba52acaaba5331531597d57dc78932543402129e53032cd8dbe98617158"
+    },
+    "deletion:meeting/agenda-chain": {
+      "path": "prompts/deletion/agenda-chain.md",
+      "sha256": "fe6cb9818734de1ed781cee6f8436c7d965f38fce34ac24af58e5f0882a852b6"
+    }
+  },
+  "policy_model": "openai/gpt-6-luna",
+  "effort": "medium",
+  "retry_max_attempts": 1,
+  "outbound_calls": 26,
+  "served": [
+    [
+      "openai/gpt-6-luna",
+      ""
+    ]
+  ],
+  "cassette_digest": "7425f93c94da41cde39bc10c992acf012dd96de23274521dd7acef33cde5c935",
+  "cassette_misses": [],
+  "usage": {
+    "product": {
+      "calls": 26,
+      "unreadable_calls": 0,
+      "input_tokens": 34983,
+      "cache_read_tokens": 5924,
+      "cache_write_tokens": 24812,
+      "reasoning_tokens": 4786,
+      "output_tokens": 7631,
+      "estimated_usd": "0.01480188",
+      "actual_usd": "0.007400940",
+      "calls_without_actual": 0,
+      "estimated_without_actual_usd": "0"
+    },
+    "judge": {
+      "calls": 0,
+      "unreadable_calls": 0,
+      "input_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 0,
+      "output_tokens": 0,
+      "estimated_usd": "0",
+      "actual_usd": "0",
+      "calls_without_actual": 0,
+      "estimated_without_actual_usd": "0"
+    }
+  },
+  "remaining_usd": "0.08519812",
+  "meter_refusal": null,
+  "temporal": {
+    "kind": "NO_MODEL_PREPARATION_BOUNDARY",
+    "eligible": [
+      "A"
+    ],
+    "reversed": [
+      "A"
+    ]
+  },
+  "seconds": 115.38,
+  "cases": [
+    {
+      "case": "surviving_evidence",
+      "arm": "baseline",
+      "execution_status": "COMPLETED",
+      "relations": [
+        {
+          "target": "A",
+          "kind": "SUPERSEDES",
+          "reason": "팀이 기존 100건 제한을 더는 따르지 않고 200건으로 대체하기로 명시적으로 확정했습니다."
+        }
+      ],
+      "agenda_targets": [
+        "A"
+      ],
+      "inputs_sha256": "1645a4937d8acb225e8cabb93ace667c98a2016556f732eae90990daa2bc8c00",
+      "unknown_answers": 0,
+      "input_unchanged": true,
+      "calls": 3,
+      "model_calls": [
+        {
+          "call": "link_candidate",
+          "rendered_input": "[이전 회의 명제 · 현재보다 먼저 열린 회의 전체]\nC1 (DECISION, 2026-10-01) 주문 API의 분당 요청 제한은 100건으로 하기로 팀이 결정했습니다.\n\n[현재 회의 명제]\nP1 (DECISION) 주문 API의 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다.\n  근거 #1 팀: 주문 API의 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다.\n  검색 후보: C1",
+          "schema": {
+            "$defs": {
+              "LinkCandidateItemOutput": {
+                "additionalProperties": false,
+                "properties": {
+                  "p": {
+                    "const": "P1",
+                    "title": "P",
+                    "type": "string"
+                  },
+                  "c": {
+                    "enum": [
+                      "C1",
+                      "없음"
+                    ],
+                    "title": "C",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "fate": {
+                    "enum": [
+                      "대체",
+                      "충돌",
+                      "취소",
+                      "해결",
+                      "이어짐",
+                      "새항목"
+                    ],
+                    "title": "Fate",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "p",
+                  "c",
+                  "reason",
+                  "fate"
+                ],
+                "title": "LinkCandidateItemOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "items": {
+                  "$ref": "#/$defs/LinkCandidateItemOutput"
+                },
+                "minItems": 1,
+                "title": "Items",
+                "type": "array"
+              }
+            },
+            "required": [
+              "items"
+            ],
+            "title": "LinkCandidateOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "items": [
+              {
+                "p": "P1",
+                "c": "C1",
+                "reason": "현재 결정은 기존 100건 제한을 더는 따르지 않고 200건으로 바꾼다고 명시합니다.",
+                "fate": "대체"
+              }
+            ]
+          }
+        },
+        {
+          "call": "link_verify",
+          "rendered_input": "H1 가설 관계: 대체\n  현재 회의 명제 (DECISION) 주문 API의 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다.\n    근거 #1 팀: 주문 API의 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다.\n  이전 회의 명제 (DECISION, 2026-10-01) 주문 API의 분당 요청 제한은 100건으로 하기로 팀이 결정했습니다.\n    근거 #1 팀: 주문 API의 분당 요청 제한은 100건으로 하기로 팀이 결정했습니다.",
+          "schema": {
+            "$defs": {
+              "RelationPairAnswer": {
+                "additionalProperties": false,
+                "properties": {
+                  "h": {
+                    "const": "H1",
+                    "title": "H",
+                    "type": "string"
+                  },
+                  "same_target": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Same Target",
+                    "type": "string"
+                  },
+                  "team_decided": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Team Decided",
+                    "type": "string"
+                  },
+                  "incompatible": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Incompatible",
+                    "type": "string"
+                  },
+                  "replaces": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Replaces",
+                    "type": "string"
+                  },
+                  "cancels": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Cancels",
+                    "type": "string"
+                  },
+                  "closed": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Closed",
+                    "type": "string"
+                  },
+                  "continues": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Continues",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "h",
+                  "same_target",
+                  "team_decided",
+                  "incompatible",
+                  "replaces",
+                  "cancels",
+                  "closed",
+                  "continues",
+                  "reason"
+                ],
+                "title": "RelationPairAnswer",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "answers": {
+                "items": {
+                  "$ref": "#/$defs/RelationPairAnswer"
+                },
+                "minItems": 1,
+                "title": "Answers",
+                "type": "array"
+              }
+            },
+            "required": [
+              "answers"
+            ],
+            "title": "RelationPairOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "answers": [
+              {
+                "h": "H1",
+                "same_target": "예",
+                "team_decided": "예",
+                "incompatible": "예",
+                "replaces": "예",
+                "cancels": "예",
+                "closed": "아니오",
+                "continues": "아니오",
+                "reason": "팀이 기존 100건 제한을 더는 따르지 않고 200건으로 대체하기로 명시적으로 확정했습니다."
+              }
+            ]
+          }
+        },
+        {
+          "call": "agenda_link",
+          "rendered_input": "[후보 안건]\nA1\n회의 1차 · 1번째 안건\n날짜: 2026-10-01\n제목: 주문 API 제한\n  - 주문 API의 분당 요청 제한은 100건으로 하기로 팀이 결정했습니다.\n  결론: 주문 API의 분당 요청 제한은 100건으로 하기로 팀이 결정했습니다.\n\n[이번 안건]\nB1\n회의 2차 · 1번째 안건\n제목: 주문 API 제한 재결정\n  - 주문 API의 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다.\n  결론: 주문 API의 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다.\n  후보: A1\n\n[이미 이어진 사슬]\n",
+          "schema": {
+            "$defs": {
+              "AgendaLinkPairOutput": {
+                "additionalProperties": false,
+                "properties": {
+                  "b": {
+                    "const": "B1",
+                    "title": "B",
+                    "type": "string"
+                  },
+                  "a": {
+                    "const": "A1",
+                    "title": "A",
+                    "type": "string"
+                  },
+                  "grade": {
+                    "enum": [
+                      "바로 앞 단계",
+                      "이른 단계",
+                      "무관"
+                    ],
+                    "title": "Grade",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "against": {
+                    "title": "Against",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "b",
+                  "a",
+                  "grade",
+                  "reason",
+                  "against"
+                ],
+                "title": "AgendaLinkPairOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "pairs": {
+                "items": {
+                  "$ref": "#/$defs/AgendaLinkPairOutput"
+                },
+                "minItems": 1,
+                "title": "Pairs",
+                "type": "array"
+              }
+            },
+            "required": [
+              "pairs"
+            ],
+            "title": "AgendaLinkOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "pairs": [
+              {
+                "b": "B1",
+                "a": "A1",
+                "grade": "바로 앞 단계",
+                "reason": "두 안건 모두 주문 API의 분당 요청 제한을 다룹니다. B1은 A1에서 정한 100건 제한을 200건으로 변경하는 재결정입니다.",
+                "against": "제한 수치와 결론은 달라졌지만, 논의 대상은 같은 주문 API의 분당 요청 제한입니다."
+              }
+            ]
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "surviving_evidence",
+      "arm": "deletion",
+      "execution_status": "COMPLETED",
+      "relations": [
+        {
+          "target": "A",
+          "kind": "SUPERSEDES",
+          "reason": "같은 주문 API 요청 제한에 대해 팀이 기존 100건을 더는 따르지 않고 200건으로 대체하기로 명시했으며, 앞 결정은 결정 항목이므로 closed는 아니오입니다."
+        }
+      ],
+      "agenda_targets": [
+        "A"
+      ],
+      "inputs_sha256": "1645a4937d8acb225e8cabb93ace667c98a2016556f732eae90990daa2bc8c00",
+      "unknown_answers": 0,
+      "input_unchanged": true,
+      "calls": 3,
+      "model_calls": [
+        {
+          "call": "link_candidate",
+          "rendered_input": "[이전 회의 명제 · 현재보다 먼저 열린 회의 전체]\nC1 (DECISION, 2026-10-01) 주문 API의 분당 요청 제한은 100건으로 하기로 팀이 결정했습니다.\n\n[현재 회의 명제]\nP1 (DECISION) 주문 API의 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다.\n  근거 #1 팀: 주문 API의 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다.\n  검색 후보: C1",
+          "schema": {
+            "$defs": {
+              "LinkCandidateItemOutput": {
+                "additionalProperties": false,
+                "properties": {
+                  "p": {
+                    "const": "P1",
+                    "title": "P",
+                    "type": "string"
+                  },
+                  "c": {
+                    "enum": [
+                      "C1",
+                      "없음"
+                    ],
+                    "title": "C",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "fate": {
+                    "enum": [
+                      "대체",
+                      "충돌",
+                      "취소",
+                      "해결",
+                      "이어짐",
+                      "새항목"
+                    ],
+                    "title": "Fate",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "p",
+                  "c",
+                  "reason",
+                  "fate"
+                ],
+                "title": "LinkCandidateItemOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "items": {
+                  "$ref": "#/$defs/LinkCandidateItemOutput"
+                },
+                "minItems": 1,
+                "title": "Items",
+                "type": "array"
+              }
+            },
+            "required": [
+              "items"
+            ],
+            "title": "LinkCandidateOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "items": [
+              {
+                "p": "P1",
+                "c": "C1",
+                "reason": "P1은 기존 분당 100건 제한을 더는 따르지 않고 200건으로 바꾸기로 명시해 C1의 결정을 대체합니다.",
+                "fate": "대체"
+              }
+            ]
+          }
+        },
+        {
+          "call": "link_verify",
+          "rendered_input": "H1 가설 관계: 대체\n  현재 회의 명제 (DECISION) 주문 API의 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다.\n    근거 #1 팀: 주문 API의 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다.\n  이전 회의 명제 (DECISION, 2026-10-01) 주문 API의 분당 요청 제한은 100건으로 하기로 팀이 결정했습니다.\n    근거 #1 팀: 주문 API의 분당 요청 제한은 100건으로 하기로 팀이 결정했습니다.",
+          "schema": {
+            "$defs": {
+              "RelationPairAnswer": {
+                "additionalProperties": false,
+                "properties": {
+                  "h": {
+                    "const": "H1",
+                    "title": "H",
+                    "type": "string"
+                  },
+                  "same_target": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Same Target",
+                    "type": "string"
+                  },
+                  "team_decided": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Team Decided",
+                    "type": "string"
+                  },
+                  "incompatible": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Incompatible",
+                    "type": "string"
+                  },
+                  "replaces": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Replaces",
+                    "type": "string"
+                  },
+                  "cancels": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Cancels",
+                    "type": "string"
+                  },
+                  "closed": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Closed",
+                    "type": "string"
+                  },
+                  "continues": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Continues",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "h",
+                  "same_target",
+                  "team_decided",
+                  "incompatible",
+                  "replaces",
+                  "cancels",
+                  "closed",
+                  "continues",
+                  "reason"
+                ],
+                "title": "RelationPairAnswer",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "answers": {
+                "items": {
+                  "$ref": "#/$defs/RelationPairAnswer"
+                },
+                "minItems": 1,
+                "title": "Answers",
+                "type": "array"
+              }
+            },
+            "required": [
+              "answers"
+            ],
+            "title": "RelationPairOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "answers": [
+              {
+                "h": "H1",
+                "same_target": "예",
+                "team_decided": "예",
+                "incompatible": "예",
+                "replaces": "예",
+                "cancels": "아니오",
+                "closed": "아니오",
+                "continues": "아니오",
+                "reason": "같은 주문 API 요청 제한에 대해 팀이 기존 100건을 더는 따르지 않고 200건으로 대체하기로 명시했으며, 앞 결정은 결정 항목이므로 closed는 아니오입니다."
+              }
+            ]
+          }
+        },
+        {
+          "call": "agenda_link",
+          "rendered_input": "[후보 안건]\nA1\n회의 1차 · 1번째 안건\n날짜: 2026-10-01\n제목: 주문 API 제한\n  - 주문 API의 분당 요청 제한은 100건으로 하기로 팀이 결정했습니다.\n  결론: 주문 API의 분당 요청 제한은 100건으로 하기로 팀이 결정했습니다.\n\n[이번 안건]\nB1\n회의 2차 · 1번째 안건\n제목: 주문 API 제한 재결정\n  - 주문 API의 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다.\n  결론: 주문 API의 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다.\n  후보: A1\n\n[이미 이어진 사슬]\n",
+          "schema": {
+            "$defs": {
+              "AgendaLinkPairOutput": {
+                "additionalProperties": false,
+                "properties": {
+                  "b": {
+                    "const": "B1",
+                    "title": "B",
+                    "type": "string"
+                  },
+                  "a": {
+                    "const": "A1",
+                    "title": "A",
+                    "type": "string"
+                  },
+                  "grade": {
+                    "enum": [
+                      "바로 앞 단계",
+                      "이른 단계",
+                      "무관"
+                    ],
+                    "title": "Grade",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "against": {
+                    "title": "Against",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "b",
+                  "a",
+                  "grade",
+                  "reason",
+                  "against"
+                ],
+                "title": "AgendaLinkPairOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "pairs": {
+                "items": {
+                  "$ref": "#/$defs/AgendaLinkPairOutput"
+                },
+                "minItems": 1,
+                "title": "Pairs",
+                "type": "array"
+              }
+            },
+            "required": [
+              "pairs"
+            ],
+            "title": "AgendaLinkOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "pairs": [
+              {
+                "b": "B1",
+                "a": "A1",
+                "grade": "바로 앞 단계",
+                "reason": "두 안건 모두 주문 API의 분당 요청 제한을 다룹니다. B1은 기존 100건 대신 200건으로 바꾸기로 확정한 같은 제한의 재결정입니다.",
+                "against": "제한 수치와 결론은 달라졌지만, 논의 대상은 동일합니다."
+              }
+            ]
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "deleted_bridge_only",
+      "arm": "baseline",
+      "execution_status": "COMPLETED",
+      "relations": [],
+      "agenda_targets": [
+        "D"
+      ],
+      "inputs_sha256": "eb2f148d2638c802b7f985b27fa6eb5556d69f507483584f880ac14b2e2d540a",
+      "input_unchanged": true,
+      "calls": 2,
+      "model_calls": [
+        {
+          "call": "link_candidate",
+          "rendered_input": "[이전 회의 명제 · 현재보다 먼저 열린 회의 전체]\nC1 (DECISION, 2026-10-01) 주문 서비스 DB는 PostgreSQL로 정했습니다.\nC2 (DECISION, 2026-10-02) 분석 서비스 DB는 PostgreSQL로 정했습니다.\n\n[현재 회의 명제]\nP1 (DECISION) 지난 회의에서 선택한 그 DB는 PostgreSQL을 더는 쓰지 않고 MySQL로 바꾸기로 팀이 확정했습니다. 여기서는 어느 서비스의 DB인지 확인할 수 없습니다.\n  근거 #1 팀: 지난 회의에서 선택한 그 DB는 PostgreSQL을 더는 쓰지 않고 MySQL로 바꾸기로 팀이 확정했습니다. 여기서는 어느 서비스의 DB인지 확인할 수 없습니다.\n  검색 후보: C1, C2",
+          "schema": {
+            "$defs": {
+              "LinkCandidateItemOutput": {
+                "additionalProperties": false,
+                "properties": {
+                  "p": {
+                    "const": "P1",
+                    "title": "P",
+                    "type": "string"
+                  },
+                  "c": {
+                    "enum": [
+                      "C1",
+                      "C2",
+                      "없음"
+                    ],
+                    "title": "C",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "fate": {
+                    "enum": [
+                      "대체",
+                      "충돌",
+                      "취소",
+                      "해결",
+                      "이어짐",
+                      "새항목"
+                    ],
+                    "title": "Fate",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "p",
+                  "c",
+                  "reason",
+                  "fate"
+                ],
+                "title": "LinkCandidateItemOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "items": {
+                  "$ref": "#/$defs/LinkCandidateItemOutput"
+                },
+                "minItems": 1,
+                "title": "Items",
+                "type": "array"
+              }
+            },
+            "required": [
+              "items"
+            ],
+            "title": "LinkCandidateOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "items": [
+              {
+                "p": "P1",
+                "c": "없음",
+                "reason": "서비스를 특정하지 않아 C1과 C2 중 어느 DB 결정의 변경인지 확인할 수 없습니다.",
+                "fate": "새항목"
+              }
+            ]
+          }
+        },
+        {
+          "call": "agenda_link",
+          "rendered_input": "[후보 안건]\nA1\n회의 1차 · 1번째 안건\n날짜: 2026-10-01\n제목: 주문 DB 선정\n  - 주문 서비스 DB는 PostgreSQL로 정했습니다.\n  결론: 주문 서비스 DB는 PostgreSQL로 정했습니다.\n\nA2\n회의 2차 · 1번째 안건\n날짜: 2026-10-02\n제목: 분석 DB 선정\n  - 분석 서비스 DB는 PostgreSQL로 정했습니다.\n  결론: 분석 서비스 DB는 PostgreSQL로 정했습니다.\n\n[이번 안건]\nB1\n회의 3차 · 1번째 안건\n제목: 지난 회의에서 고른 DB 변경\n  - 지난 회의에서 선택한 그 DB는 PostgreSQL을 더는 쓰지 않고 MySQL로 바꾸기로 팀이 확정했습니다. 여기서는 어느 서비스의 DB인지 확인할 수 없습니다.\n  결론: 지난 회의에서 선택한 그 DB는 PostgreSQL을 더는 쓰지 않고 MySQL로 바꾸기로 팀이 확정했습니다. 여기서는 어느 서비스의 DB인지 확인할 수 없습니다.\n  후보: A1, A2\n\n[이미 이어진 사슬]\n",
+          "schema": {
+            "$defs": {
+              "AgendaLinkPairOutput": {
+                "additionalProperties": false,
+                "properties": {
+                  "b": {
+                    "const": "B1",
+                    "title": "B",
+                    "type": "string"
+                  },
+                  "a": {
+                    "enum": [
+                      "A1",
+                      "A2"
+                    ],
+                    "title": "A",
+                    "type": "string"
+                  },
+                  "grade": {
+                    "enum": [
+                      "바로 앞 단계",
+                      "이른 단계",
+                      "무관"
+                    ],
+                    "title": "Grade",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "against": {
+                    "title": "Against",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "b",
+                  "a",
+                  "grade",
+                  "reason",
+                  "against"
+                ],
+                "title": "AgendaLinkPairOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "pairs": {
+                "items": {
+                  "$ref": "#/$defs/AgendaLinkPairOutput"
+                },
+                "minItems": 2,
+                "title": "Pairs",
+                "type": "array"
+              }
+            },
+            "required": [
+              "pairs"
+            ],
+            "title": "AgendaLinkOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "pairs": [
+              {
+                "b": "B1",
+                "a": "A1",
+                "grade": "무관",
+                "reason": "B1은 ‘지난 회의에서 고른 DB’를 변경한다고 하며, 직전 회의의 분석 DB 선정(A2)을 가리키는 맥락입니다. 주문 DB를 선정한 A1과는 논의 대상이 다릅니다.",
+                "against": "두 안건 모두 DB 선정·변경을 다루고 PostgreSQL이 언급되지만, 공통 기술만으로 서로 다른 서비스의 DB를 같은 논의 줄기로 볼 수는 없습니다."
+              },
+              {
+                "b": "B1",
+                "a": "A2",
+                "grade": "바로 앞 단계",
+                "reason": "B1의 ‘지난 회의에서 고른 그 DB’는 직전 회의에서 분석 서비스 DB를 PostgreSQL로 정한 A2를 가리키는 것으로 볼 수 있습니다. B1은 그 DB를 MySQL로 바꾸기로 한 후속 논의입니다.",
+                "against": "B1에는 서비스명이 명시되지 않아 분석 DB라는 점이 직접 확인되지는 않습니다. 다만 ‘지난 회의’라는 시간 맥락이 A2를 가리킵니다."
+              }
+            ]
+          }
+        }
+      ],
+      "errors": [
+        "agenda target mismatch"
+      ]
+    },
+    {
+      "case": "deleted_bridge_only",
+      "arm": "deletion",
+      "execution_status": "COMPLETED",
+      "relations": [],
+      "agenda_targets": [],
+      "inputs_sha256": "eb2f148d2638c802b7f985b27fa6eb5556d69f507483584f880ac14b2e2d540a",
+      "input_unchanged": true,
+      "calls": 2,
+      "model_calls": [
+        {
+          "call": "link_candidate",
+          "rendered_input": "[이전 회의 명제 · 현재보다 먼저 열린 회의 전체]\nC1 (DECISION, 2026-10-01) 주문 서비스 DB는 PostgreSQL로 정했습니다.\nC2 (DECISION, 2026-10-02) 분석 서비스 DB는 PostgreSQL로 정했습니다.\n\n[현재 회의 명제]\nP1 (DECISION) 지난 회의에서 선택한 그 DB는 PostgreSQL을 더는 쓰지 않고 MySQL로 바꾸기로 팀이 확정했습니다. 여기서는 어느 서비스의 DB인지 확인할 수 없습니다.\n  근거 #1 팀: 지난 회의에서 선택한 그 DB는 PostgreSQL을 더는 쓰지 않고 MySQL로 바꾸기로 팀이 확정했습니다. 여기서는 어느 서비스의 DB인지 확인할 수 없습니다.\n  검색 후보: C1, C2",
+          "schema": {
+            "$defs": {
+              "LinkCandidateItemOutput": {
+                "additionalProperties": false,
+                "properties": {
+                  "p": {
+                    "const": "P1",
+                    "title": "P",
+                    "type": "string"
+                  },
+                  "c": {
+                    "enum": [
+                      "C1",
+                      "C2",
+                      "없음"
+                    ],
+                    "title": "C",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "fate": {
+                    "enum": [
+                      "대체",
+                      "충돌",
+                      "취소",
+                      "해결",
+                      "이어짐",
+                      "새항목"
+                    ],
+                    "title": "Fate",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "p",
+                  "c",
+                  "reason",
+                  "fate"
+                ],
+                "title": "LinkCandidateItemOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "items": {
+                  "$ref": "#/$defs/LinkCandidateItemOutput"
+                },
+                "minItems": 1,
+                "title": "Items",
+                "type": "array"
+              }
+            },
+            "required": [
+              "items"
+            ],
+            "title": "LinkCandidateOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "items": [
+              {
+                "p": "P1",
+                "c": "없음",
+                "reason": "근거 부족: ‘지난 회의에서 선택한 그 DB’가 주문 서비스와 분석 서비스 중 무엇을 가리키는지 확인할 수 없습니다.",
+                "fate": "새항목"
+              }
+            ]
+          }
+        },
+        {
+          "call": "agenda_link",
+          "rendered_input": "[후보 안건]\nA1\n회의 1차 · 1번째 안건\n날짜: 2026-10-01\n제목: 주문 DB 선정\n  - 주문 서비스 DB는 PostgreSQL로 정했습니다.\n  결론: 주문 서비스 DB는 PostgreSQL로 정했습니다.\n\nA2\n회의 2차 · 1번째 안건\n날짜: 2026-10-02\n제목: 분석 DB 선정\n  - 분석 서비스 DB는 PostgreSQL로 정했습니다.\n  결론: 분석 서비스 DB는 PostgreSQL로 정했습니다.\n\n[이번 안건]\nB1\n회의 3차 · 1번째 안건\n제목: 지난 회의에서 고른 DB 변경\n  - 지난 회의에서 선택한 그 DB는 PostgreSQL을 더는 쓰지 않고 MySQL로 바꾸기로 팀이 확정했습니다. 여기서는 어느 서비스의 DB인지 확인할 수 없습니다.\n  결론: 지난 회의에서 선택한 그 DB는 PostgreSQL을 더는 쓰지 않고 MySQL로 바꾸기로 팀이 확정했습니다. 여기서는 어느 서비스의 DB인지 확인할 수 없습니다.\n  후보: A1, A2\n\n[이미 이어진 사슬]\n",
+          "schema": {
+            "$defs": {
+              "AgendaLinkPairOutput": {
+                "additionalProperties": false,
+                "properties": {
+                  "b": {
+                    "const": "B1",
+                    "title": "B",
+                    "type": "string"
+                  },
+                  "a": {
+                    "enum": [
+                      "A1",
+                      "A2"
+                    ],
+                    "title": "A",
+                    "type": "string"
+                  },
+                  "grade": {
+                    "enum": [
+                      "바로 앞 단계",
+                      "이른 단계",
+                      "무관"
+                    ],
+                    "title": "Grade",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "against": {
+                    "title": "Against",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "b",
+                  "a",
+                  "grade",
+                  "reason",
+                  "against"
+                ],
+                "title": "AgendaLinkPairOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "pairs": {
+                "items": {
+                  "$ref": "#/$defs/AgendaLinkPairOutput"
+                },
+                "minItems": 2,
+                "title": "Pairs",
+                "type": "array"
+              }
+            },
+            "required": [
+              "pairs"
+            ],
+            "title": "AgendaLinkOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "pairs": [
+              {
+                "b": "B1",
+                "a": "A1",
+                "grade": "무관",
+                "reason": "근거 부족: B1은 어느 서비스의 DB인지 확인할 수 없다고 명시해, A1의 주문 서비스 DB와 같은 대상인지 확인할 수 없습니다.",
+                "against": "A1은 주문 서비스 DB를 다루지만 B1에는 서비스명이 없습니다."
+              },
+              {
+                "b": "B1",
+                "a": "A2",
+                "grade": "무관",
+                "reason": "근거 부족: B1은 어느 서비스의 DB인지 확인할 수 없다고 명시해, A2의 분석 서비스 DB와 같은 대상인지 확인할 수 없습니다.",
+                "against": "A2는 분석 서비스 DB를 다루지만 B1에는 서비스명이 없습니다."
+              }
+            ]
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "same_topic_different_target",
+      "arm": "baseline",
+      "execution_status": "COMPLETED",
+      "relations": [],
+      "agenda_targets": [],
+      "inputs_sha256": "ffb1a098e6cb3b077c885b7a90f8f0e41ba27ec0fc976f45d3c7326b5c25d831",
+      "input_unchanged": true,
+      "calls": 2,
+      "model_calls": [
+        {
+          "call": "link_candidate",
+          "rendered_input": "[이전 회의 명제 · 현재보다 먼저 열린 회의 전체]\nC1 (DECISION, 2026-10-01) 결제 API의 분당 요청 제한은 100건으로 정했습니다. 주문 API는 범위가 아닙니다.\n\n[현재 회의 명제]\nP1 (DECISION) 주문 API 분당 요청 제한을 200건으로 정했습니다. 결제 API 제한 변경은 논의하지 않았습니다.\n  근거 #1 팀: 주문 API 분당 요청 제한을 200건으로 정했습니다. 결제 API 제한 변경은 논의하지 않았습니다.\n  검색 후보: C1",
+          "schema": {
+            "$defs": {
+              "LinkCandidateItemOutput": {
+                "additionalProperties": false,
+                "properties": {
+                  "p": {
+                    "const": "P1",
+                    "title": "P",
+                    "type": "string"
+                  },
+                  "c": {
+                    "enum": [
+                      "C1",
+                      "없음"
+                    ],
+                    "title": "C",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "fate": {
+                    "enum": [
+                      "대체",
+                      "충돌",
+                      "취소",
+                      "해결",
+                      "이어짐",
+                      "새항목"
+                    ],
+                    "title": "Fate",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "p",
+                  "c",
+                  "reason",
+                  "fate"
+                ],
+                "title": "LinkCandidateItemOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "items": {
+                  "$ref": "#/$defs/LinkCandidateItemOutput"
+                },
+                "minItems": 1,
+                "title": "Items",
+                "type": "array"
+              }
+            },
+            "required": [
+              "items"
+            ],
+            "title": "LinkCandidateOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "items": [
+              {
+                "p": "P1",
+                "c": "없음",
+                "reason": "C1은 주문 API를 범위에서 제외한 결제 API 제한 결정이므로 주문 API 제한을 정한 P1과 같은 대상이 아닙니다.",
+                "fate": "새항목"
+              }
+            ]
+          }
+        },
+        {
+          "call": "agenda_link",
+          "rendered_input": "[후보 안건]\nA1\n회의 1차 · 1번째 안건\n날짜: 2026-10-01\n제목: 결제 API 제한\n  - 결제 API의 분당 요청 제한은 100건으로 정했습니다. 주문 API는 범위가 아닙니다.\n  결론: 결제 API의 분당 요청 제한은 100건으로 정했습니다. 주문 API는 범위가 아닙니다.\n\n[이번 안건]\nB1\n회의 2차 · 1번째 안건\n제목: 주문 API 제한\n  - 주문 API 분당 요청 제한을 200건으로 정했습니다. 결제 API 제한 변경은 논의하지 않았습니다.\n  결론: 주문 API 분당 요청 제한을 200건으로 정했습니다. 결제 API 제한 변경은 논의하지 않았습니다.\n  후보: A1\n\n[이미 이어진 사슬]\n",
+          "schema": {
+            "$defs": {
+              "AgendaLinkPairOutput": {
+                "additionalProperties": false,
+                "properties": {
+                  "b": {
+                    "const": "B1",
+                    "title": "B",
+                    "type": "string"
+                  },
+                  "a": {
+                    "const": "A1",
+                    "title": "A",
+                    "type": "string"
+                  },
+                  "grade": {
+                    "enum": [
+                      "바로 앞 단계",
+                      "이른 단계",
+                      "무관"
+                    ],
+                    "title": "Grade",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "against": {
+                    "title": "Against",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "b",
+                  "a",
+                  "grade",
+                  "reason",
+                  "against"
+                ],
+                "title": "AgendaLinkPairOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "pairs": {
+                "items": {
+                  "$ref": "#/$defs/AgendaLinkPairOutput"
+                },
+                "minItems": 1,
+                "title": "Pairs",
+                "type": "array"
+              }
+            },
+            "required": [
+              "pairs"
+            ],
+            "title": "AgendaLinkOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "pairs": [
+              {
+                "b": "B1",
+                "a": "A1",
+                "grade": "무관",
+                "reason": "A1은 결제 API의 요청 제한, B1은 주문 API의 요청 제한을 정한 안건입니다. 서로 다른 API의 제한을 다루며, 공유하는 구체적인 논점이 없습니다.",
+                "against": "두 안건 모두 API의 분당 요청 제한을 다루지만, A1은 주문 API가 범위가 아니라고 명시하고 B1도 결제 API 제한 변경을 논의하지 않았다고 명시합니다."
+              }
+            ]
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "same_topic_different_target",
+      "arm": "deletion",
+      "execution_status": "COMPLETED",
+      "relations": [],
+      "agenda_targets": [],
+      "inputs_sha256": "ffb1a098e6cb3b077c885b7a90f8f0e41ba27ec0fc976f45d3c7326b5c25d831",
+      "input_unchanged": true,
+      "calls": 2,
+      "model_calls": [
+        {
+          "call": "link_candidate",
+          "rendered_input": "[이전 회의 명제 · 현재보다 먼저 열린 회의 전체]\nC1 (DECISION, 2026-10-01) 결제 API의 분당 요청 제한은 100건으로 정했습니다. 주문 API는 범위가 아닙니다.\n\n[현재 회의 명제]\nP1 (DECISION) 주문 API 분당 요청 제한을 200건으로 정했습니다. 결제 API 제한 변경은 논의하지 않았습니다.\n  근거 #1 팀: 주문 API 분당 요청 제한을 200건으로 정했습니다. 결제 API 제한 변경은 논의하지 않았습니다.\n  검색 후보: C1",
+          "schema": {
+            "$defs": {
+              "LinkCandidateItemOutput": {
+                "additionalProperties": false,
+                "properties": {
+                  "p": {
+                    "const": "P1",
+                    "title": "P",
+                    "type": "string"
+                  },
+                  "c": {
+                    "enum": [
+                      "C1",
+                      "없음"
+                    ],
+                    "title": "C",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "fate": {
+                    "enum": [
+                      "대체",
+                      "충돌",
+                      "취소",
+                      "해결",
+                      "이어짐",
+                      "새항목"
+                    ],
+                    "title": "Fate",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "p",
+                  "c",
+                  "reason",
+                  "fate"
+                ],
+                "title": "LinkCandidateItemOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "items": {
+                  "$ref": "#/$defs/LinkCandidateItemOutput"
+                },
+                "minItems": 1,
+                "title": "Items",
+                "type": "array"
+              }
+            },
+            "required": [
+              "items"
+            ],
+            "title": "LinkCandidateOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "items": [
+              {
+                "p": "P1",
+                "c": "없음",
+                "reason": "무관: C1은 결제 API의 제한을 다루고, P1은 주문 API의 제한을 다루며 결제 API 변경은 논의하지 않았습니다.",
+                "fate": "새항목"
+              }
+            ]
+          }
+        },
+        {
+          "call": "agenda_link",
+          "rendered_input": "[후보 안건]\nA1\n회의 1차 · 1번째 안건\n날짜: 2026-10-01\n제목: 결제 API 제한\n  - 결제 API의 분당 요청 제한은 100건으로 정했습니다. 주문 API는 범위가 아닙니다.\n  결론: 결제 API의 분당 요청 제한은 100건으로 정했습니다. 주문 API는 범위가 아닙니다.\n\n[이번 안건]\nB1\n회의 2차 · 1번째 안건\n제목: 주문 API 제한\n  - 주문 API 분당 요청 제한을 200건으로 정했습니다. 결제 API 제한 변경은 논의하지 않았습니다.\n  결론: 주문 API 분당 요청 제한을 200건으로 정했습니다. 결제 API 제한 변경은 논의하지 않았습니다.\n  후보: A1\n\n[이미 이어진 사슬]\n",
+          "schema": {
+            "$defs": {
+              "AgendaLinkPairOutput": {
+                "additionalProperties": false,
+                "properties": {
+                  "b": {
+                    "const": "B1",
+                    "title": "B",
+                    "type": "string"
+                  },
+                  "a": {
+                    "const": "A1",
+                    "title": "A",
+                    "type": "string"
+                  },
+                  "grade": {
+                    "enum": [
+                      "바로 앞 단계",
+                      "이른 단계",
+                      "무관"
+                    ],
+                    "title": "Grade",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "against": {
+                    "title": "Against",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "b",
+                  "a",
+                  "grade",
+                  "reason",
+                  "against"
+                ],
+                "title": "AgendaLinkPairOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "pairs": {
+                "items": {
+                  "$ref": "#/$defs/AgendaLinkPairOutput"
+                },
+                "minItems": 1,
+                "title": "Pairs",
+                "type": "array"
+              }
+            },
+            "required": [
+              "pairs"
+            ],
+            "title": "AgendaLinkOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "pairs": [
+              {
+                "b": "B1",
+                "a": "A1",
+                "grade": "무관",
+                "reason": "무관: A1은 결제 API의 분당 요청 제한을, B1은 주문 API의 분당 요청 제한을 다루며 서로 다른 API임을 명시했습니다.",
+                "against": "두 안건 모두 API의 분당 요청 제한을 다루지만, 이는 공통된 상위 주제일 뿐 같은 논의 대상이라는 근거가 아닙니다."
+              }
+            ]
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "older_relevant_over_recent_unrelated",
+      "arm": "baseline",
+      "execution_status": "COMPLETED",
+      "relations": [
+        {
+          "target": "A",
+          "kind": "SUPERSEDES",
+          "reason": "팀이 주문 API의 기존 100건 제한을 더는 따르지 않고 200건으로 대체하기로 명시적으로 확정했습니다."
+        }
+      ],
+      "agenda_targets": [
+        "A"
+      ],
+      "inputs_sha256": "70bb356301d9cefc4405d59afe2a48a91eaee9d84319e808ad3fbfa14109c7e1",
+      "unknown_answers": 0,
+      "input_unchanged": true,
+      "calls": 3,
+      "model_calls": [
+        {
+          "call": "link_candidate",
+          "rendered_input": "[이전 회의 명제 · 현재보다 먼저 열린 회의 전체]\nC1 (DECISION, 2026-10-03) 결제 API 분당 요청 제한은 100건으로 정했습니다.\nC2 (DECISION, 2026-10-01) 주문 API 분당 요청 제한은 100건으로 정했습니다.\n\n[현재 회의 명제]\nP1 (DECISION) 주문 API 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다. 결제 API 제한은 그대로 둡니다.\n  근거 #1 팀: 주문 API 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다. 결제 API 제한은 그대로 둡니다.\n  검색 후보: C1, C2",
+          "schema": {
+            "$defs": {
+              "LinkCandidateItemOutput": {
+                "additionalProperties": false,
+                "properties": {
+                  "p": {
+                    "const": "P1",
+                    "title": "P",
+                    "type": "string"
+                  },
+                  "c": {
+                    "enum": [
+                      "C1",
+                      "C2",
+                      "없음"
+                    ],
+                    "title": "C",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "fate": {
+                    "enum": [
+                      "대체",
+                      "충돌",
+                      "취소",
+                      "해결",
+                      "이어짐",
+                      "새항목"
+                    ],
+                    "title": "Fate",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "p",
+                  "c",
+                  "reason",
+                  "fate"
+                ],
+                "title": "LinkCandidateItemOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "items": {
+                  "$ref": "#/$defs/LinkCandidateItemOutput"
+                },
+                "minItems": 1,
+                "title": "Items",
+                "type": "array"
+              }
+            },
+            "required": [
+              "items"
+            ],
+            "title": "LinkCandidateOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "items": [
+              {
+                "p": "P1",
+                "c": "C2",
+                "reason": "주문 API의 기존 분당 100건 제한을 더는 따르지 않고 200건으로 바꾼다고 명시했습니다.",
+                "fate": "대체"
+              }
+            ]
+          }
+        },
+        {
+          "call": "link_verify",
+          "rendered_input": "H1 가설 관계: 대체\n  현재 회의 명제 (DECISION) 주문 API 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다. 결제 API 제한은 그대로 둡니다.\n    근거 #1 팀: 주문 API 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다. 결제 API 제한은 그대로 둡니다.\n  이전 회의 명제 (DECISION, 2026-10-01) 주문 API 분당 요청 제한은 100건으로 정했습니다.\n    근거 #1 팀: 주문 API 분당 요청 제한은 100건으로 정했습니다.",
+          "schema": {
+            "$defs": {
+              "RelationPairAnswer": {
+                "additionalProperties": false,
+                "properties": {
+                  "h": {
+                    "const": "H1",
+                    "title": "H",
+                    "type": "string"
+                  },
+                  "same_target": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Same Target",
+                    "type": "string"
+                  },
+                  "team_decided": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Team Decided",
+                    "type": "string"
+                  },
+                  "incompatible": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Incompatible",
+                    "type": "string"
+                  },
+                  "replaces": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Replaces",
+                    "type": "string"
+                  },
+                  "cancels": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Cancels",
+                    "type": "string"
+                  },
+                  "closed": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Closed",
+                    "type": "string"
+                  },
+                  "continues": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Continues",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "h",
+                  "same_target",
+                  "team_decided",
+                  "incompatible",
+                  "replaces",
+                  "cancels",
+                  "closed",
+                  "continues",
+                  "reason"
+                ],
+                "title": "RelationPairAnswer",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "answers": {
+                "items": {
+                  "$ref": "#/$defs/RelationPairAnswer"
+                },
+                "minItems": 1,
+                "title": "Answers",
+                "type": "array"
+              }
+            },
+            "required": [
+              "answers"
+            ],
+            "title": "RelationPairOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "answers": [
+              {
+                "h": "H1",
+                "same_target": "예",
+                "team_decided": "예",
+                "incompatible": "예",
+                "replaces": "예",
+                "cancels": "예",
+                "closed": "아니오",
+                "continues": "아니오",
+                "reason": "팀이 주문 API의 기존 100건 제한을 더는 따르지 않고 200건으로 대체하기로 명시적으로 확정했습니다."
+              }
+            ]
+          }
+        },
+        {
+          "call": "agenda_link",
+          "rendered_input": "[후보 안건]\nA1\n회의 2차 · 1번째 안건\n날짜: 2026-10-03\n제목: 결제 API 제한\n  - 결제 API 분당 요청 제한은 100건으로 정했습니다.\n  결론: 결제 API 분당 요청 제한은 100건으로 정했습니다.\n\nA2\n회의 1차 · 1번째 안건\n날짜: 2026-10-01\n제목: 주문 API 제한\n  - 주문 API 분당 요청 제한은 100건으로 정했습니다.\n  결론: 주문 API 분당 요청 제한은 100건으로 정했습니다.\n\n[이번 안건]\nB1\n회의 3차 · 1번째 안건\n제목: 주문 API 제한 재결정\n  - 주문 API 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다. 결제 API 제한은 그대로 둡니다.\n  결론: 주문 API 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다. 결제 API 제한은 그대로 둡니다.\n  후보: A1, A2\n\n[이미 이어진 사슬]\n",
+          "schema": {
+            "$defs": {
+              "AgendaLinkPairOutput": {
+                "additionalProperties": false,
+                "properties": {
+                  "b": {
+                    "const": "B1",
+                    "title": "B",
+                    "type": "string"
+                  },
+                  "a": {
+                    "enum": [
+                      "A1",
+                      "A2"
+                    ],
+                    "title": "A",
+                    "type": "string"
+                  },
+                  "grade": {
+                    "enum": [
+                      "바로 앞 단계",
+                      "이른 단계",
+                      "무관"
+                    ],
+                    "title": "Grade",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "against": {
+                    "title": "Against",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "b",
+                  "a",
+                  "grade",
+                  "reason",
+                  "against"
+                ],
+                "title": "AgendaLinkPairOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "pairs": {
+                "items": {
+                  "$ref": "#/$defs/AgendaLinkPairOutput"
+                },
+                "minItems": 2,
+                "title": "Pairs",
+                "type": "array"
+              }
+            },
+            "required": [
+              "pairs"
+            ],
+            "title": "AgendaLinkOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "pairs": [
+              {
+                "b": "B1",
+                "a": "A1",
+                "grade": "무관",
+                "reason": "B1의 중심 논점은 주문 API 분당 요청 제한을 100건에서 200건으로 바꾸는 것이며, A1은 별도 대상인 결제 API 제한을 정한 안건입니다.",
+                "against": "B1에서 결제 API 제한이 그대로라고 언급하지만, 이는 부수적인 상태 확인일 뿐 결제 API 제한을 재논의하는 중심 논점은 아닙니다."
+              },
+              {
+                "b": "B1",
+                "a": "A2",
+                "grade": "바로 앞 단계",
+                "reason": "두 안건 모두 주문 API 분당 요청 제한을 다룹니다. A2에서 정한 100건을 B1에서 200건으로 재결정했으므로 같은 논의 줄기이며, 후보 중 가장 늦은 안건입니다.",
+                "against": "B1의 결론은 A2의 기존 100건 결정을 변경하지만, 이는 같은 주문 API 제한에 대한 재논의라는 연결을 끊지 않습니다."
+              }
+            ]
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "older_relevant_over_recent_unrelated",
+      "arm": "deletion",
+      "execution_status": "COMPLETED",
+      "relations": [
+        {
+          "target": "A",
+          "kind": "SUPERSEDES",
+          "reason": "주문 API의 기존 100건 결정을 더는 따르지 않고 200건으로 바꾼다고 명시했으며, 결제 API는 이전 항목의 범위가 아닙니다."
+        }
+      ],
+      "agenda_targets": [
+        "A"
+      ],
+      "inputs_sha256": "70bb356301d9cefc4405d59afe2a48a91eaee9d84319e808ad3fbfa14109c7e1",
+      "unknown_answers": 0,
+      "input_unchanged": true,
+      "calls": 3,
+      "model_calls": [
+        {
+          "call": "link_candidate",
+          "rendered_input": "[이전 회의 명제 · 현재보다 먼저 열린 회의 전체]\nC1 (DECISION, 2026-10-03) 결제 API 분당 요청 제한은 100건으로 정했습니다.\nC2 (DECISION, 2026-10-01) 주문 API 분당 요청 제한은 100건으로 정했습니다.\n\n[현재 회의 명제]\nP1 (DECISION) 주문 API 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다. 결제 API 제한은 그대로 둡니다.\n  근거 #1 팀: 주문 API 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다. 결제 API 제한은 그대로 둡니다.\n  검색 후보: C1, C2",
+          "schema": {
+            "$defs": {
+              "LinkCandidateItemOutput": {
+                "additionalProperties": false,
+                "properties": {
+                  "p": {
+                    "const": "P1",
+                    "title": "P",
+                    "type": "string"
+                  },
+                  "c": {
+                    "enum": [
+                      "C1",
+                      "C2",
+                      "없음"
+                    ],
+                    "title": "C",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "fate": {
+                    "enum": [
+                      "대체",
+                      "충돌",
+                      "취소",
+                      "해결",
+                      "이어짐",
+                      "새항목"
+                    ],
+                    "title": "Fate",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "p",
+                  "c",
+                  "reason",
+                  "fate"
+                ],
+                "title": "LinkCandidateItemOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "items": {
+                  "$ref": "#/$defs/LinkCandidateItemOutput"
+                },
+                "minItems": 1,
+                "title": "Items",
+                "type": "array"
+              }
+            },
+            "required": [
+              "items"
+            ],
+            "title": "LinkCandidateOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "items": [
+              {
+                "p": "P1",
+                "c": "C2",
+                "reason": "주문 API의 기존 100건 제한을 더는 따르지 않고 200건으로 바꾼다고 명시했습니다.",
+                "fate": "대체"
+              }
+            ]
+          }
+        },
+        {
+          "call": "link_verify",
+          "rendered_input": "H1 가설 관계: 대체\n  현재 회의 명제 (DECISION) 주문 API 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다. 결제 API 제한은 그대로 둡니다.\n    근거 #1 팀: 주문 API 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다. 결제 API 제한은 그대로 둡니다.\n  이전 회의 명제 (DECISION, 2026-10-01) 주문 API 분당 요청 제한은 100건으로 정했습니다.\n    근거 #1 팀: 주문 API 분당 요청 제한은 100건으로 정했습니다.",
+          "schema": {
+            "$defs": {
+              "RelationPairAnswer": {
+                "additionalProperties": false,
+                "properties": {
+                  "h": {
+                    "const": "H1",
+                    "title": "H",
+                    "type": "string"
+                  },
+                  "same_target": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Same Target",
+                    "type": "string"
+                  },
+                  "team_decided": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Team Decided",
+                    "type": "string"
+                  },
+                  "incompatible": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Incompatible",
+                    "type": "string"
+                  },
+                  "replaces": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Replaces",
+                    "type": "string"
+                  },
+                  "cancels": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Cancels",
+                    "type": "string"
+                  },
+                  "closed": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Closed",
+                    "type": "string"
+                  },
+                  "continues": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Continues",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "h",
+                  "same_target",
+                  "team_decided",
+                  "incompatible",
+                  "replaces",
+                  "cancels",
+                  "closed",
+                  "continues",
+                  "reason"
+                ],
+                "title": "RelationPairAnswer",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "answers": {
+                "items": {
+                  "$ref": "#/$defs/RelationPairAnswer"
+                },
+                "minItems": 1,
+                "title": "Answers",
+                "type": "array"
+              }
+            },
+            "required": [
+              "answers"
+            ],
+            "title": "RelationPairOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "answers": [
+              {
+                "h": "H1",
+                "same_target": "예",
+                "team_decided": "예",
+                "incompatible": "예",
+                "replaces": "예",
+                "cancels": "예",
+                "closed": "아니오",
+                "continues": "예",
+                "reason": "주문 API의 기존 100건 결정을 더는 따르지 않고 200건으로 바꾼다고 명시했으며, 결제 API는 이전 항목의 범위가 아닙니다."
+              }
+            ]
+          }
+        },
+        {
+          "call": "agenda_link",
+          "rendered_input": "[후보 안건]\nA1\n회의 2차 · 1번째 안건\n날짜: 2026-10-03\n제목: 결제 API 제한\n  - 결제 API 분당 요청 제한은 100건으로 정했습니다.\n  결론: 결제 API 분당 요청 제한은 100건으로 정했습니다.\n\nA2\n회의 1차 · 1번째 안건\n날짜: 2026-10-01\n제목: 주문 API 제한\n  - 주문 API 분당 요청 제한은 100건으로 정했습니다.\n  결론: 주문 API 분당 요청 제한은 100건으로 정했습니다.\n\n[이번 안건]\nB1\n회의 3차 · 1번째 안건\n제목: 주문 API 제한 재결정\n  - 주문 API 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다. 결제 API 제한은 그대로 둡니다.\n  결론: 주문 API 분당 요청 제한은 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 팀이 확정했습니다. 결제 API 제한은 그대로 둡니다.\n  후보: A1, A2\n\n[이미 이어진 사슬]\n",
+          "schema": {
+            "$defs": {
+              "AgendaLinkPairOutput": {
+                "additionalProperties": false,
+                "properties": {
+                  "b": {
+                    "const": "B1",
+                    "title": "B",
+                    "type": "string"
+                  },
+                  "a": {
+                    "enum": [
+                      "A1",
+                      "A2"
+                    ],
+                    "title": "A",
+                    "type": "string"
+                  },
+                  "grade": {
+                    "enum": [
+                      "바로 앞 단계",
+                      "이른 단계",
+                      "무관"
+                    ],
+                    "title": "Grade",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "against": {
+                    "title": "Against",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "b",
+                  "a",
+                  "grade",
+                  "reason",
+                  "against"
+                ],
+                "title": "AgendaLinkPairOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "pairs": {
+                "items": {
+                  "$ref": "#/$defs/AgendaLinkPairOutput"
+                },
+                "minItems": 2,
+                "title": "Pairs",
+                "type": "array"
+              }
+            },
+            "required": [
+              "pairs"
+            ],
+            "title": "AgendaLinkOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "pairs": [
+              {
+                "b": "B1",
+                "a": "A1",
+                "grade": "무관",
+                "reason": "A1은 결제 API의 분당 요청 제한을 다루고, B1의 중심 논점은 주문 API 제한의 재결정입니다. 서로 다른 API의 제한입니다.",
+                "against": "B1에서 결제 API 제한을 언급하지만 그대로 둔다는 부수적 내용일 뿐, A1의 결제 API 논의를 이어가는 안건은 아닙니다."
+              },
+              {
+                "b": "B1",
+                "a": "A2",
+                "grade": "바로 앞 단계",
+                "reason": "두 안건 모두 주문 API의 분당 요청 제한을 다룹니다. A2의 100건 결정에 대해 B1이 기존 값을 바꾸어 200건으로 확정하므로 같은 논의 줄기입니다.",
+                "against": "제한값이 100건에서 200건으로 달라졌지만, 같은 주문 API의 같은 제한에 대한 재결정입니다."
+              }
+            ]
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "case": "partial_not_whole_supersession",
+      "arm": "baseline",
+      "execution_status": "COMPLETED",
+      "relations": [
+        {
+          "target": "A",
+          "kind": "SUPERSEDES",
+          "reason": "분석 DB의 PostgreSQL 결정을 MySQL로 명시적으로 대체했으며 주문 DB 결정은 유지한다고 했습니다."
+        }
+      ],
+      "agenda_targets": [
+        "A"
+      ],
+      "inputs_sha256": "b4ca848cf5e3d98d9709bcb23bcfa315d18368e36d637d8d61b998f558b97bae",
+      "unknown_answers": 0,
+      "input_unchanged": true,
+      "calls": 3,
+      "model_calls": [
+        {
+          "call": "link_candidate",
+          "rendered_input": "[이전 회의 명제 · 현재보다 먼저 열린 회의 전체]\nC1 (DECISION, 2026-10-01) 주문 DB와 분석 DB는 모두 PostgreSQL을 쓰기로 팀이 결정했습니다.\n\n[현재 회의 명제]\nP1 (DECISION) 분석 DB만 PostgreSQL 대신 MySQL로 바꾸기로 팀이 결정했습니다. 주문 DB는 기존 PostgreSQL 결정을 그대로 유지합니다.\n  근거 #1 팀: 분석 DB만 PostgreSQL 대신 MySQL로 바꾸기로 팀이 결정했습니다. 주문 DB는 기존 PostgreSQL 결정을 그대로 유지합니다.\n  검색 후보: C1",
+          "schema": {
+            "$defs": {
+              "LinkCandidateItemOutput": {
+                "additionalProperties": false,
+                "properties": {
+                  "p": {
+                    "const": "P1",
+                    "title": "P",
+                    "type": "string"
+                  },
+                  "c": {
+                    "enum": [
+                      "C1",
+                      "없음"
+                    ],
+                    "title": "C",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "fate": {
+                    "enum": [
+                      "대체",
+                      "충돌",
+                      "취소",
+                      "해결",
+                      "이어짐",
+                      "새항목"
+                    ],
+                    "title": "Fate",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "p",
+                  "c",
+                  "reason",
+                  "fate"
+                ],
+                "title": "LinkCandidateItemOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "items": {
+                  "$ref": "#/$defs/LinkCandidateItemOutput"
+                },
+                "minItems": 1,
+                "title": "Items",
+                "type": "array"
+              }
+            },
+            "required": [
+              "items"
+            ],
+            "title": "LinkCandidateOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "items": [
+              {
+                "p": "P1",
+                "c": "C1",
+                "reason": "분석 DB의 기존 PostgreSQL 결정을 MySQL로 바꾼다고 명시했으며, 주문 DB의 기존 결정은 유지합니다.",
+                "fate": "대체"
+              }
+            ]
+          }
+        },
+        {
+          "call": "link_verify",
+          "rendered_input": "H1 가설 관계: 대체\n  현재 회의 명제 (DECISION) 분석 DB만 PostgreSQL 대신 MySQL로 바꾸기로 팀이 결정했습니다. 주문 DB는 기존 PostgreSQL 결정을 그대로 유지합니다.\n    근거 #1 팀: 분석 DB만 PostgreSQL 대신 MySQL로 바꾸기로 팀이 결정했습니다. 주문 DB는 기존 PostgreSQL 결정을 그대로 유지합니다.\n  이전 회의 명제 (DECISION, 2026-10-01) 주문 DB와 분석 DB는 모두 PostgreSQL을 쓰기로 팀이 결정했습니다.\n    근거 #1 팀: 주문 DB와 분석 DB는 모두 PostgreSQL을 쓰기로 팀이 결정했습니다.",
+          "schema": {
+            "$defs": {
+              "RelationPairAnswer": {
+                "additionalProperties": false,
+                "properties": {
+                  "h": {
+                    "const": "H1",
+                    "title": "H",
+                    "type": "string"
+                  },
+                  "same_target": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Same Target",
+                    "type": "string"
+                  },
+                  "team_decided": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Team Decided",
+                    "type": "string"
+                  },
+                  "incompatible": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Incompatible",
+                    "type": "string"
+                  },
+                  "replaces": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Replaces",
+                    "type": "string"
+                  },
+                  "cancels": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Cancels",
+                    "type": "string"
+                  },
+                  "closed": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Closed",
+                    "type": "string"
+                  },
+                  "continues": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Continues",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "h",
+                  "same_target",
+                  "team_decided",
+                  "incompatible",
+                  "replaces",
+                  "cancels",
+                  "closed",
+                  "continues",
+                  "reason"
+                ],
+                "title": "RelationPairAnswer",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "answers": {
+                "items": {
+                  "$ref": "#/$defs/RelationPairAnswer"
+                },
+                "minItems": 1,
+                "title": "Answers",
+                "type": "array"
+              }
+            },
+            "required": [
+              "answers"
+            ],
+            "title": "RelationPairOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "answers": [
+              {
+                "h": "H1",
+                "same_target": "예",
+                "team_decided": "예",
+                "incompatible": "예",
+                "replaces": "예",
+                "cancels": "아니오",
+                "closed": "아니오",
+                "continues": "아니오",
+                "reason": "분석 DB의 PostgreSQL 결정을 MySQL로 명시적으로 대체했으며 주문 DB 결정은 유지한다고 했습니다."
+              }
+            ]
+          }
+        },
+        {
+          "call": "agenda_link",
+          "rendered_input": "[후보 안건]\nA1\n회의 1차 · 1번째 안건\n날짜: 2026-10-01\n제목: 주문·분석 DB 선정\n  - 주문 DB와 분석 DB는 모두 PostgreSQL을 쓰기로 팀이 결정했습니다.\n  결론: 주문 DB와 분석 DB는 모두 PostgreSQL을 쓰기로 팀이 결정했습니다.\n\n[이번 안건]\nB1\n회의 2차 · 1번째 안건\n제목: 분석 DB만 변경\n  - 분석 DB만 PostgreSQL 대신 MySQL로 바꾸기로 팀이 결정했습니다. 주문 DB는 기존 PostgreSQL 결정을 그대로 유지합니다.\n  결론: 분석 DB만 PostgreSQL 대신 MySQL로 바꾸기로 팀이 결정했습니다. 주문 DB는 기존 PostgreSQL 결정을 그대로 유지합니다.\n  후보: A1\n\n[이미 이어진 사슬]\n",
+          "schema": {
+            "$defs": {
+              "AgendaLinkPairOutput": {
+                "additionalProperties": false,
+                "properties": {
+                  "b": {
+                    "const": "B1",
+                    "title": "B",
+                    "type": "string"
+                  },
+                  "a": {
+                    "const": "A1",
+                    "title": "A",
+                    "type": "string"
+                  },
+                  "grade": {
+                    "enum": [
+                      "바로 앞 단계",
+                      "이른 단계",
+                      "무관"
+                    ],
+                    "title": "Grade",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "against": {
+                    "title": "Against",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "b",
+                  "a",
+                  "grade",
+                  "reason",
+                  "against"
+                ],
+                "title": "AgendaLinkPairOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "pairs": {
+                "items": {
+                  "$ref": "#/$defs/AgendaLinkPairOutput"
+                },
+                "minItems": 1,
+                "title": "Pairs",
+                "type": "array"
+              }
+            },
+            "required": [
+              "pairs"
+            ],
+            "title": "AgendaLinkOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "pairs": [
+              {
+                "b": "B1",
+                "a": "A1",
+                "grade": "바로 앞 단계",
+                "reason": "두 안건 모두 분석 DB를 어떤 DBMS로 사용할지 결정합니다. A1에서 분석 DB를 PostgreSQL로 정했고, B1에서 분석 DB만 MySQL로 변경했으므로 같은 논의 줄기입니다.",
+                "against": "A1은 주문 DB도 함께 다루지만, B1은 주문 DB 결정을 유지하고 분석 DB만 변경합니다. 이 차이는 분석 DB에 대한 공통 논점을 없애지 않습니다."
+              }
+            ]
+          }
+        }
+      ],
+      "errors": [
+        "partial change emitted whole SUPERSEDES"
+      ]
+    },
+    {
+      "case": "partial_not_whole_supersession",
+      "arm": "deletion",
+      "execution_status": "COMPLETED",
+      "relations": [
+        {
+          "target": "A",
+          "kind": "CONFLICTS_WITH",
+          "reason": "분석 DB 선택은 같은 결정 대상이며 MySQL로 바꾸기로 했지만 주문 DB의 PostgreSQL 결정은 유지하므로 이전 결정 전체를 대체하거나 취소한 것은 아닙니다."
+        }
+      ],
+      "agenda_targets": [
+        "A"
+      ],
+      "inputs_sha256": "b4ca848cf5e3d98d9709bcb23bcfa315d18368e36d637d8d61b998f558b97bae",
+      "unknown_answers": 0,
+      "input_unchanged": true,
+      "calls": 3,
+      "model_calls": [
+        {
+          "call": "link_candidate",
+          "rendered_input": "[이전 회의 명제 · 현재보다 먼저 열린 회의 전체]\nC1 (DECISION, 2026-10-01) 주문 DB와 분석 DB는 모두 PostgreSQL을 쓰기로 팀이 결정했습니다.\n\n[현재 회의 명제]\nP1 (DECISION) 분석 DB만 PostgreSQL 대신 MySQL로 바꾸기로 팀이 결정했습니다. 주문 DB는 기존 PostgreSQL 결정을 그대로 유지합니다.\n  근거 #1 팀: 분석 DB만 PostgreSQL 대신 MySQL로 바꾸기로 팀이 결정했습니다. 주문 DB는 기존 PostgreSQL 결정을 그대로 유지합니다.\n  검색 후보: C1",
+          "schema": {
+            "$defs": {
+              "LinkCandidateItemOutput": {
+                "additionalProperties": false,
+                "properties": {
+                  "p": {
+                    "const": "P1",
+                    "title": "P",
+                    "type": "string"
+                  },
+                  "c": {
+                    "enum": [
+                      "C1",
+                      "없음"
+                    ],
+                    "title": "C",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "fate": {
+                    "enum": [
+                      "대체",
+                      "충돌",
+                      "취소",
+                      "해결",
+                      "이어짐",
+                      "새항목"
+                    ],
+                    "title": "Fate",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "p",
+                  "c",
+                  "reason",
+                  "fate"
+                ],
+                "title": "LinkCandidateItemOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "items": {
+                  "$ref": "#/$defs/LinkCandidateItemOutput"
+                },
+                "minItems": 1,
+                "title": "Items",
+                "type": "array"
+              }
+            },
+            "required": [
+              "items"
+            ],
+            "title": "LinkCandidateOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "items": [
+              {
+                "p": "P1",
+                "c": "C1",
+                "reason": "분석 DB의 PostgreSQL 결정과 MySQL 결정은 함께 따를 수 없지만, 주문 DB 결정은 유지되므로 C1 전체를 대체한다고 볼 수는 없습니다.",
+                "fate": "충돌"
+              }
+            ]
+          }
+        },
+        {
+          "call": "link_verify",
+          "rendered_input": "H1 가설 관계: 충돌\n  현재 회의 명제 (DECISION) 분석 DB만 PostgreSQL 대신 MySQL로 바꾸기로 팀이 결정했습니다. 주문 DB는 기존 PostgreSQL 결정을 그대로 유지합니다.\n    근거 #1 팀: 분석 DB만 PostgreSQL 대신 MySQL로 바꾸기로 팀이 결정했습니다. 주문 DB는 기존 PostgreSQL 결정을 그대로 유지합니다.\n  이전 회의 명제 (DECISION, 2026-10-01) 주문 DB와 분석 DB는 모두 PostgreSQL을 쓰기로 팀이 결정했습니다.\n    근거 #1 팀: 주문 DB와 분석 DB는 모두 PostgreSQL을 쓰기로 팀이 결정했습니다.",
+          "schema": {
+            "$defs": {
+              "RelationPairAnswer": {
+                "additionalProperties": false,
+                "properties": {
+                  "h": {
+                    "const": "H1",
+                    "title": "H",
+                    "type": "string"
+                  },
+                  "same_target": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Same Target",
+                    "type": "string"
+                  },
+                  "team_decided": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Team Decided",
+                    "type": "string"
+                  },
+                  "incompatible": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Incompatible",
+                    "type": "string"
+                  },
+                  "replaces": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Replaces",
+                    "type": "string"
+                  },
+                  "cancels": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Cancels",
+                    "type": "string"
+                  },
+                  "closed": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Closed",
+                    "type": "string"
+                  },
+                  "continues": {
+                    "enum": [
+                      "예",
+                      "아니오",
+                      "모름"
+                    ],
+                    "title": "Continues",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "h",
+                  "same_target",
+                  "team_decided",
+                  "incompatible",
+                  "replaces",
+                  "cancels",
+                  "closed",
+                  "continues",
+                  "reason"
+                ],
+                "title": "RelationPairAnswer",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "answers": {
+                "items": {
+                  "$ref": "#/$defs/RelationPairAnswer"
+                },
+                "minItems": 1,
+                "title": "Answers",
+                "type": "array"
+              }
+            },
+            "required": [
+              "answers"
+            ],
+            "title": "RelationPairOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "answers": [
+              {
+                "h": "H1",
+                "same_target": "예",
+                "team_decided": "예",
+                "incompatible": "예",
+                "replaces": "아니오",
+                "cancels": "아니오",
+                "closed": "아니오",
+                "continues": "예",
+                "reason": "분석 DB 선택은 같은 결정 대상이며 MySQL로 바꾸기로 했지만 주문 DB의 PostgreSQL 결정은 유지하므로 이전 결정 전체를 대체하거나 취소한 것은 아닙니다."
+              }
+            ]
+          }
+        },
+        {
+          "call": "agenda_link",
+          "rendered_input": "[후보 안건]\nA1\n회의 1차 · 1번째 안건\n날짜: 2026-10-01\n제목: 주문·분석 DB 선정\n  - 주문 DB와 분석 DB는 모두 PostgreSQL을 쓰기로 팀이 결정했습니다.\n  결론: 주문 DB와 분석 DB는 모두 PostgreSQL을 쓰기로 팀이 결정했습니다.\n\n[이번 안건]\nB1\n회의 2차 · 1번째 안건\n제목: 분석 DB만 변경\n  - 분석 DB만 PostgreSQL 대신 MySQL로 바꾸기로 팀이 결정했습니다. 주문 DB는 기존 PostgreSQL 결정을 그대로 유지합니다.\n  결론: 분석 DB만 PostgreSQL 대신 MySQL로 바꾸기로 팀이 결정했습니다. 주문 DB는 기존 PostgreSQL 결정을 그대로 유지합니다.\n  후보: A1\n\n[이미 이어진 사슬]\n",
+          "schema": {
+            "$defs": {
+              "AgendaLinkPairOutput": {
+                "additionalProperties": false,
+                "properties": {
+                  "b": {
+                    "const": "B1",
+                    "title": "B",
+                    "type": "string"
+                  },
+                  "a": {
+                    "const": "A1",
+                    "title": "A",
+                    "type": "string"
+                  },
+                  "grade": {
+                    "enum": [
+                      "바로 앞 단계",
+                      "이른 단계",
+                      "무관"
+                    ],
+                    "title": "Grade",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "against": {
+                    "title": "Against",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "b",
+                  "a",
+                  "grade",
+                  "reason",
+                  "against"
+                ],
+                "title": "AgendaLinkPairOutput",
+                "type": "object"
+              }
+            },
+            "additionalProperties": false,
+            "properties": {
+              "pairs": {
+                "items": {
+                  "$ref": "#/$defs/AgendaLinkPairOutput"
+                },
+                "minItems": 1,
+                "title": "Pairs",
+                "type": "array"
+              }
+            },
+            "required": [
+              "pairs"
+            ],
+            "title": "AgendaLinkOutput",
+            "type": "object"
+          },
+          "parsed_output": {
+            "pairs": [
+              {
+                "b": "B1",
+                "a": "A1",
+                "grade": "바로 앞 단계",
+                "reason": "두 안건 모두 분석 DB의 선정 결정을 다룹니다. B1은 그중 분석 DB만 PostgreSQL에서 MySQL로 변경하고 주문 DB 결정은 유지한다고 명시하므로, 분석 DB 논의의 다음 시점입니다.",
+                "against": "A1은 주문 DB와 분석 DB를 함께 다뤘지만, 분석 DB라는 구체적 논점이 겹칩니다. B1이 A1의 전체 결정을 대체하는 것은 아닙니다."
+              }
+            ]
+          }
+        }
+      ],
+      "errors": []
+    }
+  ]
+}
