@@ -614,7 +614,7 @@ paths:
       tags:
       - "NoteDeletionReconnection"
       summary: "AI 내부 — 삭제 재연결 결과"
-      description: "생존 그룹 연결을 원자 적용한다. 동일 중복204, 판 변경409, 범위 위반400."
+      description: "생존 그룹 연결을 원자 적용한다. 동일 중복204, 요청 소멸·종류 불일치404, 판 변경409, 범위 위반400."
       operationId: "receiveNoteDeletionReconnection"
       parameters:
       - name: "requestId"
@@ -633,6 +633,35 @@ paths:
             schema:
               $ref: "#/components/schemas/NoteDeletionReconnectionResult"
             examples:
+              receiveNoteDeletionReconnection_MeetingAnalysisRequestNotFoundException:
+                value:
+                  requestId: "0HZX2K7M9Q4A1"
+                  inputVersion: "d886265c593a68a22e5ab7bd0156435b893122980a0b526175e2e5ca92a1c051"
+                  status: "SUCCEEDED"
+                  groups:
+                  - groupId: "0HZX2K7M9Q4A3"
+                    meetingLinks:
+                    - source:
+                        noteId: "0HZX2K7M9Q4A5"
+                        proposalId: "0HZX2K7M9Q4A7"
+                        revision: 2
+                      target:
+                        noteId: "0HZX2K7M9Q4A4"
+                        proposalId: "0HZX2K7M9Q4A6"
+                        revision: 1
+                      kind: "SUPERSEDES"
+                      evidenceSequences:
+                      - 4
+                      reason: "같은 주문 API의 전체 제한값을 변경했습니다."
+                    conflicts: []
+                    agendaLinks:
+                    - source:
+                        noteId: "0HZX2K7M9Q4A5"
+                        agendaId: "0HZX2K7M9Q4A9"
+                      target:
+                        noteId: "0HZX2K7M9Q4A4"
+                        agendaId: "0HZX2K7M9Q4A8"
+                  errorCode: null
               receiveNoteDeletionReconnection_Success:
                 value:
                   requestId: "0HZX2K7M9Q4A1"
@@ -722,6 +751,21 @@ paths:
                   errorCode: null
                   projectRelations: []
       responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                MEETING_ANALYSIS_REQUEST_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "MEETING_ANALYSIS_REQUEST_NOT_FOUND"
+                      message: "보관한 분석 요청을 찾을 수 없습니다."
+                      details: null
         "204":
           description: "처리 성공"
         "409":
