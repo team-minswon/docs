@@ -9223,7 +9223,7 @@ paths:
                           target:
                             noteId: "0HZX2K7M9Q4AV"
                             agendaId: "0HZX2K7M9Q4AX"
-                      nextLinkIndex: 2
+                      nextLinkIndex: 3
                       nextBeforeCreatedAt: null
                       nextBeforeRequestId: null
                       inspectedLinks: 3
@@ -22410,7 +22410,7 @@ components:
               type: "integer"
               description: "같은 requestId의 다음 afterLinkIndex; 끝이면 null"
               nullable: true
-              example: 2
+              example: 3
               format: "int32"
             notes:
               type: "array"
