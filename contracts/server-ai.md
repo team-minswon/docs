@@ -1,6 +1,6 @@
 # server ↔ ai 인터페이스
 
-> 갱신일 **2026-08-31** · 기준: [openapi3-ai.yml](specs/openapi3-ai.yml) · [asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) · [openapi3-server.yml](specs/openapi3-server.yml)
+> 갱신일 **2026-10-19** · 기준: [openapi3-ai.yml](specs/openapi3-ai.yml) · [asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) · [openapi3-server.yml](specs/openapi3-server.yml)
 > 공통 규칙(인증·오류·식별자·시간)은 [common-conventions.md](common-conventions.md)에 있다.
 > 흐름의 시퀀스 원문은 [agent-chat-flow.md](agent-chat-flow.md)가 정본이다. 여기서는 **경계 규칙만** 적는다.
 
@@ -171,8 +171,9 @@ server 가 업무 행과 **같은 트랜잭션**에 `outbox_events` 행을 쓰�
 | `eventType` | 큐 (server 논리 이름 → 실제) | `aggregateId` | `payload` | ai 가 하는 일 |
 |---|---|---|---|---|
 | `MEETING_ANALYSIS_REQUESTED` | `analysis` → `heymoa-meeting-analysis` (ai `ANALYSIS_QUEUE_NAME`) | `requestId` | `{requestId, noteId, requestedAt}` | 자리가 날 때 받아 server 내부 `GET /internal/v1/meeting-analyses/{requestId}` 로 본문을 되받아 돌리고, 결과 callback 이 성공한 뒤 지운다 |
+| `NOTE_DELETION_RECONNECTION_REQUESTED` | 기존 `analysis` 큐 | `requestId` | `{requestId, projectId, requestedAt}` | 삭제 재연결 전용 입력을 조회하고 생존 그룹 연결만 판정한다 |
 | `PROJECT_ANALYSIS_REQUESTED` | `project-analysis` → `heymoa-project-analysis` (ai `PROJECT_QUEUE_NAME`) | `requestId` | `{requestId, projectId, requestedAt}` | 프로젝트 전용 자리가 날 때 받아 server 내부 `GET /internal/v1/project-analyses/{requestId}` 로 본문을 되받아 개념 요약을 만들고, 결과 callback 이 성공한 뒤 지운다 |
-| `NOTE_DELETED` | `ai` → `heymoa-ai` (ai `SQS_QUEUE_NAME`) | `noteId` | `{noteId, deletedAt, analysisRequestIds, analysisRequestIdsTruncated}` | 그 노트의 ai 쪽 행과 회의 분석 실행을 지운다 |
+| `NOTE_DELETED` | `ai` → `heymoa-ai` (ai `SQS_QUEUE_NAME`) | `noteId` | `{noteId, deletedAt, analysisRequestIds, analysisRequestIdsTruncated, projectId?, projectApprovalVersion?}` | 소유 데이터와 삭제 회의를 복사한 실행·색인·참조 파생물을 정리한다 |
 
 #### `MEETING_ANALYSIS_REQUESTED`
 
@@ -207,11 +208,26 @@ server 가 업무 행과 **같은 트랜잭션**에 `outbox_events` 행을 쓰�
 
 #### `NOTE_DELETED`
 
+- `projectId`와 `projectApprovalVersion`은 함께 실리며 옛 이벤트에는 둘 다 없을 수 있다. Server는 삭제 후 승인 판을 보내고 AI는 프로젝트 색인의 이전 판 재유입을 막는다.
+- 삭제 재연결 대상 유무와 무관하게 발행한다. 삭제 회의의 소유 snapshot뿐 아니라 생존 회의 snapshot의 prior_notes 사본도 정리한다. Server의 이전 입력 GET404와 늦은 callback409는 이 물리 사본 정리를 대체하지 않는다.
+
 - 노트를 지우는 트랜잭션이 노트 행을 지우기 **전에** 그 노트의 회의 분석 요청 ID 를 모아 싣는다(요청 행은 노트 FK CASCADE 로 같이 사라지므로).
 - `deletedAt` 은 오프셋이 붙은 ISO-8601 instant. ai 는 시간대가 없으면 `ValueError` → 메시지를 남긴다(DLQ 행).
-- `analysisRequestIds` 는 문자열 목록. DB 가 payload 를 2,048자에서 거절하므로, ID 합계가 1,800자 예산을 넘으면 server 가 **빈 목록 + `analysisRequestIdsTruncated: true`** 를 보낸다. 그때 ai 는 실행 스냅샷의 note id 로 찾는 느린 길로 지운다.
+- `analysisRequestIds`는 문자열 목록이다. payload 한도와 프로젝트 메타데이터를 고려한 예산은 Server `DeleteNoteService.REQUEST_IDS_BUDGET`가 정한다. 넘으면 **빈 목록 + `analysisRequestIdsTruncated: true`**를 보낸다. 이때도 AI는 소유/참조 snapshot에서 삭제 회의를 찾아 정리한다.
 - ai 는 `deleted_notes` 표식을 남긴다. 메시지 뒤에 늦게 되살아난 행은 24시간 안전망(`DeletedNoteSweep`)이 줍는다.
 - 같은 트랜잭션의 `NOTE_AUDIO_PURGE` 는 큐로 나가지 않는다(server 디스패처가 S3 를 직접 비운다).
+
+#### `NOTE_DELETION_RECONNECTION_REQUESTED`
+
+- `requestedAt`은 기존 요청 이벤트와 같은 오프셋 있는 instant이다. 새 큐를 만들지 않고 기존 analysis 라우터에 전용 handler를 등록한다. AI 소비자 준비 이후 Server 발행 코드를 배포한다.
+- Server가 삭제 전에 정확한 기존 연결의 양끝을 확보하여 같은 안건/명제의 영향 그룹을 구성한다. 생존 후속 또는 선행 대상이 없으면 이 이벤트를 만들지 않는다. NOTE_DELETED 정리는 그대로 수행한다.
+- 입력은 `GET /internal/v1/note-deletion-reconnections/{requestId}`, 결과는 `POST /internal/v1/callbacks/note-deletion-reconnections/{requestId}`다. X-Internal-Token을 사용한다. REST 필드 정본은 [생성 계약](specs/openapi3-server.yml)이며 Server DocsTest의 JSON fixture를 AI와 공동 재현한다.
+- GET200은 봉투 없는 보관 입력이다. `groups`의 predecessors/successors 항목 범위와 `meetings`의 생존 현재 명제 판·원본 인용·확정 안건·startedAt·originalRequestId를 담는다. 삭제 원문이나 사슬은 모델 근거로 전달하지 않는다.
+- GET404 중 `MEETING_ANALYSIS_REQUEST_NOT_FOUND`만 요청 소멸·무효·처리완료·시한초과의 종료 신호다. HTML/빈 404나 다른 코드는 미배포/전송 실패로 보고 재시도한다.
+- 결과는 입력의 requestId/inputVersion을 그대로 돌린다. SUCCEEDED는 모든 groupId가 정확히 한 번 있고 meetingLinks/conflicts/agendaLinks를 명시한다. 정상 빈 배열은 성공이다. FAILED는 groups=[]와 errorCode를 담는다. 누락·그룹 중복·새 안건 ref·승계 항목 변경은 허용하지 않는다.
+- Server는 같은 그룹 successor→엄격히 이른 predecessor, 현재 명제 판과 근거 범위를 검증한다. 요청 전체를 검증한 뒤 그룹 항목 범위의 연결만 적용한다. 요약·생존 안건 본문·검토본·승계 항목·APPROVED 대상 연결은 바꾸지 않는다. 사용자의 프로젝트 관계 조작은 이 이벤트를 만들지 않는다.
+- POST204는 결과 저장 또는 같은 결과의 멱등 수락이다. POST409는 입력 변경/추가 삭제 또는 상이 중복으로 미적용이다. POST404의 위 종료 코드는 대상 소멸이다. 이 종료 응답은 메시지를 다시 실행하지 않으며 네트워크 오류·5xx는 기존 큐 정책으로 재시도한다. 형식/범위 위반400은 성공으로 간주하지 않는다.
+- 프로젝트 요약 생성 계기는 Server에서 제거되어 있고 AI 요약 lane도 없다. 남은 과거 PROJECT_ANALYSIS_REQUESTED·GET/callback과 보관 데이터 삭제는 잔존 경로다. 회의 삭제 후 프로젝트 요약을 재생성하지 않는다.
 
 ---
 
