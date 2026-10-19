@@ -1,0 +1,13 @@
+# 삭제 후처리 실험 근거
+
+갱신: 2026-10-19. 현재 개발 추적은 [APP-1253](https://linear.app/minswon/issue/APP-1253) 하나다. 원본 실험의 APP-1255·worktree 표기는 실행 당시 기준이며 이슈 통합 뒤에도 증거를 바꾸지 않는다.
+
+- [단일 후속 비교 보고서](prompt-comparison/report.md): 실행 전 고정한 같은 5사례와 후보를 대상으로 현행 YAML 3프롬프트와 삭제 지시 추가본을 비교했다. 실제 26호출에서 현행 3/5, 삭제 지시 5/5였다. 실비는 USD 0.007400940이며 provider는 응답에 표시되지 않았다. 기준선의 두 실패 때문에 record/replay의 종료 코드는 1이다. 실험 전체 성공으로 바꾸지 않는다.
+- [검증 기록](prompt-comparison/verification.json): 고정 입력·프롬프트·양쪽 렌더와 record/replay 결과를 대조했다.
+- [고정 입력](prompt-comparison/inputs.json) · [프롬프트 해시](prompt-comparison/prompt-manifest.json) · [실제 결과](prompt-comparison/record-results.json) · [재생 결과](prompt-comparison/replay-results.json).
+- [그룹 후속안](group-followup/plan.md) · [그룹 fixture](group-followup/cases.json): 선택적 2×2·합류·분기·그룹 혼합 방지와 중복·실패 경계를 검토한다. 그룹 모델·DB 검증은 아직 실행하지 않았다.
+- [Server 입력·적용 실험안](server-input-and-application.md): 기존 단일 source 초안의 확인 근거와 전용 API·그룹·신선도·중복 적용 미검증을 구분한다.
+
+소수 합성 입력의 단일 실행이다. 검색 재현율·그룹 품질·개별 안건 다중성·부분 범위 표현·제품 API/DB 적용·운영 프롬프트 변경을 검증한 결과가 아니다. 부분 변경 사례의 삭제 지시 결과는 CONFLICTS_WITH이지만 wire에 부분 범위는 없다. 이 한계를 근거 없이 해결됐다고 판단하지 않는다.
+
+원본은 /tmp/web-deletion-prompt-exp-20261019 및 /tmp/web-deletion-group-followup-20261019에 있고, 이 폴더는 등록 시점의 고정 증거 사본이다. 인증 정보·HTTP headers·환경 파일을 포함하지 않는다. 실행 카세트와 runner는 원본에 남아 있으며 이 문서 묶음만으로 새 유료 실행을 시작하지 않는다.
