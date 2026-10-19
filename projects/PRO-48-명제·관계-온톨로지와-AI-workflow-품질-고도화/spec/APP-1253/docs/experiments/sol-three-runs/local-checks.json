@@ -1,0 +1,7 @@
+{
+  "gold_self_check": true,
+  "missing_case_fails": true,
+  "missing_fanin_edge_fails": true,
+  "partial_not_full_quality_pass": true,
+  "insufficient_not_definite_unrelated": true
+}
