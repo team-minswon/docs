@@ -1,18 +1,18 @@
 # 분석 이벤트 · UTM · 검색 노출
 
-갱신: 2026-10-12
+갱신: 2026-10-19
 
 heymoa-web과 heymoa-server가 무엇을 어느 분석 도구로 보내는지, 유입 경로를 어디서 보는지, 검색에 무엇을 열어 두었는지를 한곳에 모은다.
 **정본은 코드다.** 이 문서와 코드가 다르면 코드를 따르고 이 문서를 고친다. 경로는 따로 적지 않으면 heymoa-web 기준이다.
 
 ## 1. 도구마다 맡는 것
 
-같은 사건을 두 도구가 따로 세면 숫자가 서로 달라 어느 쪽을 믿을지 정할 수 없다. 그래서 역할을 나눴다.
+GA는 유입·광고 전환, PostHog는 제품 이용 여정을 본다. 수집 시점과 식별 방식이 다르므로 두 도구의 수를 합산하거나 일치를 기대하지 않는다.
 
 | 무엇을 보나 | 도구 | 무엇을 받나 |
 |---|---|---|
 | 제품 깔때기 · 유입별 가입 전환 · 재방문 | PostHog | 3절의 웹 이벤트와 5절의 서버 이벤트 전부, 페이지뷰 |
-| 유입 경로 · 검색 유입 | Google Analytics 4 (`G-YL06KCCE4N`) | 페이지뷰와 이벤트 두 개(`login_started`·`desktop_download_clicked`)뿐 |
+| 유입 경로 · 검색 유입 | Google Analytics 4 (`G-YL06KCCE4N`) | 페이지뷰, `login_started`·`desktop_download_clicked`, 광고 전환 `sign_up`·`first_recording` (APP-1250 운영 배포 후) |
 | 성능 (LCP · INP · CLS) · 화면별 방문 | Vercel Analytics · Speed Insights | 페이지뷰와 Web Vitals. 맞춤 이벤트는 보내지 않는다 |
 | 검색 노출 · 색인 · 검색어 | Google Search Console | 이벤트 없음. GA4와 연결돼 있다 |
 
@@ -23,7 +23,7 @@ heymoa-web과 heymoa-server가 무엇을 어느 분석 도구로 보내는지, �
 - **운영에서만 수집한다.** `VERCEL_ENV === "production"`일 때만 분석 스크립트를 HTML에 싣는다. preview 배포·로컬·e2e는 보내지 않는다(`lib/analytics/should-collect.ts`).
 - **회의 제목 · 전사 · 노트 · 이메일 · 이름은 어떤 이벤트에도 싣지 않는다.** 속성은 id · 종류 · 개수만 쓴다. 개인정보 처리방침 5·7조가 이것을 약속한다.
 - **사람은 userId(TSID)로만 묶는다.** 로그인 전에는 PostHog가 만든 임의 id로 세고, 로그인하면 `identify(userId)`로 합친다. 로그아웃 · 세션 만료 때 초기화한다.
-- **이용자는 거부할 수 있다.** 내 계정 설정 「이용 통계 보내기」를 끄면 그 브라우저에서는 PostHog로 아무것도 보내지 않고, GA로 가는 이벤트 두 개도 막는다. GA 페이지뷰는 Google 차단 부가기능 몫이다. 거부 상태는 브라우저 localStorage `heymoa:analytics-opt-out`에 있어서 **브라우저마다 따로**다. 서버 이벤트(5절)는 이 설정과 별개로 보낸다 — 처리방침 5조가 그렇게 적는다.
+- **이용자는 거부할 수 있다.** 내 계정 설정 「이용 통계 보내기」를 끄면 그 브라우저에서는 PostHog로 아무것도 보내지 않고, GA로 가는 맞춤 이벤트와 광고 전환도 막는다. GA 페이지뷰는 Google 차단 부가기능 몫이다. 거부 상태는 브라우저 localStorage `heymoa:analytics-opt-out`에 있어서 **브라우저마다 따로**다. 서버 이벤트(5절)는 이 설정과 별개로 보낸다 — 처리방침 5조가 그렇게 적는다.
 
 ### PostHog 프로젝트 설정 (2026-10-12 운영 반영)
 
@@ -35,20 +35,43 @@ heymoa-web과 heymoa-server가 무엇을 어느 분석 도구로 보내는지, �
 | autocapture · heatmaps · web vitals · 세션 녹화 · 설문 | 모두 끔 | 화면에 전사 · 요약이 그대로 있다. 코드(`initAnalytics`)에서도 끈다 |
 | 주소의 쿼리 · 해시 | 보내기 직전에 지움 | `/invite?token=`의 초대 토큰, `/oauth/*`의 state · code가 남지 않게 (`stripUrlQueries`) |
 
-저장된 insight: 「가입 → 첫 녹음 → 첫 요약」 퍼널(`login_completed` → `recording_started` → `summary_confirmed`). 1단계 `login_completed`는 로그인할 때마다 나서, 지금 이 퍼널은 「그 기간에 로그인한 사람」에서 출발한다. 서버 `user_signed_up`(5절)이 쌓이면 1단계를 그것으로 바꾸고 기간을 서버 배포일 이후로 둔다 — 배포 전에 가입한 사람에게는 이 이벤트가 없다.
+### 마케팅 대시보드와 전환 정의
+
+2026-10-19에 저장한 [PostHog 마케팅 대시보드](https://us.posthog.com/project/659761/dashboard/2218769)는 유입, 가입, 활성화, 캠페인 전환, D7 재방문을 담는다. 최근 30일·프로젝트 시간대 UTC 기준이다.
+
+[신규 사용자 활성화 퍼널](https://us.posthog.com/project/659761/insights/Q1GWrXsk)은 `user_signed_up` → 사용자 최초 `recording_started` → `meeting_analysis_completed`(`summary=true`, 조건에 맞는 최초 이벤트) → `summary_viewed`다. 순서대로 7일 안에 진행한 사람을 센다. **사용자 여정이지 같은 회의의 처리 성공률은 아니다.** 최초 여부는 수집 이력 기준이다. 일부 분석 영역 실패가 있어도 요약 분석 완료에 포함될 수 있다. 확인 시점에는 6 → 6 → 5 → 4명이었다. 가입 이벤트는 10월 14일부터 관측되어 이전 가입자는 분모에 없다. D7이 아직 도래하지 않은 코호트의 0%는 실패율이 아니다.
+
+GA에는 [탐색 「마케팅 전환 — 방문 · 로그인 · 가입 · 첫 녹음」](https://analytics.google.com/analytics/web/#/analysis/a398744622p542612924/edit/Ji3p6NALTFWgoy_mNYtmew)과 라이브러리 보고서 「마케팅 전환 — 가입과 첫 녹음」을 저장했다. `page_view` → `login_started` → `sign_up` → `first_recording` 순서이며 기기별 이탈을 본다. GA의 `sign_up`·`first_recording` 주요 이벤트 등록은 확인했지만, 10월 19일 점검 시 수집 이력은 없다. **APP-1249 서버와 APP-1250 웹의 운영 배포 전에는 전환 0건을 실제 가입·사용 0건으로 해석하지 않는다.**
+
+| 지표 | 확정하는 쪽 | 의미와 한계 |
+|---|---|---|
+| PostHog `user_signed_up` | 서버 | 신규 계정 트랜잭션 커밋. 재로그인은 제외 |
+| GA `sign_up` | 서버 판정 → 웹 전송 | OAuth 복귀 `signup=1`을 인증 성공 후 소비. 주소에서 지워 새로고침 중복을 막는다. 웹 복귀에 한정 |
+| GA `first_recording` | 서버 판정 → 웹 전송 | 새 세션 응답 `firstRecording=true`에서 전송. **세션 생성** 기준이며 마이크 연결 성공을 보장하지 않는다 |
+| PostHog `recording_started` | 웹 | 녹음 컨트롤러 연결 성공. 최초만 필터하면 첫 성공 경험을 본다 |
+| PostHog `summary_viewed` | 웹 | APP-1250 배포 후 생성 완료된 요약이 표시될 때. 이전에는 빈 요약 탭을 여는 경우도 포함 |
+
+사용자별 첫 세션 판정의 원자성은 이벤트 전달의 정확히 한 번을 뜻하지 않는다. 응답 유실·차단기·이용자 거부·페이지 이탈로 GA 전환은 빠질 수 있다. 백필은 남아 있는 세션 이력만 보므로 모든 과거 노트를 지운 사용자의 첫 여부는 복원하지 못한다. 계약 변경은 [서버 PR](https://github.com/team-minswon/heymoa-server/pull/488)과 [계약 미러 PR](https://github.com/team-minswon/docs/pull/230)에 있다. 이 문서의 코드 설명은 APP-1250 구현 기준이며 운영 반영 여부와 구분한다.
+
+### 내부·시험 유입 제외
+
+- 서버 설정에 확인된 시험 워크스페이스 `0R1Q3TMN6P4QY`·`0RSQB39CHT4ZV`의 행동은 서버와 APP-1250 웹에서 전송하지 않는다. 워크스페이스가 없는 가입은 이 기준으로 제외할 수 없다.
+- PostHog 프로젝트의 기본 「시험 계정 제외」를 켰다. 위 workspace_id, 운영 이외 `$host`, localhost·127.0.0.1 참조 도메인을 제외한다. 서버 이벤트는 `$host`가 없어도 유지한다. 개별 insight가 제외 옵션을 꺼 두면 적용되지 않는다.
+- 기존 「Internal / Test users」 cohort는 사람 속성 `$internal_or_test_user=true` 기준이며 확인 시 0명이다. **팀원 전체가 제외됐다는 뜻은 아니다.** 계정·도메인을 추측해 일반 사용자를 제외하지 않는다. 기존 가입자는 신규 가입 퍼널 분모에 자연스럽게 들어오지 않지만 방문·이용량 차트에는 남을 수 있다.
+- 전송 전 제외와 조회 필터를 구분한다. PostHog 조회 필터는 과거 데이터를 지우지 않으며, GA의 내부 사용자 IP 필터는 기준이 없어 새로 만들지 않았다.
 
 ## 2. 검색에 열어 둔 페이지
 
 ### 공개 페이지 (sitemap)
 
-`https://heymoa.app/sitemap.xml`에 여섯 개가 있다. 모두 서버가 미리 그린 HTML로 나가서 검색 엔진이 내용을 읽을 수 있다. 랜딩을 뺀 다섯은 `force-static`이고, 랜딩은 요청 시점 값을 읽지 않아 정적으로 그려진다.
+`https://heymoa.app/sitemap.xml`은 공개 페이지와 도움말 하위 페이지를 담는다. 고정 개수 대신 `app/sitemap.ts`를 따른다. Search Console은 2026-10-19 점검 시 43개 페이지를 발견했다.
 
 | 경로 | 무엇 |
 |---|---|
 | `/` | 랜딩 |
 | `/download` | 데스크톱 앱 다운로드 |
 | `/help` | 사용법 도움말 |
-| `/help/desktop` | 데스크톱 앱 사용법 |
+| `/help/**` | 시작하기·기능·상황별 도움말 |
 | `/terms` | 이용약관 |
 | `/privacy` | 개인정보 처리방침 |
 
@@ -60,7 +83,7 @@ heymoa-web과 heymoa-server가 무엇을 어느 분석 도구로 보내는지, �
 |---|---|---|
 | `/w/**` (워크스페이스 · 회의 · 노트) | 페이지 `noindex` | 개인 회의 내용이다. **절대 색인하지 않는다** |
 | `/oauth/**`, `/invite` | 페이지 `noindex` | 주소에 토큰 · 인가 값이 실린다 |
-| `/auth/callback`, `/settings` | robots.txt `Disallow` | 그릴 내용이 없거나 로그인 뒤 화면이다 |
+| `/auth/callback`, `/settings` | 페이지 `noindex`와 robots.txt `Disallow` | 그릴 내용이 없거나 로그인 뒤 화면이다 |
 | 운영이 아닌 배포 (lab 등) | 모든 페이지 `noindex`, sitemap은 자기 주소 | 같은 제품이 여러 주소로 색인되면 운영 순위를 깎는다 |
 
 `/w/**`를 robots.txt `Disallow`로 막지 않는 이유: 크롤러가 그 주소를 아예 읽지 못하면 페이지의 `noindex`도 못 읽어서, 이미 알려진 주소가 색인에 남는다. 그래서 크롤링은 허용하고 페이지가 noindex를 말하게 한다.
@@ -70,13 +93,13 @@ heymoa-web과 heymoa-server가 무엇을 어느 분석 도구로 보내는지, �
 ### Search Console 상태
 
 - 도메인 속성 `heymoa.app`. 소유 확인은 Cloudflare DNS의 TXT 레코드다. 누가 언제 등록했는지는 미확인.
-- 2026-10-12: `https://heymoa.app/sitemap.xml` 제출. 제출 직후 상태는 「가져올 수 없음」(Google이 아직 읽지 않음)이었다. 이후 상태는 미확인.
+- 2026-10-19: sitemap 상태 「성공」, 발견된 페이지 43개. 색인 보고서의 기준일은 10월 12일로 색인 7개·미색인 6개다. 서로 기준일이 달라 차이를 누락 페이지 수로 계산하지 않는다.
 - 2026-10-12: GA4 속성과 연결. GA 「보고서 → Search Console」 컬렉션을 게시해 두었다.
-- 하지 않은 것: 구조화 데이터(JSON-LD `SoftwareApplication`), `hreflang`, 기능별 소개 페이지.
+- 구조화 데이터는 코드에 있다. 공개 페이지의 JSON-LD와 도움말 메타데이터는 각각 구현을 따른다. 검색 실적에 dev.heymoa.app도 보여 재색인 후 운영 주소로 정리되는지 지켜본다.
 
 ## 3. 이벤트 목록 (heymoa-web)
 
-이름은 과거형 snake_case다. **표에 없는 이름은 보낼 수 없다** — `AnalyticsEvent` 타입이 막는다. 정본: `lib/analytics/track.ts`.
+이름은 과거형 snake_case다. 제품 행동은 `AnalyticsEvent` 타입이 이름을 제한한다. 아래 핵심 목록 외 추가 행동도 같은 타입에 있다. GA 전용 전환은 `trackConversion`이 맡는다. 정본: `lib/analytics/track.ts`.
 
 서버 변경 요청이 성공했을 때 나는 이벤트는 호출부마다 쓰지 않고 `MutationCache.onSuccess` 한 곳에서 orval operationId로 바꾼다(`lib/query/query-client.ts`). 아래 「언제」 열의 괄호가 그 operationId다.
 
@@ -90,7 +113,7 @@ heymoa-web과 heymoa-server가 무엇을 어느 분석 도구로 보내는지, �
 | `recording_started` | 녹음이 실제로 시작됨 (권한 허용 · 연결 성공 뒤) | | `workspace_id` |
 | `recording_failed` | 녹음 시작에 실패함 | | `workspace_id`, `reason` (오류 코드. 예: `NotAllowedError`) |
 | `meeting_ended` | 「회의 종료」 (`endMeeting`) | | `workspace_id` |
-| `summary_viewed` | 요약 탭을 엶 | | `workspace_id` |
+| `summary_viewed` | 생성 완료된 요약이 화면에 표시됨 (APP-1250 이후) | | `workspace_id` |
 | `summary_confirmed` | 요약 「검토 완료」 (`approveMeetingReview`) | | `workspace_id` |
 | `invite_sent` | 팀원 초대를 보냄 (`createWorkspaceInvitation`) | | `workspace_id` |
 | `invite_accepted` | 초대를 수락함 (`acceptInvitationByToken` · `acceptWorkspaceInvitation`) | | `workspace_id` |
@@ -111,6 +134,12 @@ heymoa-web과 heymoa-server가 무엇을 어느 분석 도구로 보내는지, �
 | `agent_disconnected` | 내 AI 앱(MCP) 연결을 회수함 (`revokeAgentDelegation`) | | — |
 | `integration_disconnected` | Linear · GitHub 연동을 끊음 (`disconnectWorkspaceIntegration`) | | `workspace_id`, `provider` |
 
+추가 행동은 `summary_copied`·`summary_exported`·`export_requested`·`minutes_emailed`, `recording_start_clicked`·`recording_stop_clicked`, `note_opened`·`note_tab_opened`, `review_confirmation_clicked`, `settings_tab_opened`, `agent_opened`, `feedback_opened`·`feedback_sent`다. 클릭·열람과 성공을 섞지 않는다. 예를 들어 녹음 버튼 클릭은 `recording_start_clicked`, 연결 성공은 `recording_started`, 서버 첫 세션은 GA `first_recording`이다.
+
+도움말은 `help_page_viewed`·`help_search_opened`·`help_search_submitted`·`help_result_clicked`·`help_nav_clicked`·`help_clip_played`·`help_clip_zoomed`·`help_image_zoomed`·`help_cta_clicked`·`help_code_copied`·`help_faq_opened`를 보낸다. 검색어 원문 대신 길이·결과 수·선택 순위만 쓴다. 정확한 속성은 `WebEventProperties`가 정한다.
+
+GA 전용 `sign_up`은 `method=google`만, `first_recording`은 추가 식별자 없이 보낸다. GA 스크립트 준비 전 전환은 최대 20개까지 대기하고 구성 후 보낸다. 수집 거부 시 대기열도 지운다.
+
 도구가 스스로 보내는 것:
 
 - PostHog: `$pageview`, `$pageleave`, `$identify`. 모든 PostHog 이벤트에 `client`(`web` · `desktop`) 속성이 붙는다.
@@ -125,8 +154,8 @@ heymoa-web과 heymoa-server가 무엇을 어느 분석 도구로 보내는지, �
 | 방금 들어온 이벤트 | 「Activity」 — 이벤트 · 사람 · 주소 · 시각이 실시간으로 쌓인다 | 보고서 → 「실시간」 |
 | 이벤트 이름과 받은 양 | 「Data management → Events」 — 지금까지 받은 이벤트 이름 전부. 왼쪽 메뉴에 없으면 ⌘K로 `Data management` 검색 | 보고서 → 참여도 → 「이벤트」 |
 | 날짜별 횟수 · 사람 수 | 「Product analytics → New insight → Trends」에 이벤트를 고르고 「Total count」 · 「Unique users」 | 보고서 → 참여도 → 「이벤트」에서 이벤트를 누름 |
-| 가입 수 | Trends에 서버 `user_signed_up`, 「Total count」. 서버 배포 전 기간은 `login_completed`를 「First time for user」로 센다 | 해당 없음 |
-| 단계별 전환 | 「Funnels」 — 저장된 「가입 → 첫 녹음 → 첫 요약」(1단계는 1절 설명 참고) | 해당 없음 |
+| 가입 수 | 서버 `user_signed_up`. 수집 시작 전 가입 수는 이 이벤트로 복원할 수 없다 | `sign_up` 주요 이벤트 (웹 복귀 기준) |
+| 단계별 전환 | 「Funnels」 — 1절의 신규 사용자 활성화 퍼널 | 1절의 마케팅 전환 탐색·보고서 |
 | 속성별로 나눠 보기 | insight의 「Breakdown」에 `client`, `workspace_id`, `reason`, `$initial_utm_source` | 보고서의 측정기준 |
 | 웹 · 서버 이벤트 가르기 | 「Activity」나 insight 필터에 `$lib` — 서버가 보낸 것은 `heymoa-server`, 웹은 `web` | 해당 없음 |
 | 한 사람의 기록 | 「People and groups」에서 userId(TSID)로 검색 | 해당 없음 |
@@ -177,7 +206,7 @@ Vercel 대시보드 → heymoa.app을 배포하는 웹 프로젝트 → 위쪽 �
 
 ### 이벤트로 바꾸지 않은 요청
 
-API 계약(`openapi3.yml`, heymoa-web `origin/dev` 기준)의 변경 요청(POST · PUT · PATCH · DELETE) 50개 가운데 21개를 이벤트로 바꾼다. 나머지(회의 · 프로젝트 삭제, 멤버 내보내기 · 나가기, 참석자 편집, 로그인 갱신, 알림 읽음 등)는 아직 이벤트가 없다. [제품 지표](../../../product/definition/metrics.md)에 새 사건이 필요해지면 위 표와 `MUTATION_EVENTS`에 더한다.
+변경 요청 중 지표가 필요한 성공만 `MUTATION_EVENTS`에서 이벤트로 바꾼다. 나머지(회의 · 프로젝트 삭제, 멤버 내보내기 · 나가기, 참석자 편집, 로그인 갱신, 알림 읽음 등)는 아직 이벤트가 없다. [제품 지표](../../../product/definition/metrics.md)에 새 사건이 필요해지면 위 표와 `MUTATION_EVENTS`에 더한다.
 
 속성은 enum만 싣는다. 처리방침 7조가 적은 범위(회원 · 워크스페이스 식별자, 사용한 기능)를 넘지 않도록 note_id · chat_id 같은 새 식별자는 보내지 않는다.
 
@@ -253,4 +282,4 @@ UTM은 우리가 직접 배포하는 링크에만 붙인다. 다른 서비스가
 - **무료 요금제 상한(월 100만 이벤트).** 위 사건은 사람 행동 단위라 상한에 닿기 어렵다. 빈도가 높은 MCP 사용은 위임마다 첫 번째만 보낸다.
 - **데스크톱 · 웹 구분.** 녹음 세션에는 어느 클라이언트에서 녹음했는지가 없어 서버 이벤트에 `client`를 채울 수 없다.
 - 외부 도구(Linear · GitHub)에 이슈가 실제로 만들어졌는지는 heymoa-ai가 실행해서, 서버가 그 결과를 아는지는 미확인이다.
-- 운영에서 서버 이벤트가 실제로 들어오는지는 배포 뒤 PostHog 「Activity」에서 `$lib = heymoa-server`로 확인한다.
+- 2026-10-19 점검에서 `user_signed_up`·`meeting_analysis_completed` 수집을 확인했다. APP-1249/1250의 GA 전환은 운영 배포 후 실제 신규 가입·첫 세션으로 별도 확인해야 한다.
