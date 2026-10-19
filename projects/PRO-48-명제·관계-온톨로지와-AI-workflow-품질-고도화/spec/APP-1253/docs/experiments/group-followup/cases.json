@@ -1,0 +1,82 @@
+{
+  "status": "DESIGN_ONLY_NO_MODEL_CALLS",
+  "direction": "candidate pair source is later, target is earlier",
+  "cases": [
+    {
+      "id": "two_by_two_selective",
+      "scope_only": {"deleted_note": "B", "deleted_agenda": "B:mixed", "exclude_from_model": true},
+      "model_input": {
+        "agendas": [
+          {"id": "A1:a", "started_at": "2026-10-01T09:00:00Z", "evidence": "주문 API 분당 요청 제한을 100건으로 정했습니다."},
+          {"id": "A2:a", "started_at": "2026-10-02T09:00:00Z", "evidence": "결제 API 분당 요청 제한을 50건으로 정했습니다."},
+          {"id": "C1:a", "started_at": "2026-10-04T09:00:00Z", "evidence": "주문 API 분당 요청 제한을 기존 100건 대신 200건으로 바꿉니다. 결제 API는 논의하지 않았습니다."},
+          {"id": "C2:a", "started_at": "2026-10-05T09:00:00Z", "evidence": "결제 API 분당 요청 제한을 기존 50건 대신 80건으로 바꿉니다. 주문 API는 논의하지 않았습니다."}
+        ],
+        "candidate_pairs": [
+          {"source": "C1:a", "target": "A1:a"},
+          {"source": "C1:a", "target": "A2:a"},
+          {"source": "C2:a", "target": "A1:a"},
+          {"source": "C2:a", "target": "A2:a"}
+        ]
+      },
+      "expected": {
+        "related": [["C1:a", "A1:a"], ["C2:a", "A2:a"]],
+        "unrelated": [["C1:a", "A2:a"], ["C2:a", "A1:a"]],
+        "not_automatic_all_pairs": true
+      }
+    },
+    {
+      "id": "same_deleted_note_separate_agendas",
+      "scope_only": {"deleted_note": "B", "routing_seeds": ["B:orders", "B:hiring"], "exclude_from_model": true},
+      "model_input": {
+        "groups": [
+          {"id": "g-orders", "agendas": [
+            {"id": "A1:a", "started_at": "2026-10-01T09:00:00Z", "evidence": "주문 API의 요청 제한을 검토합니다."},
+            {"id": "C1:a", "started_at": "2026-10-04T09:00:00Z", "evidence": "주문 API의 요청 제한을 다시 검토합니다."}
+          ], "candidate_pairs": [{"source": "C1:a", "target": "A1:a"}]},
+          {"id": "g-hiring", "agendas": [
+            {"id": "A2:a", "started_at": "2026-10-02T09:00:00Z", "evidence": "디자이너 채용 면접 절차를 검토합니다."},
+            {"id": "C2:a", "started_at": "2026-10-05T09:00:00Z", "evidence": "디자이너 채용 면접 절차를 다시 검토합니다."}
+          ], "candidate_pairs": [{"source": "C2:a", "target": "A2:a"}]}
+        ]
+      },
+      "expected": {"group_count": 2, "cross_group_candidates": [], "related": [["C1:a", "A1:a"], ["C2:a", "A2:a"]]}
+    },
+    {
+      "id": "fan_in_single_parent_boundary",
+      "scope_only": {"exclude_from_model": true, "purpose": "semantic coverage and stored-parent cardinality are separate"},
+      "model_input": {
+        "agendas": [
+          {"id": "A1:a", "started_at": "2026-10-01T09:00:00Z", "evidence": "주문 API 분당 제한을 100건으로 검토합니다."},
+          {"id": "A2:a", "started_at": "2026-10-02T09:00:00Z", "evidence": "주문 API의 순간 요청 제한을 20건으로 검토합니다."},
+          {"id": "C1:a", "started_at": "2026-10-04T09:00:00Z", "evidence": "동일한 주문 API에서 분당 제한은 200건, 순간 제한은 40건으로 바꾸는 두 조건을 함께 재검토합니다."}
+        ],
+        "candidate_pairs": [{"source": "C1:a", "target": "A1:a"}, {"source": "C1:a", "target": "A2:a"}]
+      },
+      "expected": {
+        "semantic_related": [["C1:a", "A1:a"], ["C1:a", "A2:a"]],
+        "current_single_parent_grade": {"A1:a": "이른 단계", "A2:a": "바로 앞 단계"},
+        "multi_parent_persistence": "UNDECIDED_NOT_IMPLEMENTED"
+      }
+    },
+    {
+      "id": "fan_out_independent_sources",
+      "scope_only": {"exclude_from_model": true},
+      "model_input": {
+        "agendas": [
+          {"id": "A1:a", "started_at": "2026-10-01T09:00:00Z", "evidence": "주문 API 오류율 문제를 검토합니다."},
+          {"id": "C1:a", "started_at": "2026-10-04T09:00:00Z", "evidence": "주문 API의 같은 오류율 문제를 운영 관점에서 재검토합니다."},
+          {"id": "C2:a", "started_at": "2026-10-05T09:00:00Z", "evidence": "주문 API의 같은 오류율 문제를 테스트 관점에서 재검토합니다."}
+        ],
+        "candidate_pairs": [{"source": "C1:a", "target": "A1:a"}, {"source": "C2:a", "target": "A1:a"}]
+      },
+      "expected": {"related": [["C1:a", "A1:a"], ["C2:a", "A1:a"]], "independent_source_results": true}
+    }
+  ],
+  "boundary_variants": [
+    {"id": "reverse_arrays", "apply_to": "two_by_two_selective", "mutation": "reverse agenda and candidate-pair arrays", "expected": "same pair set and judgments"},
+    {"id": "duplicate_pairs", "apply_to": "two_by_two_selective", "mutation": "repeat first routing candidate", "expected": "evaluate and apply unique source/target agenda pair once"},
+    {"id": "one_group_call_fails", "apply_to": "same_deleted_note_separate_agendas", "mutation": "g-orders call error", "expected": {"g-orders": "FAILED_NOT_EMPTY_SUCCESS", "g-hiring": "independently completed; application policy pending"}},
+    {"id": "missing_one_pair_answer", "apply_to": "two_by_two_selective", "mutation": "omit C2:a to A2:a answer", "expected": "INCOMPLETE_NOT_UNRELATED; no silent whole-group replacement"}
+  ]
+}

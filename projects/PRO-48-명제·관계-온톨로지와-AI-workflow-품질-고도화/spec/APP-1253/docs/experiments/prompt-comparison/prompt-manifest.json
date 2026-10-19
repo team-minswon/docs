@@ -1,0 +1,34 @@
+{
+  "base_sha": "40ddbee31",
+  "prompts": {
+    "baseline:meeting/relation-candidate": {
+      "path": "prompts/baseline/relation-candidate.md",
+      "sha256": "2e22c84f1643d2f9c7ce374bafad5602654964e360fbc8ebd0cd053a2e26740a"
+    },
+    "baseline:meeting/relation-verify": {
+      "path": "prompts/baseline/relation-verify.md",
+      "sha256": "e40cba1e7a5fc5736b4167ac22633bf7f2e1aec585469f19ad310cf43c73c966"
+    },
+    "baseline:meeting/agenda-chain": {
+      "path": "prompts/baseline/agenda-chain.md",
+      "sha256": "3c7a95decf8b84915e4da8c1a95af909ca7b4aa0240a0c5ee6bad49f998f6a0a"
+    },
+    "deletion:meeting/relation-candidate": {
+      "path": "prompts/deletion/relation-candidate.md",
+      "sha256": "d291355f2306568eeb571b74609db1acbeb56da425bfebb05028536b873cfce3"
+    },
+    "deletion:meeting/relation-verify": {
+      "path": "prompts/deletion/relation-verify.md",
+      "sha256": "f5e50ba52acaaba5331531597d57dc78932543402129e53032cd8dbe98617158"
+    },
+    "deletion:meeting/agenda-chain": {
+      "path": "prompts/deletion/agenda-chain.md",
+      "sha256": "fe6cb9818734de1ed781cee6f8436c7d965f38fce34ac24af58e5f0882a852b6"
+    }
+  },
+  "historical_benchmark_reference_hashes": {
+    "candidate": "8b186f83054b18049af568196f026381a166ea03034225d2050cec9ff0e1865c",
+    "verify": "693834fbedd37642db8d28627bf6a318531607c0569347a2cb8eab987fb8642c",
+    "agenda-judge": "089dbbda82509988957856538cb3f979d556b0175ae9e1e1941389f86d77bd5a"
+  }
+}

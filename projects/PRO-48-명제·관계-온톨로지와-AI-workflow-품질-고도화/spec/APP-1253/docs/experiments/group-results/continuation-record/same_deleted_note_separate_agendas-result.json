@@ -1,0 +1,115 @@
+{
+  "case": "same_deleted_note_separate_agendas",
+  "calls": 1,
+  "seconds": 4.326,
+  "response": {
+    "requestId": "exp-groups-2",
+    "inputVersion": "opaque-fixture-v2",
+    "status": "SUCCEEDED",
+    "groups": [
+      {
+        "groupId": "g-hiring",
+        "meetingLinks": [
+          {
+            "source": {
+              "noteId": "200401",
+              "proposalId": "200402",
+              "revision": 1
+            },
+            "target": {
+              "noteId": "200301",
+              "proposalId": "200302",
+              "revision": 1
+            },
+            "kind": "SUCCEEDS",
+            "evidenceSequences": [
+              1
+            ],
+            "reason": "두 명제는 디자이너 채용 면접 절차를 다루며, 후속 명제가 같은 절차를 다시 검토한다고 명시합니다."
+          }
+        ],
+        "conflicts": [],
+        "agendaLinks": [
+          {
+            "source": {
+              "noteId": "200401",
+              "agendaId": "200403"
+            },
+            "target": {
+              "noteId": "200301",
+              "agendaId": "200303"
+            }
+          }
+        ]
+      },
+      {
+        "groupId": "g-orders",
+        "meetingLinks": [
+          {
+            "source": {
+              "noteId": "200201",
+              "proposalId": "200202",
+              "revision": 1
+            },
+            "target": {
+              "noteId": "200101",
+              "proposalId": "200102",
+              "revision": 1
+            },
+            "kind": "SUCCEEDS",
+            "evidenceSequences": [
+              1
+            ],
+            "reason": "두 명제는 주문 API의 요청 제한을 다루며, 후속 명제가 같은 제한을 다시 검토한다고 명시합니다."
+          }
+        ],
+        "conflicts": [],
+        "agendaLinks": [
+          {
+            "source": {
+              "noteId": "200201",
+              "agendaId": "200203"
+            },
+            "target": {
+              "noteId": "200101",
+              "agendaId": "200103"
+            }
+          }
+        ]
+      }
+    ],
+    "errorCode": null
+  },
+  "errors": [],
+  "legacy_projection": {
+    "kind": "REAL_CHAIN_LINKS_PROJECTION_NOT_OLD_PROMPT_EVALUATION",
+    "groups": [
+      {
+        "groupId": "g-hiring",
+        "raw_multiedge_count": 1,
+        "legacy_single_previous_count": 1,
+        "lost_count": 0,
+        "legacy_edges": [
+          {
+            "sourceAgendaId": "200403",
+            "targetNoteId": "200301",
+            "targetAgendaId": "200303"
+          }
+        ]
+      },
+      {
+        "groupId": "g-orders",
+        "raw_multiedge_count": 1,
+        "legacy_single_previous_count": 1,
+        "lost_count": 0,
+        "legacy_edges": [
+          {
+            "sourceAgendaId": "200203",
+            "targetNoteId": "200101",
+            "targetAgendaId": "200103"
+          }
+        ]
+      }
+    ]
+  }
+}

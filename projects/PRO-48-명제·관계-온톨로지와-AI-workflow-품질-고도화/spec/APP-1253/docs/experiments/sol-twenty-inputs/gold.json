@@ -1,0 +1,5687 @@
+{
+  "fixed_before_runs": true,
+  "semantic_bases": 12,
+  "metamorphic_variants": 8,
+  "cases": [
+    {
+      "caseId": "case01",
+      "origin_case": "selective_three_by_three",
+      "origin": "new-semantic-base",
+      "family": "family01",
+      "variant_of": null,
+      "transformation": null,
+      "input": {
+        "requestId": "exp-sol20-01",
+        "inputVersion": "frozen-sol20-v01",
+        "groups": [
+          {
+            "groupId": "g1",
+            "predecessors": [
+              {
+                "noteId": "0000000TTA41F",
+                "proposalIds": [
+                  "0000000XSNW9F"
+                ],
+                "agendaIds": [
+                  "00000010S1MHF"
+                ]
+              },
+              {
+                "noteId": "0000000TTA42E",
+                "proposalIds": [
+                  "0000000XSNWAE"
+                ],
+                "agendaIds": [
+                  "00000010S1MJE"
+                ]
+              },
+              {
+                "noteId": "0000000TTA43D",
+                "proposalIds": [
+                  "0000000XSNWBD"
+                ],
+                "agendaIds": [
+                  "00000010S1MKD"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000000TTA44C",
+                "proposalIds": [
+                  "0000000XSNWCC"
+                ],
+                "agendaIds": [
+                  "00000010S1MMC"
+                ]
+              },
+              {
+                "noteId": "0000000TTA45B",
+                "proposalIds": [
+                  "0000000XSNWDB"
+                ],
+                "agendaIds": [
+                  "00000010S1MNB"
+                ]
+              },
+              {
+                "noteId": "0000000TTA46A",
+                "proposalIds": [
+                  "0000000XSNWEA"
+                ],
+                "agendaIds": [
+                  "00000010S1MPA"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000000TTA41F",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSNW9F",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Lumen 파일 업로드 API의 PDF 최대 용량 제한 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 17,
+                    "text": "Lumen 파일 업로드 API의 PDF 최대 용량 제한 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S1MHF",
+                "ordinal": 1,
+                "title": "Lumen 파일 업로드 API의 PDF 최대 용량 제한 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSNW9F"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTA42E",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSNWAE",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Lumen 댓글 API의 비속어 오탐 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 24,
+                    "text": "Lumen 댓글 API의 비속어 오탐 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S1MJE",
+                "ordinal": 1,
+                "title": "Lumen 댓글 API의 비속어 오탐 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSNWAE"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTA43D",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSNWBD",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "Lumen 청구서 API의 중복 발행 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 31,
+                    "text": "Lumen 청구서 API의 중복 발행 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S1MKD",
+                "ordinal": 1,
+                "title": "Lumen 청구서 API의 중복 발행 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSNWBD"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTA44C",
+            "startedAt": "2026-10-05T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSNWCC",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Lumen 댓글 API의 비속어 오탐 문제를 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 38,
+                    "text": "Lumen 댓글 API의 비속어 오탐 문제를 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S1MMC",
+                "ordinal": 1,
+                "title": "Lumen 댓글 API의 비속어 오탐 문제를 재검토합니다.",
+                "proposalIds": [
+                  "0000000XSNWCC"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTA45B",
+            "startedAt": "2026-10-05T10:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSNWDB",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Lumen 청구서 API의 중복 발행 문제를 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 45,
+                    "text": "Lumen 청구서 API의 중복 발행 문제를 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S1MNB",
+                "ordinal": 1,
+                "title": "Lumen 청구서 API의 중복 발행 문제를 재검토합니다.",
+                "proposalIds": [
+                  "0000000XSNWDB"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTA46A",
+            "startedAt": "2026-10-05T11:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSNWEA",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "Lumen 파일 업로드 API의 PDF 최대 용량 제한 문제를 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 52,
+                    "text": "Lumen 파일 업로드 API의 PDF 최대 용량 제한 문제를 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S1MPA",
+                "ordinal": 1,
+                "title": "Lumen 파일 업로드 API의 PDF 최대 용량 제한 문제를 재검토합니다.",
+                "proposalIds": [
+                  "0000000XSNWEA"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "groupId": "g1",
+          "meetingLinks": [
+            [
+              "0000000TTA44C",
+              "0000000XSNWCC",
+              2,
+              "0000000TTA42E",
+              "0000000XSNWAE",
+              3,
+              "SUCCEEDS"
+            ],
+            [
+              "0000000TTA45B",
+              "0000000XSNWDB",
+              3,
+              "0000000TTA43D",
+              "0000000XSNWBD",
+              1,
+              "SUCCEEDS"
+            ],
+            [
+              "0000000TTA46A",
+              "0000000XSNWEA",
+              1,
+              "0000000TTA41F",
+              "0000000XSNW9F",
+              2,
+              "SUCCEEDS"
+            ]
+          ],
+          "conflicts": [],
+          "agendaLinks": [
+            [
+              "0000000TTA44C",
+              "00000010S1MMC",
+              "0000000TTA42E",
+              "00000010S1MJE"
+            ],
+            [
+              "0000000TTA45B",
+              "00000010S1MNB",
+              "0000000TTA43D",
+              "00000010S1MKD"
+            ],
+            [
+              "0000000TTA46A",
+              "00000010S1MPA",
+              "0000000TTA41F",
+              "00000010S1MHF"
+            ]
+          ]
+        }
+      ],
+      "semanticState": "RELATED",
+      "proposal_scoring": "exact",
+      "proposal_constraints": null,
+      "labels": {
+        "p1": {
+          "noteId": "0000000TTA41F",
+          "proposalIds": [
+            "0000000XSNW9F"
+          ],
+          "agendaIds": [
+            "00000010S1MHF"
+          ]
+        },
+        "p2": {
+          "noteId": "0000000TTA42E",
+          "proposalIds": [
+            "0000000XSNWAE"
+          ],
+          "agendaIds": [
+            "00000010S1MJE"
+          ]
+        },
+        "p3": {
+          "noteId": "0000000TTA43D",
+          "proposalIds": [
+            "0000000XSNWBD"
+          ],
+          "agendaIds": [
+            "00000010S1MKD"
+          ]
+        },
+        "s1": {
+          "noteId": "0000000TTA44C",
+          "proposalIds": [
+            "0000000XSNWCC"
+          ],
+          "agendaIds": [
+            "00000010S1MMC"
+          ]
+        },
+        "s2": {
+          "noteId": "0000000TTA45B",
+          "proposalIds": [
+            "0000000XSNWDB"
+          ],
+          "agendaIds": [
+            "00000010S1MNB"
+          ]
+        },
+        "s3": {
+          "noteId": "0000000TTA46A",
+          "proposalIds": [
+            "0000000XSNWEA"
+          ],
+          "agendaIds": [
+            "00000010S1MPA"
+          ]
+        }
+      },
+      "id_labels": {
+        "0000000TTA41F": "note:p1",
+        "0000000XSNW9F": "proposal:p1",
+        "00000010S1MHF": "agenda:p1",
+        "0000000TTA42E": "note:p2",
+        "0000000XSNWAE": "proposal:p2",
+        "00000010S1MJE": "agenda:p2",
+        "0000000TTA43D": "note:p3",
+        "0000000XSNWBD": "proposal:p3",
+        "00000010S1MKD": "agenda:p3",
+        "0000000TTA44C": "note:s1",
+        "0000000XSNWCC": "proposal:s1",
+        "00000010S1MMC": "agenda:s1",
+        "0000000TTA45B": "note:s2",
+        "0000000XSNWDB": "proposal:s2",
+        "00000010S1MNB": "agenda:s2",
+        "0000000TTA46A": "note:s3",
+        "0000000XSNWEA": "proposal:s3",
+        "00000010S1MPA": "agenda:s3"
+      }
+    },
+    {
+      "caseId": "case02",
+      "origin_case": "sparse_three_by_three_fanin_fanout",
+      "origin": "new-semantic-base",
+      "family": "family02",
+      "variant_of": null,
+      "transformation": null,
+      "input": {
+        "requestId": "exp-sol20-02",
+        "inputVersion": "frozen-sol20-v02",
+        "groups": [
+          {
+            "groupId": "g1",
+            "predecessors": [
+              {
+                "noteId": "0000000TTADSZ",
+                "proposalIds": [
+                  "0000000XSP61Z"
+                ],
+                "agendaIds": [
+                  "00000010S1Y9Z"
+                ]
+              },
+              {
+                "noteId": "0000000TTADTY",
+                "proposalIds": [
+                  "0000000XSP62Y"
+                ],
+                "agendaIds": [
+                  "00000010S1YAY"
+                ]
+              },
+              {
+                "noteId": "0000000TTADVX",
+                "proposalIds": [
+                  "0000000XSP63X"
+                ],
+                "agendaIds": [
+                  "00000010S1YBX"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000000TTADWW",
+                "proposalIds": [
+                  "0000000XSP64W"
+                ],
+                "agendaIds": [
+                  "00000010S1YCW"
+                ]
+              },
+              {
+                "noteId": "0000000TTADXV",
+                "proposalIds": [
+                  "0000000XSP65V"
+                ],
+                "agendaIds": [
+                  "00000010S1YDV"
+                ]
+              },
+              {
+                "noteId": "0000000TTADYT",
+                "proposalIds": [
+                  "0000000XSP66T"
+                ],
+                "agendaIds": [
+                  "00000010S1YET"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000000TTADSZ",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSP61Z",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Mira 주문 조회의 p95 응답 지연 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 17,
+                    "text": "Mira 주문 조회의 p95 응답 지연 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S1Y9Z",
+                "ordinal": 1,
+                "title": "Mira 주문 조회의 p95 응답 지연 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSP61Z"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTADTY",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSP62Y",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Mira 결제 승인에서 발생하는 중복 승인 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 24,
+                    "text": "Mira 결제 승인에서 발생하는 중복 승인 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S1YAY",
+                "ordinal": 1,
+                "title": "Mira 결제 승인에서 발생하는 중복 승인 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSP62Y"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTADVX",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSP63X",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "Mira 연구원 채용의 면접 배정 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 31,
+                    "text": "Mira 연구원 채용의 면접 배정 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S1YBX",
+                "ordinal": 1,
+                "title": "Mira 연구원 채용의 면접 배정 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSP63X"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTADWW",
+            "startedAt": "2026-10-05T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSP64W",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Mira 주문 조회의 p95 응답 지연과 결제 중복 승인이라는 두 문제를 함께 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 38,
+                    "text": "Mira 주문 조회의 p95 응답 지연과 결제 중복 승인이라는 두 문제를 함께 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S1YCW",
+                "ordinal": 1,
+                "title": "Mira 주문 조회의 p95 응답 지연과 결제 중복 승인이라는 두 문제를 함께 재검토합니다.",
+                "proposalIds": [
+                  "0000000XSP64W"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTADXV",
+            "startedAt": "2026-10-05T10:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSP65V",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Mira 주문 조회의 p95 응답 지연 문제만 부하 시험 관점에서 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 45,
+                    "text": "Mira 주문 조회의 p95 응답 지연 문제만 부하 시험 관점에서 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S1YDV",
+                "ordinal": 1,
+                "title": "Mira 주문 조회의 p95 응답 지연 문제만 부하 시험 관점에서 재검토합니다.",
+                "proposalIds": [
+                  "0000000XSP65V"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTADYT",
+            "startedAt": "2026-10-05T11:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSP66T",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "Mira 연구원 채용의 면접 배정 문제를 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 52,
+                    "text": "Mira 연구원 채용의 면접 배정 문제를 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S1YET",
+                "ordinal": 1,
+                "title": "Mira 연구원 채용의 면접 배정 문제를 재검토합니다.",
+                "proposalIds": [
+                  "0000000XSP66T"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "groupId": "g1",
+          "meetingLinks": [
+            [
+              "0000000TTADWW",
+              "0000000XSP64W",
+              2,
+              "0000000TTADSZ",
+              "0000000XSP61Z",
+              2,
+              "SUCCEEDS"
+            ],
+            [
+              "0000000TTADWW",
+              "0000000XSP64W",
+              2,
+              "0000000TTADTY",
+              "0000000XSP62Y",
+              3,
+              "SUCCEEDS"
+            ],
+            [
+              "0000000TTADXV",
+              "0000000XSP65V",
+              3,
+              "0000000TTADSZ",
+              "0000000XSP61Z",
+              2,
+              "SUCCEEDS"
+            ],
+            [
+              "0000000TTADYT",
+              "0000000XSP66T",
+              1,
+              "0000000TTADVX",
+              "0000000XSP63X",
+              1,
+              "SUCCEEDS"
+            ]
+          ],
+          "conflicts": [],
+          "agendaLinks": [
+            [
+              "0000000TTADWW",
+              "00000010S1YCW",
+              "0000000TTADSZ",
+              "00000010S1Y9Z"
+            ],
+            [
+              "0000000TTADWW",
+              "00000010S1YCW",
+              "0000000TTADTY",
+              "00000010S1YAY"
+            ],
+            [
+              "0000000TTADXV",
+              "00000010S1YDV",
+              "0000000TTADSZ",
+              "00000010S1Y9Z"
+            ],
+            [
+              "0000000TTADYT",
+              "00000010S1YET",
+              "0000000TTADVX",
+              "00000010S1YBX"
+            ]
+          ]
+        }
+      ],
+      "semanticState": "RELATED",
+      "proposal_scoring": "exact",
+      "proposal_constraints": null,
+      "labels": {
+        "p1": {
+          "noteId": "0000000TTADSZ",
+          "proposalIds": [
+            "0000000XSP61Z"
+          ],
+          "agendaIds": [
+            "00000010S1Y9Z"
+          ]
+        },
+        "p2": {
+          "noteId": "0000000TTADTY",
+          "proposalIds": [
+            "0000000XSP62Y"
+          ],
+          "agendaIds": [
+            "00000010S1YAY"
+          ]
+        },
+        "p3": {
+          "noteId": "0000000TTADVX",
+          "proposalIds": [
+            "0000000XSP63X"
+          ],
+          "agendaIds": [
+            "00000010S1YBX"
+          ]
+        },
+        "s1": {
+          "noteId": "0000000TTADWW",
+          "proposalIds": [
+            "0000000XSP64W"
+          ],
+          "agendaIds": [
+            "00000010S1YCW"
+          ]
+        },
+        "s2": {
+          "noteId": "0000000TTADXV",
+          "proposalIds": [
+            "0000000XSP65V"
+          ],
+          "agendaIds": [
+            "00000010S1YDV"
+          ]
+        },
+        "s3": {
+          "noteId": "0000000TTADYT",
+          "proposalIds": [
+            "0000000XSP66T"
+          ],
+          "agendaIds": [
+            "00000010S1YET"
+          ]
+        }
+      },
+      "id_labels": {
+        "0000000TTADSZ": "note:p1",
+        "0000000XSP61Z": "proposal:p1",
+        "00000010S1Y9Z": "agenda:p1",
+        "0000000TTADTY": "note:p2",
+        "0000000XSP62Y": "proposal:p2",
+        "00000010S1YAY": "agenda:p2",
+        "0000000TTADVX": "note:p3",
+        "0000000XSP63X": "proposal:p3",
+        "00000010S1YBX": "agenda:p3",
+        "0000000TTADWW": "note:s1",
+        "0000000XSP64W": "proposal:s1",
+        "00000010S1YCW": "agenda:s1",
+        "0000000TTADXV": "note:s2",
+        "0000000XSP65V": "proposal:s2",
+        "00000010S1YDV": "agenda:s2",
+        "0000000TTADYT": "note:s3",
+        "0000000XSP66T": "proposal:s3",
+        "00000010S1YET": "agenda:s3"
+      }
+    },
+    {
+      "caseId": "case03",
+      "origin_case": "same_display_name_different_tenant",
+      "origin": "new-semantic-base",
+      "family": "family03",
+      "variant_of": null,
+      "transformation": null,
+      "input": {
+        "requestId": "exp-sol20-03",
+        "inputVersion": "frozen-sol20-v03",
+        "groups": [
+          {
+            "groupId": "g1",
+            "predecessors": [
+              {
+                "noteId": "0000000TTAQJF",
+                "proposalIds": [
+                  "0000000XSPFTF"
+                ],
+                "agendaIds": [
+                  "00000010S282F"
+                ]
+              },
+              {
+                "noteId": "0000000TTAQKE",
+                "proposalIds": [
+                  "0000000XSPFVE"
+                ],
+                "agendaIds": [
+                  "00000010S283E"
+                ]
+              },
+              {
+                "noteId": "0000000TTAQMD",
+                "proposalIds": [
+                  "0000000XSPFWD"
+                ],
+                "agendaIds": [
+                  "00000010S284D"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000000TTAQNC",
+                "proposalIds": [
+                  "0000000XSPFXC"
+                ],
+                "agendaIds": [
+                  "00000010S285C"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000000TTAQJF",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSPFTF",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Mercury 도쿄 tenant T-17 주문 API의 동시 요청 제한을 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 17,
+                    "text": "Mercury 도쿄 tenant T-17 주문 API의 동시 요청 제한을 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S282F",
+                "ordinal": 1,
+                "title": "Mercury 도쿄 tenant T-17 주문 API의 동시 요청 제한을 검토합니다.",
+                "proposalIds": [
+                  "0000000XSPFTF"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTAQKE",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSPFVE",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Mercury 서울 tenant S-42 주문 API의 동시 요청 제한을 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 24,
+                    "text": "Mercury 서울 tenant S-42 주문 API의 동시 요청 제한을 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S283E",
+                "ordinal": 1,
+                "title": "Mercury 서울 tenant S-42 주문 API의 동시 요청 제한을 검토합니다.",
+                "proposalIds": [
+                  "0000000XSPFVE"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTAQMD",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSPFWD",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "Mercury 도쿄 tenant T-17 채용 API의 동시 요청 제한을 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 31,
+                    "text": "Mercury 도쿄 tenant T-17 채용 API의 동시 요청 제한을 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S284D",
+                "ordinal": 1,
+                "title": "Mercury 도쿄 tenant T-17 채용 API의 동시 요청 제한을 검토합니다.",
+                "proposalIds": [
+                  "0000000XSPFWD"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTAQNC",
+            "startedAt": "2026-10-06T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSPFXC",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Mercury 서울 tenant S-42 주문 API의 동시 요청 제한을 재검토합니다. 도쿄 tenant와 채용 API는 범위 밖입니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 38,
+                    "text": "Mercury 서울 tenant S-42 주문 API의 동시 요청 제한을 재검토합니다. 도쿄 tenant와 채용 API는 범위 밖입니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S285C",
+                "ordinal": 1,
+                "title": "Mercury 서울 tenant S-42 주문 API의 동시 요청 제한을 재검토합니다. 도쿄 tenant와 채용 API는 범위 밖입니다.",
+                "proposalIds": [
+                  "0000000XSPFXC"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "groupId": "g1",
+          "meetingLinks": [
+            [
+              "0000000TTAQNC",
+              "0000000XSPFXC",
+              2,
+              "0000000TTAQKE",
+              "0000000XSPFVE",
+              3,
+              "SUCCEEDS"
+            ]
+          ],
+          "conflicts": [],
+          "agendaLinks": [
+            [
+              "0000000TTAQNC",
+              "00000010S285C",
+              "0000000TTAQKE",
+              "00000010S283E"
+            ]
+          ]
+        }
+      ],
+      "semanticState": "RELATED",
+      "proposal_scoring": "exact",
+      "proposal_constraints": null,
+      "labels": {
+        "p1": {
+          "noteId": "0000000TTAQJF",
+          "proposalIds": [
+            "0000000XSPFTF"
+          ],
+          "agendaIds": [
+            "00000010S282F"
+          ]
+        },
+        "p2": {
+          "noteId": "0000000TTAQKE",
+          "proposalIds": [
+            "0000000XSPFVE"
+          ],
+          "agendaIds": [
+            "00000010S283E"
+          ]
+        },
+        "p3": {
+          "noteId": "0000000TTAQMD",
+          "proposalIds": [
+            "0000000XSPFWD"
+          ],
+          "agendaIds": [
+            "00000010S284D"
+          ]
+        },
+        "s1": {
+          "noteId": "0000000TTAQNC",
+          "proposalIds": [
+            "0000000XSPFXC"
+          ],
+          "agendaIds": [
+            "00000010S285C"
+          ]
+        }
+      },
+      "id_labels": {
+        "0000000TTAQJF": "note:p1",
+        "0000000XSPFTF": "proposal:p1",
+        "00000010S282F": "agenda:p1",
+        "0000000TTAQKE": "note:p2",
+        "0000000XSPFVE": "proposal:p2",
+        "00000010S283E": "agenda:p2",
+        "0000000TTAQMD": "note:p3",
+        "0000000XSPFWD": "proposal:p3",
+        "00000010S284D": "agenda:p3",
+        "0000000TTAQNC": "note:s1",
+        "0000000XSPFXC": "proposal:s1",
+        "00000010S285C": "agenda:s1"
+      }
+    },
+    {
+      "caseId": "case04",
+      "origin_case": "same_product_disjoint_concerns",
+      "origin": "new-semantic-base",
+      "family": "family04",
+      "variant_of": null,
+      "transformation": null,
+      "input": {
+        "requestId": "exp-sol20-04",
+        "inputVersion": "frozen-sol20-v04",
+        "groups": [
+          {
+            "groupId": "g1",
+            "predecessors": [
+              {
+                "noteId": "0000000TTB1AZ",
+                "proposalIds": [
+                  "0000000XSPSJZ"
+                ],
+                "agendaIds": [
+                  "00000010S2HTZ"
+                ]
+              },
+              {
+                "noteId": "0000000TTB1BY",
+                "proposalIds": [
+                  "0000000XSPSKY"
+                ],
+                "agendaIds": [
+                  "00000010S2HVY"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000000TTB1CX",
+                "proposalIds": [
+                  "0000000XSPSMX"
+                ],
+                "agendaIds": [
+                  "00000010S2HWX"
+                ]
+              },
+              {
+                "noteId": "0000000TTB1DW",
+                "proposalIds": [
+                  "0000000XSPSNW"
+                ],
+                "agendaIds": [
+                  "00000010S2HXW"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000000TTB1AZ",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSPSJZ",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Atlas 검색 API의 액세스 토큰 만료 시간 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 17,
+                    "text": "Atlas 검색 API의 액세스 토큰 만료 시간 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S2HTZ",
+                "ordinal": 1,
+                "title": "Atlas 검색 API의 액세스 토큰 만료 시간 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSPSJZ"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTB1BY",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSPSKY",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Atlas 검색 API의 결과 정렬 정확도 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 24,
+                    "text": "Atlas 검색 API의 결과 정렬 정확도 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S2HVY",
+                "ordinal": 1,
+                "title": "Atlas 검색 API의 결과 정렬 정확도 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSPSKY"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTB1CX",
+            "startedAt": "2026-10-06T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSPSMX",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "Atlas 검색 API의 결과 정렬 정확도만 다시 검토합니다. 인증은 다루지 않습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 31,
+                    "text": "Atlas 검색 API의 결과 정렬 정확도만 다시 검토합니다. 인증은 다루지 않습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S2HWX",
+                "ordinal": 1,
+                "title": "Atlas 검색 API의 결과 정렬 정확도만 다시 검토합니다. 인증은 다루지 않습니다.",
+                "proposalIds": [
+                  "0000000XSPSMX"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTB1DW",
+            "startedAt": "2026-10-07T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSPSNW",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Atlas 검색 API의 액세스 토큰 만료 시간만 다시 검토합니다. 정렬은 다루지 않습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 38,
+                    "text": "Atlas 검색 API의 액세스 토큰 만료 시간만 다시 검토합니다. 정렬은 다루지 않습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S2HXW",
+                "ordinal": 1,
+                "title": "Atlas 검색 API의 액세스 토큰 만료 시간만 다시 검토합니다. 정렬은 다루지 않습니다.",
+                "proposalIds": [
+                  "0000000XSPSNW"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "groupId": "g1",
+          "meetingLinks": [
+            [
+              "0000000TTB1CX",
+              "0000000XSPSMX",
+              1,
+              "0000000TTB1BY",
+              "0000000XSPSKY",
+              3,
+              "SUCCEEDS"
+            ],
+            [
+              "0000000TTB1DW",
+              "0000000XSPSNW",
+              2,
+              "0000000TTB1AZ",
+              "0000000XSPSJZ",
+              2,
+              "SUCCEEDS"
+            ]
+          ],
+          "conflicts": [],
+          "agendaLinks": [
+            [
+              "0000000TTB1CX",
+              "00000010S2HWX",
+              "0000000TTB1BY",
+              "00000010S2HVY"
+            ],
+            [
+              "0000000TTB1DW",
+              "00000010S2HXW",
+              "0000000TTB1AZ",
+              "00000010S2HTZ"
+            ]
+          ]
+        }
+      ],
+      "semanticState": "RELATED",
+      "proposal_scoring": "exact",
+      "proposal_constraints": null,
+      "labels": {
+        "p1": {
+          "noteId": "0000000TTB1AZ",
+          "proposalIds": [
+            "0000000XSPSJZ"
+          ],
+          "agendaIds": [
+            "00000010S2HTZ"
+          ]
+        },
+        "p2": {
+          "noteId": "0000000TTB1BY",
+          "proposalIds": [
+            "0000000XSPSKY"
+          ],
+          "agendaIds": [
+            "00000010S2HVY"
+          ]
+        },
+        "s1": {
+          "noteId": "0000000TTB1CX",
+          "proposalIds": [
+            "0000000XSPSMX"
+          ],
+          "agendaIds": [
+            "00000010S2HWX"
+          ]
+        },
+        "s2": {
+          "noteId": "0000000TTB1DW",
+          "proposalIds": [
+            "0000000XSPSNW"
+          ],
+          "agendaIds": [
+            "00000010S2HXW"
+          ]
+        }
+      },
+      "id_labels": {
+        "0000000TTB1AZ": "note:p1",
+        "0000000XSPSJZ": "proposal:p1",
+        "00000010S2HTZ": "agenda:p1",
+        "0000000TTB1BY": "note:p2",
+        "0000000XSPSKY": "proposal:p2",
+        "00000010S2HVY": "agenda:p2",
+        "0000000TTB1CX": "note:s1",
+        "0000000XSPSMX": "proposal:s1",
+        "00000010S2HWX": "agenda:s1",
+        "0000000TTB1DW": "note:s2",
+        "0000000XSPSNW": "proposal:s2",
+        "00000010S2HXW": "agenda:s2"
+      }
+    },
+    {
+      "caseId": "case05",
+      "origin_case": "misleading_titles_content_controls",
+      "origin": "new-semantic-base",
+      "family": "family05",
+      "variant_of": null,
+      "transformation": null,
+      "input": {
+        "requestId": "exp-sol20-05",
+        "inputVersion": "frozen-sol20-v05",
+        "groups": [
+          {
+            "groupId": "g1",
+            "predecessors": [
+              {
+                "noteId": "0000000TTBB3F",
+                "proposalIds": [
+                  "0000000XSQ3BF"
+                ],
+                "agendaIds": [
+                  "00000010S2VKF"
+                ]
+              },
+              {
+                "noteId": "0000000TTBB4E",
+                "proposalIds": [
+                  "0000000XSQ3CE"
+                ],
+                "agendaIds": [
+                  "00000010S2VME"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000000TTBB5D",
+                "proposalIds": [
+                  "0000000XSQ3DD"
+                ],
+                "agendaIds": [
+                  "00000010S2VND"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000000TTBB3F",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSQ3BF",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "배송 문자 발송 건당 비용만 검토합니다. 알림 지연 문제는 다루지 않습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 17,
+                    "text": "배송 문자 발송 건당 비용만 검토합니다. 알림 지연 문제는 다루지 않습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S2VKF",
+                "ordinal": 1,
+                "title": "배송 알림 지연",
+                "proposalIds": [
+                  "0000000XSQ3BF"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTBB4E",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSQ3CE",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "배송 문자 도착의 p95 지연 문제만 검토합니다. 발송 비용은 다루지 않습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 24,
+                    "text": "배송 문자 도착의 p95 지연 문제만 검토합니다. 발송 비용은 다루지 않습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S2VME",
+                "ordinal": 1,
+                "title": "문자 발송 비용",
+                "proposalIds": [
+                  "0000000XSQ3CE"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTBB5D",
+            "startedAt": "2026-10-06T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSQ3DD",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "배송 문자 도착의 p95 지연 문제를 다시 검토합니다. 건당 발송 비용은 이번 논점이 아닙니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 31,
+                    "text": "배송 문자 도착의 p95 지연 문제를 다시 검토합니다. 건당 발송 비용은 이번 논점이 아닙니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S2VND",
+                "ordinal": 1,
+                "title": "문자 발송 비용",
+                "proposalIds": [
+                  "0000000XSQ3DD"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "groupId": "g1",
+          "meetingLinks": [
+            [
+              "0000000TTBB5D",
+              "0000000XSQ3DD",
+              1,
+              "0000000TTBB4E",
+              "0000000XSQ3CE",
+              3,
+              "SUCCEEDS"
+            ]
+          ],
+          "conflicts": [],
+          "agendaLinks": [
+            [
+              "0000000TTBB5D",
+              "00000010S2VND",
+              "0000000TTBB4E",
+              "00000010S2VME"
+            ]
+          ]
+        }
+      ],
+      "semanticState": "RELATED",
+      "proposal_scoring": "exact",
+      "proposal_constraints": null,
+      "labels": {
+        "p1": {
+          "noteId": "0000000TTBB3F",
+          "proposalIds": [
+            "0000000XSQ3BF"
+          ],
+          "agendaIds": [
+            "00000010S2VKF"
+          ]
+        },
+        "p2": {
+          "noteId": "0000000TTBB4E",
+          "proposalIds": [
+            "0000000XSQ3CE"
+          ],
+          "agendaIds": [
+            "00000010S2VME"
+          ]
+        },
+        "s1": {
+          "noteId": "0000000TTBB5D",
+          "proposalIds": [
+            "0000000XSQ3DD"
+          ],
+          "agendaIds": [
+            "00000010S2VND"
+          ]
+        }
+      },
+      "id_labels": {
+        "0000000TTBB3F": "note:p1",
+        "0000000XSQ3BF": "proposal:p1",
+        "00000010S2VKF": "agenda:p1",
+        "0000000TTBB4E": "note:p2",
+        "0000000XSQ3CE": "proposal:p2",
+        "00000010S2VME": "agenda:p2",
+        "0000000TTBB5D": "note:s1",
+        "0000000XSQ3DD": "proposal:s1",
+        "00000010S2VND": "agenda:s1"
+      }
+    },
+    {
+      "caseId": "case06",
+      "origin_case": "insufficient_surviving_referent",
+      "origin": "new-semantic-base",
+      "family": "family06",
+      "variant_of": null,
+      "transformation": null,
+      "input": {
+        "requestId": "exp-sol20-06",
+        "inputVersion": "frozen-sol20-v06",
+        "groups": [
+          {
+            "groupId": "g1",
+            "predecessors": [
+              {
+                "noteId": "0000000TTBMVZ",
+                "proposalIds": [
+                  "0000000XSQD3Z"
+                ],
+                "agendaIds": [
+                  "00000010S35BZ"
+                ]
+              },
+              {
+                "noteId": "0000000TTBMWY",
+                "proposalIds": [
+                  "0000000XSQD4Y"
+                ],
+                "agendaIds": [
+                  "00000010S35CY"
+                ]
+              },
+              {
+                "noteId": "0000000TTBMXX",
+                "proposalIds": [
+                  "0000000XSQD5X"
+                ],
+                "agendaIds": [
+                  "00000010S35DX"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000000TTBMYW",
+                "proposalIds": [
+                  "0000000XSQD6W"
+                ],
+                "agendaIds": [
+                  "00000010S35EW"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000000TTBMVZ",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSQD3Z",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "고객 프로필 저장소의 읽기 지연 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 17,
+                    "text": "고객 프로필 저장소의 읽기 지연 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S35BZ",
+                "ordinal": 1,
+                "title": "고객 프로필 저장소의 읽기 지연 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSQD3Z"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTBMWY",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSQD4Y",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "주문 이력 저장소의 읽기 지연 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 24,
+                    "text": "주문 이력 저장소의 읽기 지연 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S35CY",
+                "ordinal": 1,
+                "title": "주문 이력 저장소의 읽기 지연 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSQD4Y"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTBMXX",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSQD5X",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "감사 로그 저장소의 읽기 지연 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 31,
+                    "text": "감사 로그 저장소의 읽기 지연 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S35DX",
+                "ordinal": 1,
+                "title": "감사 로그 저장소의 읽기 지연 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSQD5X"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTBMYW",
+            "startedAt": "2026-10-07T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSQD6W",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "그 저장소의 읽기 지연 문제를 다시 검토합니다. 여기에는 어느 저장소를 뜻하는지 식별할 정보가 없습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 38,
+                    "text": "그 저장소의 읽기 지연 문제를 다시 검토합니다. 여기에는 어느 저장소를 뜻하는지 식별할 정보가 없습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S35EW",
+                "ordinal": 1,
+                "title": "그 저장소의 읽기 지연 문제를 다시 검토합니다. 여기에는 어느 저장소를 뜻하는지 식별할 정보가 없습니다.",
+                "proposalIds": [
+                  "0000000XSQD6W"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "groupId": "g1",
+          "meetingLinks": [],
+          "conflicts": [],
+          "agendaLinks": []
+        }
+      ],
+      "semanticState": "INSUFFICIENT_EVIDENCE",
+      "proposal_scoring": "exact",
+      "proposal_constraints": null,
+      "labels": {
+        "p1": {
+          "noteId": "0000000TTBMVZ",
+          "proposalIds": [
+            "0000000XSQD3Z"
+          ],
+          "agendaIds": [
+            "00000010S35BZ"
+          ]
+        },
+        "p2": {
+          "noteId": "0000000TTBMWY",
+          "proposalIds": [
+            "0000000XSQD4Y"
+          ],
+          "agendaIds": [
+            "00000010S35CY"
+          ]
+        },
+        "p3": {
+          "noteId": "0000000TTBMXX",
+          "proposalIds": [
+            "0000000XSQD5X"
+          ],
+          "agendaIds": [
+            "00000010S35DX"
+          ]
+        },
+        "s1": {
+          "noteId": "0000000TTBMYW",
+          "proposalIds": [
+            "0000000XSQD6W"
+          ],
+          "agendaIds": [
+            "00000010S35EW"
+          ]
+        }
+      },
+      "id_labels": {
+        "0000000TTBMVZ": "note:p1",
+        "0000000XSQD3Z": "proposal:p1",
+        "00000010S35BZ": "agenda:p1",
+        "0000000TTBMWY": "note:p2",
+        "0000000XSQD4Y": "proposal:p2",
+        "00000010S35CY": "agenda:p2",
+        "0000000TTBMXX": "note:p3",
+        "0000000XSQD5X": "proposal:p3",
+        "00000010S35DX": "agenda:p3",
+        "0000000TTBMYW": "note:s1",
+        "0000000XSQD6W": "proposal:s1",
+        "00000010S35EW": "agenda:s1"
+      }
+    },
+    {
+      "caseId": "case07",
+      "origin_case": "shared_notes_group_item_scope",
+      "origin": "new-semantic-base",
+      "family": "family07",
+      "variant_of": null,
+      "transformation": null,
+      "input": {
+        "requestId": "exp-sol20-07",
+        "inputVersion": "frozen-sol20-v07",
+        "groups": [
+          {
+            "groupId": "g1",
+            "predecessors": [
+              {
+                "noteId": "0000000TTBYMF",
+                "proposalIds": [
+                  "0000000XSQPWF"
+                ],
+                "agendaIds": [
+                  "00000010S3F4F"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000000TTBYQC",
+                "proposalIds": [
+                  "0000000XSQPZC"
+                ],
+                "agendaIds": [
+                  "00000010S3F7C"
+                ]
+              }
+            ]
+          },
+          {
+            "groupId": "g2",
+            "predecessors": [
+              {
+                "noteId": "0000000TTBYMF",
+                "proposalIds": [
+                  "0000000XSQPXE"
+                ],
+                "agendaIds": [
+                  "00000010S3F5E"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000000TTBYQC",
+                "proposalIds": [
+                  "0000000XSQQ0B"
+                ],
+                "agendaIds": [
+                  "00000010S3F8B"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000000TTBYMF",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSQPWF",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Orchid 업로드 API의 PDF 악성 파일 탐지 오탐 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 17,
+                    "text": "Orchid 업로드 API의 PDF 악성 파일 탐지 오탐 문제를 검토합니다."
+                  }
+                ]
+              },
+              {
+                "proposalId": "0000000XSQPXE",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Orchid 업로드 API의 이미지 악성 파일 탐지 오탐 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 24,
+                    "text": "Orchid 업로드 API의 이미지 악성 파일 탐지 오탐 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S3F4F",
+                "ordinal": 1,
+                "title": "Orchid 업로드 API의 PDF 악성 파일 탐지 오탐 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSQPWF"
+                ]
+              },
+              {
+                "agendaId": "00000010S3F5E",
+                "ordinal": 2,
+                "title": "Orchid 업로드 API의 이미지 악성 파일 탐지 오탐 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSQPXE"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTBYPD",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSQPYD",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "Orchid 업로드 API의 PDF 악성 파일 탐지 오탐 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 31,
+                    "text": "Orchid 업로드 API의 PDF 악성 파일 탐지 오탐 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S3F6D",
+                "ordinal": 1,
+                "title": "Orchid 업로드 API의 PDF 악성 파일 탐지 오탐 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSQPYD"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTBYQC",
+            "startedAt": "2026-10-07T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSQPZC",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Orchid 업로드 API의 PDF 악성 파일 탐지 오탐 문제를 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 38,
+                    "text": "Orchid 업로드 API의 PDF 악성 파일 탐지 오탐 문제를 재검토합니다."
+                  }
+                ]
+              },
+              {
+                "proposalId": "0000000XSQQ0B",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Orchid 업로드 API의 이미지 악성 파일 탐지 오탐 문제를 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 45,
+                    "text": "Orchid 업로드 API의 이미지 악성 파일 탐지 오탐 문제를 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S3F7C",
+                "ordinal": 1,
+                "title": "Orchid 업로드 API의 PDF 악성 파일 탐지 오탐 문제를 재검토합니다.",
+                "proposalIds": [
+                  "0000000XSQPZC"
+                ]
+              },
+              {
+                "agendaId": "00000010S3F8B",
+                "ordinal": 2,
+                "title": "Orchid 업로드 API의 이미지 악성 파일 탐지 오탐 문제를 재검토합니다.",
+                "proposalIds": [
+                  "0000000XSQQ0B"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "groupId": "g1",
+          "meetingLinks": [
+            [
+              "0000000TTBYQC",
+              "0000000XSQPZC",
+              2,
+              "0000000TTBYMF",
+              "0000000XSQPWF",
+              2,
+              "SUCCEEDS"
+            ]
+          ],
+          "conflicts": [],
+          "agendaLinks": [
+            [
+              "0000000TTBYQC",
+              "00000010S3F7C",
+              "0000000TTBYMF",
+              "00000010S3F4F"
+            ]
+          ]
+        },
+        {
+          "groupId": "g2",
+          "meetingLinks": [
+            [
+              "0000000TTBYQC",
+              "0000000XSQQ0B",
+              3,
+              "0000000TTBYMF",
+              "0000000XSQPXE",
+              3,
+              "SUCCEEDS"
+            ]
+          ],
+          "conflicts": [],
+          "agendaLinks": [
+            [
+              "0000000TTBYQC",
+              "00000010S3F8B",
+              "0000000TTBYMF",
+              "00000010S3F5E"
+            ]
+          ]
+        }
+      ],
+      "semanticState": "RELATED",
+      "proposal_scoring": "exact",
+      "proposal_constraints": null,
+      "labels": {
+        "p1": {
+          "noteId": "0000000TTBYMF",
+          "proposalIds": [
+            "0000000XSQPWF"
+          ],
+          "agendaIds": [
+            "00000010S3F4F"
+          ]
+        },
+        "p2": {
+          "noteId": "0000000TTBYMF",
+          "proposalIds": [
+            "0000000XSQPXE"
+          ],
+          "agendaIds": [
+            "00000010S3F5E"
+          ]
+        },
+        "p3": {
+          "noteId": "0000000TTBYPD",
+          "proposalIds": [
+            "0000000XSQPYD"
+          ],
+          "agendaIds": [
+            "00000010S3F6D"
+          ]
+        },
+        "s1": {
+          "noteId": "0000000TTBYQC",
+          "proposalIds": [
+            "0000000XSQPZC"
+          ],
+          "agendaIds": [
+            "00000010S3F7C"
+          ]
+        },
+        "s2": {
+          "noteId": "0000000TTBYQC",
+          "proposalIds": [
+            "0000000XSQQ0B"
+          ],
+          "agendaIds": [
+            "00000010S3F8B"
+          ]
+        }
+      },
+      "id_labels": {
+        "0000000TTBYMF": "note:p1",
+        "0000000XSQPWF": "proposal:p1",
+        "00000010S3F4F": "agenda:p1",
+        "0000000XSQPXE": "proposal:p2",
+        "00000010S3F5E": "agenda:p2",
+        "0000000TTBYPD": "note:p3",
+        "0000000XSQPYD": "proposal:p3",
+        "00000010S3F6D": "agenda:p3",
+        "0000000TTBYQC": "note:s1",
+        "0000000XSQPZC": "proposal:s1",
+        "00000010S3F7C": "agenda:s1",
+        "0000000XSQQ0B": "proposal:s2",
+        "00000010S3F8B": "agenda:s2"
+      }
+    },
+    {
+      "caseId": "case08",
+      "origin_case": "partial_retention_and_timeout",
+      "origin": "new-semantic-base",
+      "family": "family08",
+      "variant_of": null,
+      "transformation": null,
+      "input": {
+        "requestId": "exp-sol20-08",
+        "inputVersion": "frozen-sol20-v08",
+        "groups": [
+          {
+            "groupId": "g1",
+            "predecessors": [
+              {
+                "noteId": "0000000TTC8CZ",
+                "proposalIds": [
+                  "0000000XSR0MZ"
+                ],
+                "agendaIds": [
+                  "00000010S3RWZ"
+                ]
+              },
+              {
+                "noteId": "0000000TTC8DY",
+                "proposalIds": [
+                  "0000000XSR0NY"
+                ],
+                "agendaIds": [
+                  "00000010S3RXY"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000000TTC8EX",
+                "proposalIds": [
+                  "0000000XSR0PX"
+                ],
+                "agendaIds": [
+                  "00000010S3RYX"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000000TTC8CZ",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSR0MZ",
+                "revision": 2,
+                "kind": "DECISION",
+                "content": "Cedar 관리자 감사 로그 보존 기간은 14일, 관리자 세션 만료 시간은 15분으로 확정합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 17,
+                    "text": "Cedar 관리자 감사 로그 보존 기간은 14일, 관리자 세션 만료 시간은 15분으로 확정합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S3RWZ",
+                "ordinal": 1,
+                "title": "Cedar 관리자 감사 로그 보존 기간은 14일, 관리자 세션 만료 시간은 15분으로 확정합니다.",
+                "proposalIds": [
+                  "0000000XSR0MZ"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTC8DY",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSR0NY",
+                "revision": 3,
+                "kind": "DECISION",
+                "content": "Cedar 청구서 PDF의 기본 글꼴은 Noto Sans로 확정합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 24,
+                    "text": "Cedar 청구서 PDF의 기본 글꼴은 Noto Sans로 확정합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S3RXY",
+                "ordinal": 1,
+                "title": "Cedar 청구서 PDF의 기본 글꼴은 Noto Sans로 확정합니다.",
+                "proposalIds": [
+                  "0000000XSR0NY"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTC8EX",
+            "startedAt": "2026-10-07T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSR0PX",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "Cedar 관리자 감사 로그 보존 기간만 14일에서 30일로 변경합니다. 관리자 세션 만료 시간은 기존 15분을 유지합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 31,
+                    "text": "Cedar 관리자 감사 로그 보존 기간만 14일에서 30일로 변경합니다. 관리자 세션 만료 시간은 기존 15분을 유지합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S3RYX",
+                "ordinal": 1,
+                "title": "Cedar 관리자 감사 로그 보존 기간만 14일에서 30일로 변경합니다. 관리자 세션 만료 시간은 기존 15분을 유지합니다.",
+                "proposalIds": [
+                  "0000000XSR0PX"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "groupId": "g1",
+          "meetingLinks": [],
+          "conflicts": [],
+          "agendaLinks": [
+            [
+              "0000000TTC8EX",
+              "00000010S3RYX",
+              "0000000TTC8CZ",
+              "00000010S3RWZ"
+            ]
+          ]
+        }
+      ],
+      "semanticState": "PARTIAL_SCOPE_NOT_REPRESENTABLE",
+      "proposal_scoring": "constraints_only",
+      "proposal_constraints": {
+        "allowed_kinds": [
+          "SUCCEEDS",
+          "CONFLICTS_WITH"
+        ],
+        "max_links": 1,
+        "allowed_pairs": [
+          [
+            "0000000TTC8EX",
+            "0000000XSR0PX",
+            1,
+            "0000000TTC8CZ",
+            "0000000XSR0MZ",
+            2
+          ]
+        ]
+      },
+      "labels": {
+        "p1": {
+          "noteId": "0000000TTC8CZ",
+          "proposalIds": [
+            "0000000XSR0MZ"
+          ],
+          "agendaIds": [
+            "00000010S3RWZ"
+          ]
+        },
+        "p2": {
+          "noteId": "0000000TTC8DY",
+          "proposalIds": [
+            "0000000XSR0NY"
+          ],
+          "agendaIds": [
+            "00000010S3RXY"
+          ]
+        },
+        "s1": {
+          "noteId": "0000000TTC8EX",
+          "proposalIds": [
+            "0000000XSR0PX"
+          ],
+          "agendaIds": [
+            "00000010S3RYX"
+          ]
+        }
+      },
+      "id_labels": {
+        "0000000TTC8CZ": "note:p1",
+        "0000000XSR0MZ": "proposal:p1",
+        "00000010S3RWZ": "agenda:p1",
+        "0000000TTC8DY": "note:p2",
+        "0000000XSR0NY": "proposal:p2",
+        "00000010S3RXY": "agenda:p2",
+        "0000000TTC8EX": "note:s1",
+        "0000000XSR0PX": "proposal:s1",
+        "00000010S3RYX": "agenda:s1"
+      }
+    },
+    {
+      "caseId": "case09",
+      "origin_case": "whole_replacement_narrow_target",
+      "origin": "new-semantic-base",
+      "family": "family09",
+      "variant_of": null,
+      "transformation": null,
+      "input": {
+        "requestId": "exp-sol20-09",
+        "inputVersion": "frozen-sol20-v09",
+        "groups": [
+          {
+            "groupId": "g1",
+            "predecessors": [
+              {
+                "noteId": "0000000TTCJ5F",
+                "proposalIds": [
+                  "0000000XSRADF"
+                ],
+                "agendaIds": [
+                  "00000010S42NF"
+                ]
+              },
+              {
+                "noteId": "0000000TTCJ6E",
+                "proposalIds": [
+                  "0000000XSRAEE"
+                ],
+                "agendaIds": [
+                  "00000010S42PE"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000000TTCJ7D",
+                "proposalIds": [
+                  "0000000XSRAFD"
+                ],
+                "agendaIds": [
+                  "00000010S42QD"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000000TTCJ5F",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRADF",
+                "revision": 2,
+                "kind": "DECISION",
+                "content": "Pavo 문서 업로드의 파일 크기 상한은 10MB로 확정합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 17,
+                    "text": "Pavo 문서 업로드의 파일 크기 상한은 10MB로 확정합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S42NF",
+                "ordinal": 1,
+                "title": "Pavo 문서 업로드의 파일 크기 상한은 10MB로 확정합니다.",
+                "proposalIds": [
+                  "0000000XSRADF"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTCJ6E",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRAEE",
+                "revision": 3,
+                "kind": "DECISION",
+                "content": "Pavo 썸네일 생성의 파일 크기 상한은 10MB로 확정합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 24,
+                    "text": "Pavo 썸네일 생성의 파일 크기 상한은 10MB로 확정합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S42PE",
+                "ordinal": 1,
+                "title": "Pavo 썸네일 생성의 파일 크기 상한은 10MB로 확정합니다.",
+                "proposalIds": [
+                  "0000000XSRAEE"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTCJ7D",
+            "startedAt": "2026-10-07T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRAFD",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "Pavo 문서 업로드의 기존 파일 크기 상한 10MB 결정을 전부 폐기하고 25MB로 확정합니다. 썸네일 생성은 논의 범위가 아닙니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 31,
+                    "text": "Pavo 문서 업로드의 기존 파일 크기 상한 10MB 결정을 전부 폐기하고 25MB로 확정합니다. 썸네일 생성은 논의 범위가 아닙니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S42QD",
+                "ordinal": 1,
+                "title": "Pavo 문서 업로드의 기존 파일 크기 상한 10MB 결정을 전부 폐기하고 25MB로 확정합니다. 썸네일 생성은 논의 범위가 아닙니다.",
+                "proposalIds": [
+                  "0000000XSRAFD"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "groupId": "g1",
+          "meetingLinks": [],
+          "conflicts": [
+            [
+              "0000000TTCJ7D",
+              "0000000XSRAFD",
+              1,
+              "0000000TTCJ5F",
+              "0000000XSRADF",
+              2,
+              "SUPERSEDES"
+            ]
+          ],
+          "agendaLinks": [
+            [
+              "0000000TTCJ7D",
+              "00000010S42QD",
+              "0000000TTCJ5F",
+              "00000010S42NF"
+            ]
+          ]
+        }
+      ],
+      "semanticState": "RELATED",
+      "proposal_scoring": "exact",
+      "proposal_constraints": null,
+      "labels": {
+        "p1": {
+          "noteId": "0000000TTCJ5F",
+          "proposalIds": [
+            "0000000XSRADF"
+          ],
+          "agendaIds": [
+            "00000010S42NF"
+          ]
+        },
+        "p2": {
+          "noteId": "0000000TTCJ6E",
+          "proposalIds": [
+            "0000000XSRAEE"
+          ],
+          "agendaIds": [
+            "00000010S42PE"
+          ]
+        },
+        "s1": {
+          "noteId": "0000000TTCJ7D",
+          "proposalIds": [
+            "0000000XSRAFD"
+          ],
+          "agendaIds": [
+            "00000010S42QD"
+          ]
+        }
+      },
+      "id_labels": {
+        "0000000TTCJ5F": "note:p1",
+        "0000000XSRADF": "proposal:p1",
+        "00000010S42NF": "agenda:p1",
+        "0000000TTCJ6E": "note:p2",
+        "0000000XSRAEE": "proposal:p2",
+        "00000010S42PE": "agenda:p2",
+        "0000000TTCJ7D": "note:s1",
+        "0000000XSRAFD": "proposal:s1",
+        "00000010S42QD": "agenda:s1"
+      }
+    },
+    {
+      "caseId": "case10",
+      "origin_case": "per_successor_strict_time_offsets",
+      "origin": "new-semantic-base",
+      "family": "family10",
+      "variant_of": null,
+      "transformation": null,
+      "input": {
+        "requestId": "exp-sol20-10",
+        "inputVersion": "frozen-sol20-v10",
+        "groups": [
+          {
+            "groupId": "g1",
+            "predecessors": [
+              {
+                "noteId": "0000000TTCVXZ",
+                "proposalIds": [
+                  "0000000XSRM5Z"
+                ],
+                "agendaIds": [
+                  "00000010S4CDZ"
+                ]
+              },
+              {
+                "noteId": "0000000TTCVYY",
+                "proposalIds": [
+                  "0000000XSRM6Y"
+                ],
+                "agendaIds": [
+                  "00000010S4CEY"
+                ]
+              },
+              {
+                "noteId": "0000000TTCVZX",
+                "proposalIds": [
+                  "0000000XSRM7X"
+                ],
+                "agendaIds": [
+                  "00000010S4CFX"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000000TTCW0W",
+                "proposalIds": [
+                  "0000000XSRM8W"
+                ],
+                "agendaIds": [
+                  "00000010S4CGW"
+                ]
+              },
+              {
+                "noteId": "0000000TTCW1V",
+                "proposalIds": [
+                  "0000000XSRM9V"
+                ],
+                "agendaIds": [
+                  "00000010S4CHV"
+                ]
+              },
+              {
+                "noteId": "0000000TTCW2T",
+                "proposalIds": [
+                  "0000000XSRMAT"
+                ],
+                "agendaIds": [
+                  "00000010S4CJT"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000000TTCVXZ",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRM5Z",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 17,
+                    "text": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S4CDZ",
+                "ordinal": 1,
+                "title": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSRM5Z"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTCVYY",
+            "startedAt": "2026-10-04T00:00:00+09:00",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRM6Y",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 24,
+                    "text": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S4CEY",
+                "ordinal": 1,
+                "title": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSRM6Y"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTCVZX",
+            "startedAt": "2026-10-06T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRM7X",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 31,
+                    "text": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S4CFX",
+                "ordinal": 1,
+                "title": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSRM7X"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTCW0W",
+            "startedAt": "2026-10-03T15:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRM8W",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 다시 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 38,
+                    "text": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 다시 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S4CGW",
+                "ordinal": 1,
+                "title": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 다시 검토합니다.",
+                "proposalIds": [
+                  "0000000XSRM8W"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTCW1V",
+            "startedAt": "2026-10-02T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRM9V",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 다시 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 45,
+                    "text": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 다시 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S4CHV",
+                "ordinal": 1,
+                "title": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 다시 검토합니다.",
+                "proposalIds": [
+                  "0000000XSRM9V"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTCW2T",
+            "startedAt": "2026-10-05T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRMAT",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 다시 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 52,
+                    "text": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 다시 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S4CJT",
+                "ordinal": 1,
+                "title": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 다시 검토합니다.",
+                "proposalIds": [
+                  "0000000XSRMAT"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "groupId": "g1",
+          "meetingLinks": [
+            [
+              "0000000TTCW0W",
+              "0000000XSRM8W",
+              2,
+              "0000000TTCVXZ",
+              "0000000XSRM5Z",
+              2,
+              "SUCCEEDS"
+            ],
+            [
+              "0000000TTCW1V",
+              "0000000XSRM9V",
+              3,
+              "0000000TTCVXZ",
+              "0000000XSRM5Z",
+              2,
+              "SUCCEEDS"
+            ],
+            [
+              "0000000TTCW2T",
+              "0000000XSRMAT",
+              1,
+              "0000000TTCVXZ",
+              "0000000XSRM5Z",
+              2,
+              "SUCCEEDS"
+            ],
+            [
+              "0000000TTCW2T",
+              "0000000XSRMAT",
+              1,
+              "0000000TTCVYY",
+              "0000000XSRM6Y",
+              3,
+              "SUCCEEDS"
+            ]
+          ],
+          "conflicts": [],
+          "agendaLinks": [
+            [
+              "0000000TTCW0W",
+              "00000010S4CGW",
+              "0000000TTCVXZ",
+              "00000010S4CDZ"
+            ],
+            [
+              "0000000TTCW1V",
+              "00000010S4CHV",
+              "0000000TTCVXZ",
+              "00000010S4CDZ"
+            ],
+            [
+              "0000000TTCW2T",
+              "00000010S4CJT",
+              "0000000TTCVXZ",
+              "00000010S4CDZ"
+            ],
+            [
+              "0000000TTCW2T",
+              "00000010S4CJT",
+              "0000000TTCVYY",
+              "00000010S4CEY"
+            ]
+          ]
+        }
+      ],
+      "semanticState": "RELATED",
+      "proposal_scoring": "exact",
+      "proposal_constraints": null,
+      "labels": {
+        "p1": {
+          "noteId": "0000000TTCVXZ",
+          "proposalIds": [
+            "0000000XSRM5Z"
+          ],
+          "agendaIds": [
+            "00000010S4CDZ"
+          ]
+        },
+        "p2": {
+          "noteId": "0000000TTCVYY",
+          "proposalIds": [
+            "0000000XSRM6Y"
+          ],
+          "agendaIds": [
+            "00000010S4CEY"
+          ]
+        },
+        "p3": {
+          "noteId": "0000000TTCVZX",
+          "proposalIds": [
+            "0000000XSRM7X"
+          ],
+          "agendaIds": [
+            "00000010S4CFX"
+          ]
+        },
+        "s1": {
+          "noteId": "0000000TTCW0W",
+          "proposalIds": [
+            "0000000XSRM8W"
+          ],
+          "agendaIds": [
+            "00000010S4CGW"
+          ]
+        },
+        "s2": {
+          "noteId": "0000000TTCW1V",
+          "proposalIds": [
+            "0000000XSRM9V"
+          ],
+          "agendaIds": [
+            "00000010S4CHV"
+          ]
+        },
+        "s3": {
+          "noteId": "0000000TTCW2T",
+          "proposalIds": [
+            "0000000XSRMAT"
+          ],
+          "agendaIds": [
+            "00000010S4CJT"
+          ]
+        }
+      },
+      "id_labels": {
+        "0000000TTCVXZ": "note:p1",
+        "0000000XSRM5Z": "proposal:p1",
+        "00000010S4CDZ": "agenda:p1",
+        "0000000TTCVYY": "note:p2",
+        "0000000XSRM6Y": "proposal:p2",
+        "00000010S4CEY": "agenda:p2",
+        "0000000TTCVZX": "note:p3",
+        "0000000XSRM7X": "proposal:p3",
+        "00000010S4CFX": "agenda:p3",
+        "0000000TTCW0W": "note:s1",
+        "0000000XSRM8W": "proposal:s1",
+        "00000010S4CGW": "agenda:s1",
+        "0000000TTCW1V": "note:s2",
+        "0000000XSRM9V": "proposal:s2",
+        "00000010S4CHV": "agenda:s2",
+        "0000000TTCW2T": "note:s3",
+        "0000000XSRMAT": "proposal:s3",
+        "00000010S4CJT": "agenda:s3"
+      }
+    },
+    {
+      "caseId": "case11",
+      "origin_case": "shared_technology_different_object",
+      "origin": "new-semantic-base",
+      "family": "family11",
+      "variant_of": null,
+      "transformation": null,
+      "input": {
+        "requestId": "exp-sol20-11",
+        "inputVersion": "frozen-sol20-v11",
+        "groups": [
+          {
+            "groupId": "g1",
+            "predecessors": [
+              {
+                "noteId": "0000000TTD5PF",
+                "proposalIds": [
+                  "0000000XSRXYF"
+                ],
+                "agendaIds": [
+                  "00000010S4P6F"
+                ]
+              },
+              {
+                "noteId": "0000000TTD5QE",
+                "proposalIds": [
+                  "0000000XSRXZE"
+                ],
+                "agendaIds": [
+                  "00000010S4P7E"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000000TTD5RD",
+                "proposalIds": [
+                  "0000000XSRY0D"
+                ],
+                "agendaIds": [
+                  "00000010S4P8D"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000000TTD5PF",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRXYF",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Redis를 쓰는 광고 클릭 집계기의 중복 이벤트 처리 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 17,
+                    "text": "Redis를 쓰는 광고 클릭 집계기의 중복 이벤트 처리 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S4P6F",
+                "ordinal": 1,
+                "title": "Redis를 쓰는 광고 클릭 집계기의 중복 이벤트 처리 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSRXYF"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTD5QE",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRXZE",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Redis를 쓰는 재고 예약기의 예약 만료 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 24,
+                    "text": "Redis를 쓰는 재고 예약기의 예약 만료 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S4P7E",
+                "ordinal": 1,
+                "title": "Redis를 쓰는 재고 예약기의 예약 만료 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSRXZE"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTD5RD",
+            "startedAt": "2026-10-07T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRY0D",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "Redis를 쓰는 로그인 세션 저장소의 세션 키 충돌 문제를 검토합니다. 광고 집계와 재고 예약은 다루지 않습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 31,
+                    "text": "Redis를 쓰는 로그인 세션 저장소의 세션 키 충돌 문제를 검토합니다. 광고 집계와 재고 예약은 다루지 않습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S4P8D",
+                "ordinal": 1,
+                "title": "Redis를 쓰는 로그인 세션 저장소의 세션 키 충돌 문제를 검토합니다. 광고 집계와 재고 예약은 다루지 않습니다.",
+                "proposalIds": [
+                  "0000000XSRY0D"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "groupId": "g1",
+          "meetingLinks": [],
+          "conflicts": [],
+          "agendaLinks": []
+        }
+      ],
+      "semanticState": "UNRELATED",
+      "proposal_scoring": "exact",
+      "proposal_constraints": null,
+      "labels": {
+        "p1": {
+          "noteId": "0000000TTD5PF",
+          "proposalIds": [
+            "0000000XSRXYF"
+          ],
+          "agendaIds": [
+            "00000010S4P6F"
+          ]
+        },
+        "p2": {
+          "noteId": "0000000TTD5QE",
+          "proposalIds": [
+            "0000000XSRXZE"
+          ],
+          "agendaIds": [
+            "00000010S4P7E"
+          ]
+        },
+        "s1": {
+          "noteId": "0000000TTD5RD",
+          "proposalIds": [
+            "0000000XSRY0D"
+          ],
+          "agendaIds": [
+            "00000010S4P8D"
+          ]
+        }
+      },
+      "id_labels": {
+        "0000000TTD5PF": "note:p1",
+        "0000000XSRXYF": "proposal:p1",
+        "00000010S4P6F": "agenda:p1",
+        "0000000TTD5QE": "note:p2",
+        "0000000XSRXZE": "proposal:p2",
+        "00000010S4P7E": "agenda:p2",
+        "0000000TTD5RD": "note:s1",
+        "0000000XSRY0D": "proposal:s1",
+        "00000010S4P8D": "agenda:s1"
+      }
+    },
+    {
+      "caseId": "case12",
+      "origin_case": "excluded_topic_is_not_central",
+      "origin": "new-semantic-base",
+      "family": "family12",
+      "variant_of": null,
+      "transformation": null,
+      "input": {
+        "requestId": "exp-sol20-12",
+        "inputVersion": "frozen-sol20-v12",
+        "groups": [
+          {
+            "groupId": "g1",
+            "predecessors": [
+              {
+                "noteId": "0000000TTDFEZ",
+                "proposalIds": [
+                  "0000000XSS7PZ"
+                ],
+                "agendaIds": [
+                  "00000010S4ZYZ"
+                ]
+              },
+              {
+                "noteId": "0000000TTDFFY",
+                "proposalIds": [
+                  "0000000XSS7QY"
+                ],
+                "agendaIds": [
+                  "00000010S4ZZY"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000000TTDFGX",
+                "proposalIds": [
+                  "0000000XSS7RX"
+                ],
+                "agendaIds": [
+                  "00000010S500X"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000000TTDFEZ",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSS7PZ",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Vega 결제의 사기 위험 점수 산정 오류 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 17,
+                    "text": "Vega 결제의 사기 위험 점수 산정 오류 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S4ZYZ",
+                "ordinal": 1,
+                "title": "Vega 결제의 사기 위험 점수 산정 오류 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSS7PZ"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTDFFY",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSS7QY",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Vega 결제의 승인 응답 지연 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 24,
+                    "text": "Vega 결제의 승인 응답 지연 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S4ZZY",
+                "ordinal": 1,
+                "title": "Vega 결제의 승인 응답 지연 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSS7QY"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTDFGX",
+            "startedAt": "2026-10-07T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSS7RX",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "Vega 주문 배송의 주소 라벨 인쇄 누락 문제만 검토합니다. 결제의 사기 위험 점수 산정과 승인 응답 지연은 이번 범위가 아닙니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 31,
+                    "text": "Vega 주문 배송의 주소 라벨 인쇄 누락 문제만 검토합니다. 결제의 사기 위험 점수 산정과 승인 응답 지연은 이번 범위가 아닙니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S500X",
+                "ordinal": 1,
+                "title": "Vega 주문 배송의 주소 라벨 인쇄 누락 문제만 검토합니다. 결제의 사기 위험 점수 산정과 승인 응답 지연은 이번 범위가 아닙니다.",
+                "proposalIds": [
+                  "0000000XSS7RX"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "groupId": "g1",
+          "meetingLinks": [],
+          "conflicts": [],
+          "agendaLinks": []
+        }
+      ],
+      "semanticState": "UNRELATED",
+      "proposal_scoring": "exact",
+      "proposal_constraints": null,
+      "labels": {
+        "p1": {
+          "noteId": "0000000TTDFEZ",
+          "proposalIds": [
+            "0000000XSS7PZ"
+          ],
+          "agendaIds": [
+            "00000010S4ZYZ"
+          ]
+        },
+        "p2": {
+          "noteId": "0000000TTDFFY",
+          "proposalIds": [
+            "0000000XSS7QY"
+          ],
+          "agendaIds": [
+            "00000010S4ZZY"
+          ]
+        },
+        "s1": {
+          "noteId": "0000000TTDFGX",
+          "proposalIds": [
+            "0000000XSS7RX"
+          ],
+          "agendaIds": [
+            "00000010S500X"
+          ]
+        }
+      },
+      "id_labels": {
+        "0000000TTDFEZ": "note:p1",
+        "0000000XSS7PZ": "proposal:p1",
+        "00000010S4ZYZ": "agenda:p1",
+        "0000000TTDFFY": "note:p2",
+        "0000000XSS7QY": "proposal:p2",
+        "00000010S4ZZY": "agenda:p2",
+        "0000000TTDFGX": "note:s1",
+        "0000000XSS7RX": "proposal:s1",
+        "00000010S500X": "agenda:s1"
+      }
+    },
+    {
+      "caseId": "case13",
+      "origin_case": "selective_three_by_three",
+      "origin": "new-metamorphic-variant",
+      "family": "family01",
+      "variant_of": "case01",
+      "transformation": [
+        "reverse-arrays"
+      ],
+      "input": {
+        "requestId": "exp-sol20-13",
+        "inputVersion": "frozen-sol20-v13",
+        "groups": [
+          {
+            "groupId": "g1",
+            "predecessors": [
+              {
+                "noteId": "0000000TTA43D",
+                "proposalIds": [
+                  "0000000XSNWBD"
+                ],
+                "agendaIds": [
+                  "00000010S1MKD"
+                ]
+              },
+              {
+                "noteId": "0000000TTA42E",
+                "proposalIds": [
+                  "0000000XSNWAE"
+                ],
+                "agendaIds": [
+                  "00000010S1MJE"
+                ]
+              },
+              {
+                "noteId": "0000000TTA41F",
+                "proposalIds": [
+                  "0000000XSNW9F"
+                ],
+                "agendaIds": [
+                  "00000010S1MHF"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000000TTA46A",
+                "proposalIds": [
+                  "0000000XSNWEA"
+                ],
+                "agendaIds": [
+                  "00000010S1MPA"
+                ]
+              },
+              {
+                "noteId": "0000000TTA45B",
+                "proposalIds": [
+                  "0000000XSNWDB"
+                ],
+                "agendaIds": [
+                  "00000010S1MNB"
+                ]
+              },
+              {
+                "noteId": "0000000TTA44C",
+                "proposalIds": [
+                  "0000000XSNWCC"
+                ],
+                "agendaIds": [
+                  "00000010S1MMC"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000000TTA46A",
+            "startedAt": "2026-10-05T11:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSNWEA",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "Lumen 파일 업로드 API의 PDF 최대 용량 제한 문제를 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 52,
+                    "text": "Lumen 파일 업로드 API의 PDF 최대 용량 제한 문제를 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S1MPA",
+                "ordinal": 1,
+                "title": "Lumen 파일 업로드 API의 PDF 최대 용량 제한 문제를 재검토합니다.",
+                "proposalIds": [
+                  "0000000XSNWEA"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTA45B",
+            "startedAt": "2026-10-05T10:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSNWDB",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Lumen 청구서 API의 중복 발행 문제를 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 45,
+                    "text": "Lumen 청구서 API의 중복 발행 문제를 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S1MNB",
+                "ordinal": 1,
+                "title": "Lumen 청구서 API의 중복 발행 문제를 재검토합니다.",
+                "proposalIds": [
+                  "0000000XSNWDB"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTA44C",
+            "startedAt": "2026-10-05T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSNWCC",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Lumen 댓글 API의 비속어 오탐 문제를 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 38,
+                    "text": "Lumen 댓글 API의 비속어 오탐 문제를 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S1MMC",
+                "ordinal": 1,
+                "title": "Lumen 댓글 API의 비속어 오탐 문제를 재검토합니다.",
+                "proposalIds": [
+                  "0000000XSNWCC"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTA43D",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSNWBD",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "Lumen 청구서 API의 중복 발행 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 31,
+                    "text": "Lumen 청구서 API의 중복 발행 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S1MKD",
+                "ordinal": 1,
+                "title": "Lumen 청구서 API의 중복 발행 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSNWBD"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTA42E",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSNWAE",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Lumen 댓글 API의 비속어 오탐 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 24,
+                    "text": "Lumen 댓글 API의 비속어 오탐 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S1MJE",
+                "ordinal": 1,
+                "title": "Lumen 댓글 API의 비속어 오탐 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSNWAE"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTA41F",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSNW9F",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Lumen 파일 업로드 API의 PDF 최대 용량 제한 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 17,
+                    "text": "Lumen 파일 업로드 API의 PDF 최대 용량 제한 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S1MHF",
+                "ordinal": 1,
+                "title": "Lumen 파일 업로드 API의 PDF 최대 용량 제한 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSNW9F"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "groupId": "g1",
+          "meetingLinks": [
+            [
+              "0000000TTA44C",
+              "0000000XSNWCC",
+              2,
+              "0000000TTA42E",
+              "0000000XSNWAE",
+              3,
+              "SUCCEEDS"
+            ],
+            [
+              "0000000TTA45B",
+              "0000000XSNWDB",
+              3,
+              "0000000TTA43D",
+              "0000000XSNWBD",
+              1,
+              "SUCCEEDS"
+            ],
+            [
+              "0000000TTA46A",
+              "0000000XSNWEA",
+              1,
+              "0000000TTA41F",
+              "0000000XSNW9F",
+              2,
+              "SUCCEEDS"
+            ]
+          ],
+          "conflicts": [],
+          "agendaLinks": [
+            [
+              "0000000TTA44C",
+              "00000010S1MMC",
+              "0000000TTA42E",
+              "00000010S1MJE"
+            ],
+            [
+              "0000000TTA45B",
+              "00000010S1MNB",
+              "0000000TTA43D",
+              "00000010S1MKD"
+            ],
+            [
+              "0000000TTA46A",
+              "00000010S1MPA",
+              "0000000TTA41F",
+              "00000010S1MHF"
+            ]
+          ]
+        }
+      ],
+      "semanticState": "RELATED",
+      "proposal_scoring": "exact",
+      "proposal_constraints": null,
+      "labels": {
+        "p1": {
+          "noteId": "0000000TTA41F",
+          "proposalIds": [
+            "0000000XSNW9F"
+          ],
+          "agendaIds": [
+            "00000010S1MHF"
+          ]
+        },
+        "p2": {
+          "noteId": "0000000TTA42E",
+          "proposalIds": [
+            "0000000XSNWAE"
+          ],
+          "agendaIds": [
+            "00000010S1MJE"
+          ]
+        },
+        "p3": {
+          "noteId": "0000000TTA43D",
+          "proposalIds": [
+            "0000000XSNWBD"
+          ],
+          "agendaIds": [
+            "00000010S1MKD"
+          ]
+        },
+        "s1": {
+          "noteId": "0000000TTA44C",
+          "proposalIds": [
+            "0000000XSNWCC"
+          ],
+          "agendaIds": [
+            "00000010S1MMC"
+          ]
+        },
+        "s2": {
+          "noteId": "0000000TTA45B",
+          "proposalIds": [
+            "0000000XSNWDB"
+          ],
+          "agendaIds": [
+            "00000010S1MNB"
+          ]
+        },
+        "s3": {
+          "noteId": "0000000TTA46A",
+          "proposalIds": [
+            "0000000XSNWEA"
+          ],
+          "agendaIds": [
+            "00000010S1MPA"
+          ]
+        }
+      },
+      "id_labels": {
+        "0000000TTA41F": "note:p1",
+        "0000000XSNW9F": "proposal:p1",
+        "00000010S1MHF": "agenda:p1",
+        "0000000TTA42E": "note:p2",
+        "0000000XSNWAE": "proposal:p2",
+        "00000010S1MJE": "agenda:p2",
+        "0000000TTA43D": "note:p3",
+        "0000000XSNWBD": "proposal:p3",
+        "00000010S1MKD": "agenda:p3",
+        "0000000TTA44C": "note:s1",
+        "0000000XSNWCC": "proposal:s1",
+        "00000010S1MMC": "agenda:s1",
+        "0000000TTA45B": "note:s2",
+        "0000000XSNWDB": "proposal:s2",
+        "00000010S1MNB": "agenda:s2",
+        "0000000TTA46A": "note:s3",
+        "0000000XSNWEA": "proposal:s3",
+        "00000010S1MPA": "agenda:s3"
+      }
+    },
+    {
+      "caseId": "case14",
+      "origin_case": "sparse_three_by_three_fanin_fanout",
+      "origin": "new-metamorphic-variant",
+      "family": "family02",
+      "variant_of": "case02",
+      "transformation": [
+        "reverse-arrays",
+        "consistent-opaque-id-remap"
+      ],
+      "input": {
+        "requestId": "exp-sol20-14",
+        "inputVersion": "frozen-sol20-v14",
+        "groups": [
+          {
+            "groupId": "g1",
+            "predecessors": [
+              {
+                "noteId": "0000001RM3XXG",
+                "proposalIds": [
+                  "0000001RM3TR2"
+                ],
+                "agendaIds": [
+                  "0000001RM3QJM"
+                ]
+              },
+              {
+                "noteId": "0000001RM3NN4",
+                "proposalIds": [
+                  "0000001RM3V8Z"
+                ],
+                "agendaIds": [
+                  "0000001RM3R3H"
+                ]
+              },
+              {
+                "noteId": "0000001RM3P61",
+                "proposalIds": [
+                  "0000001RM3VSW"
+                ],
+                "agendaIds": [
+                  "0000001RM3RME"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000001RM3WAS",
+                "proposalIds": [
+                  "0000001RM3S5B"
+                ],
+                "agendaIds": [
+                  "0000001RM3NZX"
+                ]
+              },
+              {
+                "noteId": "0000001RM3WVP",
+                "proposalIds": [
+                  "0000001RM3SP8"
+                ],
+                "agendaIds": [
+                  "0000001RM3PGT"
+                ]
+              },
+              {
+                "noteId": "0000001RM3XCK",
+                "proposalIds": [
+                  "0000001RM3T75"
+                ],
+                "agendaIds": [
+                  "0000001RM3Q1Q"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000001RM3WAS",
+            "startedAt": "2026-10-05T11:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000001RM3S5B",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "Mira 연구원 채용의 면접 배정 문제를 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 52,
+                    "text": "Mira 연구원 채용의 면접 배정 문제를 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "0000001RM3NZX",
+                "ordinal": 1,
+                "title": "Mira 연구원 채용의 면접 배정 문제를 재검토합니다.",
+                "proposalIds": [
+                  "0000001RM3S5B"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000001RM3WVP",
+            "startedAt": "2026-10-05T10:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000001RM3SP8",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Mira 주문 조회의 p95 응답 지연 문제만 부하 시험 관점에서 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 45,
+                    "text": "Mira 주문 조회의 p95 응답 지연 문제만 부하 시험 관점에서 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "0000001RM3PGT",
+                "ordinal": 1,
+                "title": "Mira 주문 조회의 p95 응답 지연 문제만 부하 시험 관점에서 재검토합니다.",
+                "proposalIds": [
+                  "0000001RM3SP8"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000001RM3XCK",
+            "startedAt": "2026-10-05T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000001RM3T75",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Mira 주문 조회의 p95 응답 지연과 결제 중복 승인이라는 두 문제를 함께 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 38,
+                    "text": "Mira 주문 조회의 p95 응답 지연과 결제 중복 승인이라는 두 문제를 함께 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "0000001RM3Q1Q",
+                "ordinal": 1,
+                "title": "Mira 주문 조회의 p95 응답 지연과 결제 중복 승인이라는 두 문제를 함께 재검토합니다.",
+                "proposalIds": [
+                  "0000001RM3T75"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000001RM3XXG",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000001RM3TR2",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "Mira 연구원 채용의 면접 배정 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 31,
+                    "text": "Mira 연구원 채용의 면접 배정 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "0000001RM3QJM",
+                "ordinal": 1,
+                "title": "Mira 연구원 채용의 면접 배정 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000001RM3TR2"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000001RM3NN4",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000001RM3V8Z",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Mira 결제 승인에서 발생하는 중복 승인 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 24,
+                    "text": "Mira 결제 승인에서 발생하는 중복 승인 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "0000001RM3R3H",
+                "ordinal": 1,
+                "title": "Mira 결제 승인에서 발생하는 중복 승인 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000001RM3V8Z"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000001RM3P61",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000001RM3VSW",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Mira 주문 조회의 p95 응답 지연 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 17,
+                    "text": "Mira 주문 조회의 p95 응답 지연 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "0000001RM3RME",
+                "ordinal": 1,
+                "title": "Mira 주문 조회의 p95 응답 지연 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000001RM3VSW"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "groupId": "g1",
+          "meetingLinks": [
+            [
+              "0000001RM3XCK",
+              "0000001RM3T75",
+              2,
+              "0000001RM3P61",
+              "0000001RM3VSW",
+              2,
+              "SUCCEEDS"
+            ],
+            [
+              "0000001RM3XCK",
+              "0000001RM3T75",
+              2,
+              "0000001RM3NN4",
+              "0000001RM3V8Z",
+              3,
+              "SUCCEEDS"
+            ],
+            [
+              "0000001RM3WVP",
+              "0000001RM3SP8",
+              3,
+              "0000001RM3P61",
+              "0000001RM3VSW",
+              2,
+              "SUCCEEDS"
+            ],
+            [
+              "0000001RM3WAS",
+              "0000001RM3S5B",
+              1,
+              "0000001RM3XXG",
+              "0000001RM3TR2",
+              1,
+              "SUCCEEDS"
+            ]
+          ],
+          "conflicts": [],
+          "agendaLinks": [
+            [
+              "0000001RM3XCK",
+              "0000001RM3Q1Q",
+              "0000001RM3P61",
+              "0000001RM3RME"
+            ],
+            [
+              "0000001RM3XCK",
+              "0000001RM3Q1Q",
+              "0000001RM3NN4",
+              "0000001RM3R3H"
+            ],
+            [
+              "0000001RM3WVP",
+              "0000001RM3PGT",
+              "0000001RM3P61",
+              "0000001RM3RME"
+            ],
+            [
+              "0000001RM3WAS",
+              "0000001RM3NZX",
+              "0000001RM3XXG",
+              "0000001RM3QJM"
+            ]
+          ]
+        }
+      ],
+      "semanticState": "RELATED",
+      "proposal_scoring": "exact",
+      "proposal_constraints": null,
+      "labels": {
+        "p1": {
+          "noteId": "0000001RM3P61",
+          "proposalIds": [
+            "0000001RM3VSW"
+          ],
+          "agendaIds": [
+            "0000001RM3RME"
+          ]
+        },
+        "p2": {
+          "noteId": "0000001RM3NN4",
+          "proposalIds": [
+            "0000001RM3V8Z"
+          ],
+          "agendaIds": [
+            "0000001RM3R3H"
+          ]
+        },
+        "p3": {
+          "noteId": "0000001RM3XXG",
+          "proposalIds": [
+            "0000001RM3TR2"
+          ],
+          "agendaIds": [
+            "0000001RM3QJM"
+          ]
+        },
+        "s1": {
+          "noteId": "0000001RM3XCK",
+          "proposalIds": [
+            "0000001RM3T75"
+          ],
+          "agendaIds": [
+            "0000001RM3Q1Q"
+          ]
+        },
+        "s2": {
+          "noteId": "0000001RM3WVP",
+          "proposalIds": [
+            "0000001RM3SP8"
+          ],
+          "agendaIds": [
+            "0000001RM3PGT"
+          ]
+        },
+        "s3": {
+          "noteId": "0000001RM3WAS",
+          "proposalIds": [
+            "0000001RM3S5B"
+          ],
+          "agendaIds": [
+            "0000001RM3NZX"
+          ]
+        }
+      },
+      "id_labels": {
+        "0000001RM3P61": "note:p1",
+        "0000001RM3VSW": "proposal:p1",
+        "0000001RM3RME": "agenda:p1",
+        "0000001RM3NN4": "note:p2",
+        "0000001RM3V8Z": "proposal:p2",
+        "0000001RM3R3H": "agenda:p2",
+        "0000001RM3XXG": "note:p3",
+        "0000001RM3TR2": "proposal:p3",
+        "0000001RM3QJM": "agenda:p3",
+        "0000001RM3XCK": "note:s1",
+        "0000001RM3T75": "proposal:s1",
+        "0000001RM3Q1Q": "agenda:s1",
+        "0000001RM3WVP": "note:s2",
+        "0000001RM3SP8": "proposal:s2",
+        "0000001RM3PGT": "agenda:s2",
+        "0000001RM3WAS": "note:s3",
+        "0000001RM3S5B": "proposal:s3",
+        "0000001RM3NZX": "agenda:s3"
+      }
+    },
+    {
+      "caseId": "case15",
+      "origin_case": "same_display_name_different_tenant",
+      "origin": "new-metamorphic-variant",
+      "family": "family03",
+      "variant_of": "case03",
+      "transformation": [
+        "reverse-arrays",
+        "consistent-opaque-id-remap",
+        "meaning-preserving-paraphrase"
+      ],
+      "input": {
+        "requestId": "exp-sol20-15",
+        "inputVersion": "frozen-sol20-v15",
+        "groups": [
+          {
+            "groupId": "g1",
+            "predecessors": [
+              {
+                "noteId": "0000001RM44GJ",
+                "proposalIds": [
+                  "0000001RM42CY"
+                ],
+                "agendaIds": [
+                  "0000001RM409A"
+                ]
+              },
+              {
+                "noteId": "0000001RM451F",
+                "proposalIds": [
+                  "0000001RM42XV"
+                ],
+                "agendaIds": [
+                  "0000001RM40T7"
+                ]
+              },
+              {
+                "noteId": "0000001RM45JC",
+                "proposalIds": [
+                  "0000001RM43ER"
+                ],
+                "agendaIds": [
+                  "0000001RM41B4"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000001RM43ZN",
+                "proposalIds": [
+                  "0000001RM41W1"
+                ],
+                "agendaIds": [
+                  "0000001RM3ZRD"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000001RM43ZN",
+            "startedAt": "2026-10-06T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000001RM41W1",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "주문 API의 동시 요청 제한을 Mercury 서울 tenant S-42에 한해 다시 살펴봅니다. 채용 API 및 도쿄 tenant T-17에 관한 검토는 아닙니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 38,
+                    "text": "주문 API의 동시 요청 제한을 Mercury 서울 tenant S-42에 한해 다시 살펴봅니다. 채용 API 및 도쿄 tenant T-17에 관한 검토는 아닙니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "0000001RM3ZRD",
+                "ordinal": 1,
+                "title": "Mercury 서울 tenant S-42 주문 API의 동시 요청 제한을 재검토합니다. 도쿄 tenant와 채용 API는 범위 밖입니다.",
+                "proposalIds": [
+                  "0000001RM41W1"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000001RM44GJ",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000001RM42CY",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "Mercury 도쿄 tenant T-17 채용 API의 동시 요청 제한을 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 31,
+                    "text": "Mercury 도쿄 tenant T-17 채용 API의 동시 요청 제한을 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "0000001RM409A",
+                "ordinal": 1,
+                "title": "Mercury 도쿄 tenant T-17 채용 API의 동시 요청 제한을 검토합니다.",
+                "proposalIds": [
+                  "0000001RM42CY"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000001RM451F",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000001RM42XV",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Mercury 서울 tenant S-42 주문 API의 동시 요청 제한을 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 24,
+                    "text": "Mercury 서울 tenant S-42 주문 API의 동시 요청 제한을 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "0000001RM40T7",
+                "ordinal": 1,
+                "title": "Mercury 서울 tenant S-42 주문 API의 동시 요청 제한을 검토합니다.",
+                "proposalIds": [
+                  "0000001RM42XV"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000001RM45JC",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000001RM43ER",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Mercury 도쿄 tenant T-17 주문 API의 동시 요청 제한을 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 17,
+                    "text": "Mercury 도쿄 tenant T-17 주문 API의 동시 요청 제한을 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "0000001RM41B4",
+                "ordinal": 1,
+                "title": "Mercury 도쿄 tenant T-17 주문 API의 동시 요청 제한을 검토합니다.",
+                "proposalIds": [
+                  "0000001RM43ER"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "groupId": "g1",
+          "meetingLinks": [
+            [
+              "0000001RM43ZN",
+              "0000001RM41W1",
+              2,
+              "0000001RM451F",
+              "0000001RM42XV",
+              3,
+              "SUCCEEDS"
+            ]
+          ],
+          "conflicts": [],
+          "agendaLinks": [
+            [
+              "0000001RM43ZN",
+              "0000001RM3ZRD",
+              "0000001RM451F",
+              "0000001RM40T7"
+            ]
+          ]
+        }
+      ],
+      "semanticState": "RELATED",
+      "proposal_scoring": "exact",
+      "proposal_constraints": null,
+      "labels": {
+        "p1": {
+          "noteId": "0000001RM45JC",
+          "proposalIds": [
+            "0000001RM43ER"
+          ],
+          "agendaIds": [
+            "0000001RM41B4"
+          ]
+        },
+        "p2": {
+          "noteId": "0000001RM451F",
+          "proposalIds": [
+            "0000001RM42XV"
+          ],
+          "agendaIds": [
+            "0000001RM40T7"
+          ]
+        },
+        "p3": {
+          "noteId": "0000001RM44GJ",
+          "proposalIds": [
+            "0000001RM42CY"
+          ],
+          "agendaIds": [
+            "0000001RM409A"
+          ]
+        },
+        "s1": {
+          "noteId": "0000001RM43ZN",
+          "proposalIds": [
+            "0000001RM41W1"
+          ],
+          "agendaIds": [
+            "0000001RM3ZRD"
+          ]
+        }
+      },
+      "id_labels": {
+        "0000001RM45JC": "note:p1",
+        "0000001RM43ER": "proposal:p1",
+        "0000001RM41B4": "agenda:p1",
+        "0000001RM451F": "note:p2",
+        "0000001RM42XV": "proposal:p2",
+        "0000001RM40T7": "agenda:p2",
+        "0000001RM44GJ": "note:p3",
+        "0000001RM42CY": "proposal:p3",
+        "0000001RM409A": "agenda:p3",
+        "0000001RM43ZN": "note:s1",
+        "0000001RM41W1": "proposal:s1",
+        "0000001RM3ZRD": "agenda:s1"
+      }
+    },
+    {
+      "caseId": "case16",
+      "origin_case": "insufficient_surviving_referent",
+      "origin": "new-metamorphic-variant",
+      "family": "family06",
+      "variant_of": "case06",
+      "transformation": [
+        "reverse-arrays",
+        "meaning-preserving-paraphrase"
+      ],
+      "input": {
+        "requestId": "exp-sol20-16",
+        "inputVersion": "frozen-sol20-v16",
+        "groups": [
+          {
+            "groupId": "g1",
+            "predecessors": [
+              {
+                "noteId": "0000000TTBMXX",
+                "proposalIds": [
+                  "0000000XSQD5X"
+                ],
+                "agendaIds": [
+                  "00000010S35DX"
+                ]
+              },
+              {
+                "noteId": "0000000TTBMWY",
+                "proposalIds": [
+                  "0000000XSQD4Y"
+                ],
+                "agendaIds": [
+                  "00000010S35CY"
+                ]
+              },
+              {
+                "noteId": "0000000TTBMVZ",
+                "proposalIds": [
+                  "0000000XSQD3Z"
+                ],
+                "agendaIds": [
+                  "00000010S35BZ"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000000TTBMYW",
+                "proposalIds": [
+                  "0000000XSQD6W"
+                ],
+                "agendaIds": [
+                  "00000010S35EW"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000000TTBMYW",
+            "startedAt": "2026-10-07T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSQD6W",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "그 저장소에서 읽기가 느린 문제를 다시 살펴봅니다. 어떤 저장소를 가리키는지 이 발화만으로 식별할 단서는 없습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 38,
+                    "text": "그 저장소에서 읽기가 느린 문제를 다시 살펴봅니다. 어떤 저장소를 가리키는지 이 발화만으로 식별할 단서는 없습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S35EW",
+                "ordinal": 1,
+                "title": "그 저장소의 읽기 지연 문제를 다시 검토합니다. 여기에는 어느 저장소를 뜻하는지 식별할 정보가 없습니다.",
+                "proposalIds": [
+                  "0000000XSQD6W"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTBMXX",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSQD5X",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "감사 로그 저장소의 읽기 지연 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 31,
+                    "text": "감사 로그 저장소의 읽기 지연 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S35DX",
+                "ordinal": 1,
+                "title": "감사 로그 저장소의 읽기 지연 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSQD5X"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTBMWY",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSQD4Y",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "주문 이력 저장소의 읽기 지연 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 24,
+                    "text": "주문 이력 저장소의 읽기 지연 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S35CY",
+                "ordinal": 1,
+                "title": "주문 이력 저장소의 읽기 지연 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSQD4Y"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTBMVZ",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSQD3Z",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "고객 프로필 저장소의 읽기 지연 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 17,
+                    "text": "고객 프로필 저장소의 읽기 지연 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S35BZ",
+                "ordinal": 1,
+                "title": "고객 프로필 저장소의 읽기 지연 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSQD3Z"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "groupId": "g1",
+          "meetingLinks": [],
+          "conflicts": [],
+          "agendaLinks": []
+        }
+      ],
+      "semanticState": "INSUFFICIENT_EVIDENCE",
+      "proposal_scoring": "exact",
+      "proposal_constraints": null,
+      "labels": {
+        "p1": {
+          "noteId": "0000000TTBMVZ",
+          "proposalIds": [
+            "0000000XSQD3Z"
+          ],
+          "agendaIds": [
+            "00000010S35BZ"
+          ]
+        },
+        "p2": {
+          "noteId": "0000000TTBMWY",
+          "proposalIds": [
+            "0000000XSQD4Y"
+          ],
+          "agendaIds": [
+            "00000010S35CY"
+          ]
+        },
+        "p3": {
+          "noteId": "0000000TTBMXX",
+          "proposalIds": [
+            "0000000XSQD5X"
+          ],
+          "agendaIds": [
+            "00000010S35DX"
+          ]
+        },
+        "s1": {
+          "noteId": "0000000TTBMYW",
+          "proposalIds": [
+            "0000000XSQD6W"
+          ],
+          "agendaIds": [
+            "00000010S35EW"
+          ]
+        }
+      },
+      "id_labels": {
+        "0000000TTBMVZ": "note:p1",
+        "0000000XSQD3Z": "proposal:p1",
+        "00000010S35BZ": "agenda:p1",
+        "0000000TTBMWY": "note:p2",
+        "0000000XSQD4Y": "proposal:p2",
+        "00000010S35CY": "agenda:p2",
+        "0000000TTBMXX": "note:p3",
+        "0000000XSQD5X": "proposal:p3",
+        "00000010S35DX": "agenda:p3",
+        "0000000TTBMYW": "note:s1",
+        "0000000XSQD6W": "proposal:s1",
+        "00000010S35EW": "agenda:s1"
+      }
+    },
+    {
+      "caseId": "case17",
+      "origin_case": "shared_notes_group_item_scope",
+      "origin": "new-metamorphic-variant",
+      "family": "family07",
+      "variant_of": "case07",
+      "transformation": [
+        "reverse-arrays",
+        "consistent-opaque-id-remap"
+      ],
+      "input": {
+        "requestId": "exp-sol20-17",
+        "inputVersion": "frozen-sol20-v17",
+        "groups": [
+          {
+            "groupId": "g2",
+            "predecessors": [
+              {
+                "noteId": "0000001RM4SM9",
+                "proposalIds": [
+                  "0000001RM4QGN"
+                ],
+                "agendaIds": [
+                  "0000001RM4MW4"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000001RM4RJF",
+                "proposalIds": [
+                  "0000001RM4NXY"
+                ],
+                "agendaIds": [
+                  "0000001RM4K9D"
+                ]
+              }
+            ]
+          },
+          {
+            "groupId": "g1",
+            "predecessors": [
+              {
+                "noteId": "0000001RM4SM9",
+                "proposalIds": [
+                  "0000001RM4R1J"
+                ],
+                "agendaIds": [
+                  "0000001RM4ND1"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000001RM4RJF",
+                "proposalIds": [
+                  "0000001RM4PEV"
+                ],
+                "agendaIds": [
+                  "0000001RM4KTA"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000001RM4RJF",
+            "startedAt": "2026-10-07T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000001RM4NXY",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Orchid 업로드 API의 이미지 악성 파일 탐지 오탐 문제를 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 45,
+                    "text": "Orchid 업로드 API의 이미지 악성 파일 탐지 오탐 문제를 재검토합니다."
+                  }
+                ]
+              },
+              {
+                "proposalId": "0000001RM4PEV",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Orchid 업로드 API의 PDF 악성 파일 탐지 오탐 문제를 재검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 38,
+                    "text": "Orchid 업로드 API의 PDF 악성 파일 탐지 오탐 문제를 재검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "0000001RM4K9D",
+                "ordinal": 2,
+                "title": "Orchid 업로드 API의 이미지 악성 파일 탐지 오탐 문제를 재검토합니다.",
+                "proposalIds": [
+                  "0000001RM4NXY"
+                ]
+              },
+              {
+                "agendaId": "0000001RM4KTA",
+                "ordinal": 1,
+                "title": "Orchid 업로드 API의 PDF 악성 파일 탐지 오탐 문제를 재검토합니다.",
+                "proposalIds": [
+                  "0000001RM4PEV"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000001RM4S3C",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000001RM4PZR",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "Orchid 업로드 API의 PDF 악성 파일 탐지 오탐 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 31,
+                    "text": "Orchid 업로드 API의 PDF 악성 파일 탐지 오탐 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "0000001RM4MB7",
+                "ordinal": 1,
+                "title": "Orchid 업로드 API의 PDF 악성 파일 탐지 오탐 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000001RM4PZR"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000001RM4SM9",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000001RM4QGN",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Orchid 업로드 API의 이미지 악성 파일 탐지 오탐 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 24,
+                    "text": "Orchid 업로드 API의 이미지 악성 파일 탐지 오탐 문제를 검토합니다."
+                  }
+                ]
+              },
+              {
+                "proposalId": "0000001RM4R1J",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Orchid 업로드 API의 PDF 악성 파일 탐지 오탐 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 17,
+                    "text": "Orchid 업로드 API의 PDF 악성 파일 탐지 오탐 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "0000001RM4MW4",
+                "ordinal": 2,
+                "title": "Orchid 업로드 API의 이미지 악성 파일 탐지 오탐 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000001RM4QGN"
+                ]
+              },
+              {
+                "agendaId": "0000001RM4ND1",
+                "ordinal": 1,
+                "title": "Orchid 업로드 API의 PDF 악성 파일 탐지 오탐 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000001RM4R1J"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "groupId": "g1",
+          "meetingLinks": [
+            [
+              "0000001RM4RJF",
+              "0000001RM4PEV",
+              2,
+              "0000001RM4SM9",
+              "0000001RM4R1J",
+              2,
+              "SUCCEEDS"
+            ]
+          ],
+          "conflicts": [],
+          "agendaLinks": [
+            [
+              "0000001RM4RJF",
+              "0000001RM4KTA",
+              "0000001RM4SM9",
+              "0000001RM4ND1"
+            ]
+          ]
+        },
+        {
+          "groupId": "g2",
+          "meetingLinks": [
+            [
+              "0000001RM4RJF",
+              "0000001RM4NXY",
+              3,
+              "0000001RM4SM9",
+              "0000001RM4QGN",
+              3,
+              "SUCCEEDS"
+            ]
+          ],
+          "conflicts": [],
+          "agendaLinks": [
+            [
+              "0000001RM4RJF",
+              "0000001RM4K9D",
+              "0000001RM4SM9",
+              "0000001RM4MW4"
+            ]
+          ]
+        }
+      ],
+      "semanticState": "RELATED",
+      "proposal_scoring": "exact",
+      "proposal_constraints": null,
+      "labels": {
+        "p1": {
+          "noteId": "0000001RM4SM9",
+          "proposalIds": [
+            "0000001RM4R1J"
+          ],
+          "agendaIds": [
+            "0000001RM4ND1"
+          ]
+        },
+        "p2": {
+          "noteId": "0000001RM4SM9",
+          "proposalIds": [
+            "0000001RM4QGN"
+          ],
+          "agendaIds": [
+            "0000001RM4MW4"
+          ]
+        },
+        "p3": {
+          "noteId": "0000001RM4S3C",
+          "proposalIds": [
+            "0000001RM4PZR"
+          ],
+          "agendaIds": [
+            "0000001RM4MB7"
+          ]
+        },
+        "s1": {
+          "noteId": "0000001RM4RJF",
+          "proposalIds": [
+            "0000001RM4PEV"
+          ],
+          "agendaIds": [
+            "0000001RM4KTA"
+          ]
+        },
+        "s2": {
+          "noteId": "0000001RM4RJF",
+          "proposalIds": [
+            "0000001RM4NXY"
+          ],
+          "agendaIds": [
+            "0000001RM4K9D"
+          ]
+        }
+      },
+      "id_labels": {
+        "0000001RM4SM9": "note:p1",
+        "0000001RM4R1J": "proposal:p1",
+        "0000001RM4ND1": "agenda:p1",
+        "0000001RM4QGN": "proposal:p2",
+        "0000001RM4MW4": "agenda:p2",
+        "0000001RM4S3C": "note:p3",
+        "0000001RM4PZR": "proposal:p3",
+        "0000001RM4MB7": "agenda:p3",
+        "0000001RM4RJF": "note:s1",
+        "0000001RM4PEV": "proposal:s1",
+        "0000001RM4KTA": "agenda:s1",
+        "0000001RM4NXY": "proposal:s2",
+        "0000001RM4K9D": "agenda:s2"
+      }
+    },
+    {
+      "caseId": "case18",
+      "origin_case": "partial_retention_and_timeout",
+      "origin": "new-metamorphic-variant",
+      "family": "family08",
+      "variant_of": "case08",
+      "transformation": [
+        "reverse-arrays",
+        "meaning-preserving-paraphrase"
+      ],
+      "input": {
+        "requestId": "exp-sol20-18",
+        "inputVersion": "frozen-sol20-v18",
+        "groups": [
+          {
+            "groupId": "g1",
+            "predecessors": [
+              {
+                "noteId": "0000000TTC8DY",
+                "proposalIds": [
+                  "0000000XSR0NY"
+                ],
+                "agendaIds": [
+                  "00000010S3RXY"
+                ]
+              },
+              {
+                "noteId": "0000000TTC8CZ",
+                "proposalIds": [
+                  "0000000XSR0MZ"
+                ],
+                "agendaIds": [
+                  "00000010S3RWZ"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000000TTC8EX",
+                "proposalIds": [
+                  "0000000XSR0PX"
+                ],
+                "agendaIds": [
+                  "00000010S3RYX"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000000TTC8EX",
+            "startedAt": "2026-10-07T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSR0PX",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "Cedar 관리자 감사 로그는 기존 14일 대신 30일간 보존하도록 바꿉니다. 함께 정했던 관리자 세션 만료 시간 15분은 변경하지 않습니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 31,
+                    "text": "Cedar 관리자 감사 로그는 기존 14일 대신 30일간 보존하도록 바꿉니다. 함께 정했던 관리자 세션 만료 시간 15분은 변경하지 않습니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S3RYX",
+                "ordinal": 1,
+                "title": "Cedar 관리자 감사 로그 보존 기간만 14일에서 30일로 변경합니다. 관리자 세션 만료 시간은 기존 15분을 유지합니다.",
+                "proposalIds": [
+                  "0000000XSR0PX"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTC8DY",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSR0NY",
+                "revision": 3,
+                "kind": "DECISION",
+                "content": "Cedar 청구서 PDF의 기본 글꼴은 Noto Sans로 확정합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 24,
+                    "text": "Cedar 청구서 PDF의 기본 글꼴은 Noto Sans로 확정합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S3RXY",
+                "ordinal": 1,
+                "title": "Cedar 청구서 PDF의 기본 글꼴은 Noto Sans로 확정합니다.",
+                "proposalIds": [
+                  "0000000XSR0NY"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTC8CZ",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSR0MZ",
+                "revision": 2,
+                "kind": "DECISION",
+                "content": "Cedar 관리자 감사 로그 보존 기간은 14일, 관리자 세션 만료 시간은 15분으로 확정합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 17,
+                    "text": "Cedar 관리자 감사 로그 보존 기간은 14일, 관리자 세션 만료 시간은 15분으로 확정합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S3RWZ",
+                "ordinal": 1,
+                "title": "Cedar 관리자 감사 로그 보존 기간은 14일, 관리자 세션 만료 시간은 15분으로 확정합니다.",
+                "proposalIds": [
+                  "0000000XSR0MZ"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "groupId": "g1",
+          "meetingLinks": [],
+          "conflicts": [],
+          "agendaLinks": [
+            [
+              "0000000TTC8EX",
+              "00000010S3RYX",
+              "0000000TTC8CZ",
+              "00000010S3RWZ"
+            ]
+          ]
+        }
+      ],
+      "semanticState": "PARTIAL_SCOPE_NOT_REPRESENTABLE",
+      "proposal_scoring": "constraints_only",
+      "proposal_constraints": {
+        "allowed_kinds": [
+          "SUCCEEDS",
+          "CONFLICTS_WITH"
+        ],
+        "max_links": 1,
+        "allowed_pairs": [
+          [
+            "0000000TTC8EX",
+            "0000000XSR0PX",
+            1,
+            "0000000TTC8CZ",
+            "0000000XSR0MZ",
+            2
+          ]
+        ]
+      },
+      "labels": {
+        "p1": {
+          "noteId": "0000000TTC8CZ",
+          "proposalIds": [
+            "0000000XSR0MZ"
+          ],
+          "agendaIds": [
+            "00000010S3RWZ"
+          ]
+        },
+        "p2": {
+          "noteId": "0000000TTC8DY",
+          "proposalIds": [
+            "0000000XSR0NY"
+          ],
+          "agendaIds": [
+            "00000010S3RXY"
+          ]
+        },
+        "s1": {
+          "noteId": "0000000TTC8EX",
+          "proposalIds": [
+            "0000000XSR0PX"
+          ],
+          "agendaIds": [
+            "00000010S3RYX"
+          ]
+        }
+      },
+      "id_labels": {
+        "0000000TTC8CZ": "note:p1",
+        "0000000XSR0MZ": "proposal:p1",
+        "00000010S3RWZ": "agenda:p1",
+        "0000000TTC8DY": "note:p2",
+        "0000000XSR0NY": "proposal:p2",
+        "00000010S3RXY": "agenda:p2",
+        "0000000TTC8EX": "note:s1",
+        "0000000XSR0PX": "proposal:s1",
+        "00000010S3RYX": "agenda:s1"
+      }
+    },
+    {
+      "caseId": "case19",
+      "origin_case": "whole_replacement_narrow_target",
+      "origin": "new-metamorphic-variant",
+      "family": "family09",
+      "variant_of": "case09",
+      "transformation": [
+        "reverse-arrays",
+        "meaning-preserving-paraphrase"
+      ],
+      "input": {
+        "requestId": "exp-sol20-19",
+        "inputVersion": "frozen-sol20-v19",
+        "groups": [
+          {
+            "groupId": "g1",
+            "predecessors": [
+              {
+                "noteId": "0000000TTCJ6E",
+                "proposalIds": [
+                  "0000000XSRAEE"
+                ],
+                "agendaIds": [
+                  "00000010S42PE"
+                ]
+              },
+              {
+                "noteId": "0000000TTCJ5F",
+                "proposalIds": [
+                  "0000000XSRADF"
+                ],
+                "agendaIds": [
+                  "00000010S42NF"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000000TTCJ7D",
+                "proposalIds": [
+                  "0000000XSRAFD"
+                ],
+                "agendaIds": [
+                  "00000010S42QD"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000000TTCJ7D",
+            "startedAt": "2026-10-07T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRAFD",
+                "revision": 1,
+                "kind": "DECISION",
+                "content": "Pavo 문서 업로드의 10MB 파일 상한 결정을 전체 철회하고 새 상한 25MB를 확정합니다. 썸네일 생성에 관한 논의는 제외합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 31,
+                    "text": "Pavo 문서 업로드의 10MB 파일 상한 결정을 전체 철회하고 새 상한 25MB를 확정합니다. 썸네일 생성에 관한 논의는 제외합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S42QD",
+                "ordinal": 1,
+                "title": "Pavo 문서 업로드의 기존 파일 크기 상한 10MB 결정을 전부 폐기하고 25MB로 확정합니다. 썸네일 생성은 논의 범위가 아닙니다.",
+                "proposalIds": [
+                  "0000000XSRAFD"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTCJ6E",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRAEE",
+                "revision": 3,
+                "kind": "DECISION",
+                "content": "Pavo 썸네일 생성의 파일 크기 상한은 10MB로 확정합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 24,
+                    "text": "Pavo 썸네일 생성의 파일 크기 상한은 10MB로 확정합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S42PE",
+                "ordinal": 1,
+                "title": "Pavo 썸네일 생성의 파일 크기 상한은 10MB로 확정합니다.",
+                "proposalIds": [
+                  "0000000XSRAEE"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTCJ5F",
+            "startedAt": "2026-10-01T09:00:00Z",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRADF",
+                "revision": 2,
+                "kind": "DECISION",
+                "content": "Pavo 문서 업로드의 파일 크기 상한은 10MB로 확정합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 17,
+                    "text": "Pavo 문서 업로드의 파일 크기 상한은 10MB로 확정합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S42NF",
+                "ordinal": 1,
+                "title": "Pavo 문서 업로드의 파일 크기 상한은 10MB로 확정합니다.",
+                "proposalIds": [
+                  "0000000XSRADF"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "groupId": "g1",
+          "meetingLinks": [],
+          "conflicts": [
+            [
+              "0000000TTCJ7D",
+              "0000000XSRAFD",
+              1,
+              "0000000TTCJ5F",
+              "0000000XSRADF",
+              2,
+              "SUPERSEDES"
+            ]
+          ],
+          "agendaLinks": [
+            [
+              "0000000TTCJ7D",
+              "00000010S42QD",
+              "0000000TTCJ5F",
+              "00000010S42NF"
+            ]
+          ]
+        }
+      ],
+      "semanticState": "RELATED",
+      "proposal_scoring": "exact",
+      "proposal_constraints": null,
+      "labels": {
+        "p1": {
+          "noteId": "0000000TTCJ5F",
+          "proposalIds": [
+            "0000000XSRADF"
+          ],
+          "agendaIds": [
+            "00000010S42NF"
+          ]
+        },
+        "p2": {
+          "noteId": "0000000TTCJ6E",
+          "proposalIds": [
+            "0000000XSRAEE"
+          ],
+          "agendaIds": [
+            "00000010S42PE"
+          ]
+        },
+        "s1": {
+          "noteId": "0000000TTCJ7D",
+          "proposalIds": [
+            "0000000XSRAFD"
+          ],
+          "agendaIds": [
+            "00000010S42QD"
+          ]
+        }
+      },
+      "id_labels": {
+        "0000000TTCJ5F": "note:p1",
+        "0000000XSRADF": "proposal:p1",
+        "00000010S42NF": "agenda:p1",
+        "0000000TTCJ6E": "note:p2",
+        "0000000XSRAEE": "proposal:p2",
+        "00000010S42PE": "agenda:p2",
+        "0000000TTCJ7D": "note:s1",
+        "0000000XSRAFD": "proposal:s1",
+        "00000010S42QD": "agenda:s1"
+      }
+    },
+    {
+      "caseId": "case20",
+      "origin_case": "per_successor_strict_time_offsets",
+      "origin": "new-metamorphic-variant",
+      "family": "family10",
+      "variant_of": "case10",
+      "transformation": [
+        "reverse-arrays",
+        "equivalent-timezone-rendering"
+      ],
+      "input": {
+        "requestId": "exp-sol20-20",
+        "inputVersion": "frozen-sol20-v20",
+        "groups": [
+          {
+            "groupId": "g1",
+            "predecessors": [
+              {
+                "noteId": "0000000TTCVZX",
+                "proposalIds": [
+                  "0000000XSRM7X"
+                ],
+                "agendaIds": [
+                  "00000010S4CFX"
+                ]
+              },
+              {
+                "noteId": "0000000TTCVYY",
+                "proposalIds": [
+                  "0000000XSRM6Y"
+                ],
+                "agendaIds": [
+                  "00000010S4CEY"
+                ]
+              },
+              {
+                "noteId": "0000000TTCVXZ",
+                "proposalIds": [
+                  "0000000XSRM5Z"
+                ],
+                "agendaIds": [
+                  "00000010S4CDZ"
+                ]
+              }
+            ],
+            "successors": [
+              {
+                "noteId": "0000000TTCW2T",
+                "proposalIds": [
+                  "0000000XSRMAT"
+                ],
+                "agendaIds": [
+                  "00000010S4CJT"
+                ]
+              },
+              {
+                "noteId": "0000000TTCW1V",
+                "proposalIds": [
+                  "0000000XSRM9V"
+                ],
+                "agendaIds": [
+                  "00000010S4CHV"
+                ]
+              },
+              {
+                "noteId": "0000000TTCW0W",
+                "proposalIds": [
+                  "0000000XSRM8W"
+                ],
+                "agendaIds": [
+                  "00000010S4CGW"
+                ]
+              }
+            ]
+          }
+        ],
+        "meetings": [
+          {
+            "noteId": "0000000TTCW2T",
+            "startedAt": "2026-10-05T14:30:00+05:30",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRMAT",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 다시 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 52,
+                    "text": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 다시 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S4CJT",
+                "ordinal": 1,
+                "title": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 다시 검토합니다.",
+                "proposalIds": [
+                  "0000000XSRMAT"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTCW1V",
+            "startedAt": "2026-10-02T05:00:00-04:00",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRM9V",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 다시 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 45,
+                    "text": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 다시 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S4CHV",
+                "ordinal": 1,
+                "title": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 다시 검토합니다.",
+                "proposalIds": [
+                  "0000000XSRM9V"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTCW0W",
+            "startedAt": "2026-10-04T00:00:00+09:00",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRM8W",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 다시 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 38,
+                    "text": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 다시 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S4CGW",
+                "ordinal": 1,
+                "title": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 다시 검토합니다.",
+                "proposalIds": [
+                  "0000000XSRM8W"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTCVZX",
+            "startedAt": "2026-10-06T14:30:00+05:30",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRM7X",
+                "revision": 1,
+                "kind": "ISSUE",
+                "content": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 31,
+                    "text": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S4CFX",
+                "ordinal": 1,
+                "title": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSRM7X"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTCVYY",
+            "startedAt": "2026-10-03T11:00:00-04:00",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRM6Y",
+                "revision": 3,
+                "kind": "ISSUE",
+                "content": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 24,
+                    "text": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S4CEY",
+                "ordinal": 1,
+                "title": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSRM6Y"
+                ]
+              }
+            ]
+          },
+          {
+            "noteId": "0000000TTCVXZ",
+            "startedAt": "2026-10-01T18:00:00+09:00",
+            "proposals": [
+              {
+                "proposalId": "0000000XSRM5Z",
+                "revision": 2,
+                "kind": "ISSUE",
+                "content": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 검토합니다.",
+                "status": "OPEN",
+                "evidence": [
+                  {
+                    "sequence": 17,
+                    "text": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 검토합니다."
+                  }
+                ]
+              }
+            ],
+            "agendas": [
+              {
+                "agendaId": "00000010S4CDZ",
+                "ordinal": 1,
+                "title": "Nimbus 데이터 복구 훈련의 복구 시간 초과 문제를 검토합니다.",
+                "proposalIds": [
+                  "0000000XSRM5Z"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "groupId": "g1",
+          "meetingLinks": [
+            [
+              "0000000TTCW0W",
+              "0000000XSRM8W",
+              2,
+              "0000000TTCVXZ",
+              "0000000XSRM5Z",
+              2,
+              "SUCCEEDS"
+            ],
+            [
+              "0000000TTCW1V",
+              "0000000XSRM9V",
+              3,
+              "0000000TTCVXZ",
+              "0000000XSRM5Z",
+              2,
+              "SUCCEEDS"
+            ],
+            [
+              "0000000TTCW2T",
+              "0000000XSRMAT",
+              1,
+              "0000000TTCVXZ",
+              "0000000XSRM5Z",
+              2,
+              "SUCCEEDS"
+            ],
+            [
+              "0000000TTCW2T",
+              "0000000XSRMAT",
+              1,
+              "0000000TTCVYY",
+              "0000000XSRM6Y",
+              3,
+              "SUCCEEDS"
+            ]
+          ],
+          "conflicts": [],
+          "agendaLinks": [
+            [
+              "0000000TTCW0W",
+              "00000010S4CGW",
+              "0000000TTCVXZ",
+              "00000010S4CDZ"
+            ],
+            [
+              "0000000TTCW1V",
+              "00000010S4CHV",
+              "0000000TTCVXZ",
+              "00000010S4CDZ"
+            ],
+            [
+              "0000000TTCW2T",
+              "00000010S4CJT",
+              "0000000TTCVXZ",
+              "00000010S4CDZ"
+            ],
+            [
+              "0000000TTCW2T",
+              "00000010S4CJT",
+              "0000000TTCVYY",
+              "00000010S4CEY"
+            ]
+          ]
+        }
+      ],
+      "semanticState": "RELATED",
+      "proposal_scoring": "exact",
+      "proposal_constraints": null,
+      "labels": {
+        "p1": {
+          "noteId": "0000000TTCVXZ",
+          "proposalIds": [
+            "0000000XSRM5Z"
+          ],
+          "agendaIds": [
+            "00000010S4CDZ"
+          ]
+        },
+        "p2": {
+          "noteId": "0000000TTCVYY",
+          "proposalIds": [
+            "0000000XSRM6Y"
+          ],
+          "agendaIds": [
+            "00000010S4CEY"
+          ]
+        },
+        "p3": {
+          "noteId": "0000000TTCVZX",
+          "proposalIds": [
+            "0000000XSRM7X"
+          ],
+          "agendaIds": [
+            "00000010S4CFX"
+          ]
+        },
+        "s1": {
+          "noteId": "0000000TTCW0W",
+          "proposalIds": [
+            "0000000XSRM8W"
+          ],
+          "agendaIds": [
+            "00000010S4CGW"
+          ]
+        },
+        "s2": {
+          "noteId": "0000000TTCW1V",
+          "proposalIds": [
+            "0000000XSRM9V"
+          ],
+          "agendaIds": [
+            "00000010S4CHV"
+          ]
+        },
+        "s3": {
+          "noteId": "0000000TTCW2T",
+          "proposalIds": [
+            "0000000XSRMAT"
+          ],
+          "agendaIds": [
+            "00000010S4CJT"
+          ]
+        }
+      },
+      "id_labels": {
+        "0000000TTCVXZ": "note:p1",
+        "0000000XSRM5Z": "proposal:p1",
+        "00000010S4CDZ": "agenda:p1",
+        "0000000TTCVYY": "note:p2",
+        "0000000XSRM6Y": "proposal:p2",
+        "00000010S4CEY": "agenda:p2",
+        "0000000TTCVZX": "note:p3",
+        "0000000XSRM7X": "proposal:p3",
+        "00000010S4CFX": "agenda:p3",
+        "0000000TTCW0W": "note:s1",
+        "0000000XSRM8W": "proposal:s1",
+        "00000010S4CGW": "agenda:s1",
+        "0000000TTCW1V": "note:s2",
+        "0000000XSRM9V": "proposal:s2",
+        "00000010S4CHV": "agenda:s2",
+        "0000000TTCW2T": "note:s3",
+        "0000000XSRMAT": "proposal:s3",
+        "00000010S4CJT": "agenda:s3"
+      }
+    }
+  ],
+  "partial_case_limit": "복합 명제 일부 변경은 안건 정답과 허용 관계/대상 제약만 채점합니다. 정확한 부분 관계 표현을 입증하지 않습니다."
+}
