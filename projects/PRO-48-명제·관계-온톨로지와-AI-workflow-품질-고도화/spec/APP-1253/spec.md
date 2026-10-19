@@ -4,8 +4,8 @@
 - 이슈: [APP-1253](https://linear.app/minswon/issue/APP-1253)
 - 프로젝트: [PRO-48](../../prd.md)
 - 영향받는 서비스: heymoa-ai
-- 읽은 문서: docs origin/docs/app-1254/note-deletion-reconnection @ e8da93bb026a7eae758f902beb88d689fb5b8826
-- 연계 설계: [Server 삭제·그룹·입력·결과 경계](https://github.com/team-minswon/docs/blob/f411dc56288e70a6bf751b8642752ef75ef0f238/projects/PRO-48-명제·관계-온톨로지와-AI-workflow-품질-고도화/spec/APP-1251/spec.md)
+- 읽은 문서: docs origin/docs/app-1251/unrestricted-note-deletion @ c2dd8ab638209de3b9aae89e0a60d65cb3620b31
+- 연계 설계: [Server 삭제·그룹·입력·결과 경계](https://github.com/team-minswon/docs/blob/c2dd8ab638209de3b9aae89e0a60d65cb3620b31/projects/PRO-48-명제·관계-온톨로지와-AI-workflow-품질-고도화/spec/APP-1251/spec.md)
 - 공동 아티팩트: [세 레포 처리와 moa 절차](../APP-1251/docs/deletion-handoff.md)
 - 근거 계약·ADR: [계약 소유 규칙](../../../../contracts/README.md) · [server-ai](../../../../contracts/server-ai.md) · [server-web](../../../../contracts/server-web.md)
 
@@ -52,7 +52,7 @@ Server 물리 삭제·입력 확정·정본 적용은 APP-1251, UI는 APP-1252�
 
 ## 실패와 되돌리기
 
-실패·취소·타임아웃·부분 판정을 정상 빈 연결과 구분한다. 전송 실패는 기존 SQS 재배달을 사용하고 중복·오래된 결과는 Server가 검증한다. 새 이벤트를 소비자가 모르는 상태로 발행하지 않는다. 소비자를 먼저 배포하고 중단 시 발행부터 멈춘다. 삭제한 보관본은 코드 rollback으로 복원되지 않는다.
+모델·파싱·범위·시간 초과 실패는 요청 전체 FAILED로 보내며, 실행 취소는 callback 없이 상위로 전파한다. 실패·취소·부분 판정을 정상 빈 연결과 구분한다. 전송 실패는 기존 SQS 재배달을 사용하고 중복·오래된 결과는 Server가 검증한다. 새 이벤트를 소비자가 모르는 상태로 발행하지 않는다. 소비자를 먼저 배포하고 중단 시 발행부터 멈춘다. 삭제한 보관본은 코드 rollback으로 복원되지 않는다.
 
 ## 열린 질문
 
