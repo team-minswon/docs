@@ -1,0 +1,478 @@
+{
+  "experiment": "ai-deletion-groups-v2-20261019",
+  "mode": "replay",
+  "code_sha_observed": "d44b14a758b9d6e4aa11f34cdc42e2990bba7c8f",
+  "frozen_changed": [],
+  "calls": 4,
+  "external_calls": 0,
+  "reused_first_response_calls": 0,
+  "served": [
+    [
+      "openai/gpt-6-luna",
+      ""
+    ]
+  ],
+  "cassette_digest": "c128b79a74b9bf079014a3765002ea848add4332d3837b65bcd3a0889ccdd110",
+  "cassette_misses": [],
+  "usage": {
+    "product": {
+      "calls": 4,
+      "unreadable_calls": 0,
+      "input_tokens": 7922,
+      "cache_read_tokens": 3978,
+      "cache_write_tokens": 3932,
+      "reasoning_tokens": 467,
+      "output_tokens": 1689,
+      "estimated_usd": "0",
+      "actual_usd": "0",
+      "calls_without_actual": 4,
+      "estimated_without_actual_usd": "0"
+    },
+    "judge": {
+      "calls": 0,
+      "unreadable_calls": 0,
+      "input_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 0,
+      "output_tokens": 0,
+      "estimated_usd": "0",
+      "actual_usd": "0",
+      "calls_without_actual": 0,
+      "estimated_without_actual_usd": "0"
+    }
+  },
+  "remaining_usd": null,
+  "meter_refusal": null,
+  "seconds": 0.639,
+  "boundaries": {
+    "kind": "EXPERIMENT_DOUBLE_ONLY_NO_NETWORK_NO_DB",
+    "checks": {
+      "strict_time_filters_equal_and_future": true,
+      "reversed_arrays_preparation_only": true,
+      "duplicate_identical_routing_preparation_only": true,
+      "empty_successors_noop_zero_model_calls": true,
+      "empty_predecessors_noop_zero_model_calls": true,
+      "gold_accepted_and_scored": true,
+      "missing_group_rejected": true,
+      "duplicate_group_rejected": true,
+      "cross_group_edge_rejected": true,
+      "stale_input_version_rejected": true,
+      "missing_expected_edge_fails_semantic_score": true,
+      "call_failure_entire_request_failed_no_partial_groups": true,
+      "failed_not_scored_as_empty_success": true,
+      "output_equal_time_edge_rejected": true
+    },
+    "passed": true,
+    "network_calls": 0
+  },
+  "cases": [
+    {
+      "case": "two_by_two_selective",
+      "calls": 1,
+      "seconds": 0.189,
+      "response": {
+        "requestId": "exp-groups-1",
+        "inputVersion": "opaque-fixture-v1",
+        "status": "SUCCEEDED",
+        "groups": [
+          {
+            "groupId": "two_by_two_selective",
+            "meetingLinks": [],
+            "conflicts": [
+              {
+                "source": {
+                  "noteId": "100301",
+                  "proposalId": "100302",
+                  "revision": 1
+                },
+                "target": {
+                  "noteId": "100101",
+                  "proposalId": "100102",
+                  "revision": 1
+                },
+                "kind": "SUPERSEDES",
+                "evidenceSequences": [
+                  1
+                ],
+                "reason": "주문 API 분당 요청 제한이라는 같은 논점에서 source가 기존 100건을 200건으로 바꾼다고 명시해 target의 결정을 대체합니다."
+              },
+              {
+                "source": {
+                  "noteId": "100401",
+                  "proposalId": "100402",
+                  "revision": 1
+                },
+                "target": {
+                  "noteId": "100201",
+                  "proposalId": "100202",
+                  "revision": 1
+                },
+                "kind": "SUPERSEDES",
+                "evidenceSequences": [
+                  1
+                ],
+                "reason": "결제 API 분당 요청 제한이라는 같은 논점에서 source가 기존 50건을 80건으로 바꾼다고 명시해 target의 결정을 대체합니다."
+              }
+            ],
+            "agendaLinks": [
+              {
+                "source": {
+                  "noteId": "100301",
+                  "agendaId": "100303"
+                },
+                "target": {
+                  "noteId": "100101",
+                  "agendaId": "100103"
+                }
+              },
+              {
+                "source": {
+                  "noteId": "100401",
+                  "agendaId": "100403"
+                },
+                "target": {
+                  "noteId": "100201",
+                  "agendaId": "100203"
+                }
+              }
+            ]
+          }
+        ],
+        "errorCode": null
+      },
+      "errors": [],
+      "legacy_projection": {
+        "kind": "REAL_CHAIN_LINKS_PROJECTION_NOT_OLD_PROMPT_EVALUATION",
+        "groups": [
+          {
+            "groupId": "two_by_two_selective",
+            "raw_multiedge_count": 2,
+            "legacy_single_previous_count": 2,
+            "lost_count": 0,
+            "legacy_edges": [
+              {
+                "sourceAgendaId": "100303",
+                "targetNoteId": "100101",
+                "targetAgendaId": "100103"
+              },
+              {
+                "sourceAgendaId": "100403",
+                "targetNoteId": "100201",
+                "targetAgendaId": "100203"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case": "same_deleted_note_separate_agendas",
+      "calls": 1,
+      "seconds": 0.035,
+      "response": {
+        "requestId": "exp-groups-2",
+        "inputVersion": "opaque-fixture-v2",
+        "status": "SUCCEEDED",
+        "groups": [
+          {
+            "groupId": "g-hiring",
+            "meetingLinks": [
+              {
+                "source": {
+                  "noteId": "200401",
+                  "proposalId": "200402",
+                  "revision": 1
+                },
+                "target": {
+                  "noteId": "200301",
+                  "proposalId": "200302",
+                  "revision": 1
+                },
+                "kind": "SUCCEEDS",
+                "evidenceSequences": [
+                  1
+                ],
+                "reason": "두 명제는 디자이너 채용 면접 절차를 다루며, 후속 명제가 같은 절차를 다시 검토한다고 명시합니다."
+              }
+            ],
+            "conflicts": [],
+            "agendaLinks": [
+              {
+                "source": {
+                  "noteId": "200401",
+                  "agendaId": "200403"
+                },
+                "target": {
+                  "noteId": "200301",
+                  "agendaId": "200303"
+                }
+              }
+            ]
+          },
+          {
+            "groupId": "g-orders",
+            "meetingLinks": [
+              {
+                "source": {
+                  "noteId": "200201",
+                  "proposalId": "200202",
+                  "revision": 1
+                },
+                "target": {
+                  "noteId": "200101",
+                  "proposalId": "200102",
+                  "revision": 1
+                },
+                "kind": "SUCCEEDS",
+                "evidenceSequences": [
+                  1
+                ],
+                "reason": "두 명제는 주문 API의 요청 제한을 다루며, 후속 명제가 같은 제한을 다시 검토한다고 명시합니다."
+              }
+            ],
+            "conflicts": [],
+            "agendaLinks": [
+              {
+                "source": {
+                  "noteId": "200201",
+                  "agendaId": "200203"
+                },
+                "target": {
+                  "noteId": "200101",
+                  "agendaId": "200103"
+                }
+              }
+            ]
+          }
+        ],
+        "errorCode": null
+      },
+      "errors": [],
+      "legacy_projection": {
+        "kind": "REAL_CHAIN_LINKS_PROJECTION_NOT_OLD_PROMPT_EVALUATION",
+        "groups": [
+          {
+            "groupId": "g-hiring",
+            "raw_multiedge_count": 1,
+            "legacy_single_previous_count": 1,
+            "lost_count": 0,
+            "legacy_edges": [
+              {
+                "sourceAgendaId": "200403",
+                "targetNoteId": "200301",
+                "targetAgendaId": "200303"
+              }
+            ]
+          },
+          {
+            "groupId": "g-orders",
+            "raw_multiedge_count": 1,
+            "legacy_single_previous_count": 1,
+            "lost_count": 0,
+            "legacy_edges": [
+              {
+                "sourceAgendaId": "200203",
+                "targetNoteId": "200101",
+                "targetAgendaId": "200103"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case": "fan_in_single_parent_boundary",
+      "calls": 1,
+      "seconds": 0.039,
+      "response": {
+        "requestId": "exp-groups-3",
+        "inputVersion": "opaque-fixture-v3",
+        "status": "SUCCEEDED",
+        "groups": [
+          {
+            "groupId": "fan_in_single_parent_boundary",
+            "meetingLinks": [
+              {
+                "source": {
+                  "noteId": "300301",
+                  "proposalId": "300302",
+                  "revision": 1
+                },
+                "target": {
+                  "noteId": "300101",
+                  "proposalId": "300102",
+                  "revision": 1
+                },
+                "kind": "SUCCEEDS",
+                "evidenceSequences": [
+                  1
+                ],
+                "reason": "동일한 주문 API의 분당 요청 제한을 두 명제가 다룹니다. 후속 명제는 분당 제한을 200건으로 바꾸어 재검토한다고 명시합니다."
+              },
+              {
+                "source": {
+                  "noteId": "300301",
+                  "proposalId": "300302",
+                  "revision": 1
+                },
+                "target": {
+                  "noteId": "300201",
+                  "proposalId": "300202",
+                  "revision": 1
+                },
+                "kind": "SUCCEEDS",
+                "evidenceSequences": [
+                  1
+                ],
+                "reason": "동일한 주문 API의 순간 요청 제한을 두 명제가 다룹니다. 후속 명제는 순간 제한을 40건으로 바꾸어 재검토한다고 명시합니다."
+              }
+            ],
+            "conflicts": [],
+            "agendaLinks": [
+              {
+                "source": {
+                  "noteId": "300301",
+                  "agendaId": "300303"
+                },
+                "target": {
+                  "noteId": "300101",
+                  "agendaId": "300103"
+                }
+              },
+              {
+                "source": {
+                  "noteId": "300301",
+                  "agendaId": "300303"
+                },
+                "target": {
+                  "noteId": "300201",
+                  "agendaId": "300203"
+                }
+              }
+            ]
+          }
+        ],
+        "errorCode": null
+      },
+      "errors": [],
+      "legacy_projection": {
+        "kind": "REAL_CHAIN_LINKS_PROJECTION_NOT_OLD_PROMPT_EVALUATION",
+        "groups": [
+          {
+            "groupId": "fan_in_single_parent_boundary",
+            "raw_multiedge_count": 2,
+            "legacy_single_previous_count": 1,
+            "lost_count": 1,
+            "legacy_edges": [
+              {
+                "sourceAgendaId": "300303",
+                "targetNoteId": "300201",
+                "targetAgendaId": "300203"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case": "fan_out_independent_sources",
+      "calls": 1,
+      "seconds": 0.033,
+      "response": {
+        "requestId": "exp-groups-4",
+        "inputVersion": "opaque-fixture-v4",
+        "status": "SUCCEEDED",
+        "groups": [
+          {
+            "groupId": "fan_out_independent_sources",
+            "meetingLinks": [
+              {
+                "source": {
+                  "noteId": "400201",
+                  "proposalId": "400202",
+                  "revision": 1
+                },
+                "target": {
+                  "noteId": "400101",
+                  "proposalId": "400102",
+                  "revision": 1
+                },
+                "kind": "SUCCEEDS",
+                "evidenceSequences": [
+                  1
+                ],
+                "reason": "주문 API 오류율이라는 같은 구체적 문제를 운영 관점에서 재검토하며, 선행 회의의 문제 검토를 이어갑니다."
+              },
+              {
+                "source": {
+                  "noteId": "400301",
+                  "proposalId": "400302",
+                  "revision": 1
+                },
+                "target": {
+                  "noteId": "400101",
+                  "proposalId": "400102",
+                  "revision": 1
+                },
+                "kind": "SUCCEEDS",
+                "evidenceSequences": [
+                  1
+                ],
+                "reason": "주문 API 오류율이라는 같은 구체적 문제를 테스트 관점에서 재검토하며, 선행 회의의 문제 검토를 이어갑니다."
+              }
+            ],
+            "conflicts": [],
+            "agendaLinks": [
+              {
+                "source": {
+                  "noteId": "400201",
+                  "agendaId": "400203"
+                },
+                "target": {
+                  "noteId": "400101",
+                  "agendaId": "400103"
+                }
+              },
+              {
+                "source": {
+                  "noteId": "400301",
+                  "agendaId": "400303"
+                },
+                "target": {
+                  "noteId": "400101",
+                  "agendaId": "400103"
+                }
+              }
+            ]
+          }
+        ],
+        "errorCode": null
+      },
+      "errors": [],
+      "legacy_projection": {
+        "kind": "REAL_CHAIN_LINKS_PROJECTION_NOT_OLD_PROMPT_EVALUATION",
+        "groups": [
+          {
+            "groupId": "fan_out_independent_sources",
+            "raw_multiedge_count": 2,
+            "legacy_single_previous_count": 2,
+            "lost_count": 0,
+            "legacy_edges": [
+              {
+                "sourceAgendaId": "400203",
+                "targetNoteId": "400101",
+                "targetAgendaId": "400103"
+              },
+              {
+                "sourceAgendaId": "400303",
+                "targetNoteId": "400101",
+                "targetAgendaId": "400103"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

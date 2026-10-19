@@ -84,3 +84,353 @@ Electron API 문서의 loopback Windows-only 주석과 최신 macOS CoreAudio Ta
 ## 테스트 품질 검토
 
 권한 만료 테스트의 직접 Date.now 변경은 Node 가상 시계로 교체하여 실제 TTL callback 폐기와 ready 이후 deadline 취소를 검증한다. Host tests는 ACK timeout 직전·직후, 정상 ACK의 deadline 취소, 빠른 입력 상태 변경의 최신 ended 전달, 큰 capture gap 전달, local crash, tail drain 실패 후 자원 해제를 검증한다. 입력 확보·worklet loading 테스트는 polling sleep 대신 observable stop/module-request deferred promise로 동기화한다. runtime에 테스트 전용 adapter를 추가하지 않았다. 기존 realtime session tests는 socket/audio dependency와 가상 timer를 사용하며 기존 재연결·ACK·서버 stop 의미를 유지했다.
+
+---
+
+## Linear 원문 보존 (2026-10-18)
+
+갱신: 2026-10-18
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-892/마이크와-컴퓨터-소리를-함께-녹음해-전사하기)
+
+삭제 전 조회한 기록이다. 본문·댓글의 완료 주장과 수치·설계가 현재에도 유효한지는 미확인이다. 사용자 정의 태그와 서식을 그대로 보존하기 위해 원문을 코드 블록에 넣었다. 첨부 파일 자체는 내려받지 않았고 첨부 링크·메타데이터를 보존했다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+기존 캡처는 마이크만 요청하며 한 audio track 상태만 감시합니다.
+
+## 하는 것
+
+- [X] Electron display media grant와 시스템 입력·마이크를 동일 AudioContext로 믹싱합니다.
+- [X] 기존 PCM 형식과 captureSamples 좌표·batcher·ACK 재전송을 유지합니다.
+- [X] 입력별 상태·음량·권한 실패·중단·비동기 시작 취소·자원 해제를 구현합니다.
+- [X] I01에서 확정한 Electron·OS·CPU 지원 행렬의 capability를 확인하고 미지원 환경에서는 캡처 시작을 차단하며 안내합니다.
+
+## 안 하는 것
+
+특정 앱 오디오 선택·회의 자동 감지는 별도 capability로 후속 검토합니다.
+
+## 완료 기준
+
+- 이번 마감 범위 제외 — 미검증·미측정: 실제 macOS packaged app에서 시스템 음원과 마이크 각각 nonzero PCM
+- [X] 권한 거부·track 부재·입력 ended·start-stop race 때 거짓 정상 표시 없음
+- [X] 16kHz 모노 PCM 계약과 브라우저 마이크 회귀·재연결 검증
+
+## 관련 문서
+
+* [PRD](<https://github.com/team-minswon/docs/blob/f5002a4/projects/PRO-55-%EB%8D%B0%EC%8A%A4%ED%81%AC%ED%86%B1-%ED%9A%8C%EC%9D%98-%EC%82%AC%EC%9A%B4%EB%93%9C-%EC%BA%A1%EC%B2%98/prd.md>)
+* [책임 경계](<https://github.com/team-minswon/docs/blob/f5002a4/projects/PRO-55-%EB%8D%B0%EC%8A%A4%ED%81%AC%ED%86%B1-%ED%9A%8C%EC%9D%98-%EC%82%AC%EC%9A%B4%EB%93%9C-%EC%BA%A1%EC%B2%98/docs/architecture.md>)
+* [앱 계약](<https://github.com/team-minswon/docs/blob/f5002a4/projects/PRO-55-%EB%8D%B0%EC%8A%A4%ED%81%AC%ED%86%B1-%ED%9A%8C%EC%9D%98-%EC%82%AC%EC%9A%B4%EB%93%9C-%EC%BA%A1%EC%B2%98/docs/contract.md>)
+* [보안](<https://github.com/team-minswon/docs/blob/f5002a4/projects/PRO-55-%EB%8D%B0%EC%8A%A4%ED%81%AC%ED%86%B1-%ED%9A%8C%EC%9D%98-%EC%82%AC%EC%9A%B4%EB%93%9C-%EC%BA%A1%EC%B2%98/docs/security.md>)
+* [출시](<https://github.com/team-minswon/docs/blob/f5002a4/projects/PRO-55-%EB%8D%B0%EC%8A%A4%ED%81%AC%ED%86%B1-%ED%9A%8C%EC%9D%98-%EC%82%AC%EC%9A%B4%EB%93%9C-%EC%BA%A1%EC%B2%98/docs/rollout.md>)
+* [검증](<https://github.com/team-minswon/docs/blob/f5002a4/projects/PRO-55-%EB%8D%B0%EC%8A%A4%ED%81%AC%ED%86%B1-%ED%9A%8C%EC%9D%98-%EC%82%AC%EC%9A%B4%EB%93%9C-%EC%BA%A1%EC%B2%98/docs/qa.md>)
+
+---
+
+선행: <issue id="9d3037da-0c3a-4186-bd85-a841f474ad9c" href="https://linear.app/minswon/issue/APP-890/웹-루트를-유지하는-electron-workspace와-보안-경계-구축">APP-890</issue>
+
+Source: PRO-55-I03 · docs projects/PRO-55-데스크톱-회의-사운드-캡처/docs/issues/PRO-55-I03-dual-audio-capture.md @ f5002a4
+
+## 마감 범위 확정 · 2026-10-06
+
+사용자가 Windows 실기기 검증 취소와 완료한 작업을 기준으로 프로젝트 마감을 요청했습니다. 이 이슈는 두 입력 믹싱·PCM·입력 상태·권한 실패·정리 구현과 자동 회귀, 확보한 Mac 시스템 입력 QA를 완료 범위로 닫습니다. 미실행 실기기 수용·미측정 성능은 통과로 표시하지 않고 이번 마감 범위에서 제외합니다. Windows 실기기 검증은 취소합니다. 별도 QA 이슈는 만들지 않습니다.
+
+[확정 범위와 증거](<https://github.com/team-minswon/docs/blob/3a276cfdc69397268074330302d7fdaff7cea2aa/projects/PRO-55-%EB%8D%B0%EC%8A%A4%ED%81%AC%ED%86%B1-%ED%9A%8C%EC%9D%98-%EC%82%AC%EC%9A%B4%EB%93%9C-%EC%BA%A1%EC%B2%98/docs/qa.md#%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8-%EB%A7%88%EA%B0%90-%EB%B2%94%EC%9C%84-%ED%99%95%EC%A0%95>) · docs main `3a276cfdc69397268074330302d7fdaff7cea2aa`.
+```
+
+### Linear 댓글 원문
+
+#### 댓글 d7d03a0d-fc54-4db2-bb97-b34cf5b0dc9f
+
+```json
+{
+  "id": "d7d03a0d-fc54-4db2-bb97-b34cf5b0dc9f",
+  "attachments": [],
+  "createdAt": "2026-10-05T22:44:37.418Z",
+  "updatedAt": "2026-10-05T22:44:37.388Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+반영: web dev/main `2e14edb`, 공개 native source `497c8d9`, [docs main 마감 기록](https://github.com/team-minswon/docs/commit/3a276cfdc69397268074330302d7fdaff7cea2aa)
+
+**된 것**
+- 두 입력 믹싱·PCM·입력 상태·권한 실패·정리 구현과 자동 회귀, 확보한 Mac 시스템 입력 QA를 완료했습니다. 실제 실행 범위와 기존 검증 근거는 [QA](https://github.com/team-minswon/docs/blob/3a276cfdc69397268074330302d7fdaff7cea2aa/projects/PRO-55-%EB%8D%B0%EC%8A%A4%ED%81%AC%ED%86%B1-%ED%9A%8C%EC%9D%98-%EC%82%AC%EC%9A%B4%EB%93%9C-%EC%BA%A1%EC%B2%98/docs/qa.md)에 연결했습니다.
+
+**안 된 것**
+- 미실행 실기기 수용 및 미측정 성능은 이번 완료 범위에서 제외했습니다. Windows 실기기 검증은 사용자 요청으로 취소했습니다. 미검증을 성공으로 표시하지 않았습니다.
+
+**설계와 달라진 것**
+- 2026-10-06 사용자 요청에 따라 전체 OS 수용 대신 완료한 구현·배포·설계·검증을 기준으로 마감했습니다. 이 기준으로 Done 처리했습니다.
+```
+
+#### 댓글 a9c7af73-2d22-44e1-b8bb-4d761dcaa958
+
+```json
+{
+  "id": "a9c7af73-2d22-44e1-b8bb-4d761dcaa958",
+  "attachments": [],
+  "createdAt": "2026-10-05T16:11:24.700Z",
+  "updatedAt": "2026-10-05T16:11:24.677Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+구현·회귀 기준은 최신 통합 검증으로 체크했습니다. 실제 system-only 440Hz PCM 관측 및 stop/drain 증거는 기존 QA에 있습니다. 사용자 직접 녹음 중 실제 전사·타임라인이 설치 앱에서 보이는 것을 추가 관측했으나, 이 관측으로 마이크/컴퓨터 입력 각각의 독립 nonzero PCM을 입증하지 않으므로 해당 완료 기준은 열어 둡니다. 현재 사용 중인 녹음에 검증용 새 캡처를 시작하거나 강제 종료하지 않습니다. 남은 것은 실제 마이크 독립 입력 수용이며 전체 OS 행렬은 APP896입니다.
+```
+
+#### 댓글 cf77e665-6884-4774-b896-f4bc17ae3c56
+
+```json
+{
+  "id": "cf77e665-6884-4774-b896-f4bc17ae3c56",
+  "attachments": [],
+  "createdAt": "2026-10-05T15:39:18.201Z",
+  "updatedAt": "2026-10-05T15:39:18.166Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+캡처 연결 경고의 표시를 개선했습니다. 마이크·컴퓨터 소리·네트워크 경고를 한 문장으로 연결하지 않고 각각 별도 줄로 표시합니다. 알림 너비를 화면에 맞게 제한하고 자연스러운 줄바꿈과 위쪽 아이콘 정렬을 적용했습니다.
+
+기존 상태·문구·캡처 동작은 유지합니다. 동시 입력 경고를 포함한 집중 검사 13개, typecheck, 변경 파일 eslint, diff check가 통과했고 독립 코드 리뷰에서 추가 결함이 없었습니다. 전용 로컬 브랜치 `fix/app-892/capture-notice-wrap`에서 통합 후보를 준비했습니다. 전체 조합 검증과 화면 확인은 부모 통합 단계에서 이어갑니다. 실제 OS 캡처 QA가 남아 APP-892는 In Progress를 유지합니다.
+```
+
+#### 댓글 d56d1fd6-d57d-4639-a0c5-c40d6bb3b514
+
+```json
+{
+  "id": "d56d1fd6-d57d-4639-a0c5-c40d6bb3b514",
+  "attachments": [],
+  "createdAt": "2026-10-05T07:42:31.806Z",
+  "updatedAt": "2026-10-05T07:42:31.771Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+종료 확인 추가: CUA 화면이 '중지 완료'로 전환됐고 진단에 local-host-disposed 및 stopped를 확인했습니다. 마지막 tail drain 포함 최종250 packets/399680 samples이며 종료 뒤 PCM count가 고정됐습니다. 시스템 소리 검증 및 캡처 종료 검증은 통과입니다.
+```
+
+#### 댓글 4e782951-5ee8-4f3f-8fd1-67c61c8d8a5b
+
+```json
+{
+  "id": "4e782951-5ee8-4f3f-8fd1-67c61c8d8a5b",
+  "attachments": [],
+  "createdAt": "2026-10-05T07:42:12.585Z",
+  "updatedAt": "2026-10-05T07:42:12.545Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+macOS 실제 UI/패키지 캡처 검증(2026-10-05): fresh production ASAR와 10개 capture 모듈 SHA가 같은 별도 QA 앱에서 CUA 클릭으로 실행했습니다. 원격 mic/display 요청 2건은 모두 거부. 로컬 입력 획득 후 임시 videoEnded=true, remainingVideoCount=0, audioLive=true 및 worklet-started 확인. 별도 440Hz 오른쪽 채널 음원을 재생한 시스템 단계에서 microphoneLevelMax=0, systemAudioLevelMax=1, PCM 248 packets/396800 samples/nonzero130187/peak0.2500305/energy102.157 확인했습니다. 음원·캡처 중지를 클릭했고 종료 진단 확인을 이어갑니다. 원본 오디오 저장 없음.
+
+테스트용 앱 이름 변경으로 Electron helper를 찾지 못했던 launch 오류는 CFBundleName/Executable을 원래 값으로 유지해 수정했습니다(shipping capture 소스 변경 없음).
+
+마이크 말소리, Windows, 운영 앱 로그인과 전사 E2E는 이 결과로 완료 처리하지 않습니다. QA 진단의 fileOrigin 표시도 실제 opaque-origin 표현과 일치하도록 확인 중입니다. APP-892는 In Progress 유지.
+```
+
+#### 댓글 6278fa23-fecb-478f-bfb3-6c7b331be5fd
+
+```json
+{
+  "id": "6278fa23-fecb-478f-bfb3-6c7b331be5fd",
+  "attachments": [],
+  "createdAt": "2026-10-05T07:13:27.922Z",
+  "updatedAt": "2026-10-05T07:13:27.886Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+② 설계 확정
+
+사용자 activation과 정확한 main frame/origin을 검증하는 일회용 grant, renderer 단일 AudioContext와 기존 mono PCM 경로를 확정했습니다.
+입력별 상태·빈도를 제한한 음량 표시·늦게 완료된 비동기 시작의 자원 해제를 제공하며, PCM을 IPC로 복사하거나 입력을 상시 켜두지 않습니다.
+인증과 웹 제품 연결은 APP-893 범위입니다. macOS packaged 앱에서 permission 순서와 시스템 audio track의 실제 출력을 확인하겠습니다.
+
+Spec: docs `docs/app-892/dual-audio-capture` @ `81204c5` · `projects/PRO-55-데스크톱-회의-사운드-캡처/spec/APP-892/spec.md`
+```
+
+#### 댓글 e5814861-f3db-4d26-8d80-61c1edbaaf0f
+
+```json
+{
+  "id": "e5814861-f3db-4d26-8d80-61c1edbaaf0f",
+  "attachments": [],
+  "createdAt": "2026-10-05T07:10:53.833Z",
+  "updatedAt": "2026-10-05T07:10:53.807Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+① 착수
+
+APP-890 기반이 web·docs 프로젝트 브랜치에 반영돼 `feat/app-892/dual-audio-capture`를 만들었습니다.
+단일 AudioContext에서 마이크·시스템 소리를 믹싱하며 기존 16kHz PCM·batcher·ACK 경로를 재사용하겠습니다.
+권한 거부·입력 종료·시작 취소·화면 이동 때 자원 해제를 먼저 검증하고 packaged macOS에서 실제 nonzero PCM을 확인하겠습니다.
+오디오의 IPC 복사를 피하고 상태·음량 갱신을 제한해 캡처 중 CPU·메모리 비용도 확인하겠습니다.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-892",
+  "uuid": "488650e9-b164-464e-8012-0b6ae7eb3102",
+  "title": "마이크와 컴퓨터 소리를 함께 녹음해 전사하기",
+  "priority": {
+    "value": 2,
+    "name": "High"
+  },
+  "url": "https://linear.app/minswon/issue/APP-892/마이크와-컴퓨터-소리를-함께-녹음해-전사하기",
+  "gitBranchName": "feature/app-892-마이크와-컴퓨터-소리를-함께-녹음해-전사하기",
+  "createdAt": "2026-10-05T06:55:56.190Z",
+  "updatedAt": "2026-10-05T22:44:36.167Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-05T22:44:36.154Z",
+  "startedAt": "2026-10-05T07:10:50.503Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-web",
+    "Feature"
+  ],
+  "attachments": [
+    {
+      "id": "a33529b0-c179-4c03-ada7-d56560954396",
+      "title": "실제 검증 결과와 남은 완료 조건",
+      "subtitle": "",
+      "url": "https://github.com/team-minswon/docs/blob/09050cf43d32f018cdd26f4c13b0e770d0507ce7/projects/PRO-55-%EB%8D%B0%EC%8A%A4%ED%81%AC%ED%86%B1-%ED%9A%8C%EC%9D%98-%EC%82%AC%EC%9A%B4%EB%93%9C-%EC%BA%A1%EC%B2%98/docs/qa.md#%EC%8B%A4%EC%A0%9C-%EC%82%AC%EC%9A%A9-%EA%B2%80%EC%A6%9D%EA%B3%BC-%EB%82%A8%EC%9D%80-%EB%A7%88%EA%B0%90-%EC%A1%B0%EA%B1%B4"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "1a84957b-42f3-41b0-a825-cb56849ce7b3",
+        "name": "Backlog",
+        "type": "backlog"
+      },
+      "startedAt": "2026-10-05T06:55:56.190Z",
+      "endedAt": "2026-10-05T07:09:41.326Z"
+    },
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-05T07:09:41.326Z",
+      "endedAt": "2026-10-05T07:10:50.524Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-05T07:10:50.524Z",
+      "endedAt": "2026-10-05T22:44:36.167Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-05T22:44:36.167Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "김민수",
+  "createdById": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "assignee": "김민수",
+  "assigneeId": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "project": "[PRO-55] 데스크톱 회의 사운드 캡처",
+  "projectId": "2778ac3d-e4fa-477a-96c3-2212e9685eb7",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "696183c3-d16d-46db-be01-647f95ad40f6",
+  "relations": {
+    "blocks": [
+      {
+        "id": "APP-893",
+        "title": "데스크톱 앱에서 로그인·외부 연동·회의 녹음 사용하기 (웹)"
+      }
+    ],
+    "blockedBy": [
+      {
+        "id": "APP-890",
+        "title": "기존 웹을 그대로 사용하는 Mac·Windows 데스크톱 앱 기반 만들기"
+      }
+    ],
+    "relatedTo": [],
+    "duplicateOf": null
+  }
+}
+```

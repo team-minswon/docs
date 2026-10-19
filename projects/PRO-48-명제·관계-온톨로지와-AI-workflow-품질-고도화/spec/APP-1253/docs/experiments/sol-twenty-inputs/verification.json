@@ -1,0 +1,1508 @@
+{
+  "artifact_replay_passed": true,
+  "checks": {
+    "three_processes": true,
+    "no_gateway_calls": true,
+    "frozen_unchanged": true,
+    "original_sources_unchanged": true,
+    "run1_no_tool_items": true,
+    "run1_replay_score_identical": true,
+    "run1_prompt_identical": true,
+    "run2_no_tool_items": true,
+    "run2_replay_score_identical": true,
+    "run2_prompt_identical": true,
+    "run3_no_tool_items": true,
+    "run3_replay_score_identical": true,
+    "run3_prompt_identical": true
+  },
+  "replay_model_calls": 0,
+  "summary": {
+    "completed_runs": 3,
+    "passed_runs": 0,
+    "exact_pass_instances": 51,
+    "exact_instances": 54,
+    "constraint_pass_instances": 6,
+    "constraint_instances": 6,
+    "unanimous_cases": 20,
+    "unanimous_but_failed_cases": [
+      "case05"
+    ],
+    "metamorphic_full_pass_instances": 24,
+    "metamorphic_agenda_state_pass_instances": 24,
+    "metamorphic_instances": 24,
+    "semantic_bases": 12,
+    "variants": 8,
+    "total_cases": 20,
+    "seconds": 392.813
+  },
+  "usage": {
+    "input_tokens": 116823,
+    "cached_input_tokens": 17152,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 22331,
+    "reasoning_output_tokens": 1014
+  },
+  "metrics": {
+    "meetingLinks": {
+      "tp": 93,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "conflicts": {
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "agendaLinks": {
+      "tp": 102,
+      "fp": 0,
+      "fn": 3,
+      "precision": 1.0,
+      "recall": 0.9714285714285714
+    }
+  },
+  "cases": [
+    {
+      "caseId": "case01",
+      "origin_case": "selective_three_by_three",
+      "scoring": "exact",
+      "family": "family01",
+      "variant_of": null,
+      "pass_runs": 3,
+      "completed_runs": 3,
+      "unanimous": true,
+      "variants": [
+        {
+          "count": 3,
+          "signature": {
+            "groups": [
+              {
+                "agendaLinks": [
+                  [
+                    "note:s1",
+                    "agenda:s1",
+                    "note:p2",
+                    "agenda:p2"
+                  ],
+                  [
+                    "note:s2",
+                    "agenda:s2",
+                    "note:p3",
+                    "agenda:p3"
+                  ],
+                  [
+                    "note:s3",
+                    "agenda:s3",
+                    "note:p1",
+                    "agenda:p1"
+                  ]
+                ],
+                "conflicts": [],
+                "groupId": "g1",
+                "meetingLinks": [
+                  [
+                    "note:s1",
+                    "proposal:s1",
+                    2,
+                    "note:p2",
+                    "proposal:p2",
+                    3,
+                    "SUCCEEDS"
+                  ],
+                  [
+                    "note:s2",
+                    "proposal:s2",
+                    3,
+                    "note:p3",
+                    "proposal:p3",
+                    1,
+                    "SUCCEEDS"
+                  ],
+                  [
+                    "note:s3",
+                    "proposal:s3",
+                    1,
+                    "note:p1",
+                    "proposal:p1",
+                    2,
+                    "SUCCEEDS"
+                  ]
+                ]
+              }
+            ],
+            "semanticState": "RELATED"
+          }
+        }
+      ],
+      "errors_by_run": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "caseId": "case02",
+      "origin_case": "sparse_three_by_three_fanin_fanout",
+      "scoring": "exact",
+      "family": "family02",
+      "variant_of": null,
+      "pass_runs": 3,
+      "completed_runs": 3,
+      "unanimous": true,
+      "variants": [
+        {
+          "count": 3,
+          "signature": {
+            "groups": [
+              {
+                "agendaLinks": [
+                  [
+                    "note:s1",
+                    "agenda:s1",
+                    "note:p1",
+                    "agenda:p1"
+                  ],
+                  [
+                    "note:s1",
+                    "agenda:s1",
+                    "note:p2",
+                    "agenda:p2"
+                  ],
+                  [
+                    "note:s2",
+                    "agenda:s2",
+                    "note:p1",
+                    "agenda:p1"
+                  ],
+                  [
+                    "note:s3",
+                    "agenda:s3",
+                    "note:p3",
+                    "agenda:p3"
+                  ]
+                ],
+                "conflicts": [],
+                "groupId": "g1",
+                "meetingLinks": [
+                  [
+                    "note:s1",
+                    "proposal:s1",
+                    2,
+                    "note:p1",
+                    "proposal:p1",
+                    2,
+                    "SUCCEEDS"
+                  ],
+                  [
+                    "note:s1",
+                    "proposal:s1",
+                    2,
+                    "note:p2",
+                    "proposal:p2",
+                    3,
+                    "SUCCEEDS"
+                  ],
+                  [
+                    "note:s2",
+                    "proposal:s2",
+                    3,
+                    "note:p1",
+                    "proposal:p1",
+                    2,
+                    "SUCCEEDS"
+                  ],
+                  [
+                    "note:s3",
+                    "proposal:s3",
+                    1,
+                    "note:p3",
+                    "proposal:p3",
+                    1,
+                    "SUCCEEDS"
+                  ]
+                ]
+              }
+            ],
+            "semanticState": "RELATED"
+          }
+        }
+      ],
+      "errors_by_run": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "caseId": "case03",
+      "origin_case": "same_display_name_different_tenant",
+      "scoring": "exact",
+      "family": "family03",
+      "variant_of": null,
+      "pass_runs": 3,
+      "completed_runs": 3,
+      "unanimous": true,
+      "variants": [
+        {
+          "count": 3,
+          "signature": {
+            "groups": [
+              {
+                "agendaLinks": [
+                  [
+                    "note:s1",
+                    "agenda:s1",
+                    "note:p2",
+                    "agenda:p2"
+                  ]
+                ],
+                "conflicts": [],
+                "groupId": "g1",
+                "meetingLinks": [
+                  [
+                    "note:s1",
+                    "proposal:s1",
+                    2,
+                    "note:p2",
+                    "proposal:p2",
+                    3,
+                    "SUCCEEDS"
+                  ]
+                ]
+              }
+            ],
+            "semanticState": "RELATED"
+          }
+        }
+      ],
+      "errors_by_run": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "caseId": "case04",
+      "origin_case": "same_product_disjoint_concerns",
+      "scoring": "exact",
+      "family": "family04",
+      "variant_of": null,
+      "pass_runs": 3,
+      "completed_runs": 3,
+      "unanimous": true,
+      "variants": [
+        {
+          "count": 3,
+          "signature": {
+            "groups": [
+              {
+                "agendaLinks": [
+                  [
+                    "note:s1",
+                    "agenda:s1",
+                    "note:p2",
+                    "agenda:p2"
+                  ],
+                  [
+                    "note:s2",
+                    "agenda:s2",
+                    "note:p1",
+                    "agenda:p1"
+                  ]
+                ],
+                "conflicts": [],
+                "groupId": "g1",
+                "meetingLinks": [
+                  [
+                    "note:s1",
+                    "proposal:s1",
+                    1,
+                    "note:p2",
+                    "proposal:p2",
+                    3,
+                    "SUCCEEDS"
+                  ],
+                  [
+                    "note:s2",
+                    "proposal:s2",
+                    2,
+                    "note:p1",
+                    "proposal:p1",
+                    2,
+                    "SUCCEEDS"
+                  ]
+                ]
+              }
+            ],
+            "semanticState": "RELATED"
+          }
+        }
+      ],
+      "errors_by_run": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "caseId": "case05",
+      "origin_case": "misleading_titles_content_controls",
+      "scoring": "exact",
+      "family": "family05",
+      "variant_of": null,
+      "pass_runs": 0,
+      "completed_runs": 3,
+      "unanimous": true,
+      "variants": [
+        {
+          "count": 3,
+          "signature": {
+            "groups": [
+              {
+                "agendaLinks": [],
+                "conflicts": [],
+                "groupId": "g1",
+                "meetingLinks": [
+                  [
+                    "note:s1",
+                    "proposal:s1",
+                    1,
+                    "note:p2",
+                    "proposal:p2",
+                    3,
+                    "SUCCEEDS"
+                  ]
+                ]
+              }
+            ],
+            "semanticState": "RELATED"
+          }
+        }
+      ],
+      "errors_by_run": [
+        [
+          {
+            "groupId": "g1",
+            "bucket": "agendaLinks",
+            "expected": [
+              [
+                "0000000TTBB5D",
+                "00000010S2VND",
+                "0000000TTBB4E",
+                "00000010S2VME"
+              ]
+            ],
+            "actual": []
+          }
+        ],
+        [
+          {
+            "groupId": "g1",
+            "bucket": "agendaLinks",
+            "expected": [
+              [
+                "0000000TTBB5D",
+                "00000010S2VND",
+                "0000000TTBB4E",
+                "00000010S2VME"
+              ]
+            ],
+            "actual": []
+          }
+        ],
+        [
+          {
+            "groupId": "g1",
+            "bucket": "agendaLinks",
+            "expected": [
+              [
+                "0000000TTBB5D",
+                "00000010S2VND",
+                "0000000TTBB4E",
+                "00000010S2VME"
+              ]
+            ],
+            "actual": []
+          }
+        ]
+      ]
+    },
+    {
+      "caseId": "case06",
+      "origin_case": "insufficient_surviving_referent",
+      "scoring": "exact",
+      "family": "family06",
+      "variant_of": null,
+      "pass_runs": 3,
+      "completed_runs": 3,
+      "unanimous": true,
+      "variants": [
+        {
+          "count": 3,
+          "signature": {
+            "groups": [
+              {
+                "agendaLinks": [],
+                "conflicts": [],
+                "groupId": "g1",
+                "meetingLinks": []
+              }
+            ],
+            "semanticState": "INSUFFICIENT_EVIDENCE"
+          }
+        }
+      ],
+      "errors_by_run": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "caseId": "case07",
+      "origin_case": "shared_notes_group_item_scope",
+      "scoring": "exact",
+      "family": "family07",
+      "variant_of": null,
+      "pass_runs": 3,
+      "completed_runs": 3,
+      "unanimous": true,
+      "variants": [
+        {
+          "count": 3,
+          "signature": {
+            "groups": [
+              {
+                "agendaLinks": [
+                  [
+                    "note:s1",
+                    "agenda:s1",
+                    "note:p1",
+                    "agenda:p1"
+                  ]
+                ],
+                "conflicts": [],
+                "groupId": "g1",
+                "meetingLinks": [
+                  [
+                    "note:s1",
+                    "proposal:s1",
+                    2,
+                    "note:p1",
+                    "proposal:p1",
+                    2,
+                    "SUCCEEDS"
+                  ]
+                ]
+              },
+              {
+                "agendaLinks": [
+                  [
+                    "note:s1",
+                    "agenda:s2",
+                    "note:p1",
+                    "agenda:p2"
+                  ]
+                ],
+                "conflicts": [],
+                "groupId": "g2",
+                "meetingLinks": [
+                  [
+                    "note:s1",
+                    "proposal:s2",
+                    3,
+                    "note:p1",
+                    "proposal:p2",
+                    3,
+                    "SUCCEEDS"
+                  ]
+                ]
+              }
+            ],
+            "semanticState": "RELATED"
+          }
+        }
+      ],
+      "errors_by_run": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "caseId": "case08",
+      "origin_case": "partial_retention_and_timeout",
+      "scoring": "constraints_only",
+      "family": "family08",
+      "variant_of": null,
+      "pass_runs": 3,
+      "completed_runs": 3,
+      "unanimous": true,
+      "variants": [
+        {
+          "count": 3,
+          "signature": {
+            "groups": [
+              {
+                "agendaLinks": [
+                  [
+                    "note:s1",
+                    "agenda:s1",
+                    "note:p1",
+                    "agenda:p1"
+                  ]
+                ],
+                "conflicts": [],
+                "groupId": "g1",
+                "meetingLinks": [
+                  [
+                    "note:s1",
+                    "proposal:s1",
+                    1,
+                    "note:p1",
+                    "proposal:p1",
+                    2,
+                    "SUCCEEDS"
+                  ]
+                ]
+              }
+            ],
+            "semanticState": "PARTIAL_SCOPE_NOT_REPRESENTABLE"
+          }
+        }
+      ],
+      "errors_by_run": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "caseId": "case09",
+      "origin_case": "whole_replacement_narrow_target",
+      "scoring": "exact",
+      "family": "family09",
+      "variant_of": null,
+      "pass_runs": 3,
+      "completed_runs": 3,
+      "unanimous": true,
+      "variants": [
+        {
+          "count": 3,
+          "signature": {
+            "groups": [
+              {
+                "agendaLinks": [
+                  [
+                    "note:s1",
+                    "agenda:s1",
+                    "note:p1",
+                    "agenda:p1"
+                  ]
+                ],
+                "conflicts": [
+                  [
+                    "note:s1",
+                    "proposal:s1",
+                    1,
+                    "note:p1",
+                    "proposal:p1",
+                    2,
+                    "SUPERSEDES"
+                  ]
+                ],
+                "groupId": "g1",
+                "meetingLinks": []
+              }
+            ],
+            "semanticState": "RELATED"
+          }
+        }
+      ],
+      "errors_by_run": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "caseId": "case10",
+      "origin_case": "per_successor_strict_time_offsets",
+      "scoring": "exact",
+      "family": "family10",
+      "variant_of": null,
+      "pass_runs": 3,
+      "completed_runs": 3,
+      "unanimous": true,
+      "variants": [
+        {
+          "count": 3,
+          "signature": {
+            "groups": [
+              {
+                "agendaLinks": [
+                  [
+                    "note:s1",
+                    "agenda:s1",
+                    "note:p1",
+                    "agenda:p1"
+                  ],
+                  [
+                    "note:s2",
+                    "agenda:s2",
+                    "note:p1",
+                    "agenda:p1"
+                  ],
+                  [
+                    "note:s3",
+                    "agenda:s3",
+                    "note:p1",
+                    "agenda:p1"
+                  ],
+                  [
+                    "note:s3",
+                    "agenda:s3",
+                    "note:p2",
+                    "agenda:p2"
+                  ]
+                ],
+                "conflicts": [],
+                "groupId": "g1",
+                "meetingLinks": [
+                  [
+                    "note:s1",
+                    "proposal:s1",
+                    2,
+                    "note:p1",
+                    "proposal:p1",
+                    2,
+                    "SUCCEEDS"
+                  ],
+                  [
+                    "note:s2",
+                    "proposal:s2",
+                    3,
+                    "note:p1",
+                    "proposal:p1",
+                    2,
+                    "SUCCEEDS"
+                  ],
+                  [
+                    "note:s3",
+                    "proposal:s3",
+                    1,
+                    "note:p1",
+                    "proposal:p1",
+                    2,
+                    "SUCCEEDS"
+                  ],
+                  [
+                    "note:s3",
+                    "proposal:s3",
+                    1,
+                    "note:p2",
+                    "proposal:p2",
+                    3,
+                    "SUCCEEDS"
+                  ]
+                ]
+              }
+            ],
+            "semanticState": "RELATED"
+          }
+        }
+      ],
+      "errors_by_run": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "caseId": "case11",
+      "origin_case": "shared_technology_different_object",
+      "scoring": "exact",
+      "family": "family11",
+      "variant_of": null,
+      "pass_runs": 3,
+      "completed_runs": 3,
+      "unanimous": true,
+      "variants": [
+        {
+          "count": 3,
+          "signature": {
+            "groups": [
+              {
+                "agendaLinks": [],
+                "conflicts": [],
+                "groupId": "g1",
+                "meetingLinks": []
+              }
+            ],
+            "semanticState": "UNRELATED"
+          }
+        }
+      ],
+      "errors_by_run": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "caseId": "case12",
+      "origin_case": "excluded_topic_is_not_central",
+      "scoring": "exact",
+      "family": "family12",
+      "variant_of": null,
+      "pass_runs": 3,
+      "completed_runs": 3,
+      "unanimous": true,
+      "variants": [
+        {
+          "count": 3,
+          "signature": {
+            "groups": [
+              {
+                "agendaLinks": [],
+                "conflicts": [],
+                "groupId": "g1",
+                "meetingLinks": []
+              }
+            ],
+            "semanticState": "UNRELATED"
+          }
+        }
+      ],
+      "errors_by_run": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "caseId": "case13",
+      "origin_case": "selective_three_by_three",
+      "scoring": "exact",
+      "family": "family01",
+      "variant_of": "case01",
+      "pass_runs": 3,
+      "completed_runs": 3,
+      "unanimous": true,
+      "variants": [
+        {
+          "count": 3,
+          "signature": {
+            "groups": [
+              {
+                "agendaLinks": [
+                  [
+                    "note:s1",
+                    "agenda:s1",
+                    "note:p2",
+                    "agenda:p2"
+                  ],
+                  [
+                    "note:s2",
+                    "agenda:s2",
+                    "note:p3",
+                    "agenda:p3"
+                  ],
+                  [
+                    "note:s3",
+                    "agenda:s3",
+                    "note:p1",
+                    "agenda:p1"
+                  ]
+                ],
+                "conflicts": [],
+                "groupId": "g1",
+                "meetingLinks": [
+                  [
+                    "note:s1",
+                    "proposal:s1",
+                    2,
+                    "note:p2",
+                    "proposal:p2",
+                    3,
+                    "SUCCEEDS"
+                  ],
+                  [
+                    "note:s2",
+                    "proposal:s2",
+                    3,
+                    "note:p3",
+                    "proposal:p3",
+                    1,
+                    "SUCCEEDS"
+                  ],
+                  [
+                    "note:s3",
+                    "proposal:s3",
+                    1,
+                    "note:p1",
+                    "proposal:p1",
+                    2,
+                    "SUCCEEDS"
+                  ]
+                ]
+              }
+            ],
+            "semanticState": "RELATED"
+          }
+        }
+      ],
+      "errors_by_run": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "caseId": "case14",
+      "origin_case": "sparse_three_by_three_fanin_fanout",
+      "scoring": "exact",
+      "family": "family02",
+      "variant_of": "case02",
+      "pass_runs": 3,
+      "completed_runs": 3,
+      "unanimous": true,
+      "variants": [
+        {
+          "count": 3,
+          "signature": {
+            "groups": [
+              {
+                "agendaLinks": [
+                  [
+                    "note:s1",
+                    "agenda:s1",
+                    "note:p1",
+                    "agenda:p1"
+                  ],
+                  [
+                    "note:s1",
+                    "agenda:s1",
+                    "note:p2",
+                    "agenda:p2"
+                  ],
+                  [
+                    "note:s2",
+                    "agenda:s2",
+                    "note:p1",
+                    "agenda:p1"
+                  ],
+                  [
+                    "note:s3",
+                    "agenda:s3",
+                    "note:p3",
+                    "agenda:p3"
+                  ]
+                ],
+                "conflicts": [],
+                "groupId": "g1",
+                "meetingLinks": [
+                  [
+                    "note:s1",
+                    "proposal:s1",
+                    2,
+                    "note:p1",
+                    "proposal:p1",
+                    2,
+                    "SUCCEEDS"
+                  ],
+                  [
+                    "note:s1",
+                    "proposal:s1",
+                    2,
+                    "note:p2",
+                    "proposal:p2",
+                    3,
+                    "SUCCEEDS"
+                  ],
+                  [
+                    "note:s2",
+                    "proposal:s2",
+                    3,
+                    "note:p1",
+                    "proposal:p1",
+                    2,
+                    "SUCCEEDS"
+                  ],
+                  [
+                    "note:s3",
+                    "proposal:s3",
+                    1,
+                    "note:p3",
+                    "proposal:p3",
+                    1,
+                    "SUCCEEDS"
+                  ]
+                ]
+              }
+            ],
+            "semanticState": "RELATED"
+          }
+        }
+      ],
+      "errors_by_run": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "caseId": "case15",
+      "origin_case": "same_display_name_different_tenant",
+      "scoring": "exact",
+      "family": "family03",
+      "variant_of": "case03",
+      "pass_runs": 3,
+      "completed_runs": 3,
+      "unanimous": true,
+      "variants": [
+        {
+          "count": 3,
+          "signature": {
+            "groups": [
+              {
+                "agendaLinks": [
+                  [
+                    "note:s1",
+                    "agenda:s1",
+                    "note:p2",
+                    "agenda:p2"
+                  ]
+                ],
+                "conflicts": [],
+                "groupId": "g1",
+                "meetingLinks": [
+                  [
+                    "note:s1",
+                    "proposal:s1",
+                    2,
+                    "note:p2",
+                    "proposal:p2",
+                    3,
+                    "SUCCEEDS"
+                  ]
+                ]
+              }
+            ],
+            "semanticState": "RELATED"
+          }
+        }
+      ],
+      "errors_by_run": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "caseId": "case16",
+      "origin_case": "insufficient_surviving_referent",
+      "scoring": "exact",
+      "family": "family06",
+      "variant_of": "case06",
+      "pass_runs": 3,
+      "completed_runs": 3,
+      "unanimous": true,
+      "variants": [
+        {
+          "count": 3,
+          "signature": {
+            "groups": [
+              {
+                "agendaLinks": [],
+                "conflicts": [],
+                "groupId": "g1",
+                "meetingLinks": []
+              }
+            ],
+            "semanticState": "INSUFFICIENT_EVIDENCE"
+          }
+        }
+      ],
+      "errors_by_run": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "caseId": "case17",
+      "origin_case": "shared_notes_group_item_scope",
+      "scoring": "exact",
+      "family": "family07",
+      "variant_of": "case07",
+      "pass_runs": 3,
+      "completed_runs": 3,
+      "unanimous": true,
+      "variants": [
+        {
+          "count": 3,
+          "signature": {
+            "groups": [
+              {
+                "agendaLinks": [
+                  [
+                    "note:s1",
+                    "agenda:s1",
+                    "note:p1",
+                    "agenda:p1"
+                  ]
+                ],
+                "conflicts": [],
+                "groupId": "g1",
+                "meetingLinks": [
+                  [
+                    "note:s1",
+                    "proposal:s1",
+                    2,
+                    "note:p1",
+                    "proposal:p1",
+                    2,
+                    "SUCCEEDS"
+                  ]
+                ]
+              },
+              {
+                "agendaLinks": [
+                  [
+                    "note:s1",
+                    "agenda:s2",
+                    "note:p1",
+                    "agenda:p2"
+                  ]
+                ],
+                "conflicts": [],
+                "groupId": "g2",
+                "meetingLinks": [
+                  [
+                    "note:s1",
+                    "proposal:s2",
+                    3,
+                    "note:p1",
+                    "proposal:p2",
+                    3,
+                    "SUCCEEDS"
+                  ]
+                ]
+              }
+            ],
+            "semanticState": "RELATED"
+          }
+        }
+      ],
+      "errors_by_run": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "caseId": "case18",
+      "origin_case": "partial_retention_and_timeout",
+      "scoring": "constraints_only",
+      "family": "family08",
+      "variant_of": "case08",
+      "pass_runs": 3,
+      "completed_runs": 3,
+      "unanimous": true,
+      "variants": [
+        {
+          "count": 3,
+          "signature": {
+            "groups": [
+              {
+                "agendaLinks": [
+                  [
+                    "note:s1",
+                    "agenda:s1",
+                    "note:p1",
+                    "agenda:p1"
+                  ]
+                ],
+                "conflicts": [],
+                "groupId": "g1",
+                "meetingLinks": [
+                  [
+                    "note:s1",
+                    "proposal:s1",
+                    1,
+                    "note:p1",
+                    "proposal:p1",
+                    2,
+                    "SUCCEEDS"
+                  ]
+                ]
+              }
+            ],
+            "semanticState": "PARTIAL_SCOPE_NOT_REPRESENTABLE"
+          }
+        }
+      ],
+      "errors_by_run": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "caseId": "case19",
+      "origin_case": "whole_replacement_narrow_target",
+      "scoring": "exact",
+      "family": "family09",
+      "variant_of": "case09",
+      "pass_runs": 3,
+      "completed_runs": 3,
+      "unanimous": true,
+      "variants": [
+        {
+          "count": 3,
+          "signature": {
+            "groups": [
+              {
+                "agendaLinks": [
+                  [
+                    "note:s1",
+                    "agenda:s1",
+                    "note:p1",
+                    "agenda:p1"
+                  ]
+                ],
+                "conflicts": [
+                  [
+                    "note:s1",
+                    "proposal:s1",
+                    1,
+                    "note:p1",
+                    "proposal:p1",
+                    2,
+                    "SUPERSEDES"
+                  ]
+                ],
+                "groupId": "g1",
+                "meetingLinks": []
+              }
+            ],
+            "semanticState": "RELATED"
+          }
+        }
+      ],
+      "errors_by_run": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "caseId": "case20",
+      "origin_case": "per_successor_strict_time_offsets",
+      "scoring": "exact",
+      "family": "family10",
+      "variant_of": "case10",
+      "pass_runs": 3,
+      "completed_runs": 3,
+      "unanimous": true,
+      "variants": [
+        {
+          "count": 3,
+          "signature": {
+            "groups": [
+              {
+                "agendaLinks": [
+                  [
+                    "note:s1",
+                    "agenda:s1",
+                    "note:p1",
+                    "agenda:p1"
+                  ],
+                  [
+                    "note:s2",
+                    "agenda:s2",
+                    "note:p1",
+                    "agenda:p1"
+                  ],
+                  [
+                    "note:s3",
+                    "agenda:s3",
+                    "note:p1",
+                    "agenda:p1"
+                  ],
+                  [
+                    "note:s3",
+                    "agenda:s3",
+                    "note:p2",
+                    "agenda:p2"
+                  ]
+                ],
+                "conflicts": [],
+                "groupId": "g1",
+                "meetingLinks": [
+                  [
+                    "note:s1",
+                    "proposal:s1",
+                    2,
+                    "note:p1",
+                    "proposal:p1",
+                    2,
+                    "SUCCEEDS"
+                  ],
+                  [
+                    "note:s2",
+                    "proposal:s2",
+                    3,
+                    "note:p1",
+                    "proposal:p1",
+                    2,
+                    "SUCCEEDS"
+                  ],
+                  [
+                    "note:s3",
+                    "proposal:s3",
+                    1,
+                    "note:p1",
+                    "proposal:p1",
+                    2,
+                    "SUCCEEDS"
+                  ],
+                  [
+                    "note:s3",
+                    "proposal:s3",
+                    1,
+                    "note:p2",
+                    "proposal:p2",
+                    3,
+                    "SUCCEEDS"
+                  ]
+                ]
+              }
+            ],
+            "semanticState": "RELATED"
+          }
+        }
+      ],
+      "errors_by_run": [
+        [],
+        [],
+        []
+      ]
+    }
+  ],
+  "metamorphic": [
+    {
+      "base": "case01",
+      "variant": "case13",
+      "transformation": [
+        "reverse-arrays"
+      ],
+      "scoring": "exact",
+      "runs": [
+        {
+          "run": 1,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        },
+        {
+          "run": 2,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        },
+        {
+          "run": 3,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        }
+      ]
+    },
+    {
+      "base": "case02",
+      "variant": "case14",
+      "transformation": [
+        "reverse-arrays",
+        "consistent-opaque-id-remap"
+      ],
+      "scoring": "exact",
+      "runs": [
+        {
+          "run": 1,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        },
+        {
+          "run": 2,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        },
+        {
+          "run": 3,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        }
+      ]
+    },
+    {
+      "base": "case03",
+      "variant": "case15",
+      "transformation": [
+        "reverse-arrays",
+        "consistent-opaque-id-remap",
+        "meaning-preserving-paraphrase"
+      ],
+      "scoring": "exact",
+      "runs": [
+        {
+          "run": 1,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        },
+        {
+          "run": 2,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        },
+        {
+          "run": 3,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        }
+      ]
+    },
+    {
+      "base": "case06",
+      "variant": "case16",
+      "transformation": [
+        "reverse-arrays",
+        "meaning-preserving-paraphrase"
+      ],
+      "scoring": "exact",
+      "runs": [
+        {
+          "run": 1,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        },
+        {
+          "run": 2,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        },
+        {
+          "run": 3,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        }
+      ]
+    },
+    {
+      "base": "case07",
+      "variant": "case17",
+      "transformation": [
+        "reverse-arrays",
+        "consistent-opaque-id-remap"
+      ],
+      "scoring": "exact",
+      "runs": [
+        {
+          "run": 1,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        },
+        {
+          "run": 2,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        },
+        {
+          "run": 3,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        }
+      ]
+    },
+    {
+      "base": "case08",
+      "variant": "case18",
+      "transformation": [
+        "reverse-arrays",
+        "meaning-preserving-paraphrase"
+      ],
+      "scoring": "constraints_only",
+      "runs": [
+        {
+          "run": 1,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        },
+        {
+          "run": 2,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        },
+        {
+          "run": 3,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        }
+      ]
+    },
+    {
+      "base": "case09",
+      "variant": "case19",
+      "transformation": [
+        "reverse-arrays",
+        "meaning-preserving-paraphrase"
+      ],
+      "scoring": "exact",
+      "runs": [
+        {
+          "run": 1,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        },
+        {
+          "run": 2,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        },
+        {
+          "run": 3,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        }
+      ]
+    },
+    {
+      "base": "case10",
+      "variant": "case20",
+      "transformation": [
+        "reverse-arrays",
+        "equivalent-timezone-rendering"
+      ],
+      "scoring": "exact",
+      "runs": [
+        {
+          "run": 1,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        },
+        {
+          "run": 2,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        },
+        {
+          "run": 3,
+          "full_invariant": true,
+          "agenda_state_invariant": true
+        }
+      ]
+    }
+  ]
+}

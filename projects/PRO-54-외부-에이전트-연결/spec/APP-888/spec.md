@@ -236,3 +236,386 @@ sequenceDiagram
 - [ ] 없는·끝난 동의 요청은 「에이전트에서 다시 연결」 안내로 끝난다
 - [ ] 로컬에서 실제 Codex CLI 와 Claude Code 가 동의 화면 허락으로 로그인을 마치고, `mcp list` 에 연결 상태와 도구 목록이 보인다
 - [ ] `pnpm test:run && pnpm verify` 가 통과한다
+
+---
+
+## Linear 원문 보존 (2026-10-18)
+
+갱신: 2026-10-18
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-888/외부-에이전트-연결-동의-화면-web)
+
+삭제 전 조회한 기록이다. 본문·댓글의 완료 주장과 수치·설계가 현재에도 유효한지는 미확인이다. 사용자 정의 태그와 서식을 그대로 보존하기 위해 원문을 코드 블록에 넣었다. 첨부 파일 자체는 내려받지 않았고 첨부 링크·메타데이터를 보존했다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 제품 결과
+
+에이전트가 연 브라우저에서 HeyMoa 에 로그인하면, 어떤 에이전트가 무엇을 요청하는지 보고 맡길 워크스페이스를 하나 골라 허락하거나 거절한다. 허락하면 브라우저가 에이전트의 주소로 돌아가고 에이전트가 연결을 마친다 — 그 뒤 보이는 완료 화면은 에이전트(Codex CLI 의 로컬 페이지, [claude.ai](<http://claude.ai>) 등)가 띄운다.
+
+## 왜 필요한가
+
+위임은 팀원 본인이 화면에서 정한다(제품 정의 「표면과 위임」). 1단계에서는 설정의 「새 연결」(<issue id="418d930e-f5ab-4879-966b-6c6470a16866" href="https://linear.app/minswon/issue/APP-804/설정에서-외부-에이전트-연결을-만들고-사용-내역을-보고-회수한다-web">APP-804</issue>)이 그 화면이었다. OAuth 에서는 같은 판단이 인가 흐름 한가운데에서 일어나야 하는데, 지금 web 에는 그 화면도, 로그인 뒤 server 인가 요청으로 돌아가는 길도 없다.
+
+## 하는 것
+
+- [ ] **로그인 뒤 인가 요청으로 돌아가는 길** — 로그인 `returnTo` 는 상대 경로만 받으므로(`lib/auth/paths.ts` `normalizeReturnTo`) web 안의 경로를 거쳐 server 인가 요청으로 넘긴다. 넘기는 곳은 server 인가 엔드포인트로만 정하고, 다른 주소로 보내는 데 쓰이지 않게 한다. 로그인 쿠키(access, 30분)가 만료됐어도 refresh 쿠키가 살아 있으면 다시 로그인시키지 않고 이어 간다
+- [ ] **동의 화면** — 아래를 보여 준다
+  * 요청한 에이전트 이름과 「HeyMoa 가 확인한 앱이 아닙니다」 표시, 돌아갈 주소의 호스트. 이름은 에이전트가 스스로 적은 값이라 사칭될 수 있다
+  * 워크스페이스 하나 고르기
+  * 1단계 「새 연결」과 같은 알림: 읽기와 화면 열기만 하고 아무것도 바꾸지 않는다 · 위임 뒤 생긴 프로젝트도 열린다 · 회의 전사와 다른 참석자의 발화가 읽힌다 · 90일 쓰지 않으면 만료된다
+- [ ] **허락·거절** — 결과를 server 동의 API(<issue id="9d0a54d9-8ef2-438d-9b9d-b07a1fd84a52" href="https://linear.app/minswon/issue/APP-886/동의로-만든-위임과-oauth-access-토큰-발급-server">APP-886</issue>)로 넘기고 server 가 돌려준 에이전트 주소로 보낸다
+- [ ] **다른 사이트가 이 화면을 띄우지 못하게** — 프레임 금지
+- [ ] **만료되거나 잘못된 요청** — 에이전트에서 다시 연결하라고 안내한다
+
+## 안 하는 것
+
+* 설정의 연결 목록과 연결 안내 전환 — <issue id="9eb8e70f-2764-4b29-8733-4e1e0b0066fe" href="https://linear.app/minswon/issue/APP-889/외부-에이전트-연결-화면의-oauth-연결-목록과-안내-전환-web">APP-889</issue>
+* 요청 종류 고르기 — PRD 「정한 것」 4
+
+## 완료 기준
+
+- [ ] e2e(목): 로그인하지 않은 상태의 인가 요청 → 로그인 → 동의 화면 → 허락하면 에이전트 주소로 인가 코드가 돌아간다
+- [ ] e2e(목): 거절하면 에이전트 주소로 거절이 돌아가고 위임이 생기지 않는다
+- [ ] e2e(목): access 로그인 쿠키만 만료된 상태의 인가 요청이 로그인 화면 없이 동의 화면으로 간다
+- [ ] 시험: 이어 주는 경로에 server 인가 엔드포인트가 아닌 주소를 넣으면 그 주소로 가지 않는다
+- [ ] 동의 화면 응답에 프레임 금지 헤더가 있다
+- [ ] 동의 화면에 에이전트 이름·「확인한 앱이 아닙니다」·돌아갈 주소 호스트·전사 알림이 보인다(e2e 또는 컴포넌트 시험)
+- [ ] 로컬에서 실제 Codex CLI 로 로그인부터 연결 완료까지 간다
+
+## 의존 관계
+
+* 선행: <issue id="418d930e-f5ab-4879-966b-6c6470a16866" href="https://linear.app/minswon/issue/APP-804/%EC%84%A4%EC%A0%95%EC%97%90%EC%84%9C-%EC%99%B8%EB%B6%80-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-%EC%97%B0%EA%B2%B0%EC%9D%84-%EB%A7%8C%EB%93%A4%EA%B3%A0-%EC%82%AC%EC%9A%A9-%EB%82%B4%EC%97%AD%EC%9D%84-%EB%B3%B4%EA%B3%A0-%ED%9A%8C%EC%88%98%ED%95%9C%EB%8B%A4-web">APP-804</issue>(연결 화면, 완료) · <issue id="9d0a54d9-8ef2-438d-9b9d-b07a1fd84a52" href="https://linear.app/minswon/issue/APP-886/동의로-만든-위임과-oauth-access-토큰-발급-server">APP-886</issue>
+* 후속: <issue id="9eb8e70f-2764-4b29-8733-4e1e0b0066fe" href="https://linear.app/minswon/issue/APP-889/외부-에이전트-연결-화면의-oauth-연결-목록과-안내-전환-web">APP-889</issue>
+
+## 관련 문서
+
+* PRD: docs `projects/PRO-54-외부-에이전트-연결/prd.md` — 「시나리오 · 2단계」, 「정한 것」 1·4·5
+* 제품 정의: docs `product/definition/domains/외부-연결-실행/외부-에이전트-연결.md` 「표면과 위임」
+
+Source: PRO-54-I08 · docs `projects/PRO-54-외부-에이전트-연결/docs/issues/PRO-54-I08-web-consent-screen.md` @ `93c268d`
+```
+
+### Linear 댓글 원문
+
+#### 댓글 dc54012e-239a-4ad3-93cc-d875df9c23ef
+
+```json
+{
+  "id": "dc54012e-239a-4ad3-93cc-d875df9c23ef",
+  "attachments": [],
+  "createdAt": "2026-10-06T12:32:45.955Z",
+  "updatedAt": "2026-10-06T12:32:45.894Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+⑤ 완료 — 병합: https://github.com/team-minswon/heymoa-web/commit/3ca427f (web 프로젝트 브랜치 `pro-54/외부-에이전트-연결`, 로컬 squash 뒤 원격에 올림) · 계약 문서: https://github.com/team-minswon/docs/pull/181 (web 사본 행)
+
+**된 것**
+- **web 계약 사본**: docs `245dcbc` 미러로 동기화(68 → 71경로)하고 동의 API 훅을 만들었습니다. 목 위임에 `credentialKind` 를 채우고 동의 요청 목을 더했습니다.
+- **입구 `/oauth/authorize`**: 로그인돼 있으면 받은 쿼리 그대로 server 인가 엔드포인트로 보내고(보내는 곳은 코드에 고정), 아니면 로그인 카드를 그립니다. `returnTo` 허용 목록에 `/oauth/authorize`·`/oauth/consent` 를 더했습니다.
+- **동의 화면 `/oauth/consent`**:
+  - 에이전트 이름, 「HeyMoa 가 확인한 앱이 아닙니다」, 돌아갈 호스트, 「읽기」, 워크스페이스 고르기를 보여 줍니다. 워크스페이스가 하나면 미리 고르고, 둘 이상이면 고르기 전에는 허락할 수 없으며, 없으면 거절만 둡니다.
+  - 설정 새 연결과 같은 공용 알림을 씁니다.
+  - 허락·거절 뒤 `redirectUri`(http·https 만)로 가고, 끝난 요청은 server 문구로 안내합니다.
+- **프레임 금지**: `/oauth/*` 에 `X-Frame-Options: DENY`·`frame-ancestors 'none'` 을 붙였습니다.
+- **검증**
+  - 단위 시험 2,108 개, lint, 타입 검사, 빌드, 기본 e2e 90 개, 인증 e2e 4 개가 통과했습니다.
+  - 새 OAuth e2e 4 개(목을 끄고 가짜 API 로 SSR·proxy 까지)도 통과했습니다. 로그인 → 동의 → 허락 시 code·state, 거절 시 access_denied, access 만 만료된 요청이 로그인 없이 동의 화면에 닿는 것(갱신 1회)을 봅니다.
+  - 기본 e2e 는 머신 부하가 10~14 일 때 매번 다른 무관한 시험 하나가 시간 초과로 실패했습니다. 단독 반복과 부하가 내려간 뒤 재실행에서는 모두 통과했습니다.
+  - **로컬 끝-끝**: 실제 server(dev 위에 pro-54 를 얹은 로컬 임시 병합본)에서 **Codex CLI** 가 로그인 카드 → 동의 화면 허락 → 로그인 성공까지 갔고, 받은 토큰으로 도구 9 개를 불렀습니다. **Claude Code 2.1.285** 도 같은 흐름으로 인증을 마쳐 `claude mcp list` 가 Connected 입니다. 위임은 「Codex」·「Claude Code (heymoa-local)」로 생겼습니다.
+  - 로컬 codex 리뷰(노력 high) 2 회 중 1 회차 P2 1 건(허락 실패 뒤 거절이 끝난 요청을 받으면 앞의 실패가 남던 것)을 고치고 회귀 시험을 더했습니다. 2 회차는 지적이 없었습니다.
+
+**안 된 것**
+- web `dev` 반영은 PRO-54 2단계(APP-889 까지)가 끝난 뒤 PRO 브랜치를 rebase 로 넣을 때입니다. 운영 OAuth 를 켜는 것도 그 뒤입니다.
+- 실제 Google 로그인으로 긴 `returnTo` 가 왕복되는지, claude.ai·ChatGPT 가 연 창에서 끝나는지는 운영에서 OAuth 를 켜는 날 확인합니다(spec 열린 질문).
+- 설정의 연결 목록(OAuth 연결 표시·회수 사유)과 안내 전환은 APP-889 입니다.
+- 알아둘 것: 로컬 임시 병합에서 server `pro-54` 를 dev 위에 얹을 때 시험 fixture(`Fixtures.kt` 생성자 인자)에서 단순 충돌이 났습니다. 양쪽을 다 남기면 됩니다. PRO-54 를 dev 로 rebase 할 때 같은 자리입니다.
+
+**설계와 달라진 것**
+- 끝-끝 확인에서 브라우저 패널 대신 헤드리스 Playwright 스크립트로 동의 화면을 눌렀습니다. 시험용 로그인 쿠키를 대화·화면에 드러내지 않으려고 바꿨고, 확인한 내용은 같습니다.
+- 그 밖에는 spec(docs#176, #180) 그대로입니다.
+```
+
+#### 댓글 2ffd0be1-6c98-406f-aa69-ba5e61ecb2c6
+
+```json
+{
+  "id": "2ffd0be1-6c98-406f-aa69-ba5e61ecb2c6",
+  "attachments": [],
+  "createdAt": "2026-10-06T11:20:35.565Z",
+  "updatedAt": "2026-10-06T11:20:35.436Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+① 착수 — 브랜치 `feat/app-888/oauth-consent-screen` ← web 프로젝트 브랜치 `pro-54/외부-에이전트-연결`(`origin/dev` `08db931` 에서 새로 만듦, 아직 로컬)
+
+plan: heymoa-web `docs/issues/APP-888-oauth-consent-screen/plan.md` (spec docs `4644b60`). 순서는 다음과 같습니다.
+1. web 사본을 docs `245dcbc` 미러로 동기화하고 `pnpm orval`, 목 위임에 `credentialKind` 채우기
+2. 공용 알림(설정 새 연결과 같이 씀)과 카드 꺼내기
+3. `returnTo` 허용과 입구 `/oauth/authorize`
+4. 동의 화면 `/oauth/consent`
+5. `/oauth/*` 프레임 금지 헤더
+6. 목을 끈 OAuth e2e(가짜 API 서버)
+7. 로컬 끝-끝(Codex·Claude Code)과 docs `contracts/README.md` web 사본 행
+
+마지막 관문은 `pnpm test:run && pnpm verify` 에 `pnpm test:e2e`, 인증 e2e, OAuth e2e, codex 리뷰를 더해 PRO 브랜치에 합치기 직전 한 번 돌립니다.
+```
+
+#### 댓글 1942652e-98b6-4faf-8d10-4fab89594103
+
+```json
+{
+  "id": "1942652e-98b6-4faf-8d10-4fab89594103",
+  "attachments": [],
+  "createdAt": "2026-10-06T06:47:46.584Z",
+  "updatedAt": "2026-10-06T06:47:46.251Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+② 설계 확정 — spec PR: https://github.com/team-minswon/docs/pull/176 (docs `projects/PRO-54-외부-에이전트-연결/spec/APP-888/spec.md`)
+
+**정한 것**
+- **첫 작업은 web 사본과 `pnpm orval` 입니다.** 동의 API 셋의 훅이 생기고, docs `contracts/README.md` 의 web 사본 행을 고칩니다.
+- **입구 `/oauth/authorize` 는 SSR 화면입니다.**
+  - 로그인돼 있으면 server `/oauth2/authorize` 로 받은 쿼리를 그대로 붙여 보냅니다. 보내는 곳은 코드에 고정해, 다른 주소로 가는 길이 없습니다.
+  - 로그인 안 돼 있으면 같은 화면에 로그인 카드를 그립니다. `returnTo` 허용 목록에 `/oauth/authorize`·`/oauth/consent` 를 더합니다.
+  - access 쿠키만 만료된 경우는 기존 `proxy.ts` 갱신이 잇습니다.
+- **동의 화면 `/oauth/consent`:**
+  - 에이전트 이름과 「HeyMoa 가 확인한 앱이 아닙니다」, 돌아갈 호스트, 「읽기」 권한을 보여 줍니다.
+  - 워크스페이스가 하나면 미리 고르고, 둘 이상이면 고르기 전 허락을 막고, 없으면 거절만 둡니다.
+  - 알림 네 줄은 APP-804 대화상자와 공용 컴포넌트로 뺍니다.
+  - 허락·거절 뒤 `redirectUri` 로 갑니다(`http`·`https` 만). 404 는 「에이전트에서 다시 연결」로 안내합니다.
+- **프레임 금지:** `/oauth/*` 에만 `X-Frame-Options: DENY` 와 `frame-ancestors 'none'` 을 붙입니다(`next.config.ts`).
+- **시험:**
+  - 목을 끈 새 e2e 설정에 작은 가짜 API 서버를 붙여, 로그인 → 동의 → 허락·거절과 access 만료 이어가기를 SSR·proxy 까지 돌립니다. APP-902 인증 e2e 설정은 API 주소가 빈 것을 전제해 따로 둡니다.
+  - 입구 분기·주소 고정·`returnTo` 는 vitest 로 봅니다.
+- **끝-끝:** 로컬에서 실제 Codex CLI 와 Claude Code 로 동의 화면 허락부터 `mcp list` 의 연결 상태·도구 목록까지 확인합니다.
+  - server 는 pro-54 를 dev 위에 얹은 로컬 임시 병합본입니다. pro-54 에 web SSR 이 쓰는 `/v1/auth/session` 이 없어서입니다.
+  - 모델과 실제 Google 로그인은 쓰지 않습니다.
+- **플래그는 두지 않습니다.** 운영에서 OAuth 를 켜는 것은 이 화면이 배포된 뒤입니다.
+
+**일부러 안 하는 것**
+- 설정의 연결 목록과 안내 전환 — APP-889
+- 사이트 전체 프레임 금지 — 다른 화면이 끼워 쓰이는지 확인하는 별도 판단
+- 확인한 앱 표시 — 클라이언트 등록 방식(CIMD)과 함께 볼 일
+
+**열린 질문**
+- 실제 Google 로그인으로 긴 `returnTo` 가 왕복되는지, claude.ai·ChatGPT 가 연 창에서 끝나는지 — 운영에서 OAuth 를 켜는 날 확인합니다.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-888",
+  "uuid": "54fe2fb0-8c55-4cd8-b869-09e14def91fc",
+  "title": "외부 에이전트 연결 동의 화면 (web)",
+  "priority": {
+    "value": 0,
+    "name": "No priority"
+  },
+  "url": "https://linear.app/minswon/issue/APP-888/외부-에이전트-연결-동의-화면-web",
+  "gitBranchName": "feature/app-888-외부-에이전트-연결-동의-화면-web",
+  "createdAt": "2026-10-05T06:27:47.607Z",
+  "updatedAt": "2026-10-06T17:26:07.438Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-06T12:32:47.551Z",
+  "startedAt": "2026-10-06T10:45:36.520Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-web",
+    "Feature"
+  ],
+  "attachments": [
+    {
+      "id": "662c4b6e-cc6f-4909-8388-f81c2e855017",
+      "title": "PRO-54 web 계약 사본 동기화 반영",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/181"
+    },
+    {
+      "id": "e08b7573-5080-435e-9344-71c8bee4e554",
+      "title": "PRO-54 외부 에이전트 연결 동의 화면 설계 — web 사본 동기화 기준 고정",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/180"
+    },
+    {
+      "id": "94924597-8913-4648-8841-64664023a22d",
+      "title": "PRO-54 외부 에이전트 연결 동의 화면 설계",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/176"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "1a84957b-42f3-41b0-a825-cb56849ce7b3",
+        "name": "Backlog",
+        "type": "backlog"
+      },
+      "startedAt": "2026-10-05T06:27:47.607Z",
+      "endedAt": "2026-10-06T06:47:23.364Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-06T06:47:23.364Z",
+      "endedAt": "2026-10-06T06:47:45.127Z"
+    },
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-06T06:47:45.127Z",
+      "endedAt": "2026-10-06T06:51:49.975Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-06T06:51:49.975Z",
+      "endedAt": "2026-10-06T06:52:18.843Z"
+    },
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-06T06:52:18.843Z",
+      "endedAt": "2026-10-06T10:45:36.520Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-06T10:45:36.520Z",
+      "endedAt": "2026-10-06T11:14:18.537Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-06T11:14:18.537Z",
+      "endedAt": "2026-10-06T11:14:42.928Z"
+    },
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-06T11:14:42.928Z",
+      "endedAt": "2026-10-06T11:20:05.403Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-06T11:20:05.403Z",
+      "endedAt": "2026-10-06T12:32:47.576Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-06T12:32:47.576Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "한지원",
+  "createdById": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+  "assignee": "한지원",
+  "assigneeId": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+  "project": "[PRO-54] 외부 에이전트 연결",
+  "projectId": "9c293be4-c07f-45c0-adc9-66ee94e28a77",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "696183c3-d16d-46db-be01-647f95ad40f6",
+  "relations": {
+    "blocks": [
+      {
+        "id": "APP-889",
+        "title": "외부 에이전트 연결 화면의 OAuth 연결 목록과 안내 전환 (web)"
+      }
+    ],
+    "blockedBy": [
+      {
+        "id": "APP-886",
+        "title": "동의로 만든 위임과 OAuth access 토큰 발급 (server)"
+      },
+      {
+        "id": "APP-804",
+        "title": "설정에서 외부 에이전트 연결을 만들고, 사용 내역을 보고, 회수한다 (web)"
+      }
+    ],
+    "relatedTo": [
+      {
+        "id": "APP-932",
+        "title": "운영 외부 에이전트 OAuth 켜기와 에이전트별 연결 확인 (server)"
+      },
+      {
+        "id": "APP-887",
+        "title": "OAuth refresh 토큰 교체와 재사용 감지 (server)"
+      },
+      {
+        "id": "APP-885",
+        "title": "OAuth 인가 서버 골격과 클라이언트 자체 등록 (server)"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

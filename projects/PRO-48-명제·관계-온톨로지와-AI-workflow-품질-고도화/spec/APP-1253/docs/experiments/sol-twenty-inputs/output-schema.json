@@ -1,0 +1,283 @@
+{
+  "$defs": {
+    "AgendaLink": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/AgendaRef"
+        },
+        "target": {
+          "$ref": "#/$defs/AgendaRef"
+        }
+      },
+      "required": [
+        "source",
+        "target"
+      ],
+      "title": "AgendaLink",
+      "type": "object"
+    },
+    "AgendaRef": {
+      "additionalProperties": false,
+      "properties": {
+        "noteId": {
+          "title": "Noteid",
+          "type": "string"
+        },
+        "agendaId": {
+          "title": "Agendaid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "noteId",
+        "agendaId"
+      ],
+      "title": "AgendaRef",
+      "type": "object"
+    },
+    "Case": {
+      "additionalProperties": false,
+      "properties": {
+        "caseId": {
+          "title": "Caseid",
+          "type": "string"
+        },
+        "result": {
+          "$ref": "#/$defs/Result"
+        },
+        "semanticState": {
+          "enum": [
+            "RELATED",
+            "UNRELATED",
+            "INSUFFICIENT_EVIDENCE",
+            "PARTIAL_SCOPE_NOT_REPRESENTABLE",
+            "NO_ELIGIBLE_PREDECESSOR",
+            "NO_SUCCESSOR"
+          ],
+          "title": "Semanticstate",
+          "type": "string"
+        },
+        "assessmentReason": {
+          "title": "Assessmentreason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "caseId",
+        "result",
+        "semanticState",
+        "assessmentReason"
+      ],
+      "title": "Case",
+      "type": "object"
+    },
+    "Conflict": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/ProposalRef"
+        },
+        "target": {
+          "$ref": "#/$defs/ProposalRef"
+        },
+        "kind": {
+          "enum": [
+            "CONFLICTS_WITH",
+            "SUPERSEDES",
+            "CANCELS",
+            "RESOLVES"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "evidenceSequences": {
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Evidencesequences",
+          "type": "array"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "target",
+        "kind",
+        "evidenceSequences",
+        "reason"
+      ],
+      "title": "Conflict",
+      "type": "object"
+    },
+    "Group": {
+      "additionalProperties": false,
+      "properties": {
+        "groupId": {
+          "title": "Groupid",
+          "type": "string"
+        },
+        "meetingLinks": {
+          "items": {
+            "$ref": "#/$defs/MeetingLink"
+          },
+          "title": "Meetinglinks",
+          "type": "array"
+        },
+        "conflicts": {
+          "items": {
+            "$ref": "#/$defs/Conflict"
+          },
+          "title": "Conflicts",
+          "type": "array"
+        },
+        "agendaLinks": {
+          "items": {
+            "$ref": "#/$defs/AgendaLink"
+          },
+          "title": "Agendalinks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "groupId",
+        "meetingLinks",
+        "conflicts",
+        "agendaLinks"
+      ],
+      "title": "Group",
+      "type": "object"
+    },
+    "MeetingLink": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/ProposalRef"
+        },
+        "target": {
+          "$ref": "#/$defs/ProposalRef"
+        },
+        "kind": {
+          "const": "SUCCEEDS",
+          "title": "Kind",
+          "type": "string"
+        },
+        "evidenceSequences": {
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Evidencesequences",
+          "type": "array"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "target",
+        "kind",
+        "evidenceSequences",
+        "reason"
+      ],
+      "title": "MeetingLink",
+      "type": "object"
+    },
+    "ProposalRef": {
+      "additionalProperties": false,
+      "properties": {
+        "noteId": {
+          "title": "Noteid",
+          "type": "string"
+        },
+        "proposalId": {
+          "title": "Proposalid",
+          "type": "string"
+        },
+        "revision": {
+          "exclusiveMinimum": 0,
+          "title": "Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "noteId",
+        "proposalId",
+        "revision"
+      ],
+      "title": "ProposalRef",
+      "type": "object"
+    },
+    "Result": {
+      "additionalProperties": false,
+      "properties": {
+        "requestId": {
+          "title": "Requestid",
+          "type": "string"
+        },
+        "inputVersion": {
+          "title": "Inputversion",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "SUCCEEDED",
+            "FAILED"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "groups": {
+          "items": {
+            "$ref": "#/$defs/Group"
+          },
+          "title": "Groups",
+          "type": "array"
+        },
+        "errorCode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Errorcode"
+        }
+      },
+      "required": [
+        "requestId",
+        "inputVersion",
+        "status",
+        "groups",
+        "errorCode"
+      ],
+      "title": "Result",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/Case"
+      },
+      "title": "Cases",
+      "type": "array"
+    }
+  },
+  "required": [
+    "cases"
+  ],
+  "title": "Suite",
+  "type": "object"
+}

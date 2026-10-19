@@ -370,3 +370,360 @@ manifest 에 더하는 것: 케이스별 `content_sha` 와 데이터셋 지문, 
 - [ ] 결과 보관·판정자·주석 모델·사람 큐·표본 하한 설정을 yml 파일로 바꿔 주면 실행이 그 값을 쓰고, 설정 파일의 모르는 키는 띄우기 전에 거절된다(단위 테스트).
 - [ ] `benchmarks/` 에 조정 가능한 값이 이름 붙은 모듈 상수로 남아 있지 않다. 남은 상수는 계약·관례 값이고 고정 이유가 옆에 적혀 있다.
 - [ ] `CLAUDE.md`·`docs/design/experiments.md`·`harness/current/rules/docs-layout.md`·`docs/README.md` 에 `docs/reports/`, 발행·squash 절차, SSO 로그인과 버킷 보관이 적혀 있다.
+
+---
+
+## Linear 원문 보존 (2026-10-18)
+
+갱신: 2026-10-18
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-595/pro-34-ai-구현의-dev-반영-pro-46-충돌-해결-ai-계약-대조-정리-흐름-기반-벤치마크루브릭-전체-전사-대비)
+
+삭제 전 조회한 기록이다. 본문·댓글의 완료 주장과 수치·설계가 현재에도 유효한지는 미확인이다. 사용자 정의 태그와 서식을 그대로 보존하기 위해 원문을 코드 블록에 넣었다. 첨부 파일 자체는 내려받지 않았고 첨부 링크·메타데이터를 보존했다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+heymoa-ai `pro-34/meeting-results-project-links`는 `dev`보다 9커밋 앞서 있고 아직 병합되지 않았습니다. 그사이 PRO-46이 `dev`에 들어가(#159) 두 브랜치가 갈렸습니다. 2026-09-14에 `pro-34`에 `origin/dev`를 모의 병합하면 충돌이 7건 나고, `dev`의 벤치마크가 `pro-34`에서 지워진 `application/interfaces/analyzer.py`·`infrastructure/agent/analysis/analyzer.py`를 import해서 병합 결과에서 깨집니다. `dev`에서는 docs `origin/main` 계약에 PRO-34 스키마가 이미 있는데 구현이 없어 `tests/unit/presentation/test_contract.py`의 두 검사(`test_계약의_모든_경로가_구현에_있다`·`test_계약의_모든_스키마가_대조된다`)가 실패합니다.
+
+이 작업이 끝나면 `dev`에 PRO-34 AI 구현이 들어가 계약 대조가 맞고, 벤치마크가 `pro-34`의 새 agent flow를 돌 수 있습니다. PRO-48의 병렬 영역(읽기 위임 `A1`, 진입점 → 관계 확장 `G1`, 커뮤니티 `G2`)은 모두 이 병합을 선행 조건으로 두고 있어, 이 이슈 뒤에 `dev`에서 동시에 시작할 수 있습니다. server·web의 PRO-34 남은 일은 계속되므로 `pro-34` 브랜치는 병합 뒤에도 남깁니다.
+
+PRO-34의 SUMMARY 영역은 전사 전체가 아니라 명제에서 요약을 만듭니다. 그런데 전체 전사로 만든 요약과 비교해 무엇을 얼마나 잃는지 잰 수치가 없습니다. <issue id="d5438acd-2503-4c4b-ac02-e6c2f05a97e7" href="https://linear.app/minswon/issue/APP-577/회의-명제-클러스터와-명제-기반-요약-영역">APP-577</issue>의 요약 smoke(`tests/evaluation/meeting_analysis/test_summary_smoke.py`)는 관계 없는 묶음 비율과 본문을 판정 없이 로컬 캐시에 기록할 뿐입니다. 비교 기준을 만드는 구형 분석기(`LangGraphAnalyzer`)가 이 병합으로 지워지므로, 기준 기록은 병합 전 `dev`에서 떠 두어야 합니다. 과금 벤치마크도 운영 흐름과 달라, 실시간 자리는 명제가 배치 사이에 쌓이지 않는 스모크 수준이고 회의 관계·평가·프로젝트 변경 루브릭은 실행하지 않은 채 남아 있습니다.
+
+우선순위를 High로 둔 이유는 `dev`의 계약 테스트가 실패 중이고 PRO-48 병렬 작업 전체가 이 작업에 막혀 있기 때문입니다.
+
+## 하는 것
+
+- [ ] `pro-34`에 `origin/dev`를 merge하고 충돌 7건을 해결합니다: `benchmarks/chat/case.py`, `scripts/register_datasets.py`, `src/heymoa/infrastructure/rendering/transcripts.py`, `tests/evaluation/README.md`, `tests/evaluation/chatbot/harness.py`(`dev`에서 삭제, `pro-34`에서 수정), `tests/evaluation/chatbot/rules.py`, `tests/evaluation/conftest.py`. PRO-46이 옛 eval 자리를 `benchmarks/`로 옮긴 방향을 기준으로 풉니다.
+- [ ] 병합 결과에서 벤치마크 분석 workflow(`benchmarks/assembly.py`, `benchmarks/experiment/adapters.py`)의 지워진 `TranscriptAnalyzer`·`LangGraphAnalyzer` import를 걷어내고, `pro-34`에 있는 분석 경로(회의 분석·프로젝트 분석)를 부르게 고칩니다. 옮길 대상이 없는 자리는 보고서에 "실행 안 함"과 사유로 남깁니다.
+- [ ] 채팅 벤치마크(`benchmarks/chat/`)가 `pro-34` 채팅 흐름을 그대로 돌게 합니다. `corrective` 리트리버와 승인 지식 목록·상세·요약·관계 여러 단계 읽기 도구가 대상이고, 대역(`benchmarks/chat/doubles.py`)에 승인 지식 조회 응답을 더합니다. 지금은 `ToolDeps`에 승인 지식·그래프 의존이 없으면 그 도구가 조립 단계에서 실패합니다.
+- [ ] AI 계약 대조를 정리합니다. `tests/unit/presentation/test_contract.py`와 `tests/unit/application/live/test_contract.py`가 병합 결과에서 통과하게 합니다. 구현과 docs `origin/main`의 `contracts/specs/openapi3-ai.yml`이 갈리는 자리는 어느 쪽이 맞는지 판정합니다. `openapi3-ai.yml`은 heymoa-ai가 소유한 수기 계약이므로 계약 쪽을 고쳐야 하면 마감 단계의 계약 미러 동기화로 docs에 반영합니다.
+- [ ] heymoa-ai 레포 `docs/`에서 병합으로 낡은 설명을 고칩니다. 대상은 `docs/README.md` 색인, `docs/design/agent-graphs.md`의 채팅·분석 그래프, `docs/llmops/eval.md`의 옛 eval 자리 설명입니다.
+- [ ] **병합 전에 전체 전사 요약 기준 기록을 떠 둡니다.** 병합 전 `dev`에서 분석 자리를 `record` 모드로 돌려 기준 기록(`records.jsonl`·`manifest.json`)과 카세트를 레포 밖 결과 폴더에 남깁니다. 대상은 `tests/evaluation/meeting_analysis/transcripts/`의 여섯 회의(구형 분석 케이스와 같은 전사)와 참조가 있는 AMI 표본입니다.
+- [ ] **충돌을 풀 때 두 쪽 작업을 모두 살립니다.** <issue id="300c2118-e1db-44cc-88d3-db550f43a44b" href="https://linear.app/minswon/issue/APP-544/%EC%A0%84%EC%82%AC-%EA%B2%80%EC%83%89-%EA%B2%B0%EA%B3%BC%EC%97%90%EC%84%9C-%ED%9A%8C%EC%9D%98-%EB%91%98%EC%9D%98-%EB%B0%9C%ED%99%94%EA%B0%80-%ED%95%9C-%EB%8D%A9%EC%96%B4%EB%A6%AC%EB%A1%9C-%EB%B6%99%EC%96%B4-%EB%82%98%EC%98%B5%EB%8B%88%EB%8B%A4">APP-544</issue>의 `_one_line`(검색 히트 한 줄 접기)을 `pro-34`의 번호표 `hits()`에 합치고, `dev`가 더한 렌더 테스트를 새 시그니처로 고칩니다. `pro-34`가 `tests/evaluation/chatbot/harness.py`에 넣은 `ToolDeps(knowledge, graph)`와 `_workspace_notes` 수정을 `benchmarks/chat/run.py`로 옮깁니다.
+- [ ] **요약 손실 측정 자리를 만듭니다.** 같은 회의를 두 조건으로 요약해 비교합니다. 기준은 전체 전사 요약(위 기준 기록), 후보는 명제 기반 SUMMARY(실시간 lane 명제 누적 → RELATIONS → 클러스터 → SUMMARY, 운영 경로 그대로)입니다. 지표는 다섯입니다. ① 기준 요약의 사실 단위 중 명제 요약에 없는 비율(손실률)과 종류별(결정·할 일·이슈) 손실률, ② 잃은 사실의 원인 분해 — 그 사실의 근거 발화를 인용한 명제가 원장에 없으면 `명제 회수 누락`, 명제는 있는데 요약에 없으면 `요약 단계 누락`으로 코드가 가릅니다, ③ 명제 요약에만 있고 근거 발화로 뒷받침되지 않는 문장 수, ④ AMI 참조(`abstract`·`actions`·`decisions`) 대비 두 조건의 회수율, ⑤ 위치를 바꿔 두 번 묻는 짝비교 선호와 위치 일관성. 보고서가 자리가 다른 실행 비교를 거절하므로(`benchmarks/report/compare.py`) 이 비교는 따로 둡니다.
+- [ ] **과금 벤치마크를 운영 흐름대로 돌립니다.** 실시간 자리가 배치 사이에 명제를 쌓도록(목 서버가 적용 결과를 보관) 고치고, 그 원장을 회의 분석 입력으로 이어 씁니다.
+- [ ] **판정을 세 층으로 나눕니다.** 규칙 층은 코드로 판정하고 `replay`에서도 과금 없이 돕니다: 답의 인용 번호가 모델 입력 근거 안에 있음, 도구 인자 스키마 유효, 워크스페이스 밖 노트 노출 0, 관계 끝점 종류 규칙 위반 0, 변경 대상 revision 일치, 기한 형식. 참조 층은 기대 도구 대비 과잉·누락, 참조 명제·AMI 참조 대비 회수율입니다. 판정자 층은 코드로 볼 수 없는 것만 등급 루브릭으로 봅니다. 등급은 사용자가 해야 하는 일로 적고(`scale.yaml`), 지표마다 유효 범위와 결측 조건을 적습니다.
+- [ ] **실행하지 않던 루브릭을 실행 자리로 올리고 판정자 검증을 채웁니다.** 대상은 `meeting-relation`·`meeting-evaluation`·`project-change`이고 요약 문장 루브릭을 새로 둡니다. 자리마다 실패 주입을 더합니다(인용 번호 바꿔치기, 권한 밖 노트 주입, 관계 방향 뒤집기, 근거 발화 바꿔치기, 낡은 revision, 요약 참조를 다른 묶음으로 옮기기). 자리마다 앵커 파일을 만들어 판정자 검증이 미검증으로 끝나지 않게 합니다. 구형 분석 결과 모양에 묶인 `analysis-item` 루브릭과 주입(`swap_evidence`·`swap_owners`)은 새 분석 결과 모양으로 옮기거나 기준 기록 전용으로 둡니다.
+- [ ] `pro-34` → `dev` PR을 merge commit으로 병합합니다. `pro-34` 브랜치는 지우지 않습니다.
+
+## 안 하는 것
+
+* `pro-34` 브랜치 삭제와 PRO-34 프로젝트 마감. server·web의 남은 일이 이 브랜치에서 이어집니다.
+* PRO-48의 읽기 위임, 명제 원장 읽기, 관계 확장 공용화, 커뮤니티, 검색 실험. 이 이슈가 끝난 뒤 PRO-48 이슈로 진행합니다.
+* 새 agent flow의 품질 비교와 채택 판정(PRO-48 실험 `E5`). 이 이슈는 벤치마크가 흐름을 돌고 기준선을 잴 수 있게 하는 데까지입니다.
+* heymoa-server·heymoa-web 변경. 계약 대조에서 server 구현이 필요한 자리가 나오면 별도 이슈로 냅니다.
+* docs 레포의 PRO-48 PRD·프로젝트 문서 병합.
+* 전체 전사 요약을 운영에 되살리는 것. 구형 분석기는 병합 전 기준 기록을 뜨는 데만 쓰고, 코드는 병합으로 지워지는 그대로 둡니다.
+
+## 완료 기준
+
+- [ ] `origin/dev`에 `pro-34`의 merge commit이 있고, `origin/pro-34/meeting-results-project-links`가 남아 있습니다.
+- [ ] 병합 결과에서 검사 넷이 통과합니다: `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run lint-imports --cache-dir .cache/import-linter && uv run pytest`
+- [ ] `tests/unit/presentation/test_contract.py`와 `tests/unit/application/live/test_contract.py`가 docs `origin/main` 계약을 기준으로 통과합니다. 계약 미러를 고쳐야 했다면 그 수정이 docs에 반영된 상태에서 통과합니다.
+- [ ] `uv run pytest -m "pair and not eval"`가 `heymoa-app:local` 이미지로 통과합니다. 이미지가 없어 돌지 않은 실행은 통과로 세지 않습니다.
+- [ ] `uv run python -m benchmarks run`으로 분석·채팅·실시간 자리 정의를 `max_cases` 1로 돌리면 띄우기 전 검사를 통과하고 종료 코드 0으로 끝납니다. 과금 모드는 사람의 승인과 `max_usd` 안에서만 돌립니다.
+- [ ] 채팅 벤치마크 기록(`records.jsonl`)에 승인 지식 목록·상세·관계 읽기 도구 호출이 나타나는 케이스가 하나 이상 있습니다.
+- [ ] 병합 전 `dev`에서 뜬 전체 전사 요약 기준 기록이 레포 밖 결과 폴더에 있고, 그 `manifest.json`의 코드 커밋이 병합 전 `dev`를 가리킵니다.
+- [ ] 요약 손실 보고서에 회의별·종류별 손실률, 원인 분해(명제 회수 누락·요약 단계 누락), 근거 없는 문장 수, AMI 참조 회수율, 짝비교 선호와 위치 일관성이 나옵니다. 표본 하한 아래는 구간을 적용하지 않고 결측으로 남깁니다.
+- [ ] 규칙 층 지표가 `replay` 모드에서 과금 없이 계산됩니다.
+- [ ] 자리마다 앵커 파일이 있고 `uv run python -m benchmarks verify-judge`가 미검증이 아닌 결과를 냅니다. 새 실패 주입마다 판정자 반응이 잡음 바닥과 함께 보고서에 실립니다.
+- [ ] <issue id="300c2118-e1db-44cc-88d3-db550f43a44b" href="https://linear.app/minswon/issue/APP-544/전사-검색-결과에서-회의-둘의-발화가-한-덩어리로-붙어-나옵니다">APP-544</issue>의 한 줄 렌더와 `pro-34` 하네스의 승인 지식·그래프 의존이 병합 결과에 남아 있음을 테스트가 확인합니다.
+
+## 위험과 열린 질문
+
+* **과금 상한.** 여섯 회의 × 두 조건에 사실 분해·짝비교 판정이 더해집니다. 첫 회차 비용은 미확인이며 정의의 `max_usd` 안에서만 돌리고, 한 번 녹음한 카세트로 이후 회차를 `replay`합니다.
+* **표본 대표성.** 실제 한국어 회의는 비식별 export 승인 전까지 쓸 수 없어 합성 여섯 회의와 AMI(영어)로만 잽니다. 이 손실률은 실제 회의 분포를 대표한다고 주장하지 않습니다.
+* **사실 분해도 판정자입니다.** 기준 요약을 사실 단위로 나누는 일과 덮음 판정은 모델이 하므로, 같은 앵커·주입 검증을 거칩니다.
+* **PR 크기.** 병합과 벤치마크 재설계가 한 PR에 들어갑니다. 커밋을 병합·충돌 해결 / 계약 대조 / 벤치마크 흐름 / 루브릭·검증 / 손실 측정 순으로 나눠 리뷰할 수 있게 합니다.
+
+---
+
+* 선행: 없음
+* 후속: PRO-48 병렬 영역 `A1`·`G1`·`G2` 이슈 (미발행)
+* PRD: docs `projects/PRO-34-회의-결과-확정과-프로젝트-연결/prd.md`
+* 관련: <issue id="56b3d8b6-3615-4236-a224-d48c618f6f0e" href="https://linear.app/minswon/issue/APP-561/평가-지표루브릭과-자리별-벤치마크">APP-561</issue>(평가 지표·루브릭과 자리별 벤치마크), docs `docs/pro-48/proposition-relation-ontology` 브랜치의 `projects/PRO-48-명제-관계-온톨로지-재정립/docs/architecture.md`(병렬 영역 표)
+```
+
+### Linear 댓글 원문
+
+#### 댓글 cb81e3df-92e1-4256-93fa-f10e844a3a96
+
+```json
+{
+  "id": "cb81e3df-92e1-4256-93fa-f10e844a3a96",
+  "attachments": [],
+  "createdAt": "2026-09-14T18:33:43.343Z",
+  "updatedAt": "2026-09-14T18:33:43.295Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "2180196e-15f1-4fb9-bad3-a6c546370cbe",
+    "name": "minswon"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+반영: heymoa-ai `pro-34/meeting-results-project-links`의 squash 커밋 `74cdbc17`, docs `docs/pro-34/specs`의 커밋 `daf62c5`
+
+**된 것**
+- PRO-46 충돌 해결과 PRO-34 AI 흐름, 벤치마크·루브릭·요약 손실 측정 기반을 PRO 브랜치에 반영했습니다.
+- 정적 검사와 회귀 테스트를 통과했고, 계약 대조 4건은 APP-595 문서 ref 기준으로 모두 통과했습니다.
+- 과금 호출과 실제 버킷 업로드는 실행하지 않았습니다.
+
+**안 된 것**
+- 과금 벤치마크 실측은 명시적인 비용 상한 없이 실행하지 않았습니다.
+- 각 pane 재설계·고도화 항목은 사용자 결정에 따라 후속 범위로 남겼습니다.
+
+**설계와 달라진 것**
+- 사용자의 마감 지시에 따라 추가 증분 리뷰는 생략하고 회귀 테스트 결과로 마감했습니다.
+```
+
+#### 댓글 f3b3bddb-5c53-432f-bb78-997c8d4aeeed
+
+```json
+{
+  "id": "f3b3bddb-5c53-432f-bb78-997c8d4aeeed",
+  "attachments": [],
+  "createdAt": "2026-09-14T11:40:19.638Z",
+  "updatedAt": "2026-09-14T11:40:19.607Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+**③ 설계 변경·진행** (브랜치 `feat/app-595/merge-pro-34-and-evaluation`)
+
+- **1단계 병합 완료(로컬 브랜치, dev PR 전):** `0535a449` 병합(충돌 7건 해소, 구형 3섹션 분석기 벤치마크 자리 걷어냄 — 병합 전 기록 채점은 유지), `9c53e15c`·`0dc165d3` 채팅 벤치마크 승인 지식·그래프 조회 Mock, `fc9921dc` 낡은 문서 정리. ruff·format·mypy·import 계약 통과, 단위 테스트 2924 통과.
+- **계약 대조:** 구현은 docs `origin/docs/pro-34/specs` 계약과 맞습니다(계약 테스트 42 통과). `origin/main` 기준으로는 PRO-34 AI 계약 미러가 아직 main 에 없어 4건이 실패합니다. **dev PR 전에 `contracts/specs/openapi3-ai.yml` 미러가 docs main 에 들어가야 합니다**(병합 규칙 "미러가 먼저").
+- **발견한 결함:** 벤치마크 채팅 턴의 워크스페이스 id 가 canonical TSID 가 아니어서 승인 지식 조회가 매번 `INVALID_REQUEST` 로 끝났습니다. 조회 주체·워크스페이스 상수로 고쳤습니다.
+- **도구 조회는 Mock 입니다(사용자 지시).** 승인 지식 대역이 경로와 조회 조건(frontier 항목·방향)을 맞춰 응답하거나 서버 실패 봉투(권한 없음·충돌·없음)를 돌려줘, 여러 홉 탐색을 홉마다 잽니다. 샘플 응답이 서버 스키마를 지키는지 테스트가 막습니다.
+- **벤치마크 데이터셋을 실패 케이스별로 만듭니다(사용자 지시).** Codex 에 여섯 묶음을 병렬 의뢰했습니다: 승인 지식 홉별 탐색, 전역 조회(목록·상세·요약·권한·충돌), 도구 연쇄, 범위·거절·다중 턴, 회의 뒤 분석 명제, 실시간 세션. 기존 테스트 데이터셋의 형식·세계관을 이어받고 프롬프트는 읽지 않게 했습니다.
+- **판정 프롬프트 원칙**을 외부 자료로 정리하고 Codex 1회차 리뷰(P1 4 · P2 12 · P3 2)를 반영해 개정했습니다: 라벨 판정에 인용 발화뿐 아니라 뒤 전사까지, 원천 회의별 고정 분할(tune·judge·reserve), 번복 표본은 재구성·튜닝에 쓴 개발 표본, 검증 종류별 통과 조건, 평가 버전 고정. 2회차 리뷰 진행 중입니다.
+```
+
+#### 댓글 c663047a-2ad9-41e1-a985-80649d517ae8
+
+```json
+{
+  "id": "c663047a-2ad9-41e1-a985-80649d517ae8",
+  "attachments": [],
+  "createdAt": "2026-09-14T11:01:23.306Z",
+  "updatedAt": "2026-09-14T11:01:23.254Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+**① 착수**
+
+브랜치 `feat/app-595/merge-pro-34-and-evaluation` ← `pro-34/meeting-results-project-links`, plan `docs/issues/APP-595-merge-pro-34-and-evaluation/plan.md`.
+
+1. 1단계: `origin/dev` 병합과 충돌 7건 → 채팅 의존 이식·계약 대조 → 레포 문서 → 관문(검사 넷·짝 검사) 뒤 dev 로 merge commit PR.
+2. 2단계: 벤치마크 테스트 분리 → 설정 yml·상수 정리 → 중복 정리 → 프롬프트·재현 근거 → S3 보관 → 브랜치 비교 → 주장 단위 지표 → 회의 분석·실시간 누적·요약 손실 → 주입·앵커·사람 큐 → 보고서 발행 → 문서.
+3. 3단계(`exp/*`): 과금 스모크 → 기준선 → 보고서 발행 → 사용자 검토 지점.
+```
+
+#### 댓글 c410a0b0-15bd-4adf-a4ec-74c3638abb78
+
+```json
+{
+  "id": "c410a0b0-15bd-4adf-a4ec-74c3638abb78",
+  "attachments": [],
+  "createdAt": "2026-09-14T11:01:19.464Z",
+  "updatedAt": "2026-09-14T11:01:19.437Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+**③ 설계 변경** (spec `docs/app-595/merge-pro-34-and-evaluation` @ `0f2c5b4`)
+
+- **결과 버킷은 terraform 이 아니라 aws CLI 로 직접 만들었습니다.** heymoa-infra 의 prod root module 은 적용된 적이 없어(state bucket·prod EC2 없음) 거기 넣으면 운영 자원을 새로 만들려 하고, 원격 레포도 조회되지 않았습니다. 사용자 지시로 버킷을 직접 생성했습니다. 공개 차단·버전 관리·AES256·TLS 전용·SSO 역할 전용이며, 객체 버전 삭제·버킷 삭제·수명 주기 변경을 정책으로 거부해 **실험 데이터를 영구 보존**합니다(삭제 거부를 실제로 시험했습니다).
+- **결과는 AI lane 별로 쌓습니다.** `lanes/<lane>/runs/`·`lanes/<lane>/index/`, 카세트·데이터셋 스냅숏은 내용 주소로 공유, 보고서도 `docs/reports/<lane>/…`.
+- **클라이언트는 제품이 이미 쓰는 boto3 + SSO 프로필 세션**입니다. 기계별 값은 `.env` 의 `BENCHMARK_AWS_PROFILE`·`BENCHMARK_AWS_REGION`·`BENCHMARK_RESULTS_BUCKET` 로 받고 README·`.env.example` 에 적습니다. 세션 확인은 `aws sts get-caller-identity` → 만료면 `aws sso login` → 벤치마크 `storage check` 순서입니다.
+- **비교는 브랜치 사이(dev↔exp·exp↔exp)에서 기준선 결과를 지문으로 재사용**하고, 조정 값은 yml 설정·기계별 값은 `.env` 로 옮깁니다.
+```
+
+#### 댓글 f2fc014f-2e68-4b74-a09f-f787f019ba6c
+
+```json
+{
+  "id": "f2fc014f-2e68-4b74-a09f-f787f019ba6c",
+  "attachments": [],
+  "createdAt": "2026-09-14T10:45:58.706Z",
+  "updatedAt": "2026-09-14T10:45:58.682Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+**② 설계 확정**
+
+spec: docs `docs/app-595/merge-pro-34-and-evaluation` @ `7917f29` — `projects/PRO-34-회의-결과-확정과-프로젝트-연결/spec/APP-595/spec.md`
+
+**정한 것**
+- 한 이슈를 두 단계로 dev 에 내립니다. 1단계는 `pro-34` 병합(충돌 7건, 계약 테스트 둘, 기존 벤치마크 복구)이고 merge commit 으로 내리며 `pro-34` 브랜치는 남깁니다. 2단계는 평가 코드입니다.
+- 판정은 규칙·참조·판정자 세 층으로 나눕니다. 등급 1~5 는 유지하고, 정보 손실·환각·관계 타당성 셋에만 주장 단위 라벨 넷과 이유를 더합니다. 판정 프롬프트는 한국어로 이 레포가 소유합니다.
+- 새 자리: 요약 손실(전체 전사 요약 대비), 회의 관계·평가, 번복 처리, 실시간 명제 누적(첫째 묶음), 프로젝트 변경·시점·기한·AIHub·MeetingBank(둘째 묶음). 주 표본은 `meetings-sessions-161` 이고, 데이터셋은 라이선스로 거르지 않습니다.
+- 벤치마크 실행은 `exp/*` 브랜치의 일이고 이슈 완료 기준이 아닙니다. 벤치마크 단위 테스트는 기본 검사에서 빼고 `-m "benchmark and not eval"` 로 명시해 돌립니다.
+- 비교는 dev↔exp·exp↔exp 브랜치 사이에서 하고, 기준선 결과는 지문으로 재사용합니다.
+- 프롬프트는 레포 프롬프트로만 돌리고(Langfuse 원천 거절), 조건마다 프롬프트 파일로 조정합니다.
+- 결과 폴더·카세트·데이터셋 스냅숏은 SSO 로 접근하는 S3 결과 버킷에 자동으로 올립니다. 버킷은 heymoa-infra 선행 이슈가 만듭니다.
+- 연구 보고서는 `docs/reports/<시각>-<실험>/` 에 발행하고, 보고서 폴더만 별도 squash 머지로 dev 에 들어갑니다. 재현 수준은 강제하지 않고 보고서에 근거와 함께 적습니다.
+- 사람 검토는 모델 두 계열의 불일치·경계 사례와 `ambiguous` 건만 받도록 좁힙니다.
+- 조정 가능한 값은 yml 설정으로 옮기고 코드 상수는 최소화합니다. 관련 코드의 중복·이름 정리는 이 이슈에서 함께 합니다.
+
+**일부러 안 하는 것**
+- PRO-48 검색·위임 실험(E1·E2·E5), 전사·화자 분리·음성 품질 평가, 전체 전사 요약의 운영 복귀, server·web 변경, 결과 버킷 terraform(선행 이슈), 재측정 강제.
+
+**열린 질문** (spec 「열린 질문」)
+- heymoa-infra 선행 이슈 발행, SSO 역할의 S3 권한·조직 SCP, 프로필 이름, `max_usd`, 주장 라벨 판정자 모델, 새 지표 초기 구간 등.
+- 이 이슈 본문의 완료 기준에는 과금 실행·보고서가 들어 있어 spec 과 어긋납니다. 본문 갱신이 필요합니다.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-595",
+  "uuid": "411c099f-e09a-49ab-8ef2-10bd6a2ab0a7",
+  "title": "pro-34 AI 구현의 dev 반영 — PRO-46 충돌 해결 · AI 계약 대조 정리 · 흐름 기반 벤치마크·루브릭 · 전체 전사 대비 요약 손실 측정",
+  "priority": {
+    "value": 2,
+    "name": "High"
+  },
+  "url": "https://linear.app/minswon/issue/APP-595/pro-34-ai-구현의-dev-반영-pro-46-충돌-해결-ai-계약-대조-정리-흐름-기반-벤치마크루브릭-전체-전사-대비",
+  "gitBranchName": "feature/app-595-pro-34-ai-구현의-dev-반영-pro-46-충돌-해결-ai-계약",
+  "createdAt": "2026-09-14T09:43:50.922Z",
+  "updatedAt": "2026-09-29T13:00:21.327Z",
+  "archivedAt": null,
+  "completedAt": "2026-09-14T18:33:31.426Z",
+  "startedAt": "2026-09-14T10:55:49.517Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-ai",
+    "Improvement"
+  ],
+  "attachments": [],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-09-14T09:43:50.922Z",
+      "endedAt": "2026-09-14T10:55:49.531Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-09-14T10:55:49.531Z",
+      "endedAt": "2026-09-14T18:33:31.476Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-09-14T18:33:31.476Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "이민형",
+  "createdById": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "assignee": "이민형",
+  "assigneeId": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "project": "[PRO-34] 회의 결과 확정과 프로젝트 연결",
+  "projectId": "0b1f2bfb-dc90-44c3-bdd9-158251cae8c2",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "3c8f74f4-c44c-4494-9c40-707df374c0e7",
+  "relations": {
+    "blocks": [
+      {
+        "id": "APP-604",
+        "title": "회의 뒤 최종 요약 재구성 — 제목감 헤드라인 · 회의록 정리 · 안건 요약 간소화 · 회의 안 안건 연결 · 화자 분리 뒤 충돌 판정 · 병렬 구조"
+      },
+      {
+        "id": "APP-603",
+        "title": "회의 요약의 안건 단위 전환"
+      },
+      {
+        "id": "APP-605",
+        "title": "에이전트 채팅 lane 고도화 — 탐색 구조 · 한국어 검색 · 웹과 Guardrail"
+      },
+      {
+        "id": "APP-601",
+        "title": "회의 관계 단일 어휘와 회의 뒤 다듬기"
+      },
+      {
+        "id": "APP-600",
+        "title": "실시간 명제 lane 운영 안정화 — 실패 재처리 · 과잉 생성 억제 · DB 연결 예산"
+      }
+    ],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-577",
+        "title": "회의 명제 클러스터와 명제 기반 요약 영역"
+      },
+      {
+        "id": "APP-764",
+        "title": "에이전트 채팅 탐색 agent 위임 구조 — 얇은 오케스트레이터 · 회의·승인지식 탐색 agent"
+      },
+      {
+        "id": "APP-607",
+        "title": "AI lane 고도화의 화면 반영 — 분석·검토 · 진행 · 내부·외부 근거"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

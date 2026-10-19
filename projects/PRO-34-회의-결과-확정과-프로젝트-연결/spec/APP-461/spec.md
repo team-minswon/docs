@@ -294,3 +294,438 @@ Reader는 저장 사실을 읽고 Writer는 승인된 변경을 저장한다. JS
 - [ ] agent가 업무 → 결정 → 배경 이슈와 실제 근거를 승인 상태·기준 버전·방향을 유지한 채 읽는다. — 목록·상세 한 단계까지(`tests/unit/infrastructure/tools/test_project_knowledge.py`), 다단계 코어는 합성 Reader로 검증(`tests/unit/application/knowledge_graph/`, APP-565 PR #154). 도구 연결과 실제 서버 export 검증은 APP-563 뒤
 - [x] 다른 프로젝트·접근 거절·잘린 조회를 빈 결과로 숨기지 않고 이어 읽기와 이력 여부를 전달한다. — `test_project_knowledge.py`, `tests/unit/infrastructure/server/test_action_context.py`
 - [ ] AI 계약 fixture와 실패 검증 후 APP-460·462·464의 실제 저장·승인·표시 통합을 검증한다. — 서버 export 교환까지 검증했고 전체 통합은 APP-460/462/464 뒤 pair
+
+---
+
+## Linear 원문 보존 (2026-10-18)
+
+갱신: 2026-10-18
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-461/프로젝트-명제-연결개념-요약과-agent-맥락-조회)
+
+삭제 전 조회한 기록이다. 본문·댓글의 완료 주장과 수치·설계가 현재에도 유효한지는 미확인이다. 사용자 정의 태그와 서식을 그대로 보존하기 위해 원문을 코드 블록에 넣었다. 첨부 파일 자체는 내려받지 않았고 첨부 링크·메타데이터를 보존했다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+이번 회의의 명제가 이전에 확정한 결정·할 일과 어떻게 이어지는지 제안합니다. 같은 확정 명제·관계 조회 계약을 agent도 사용해 ‘무엇을 정했나’뿐 아니라 ‘왜 이 작업이 생겼고 무엇이 바뀌었나’를 근거와 함께 읽게 합니다. 변경 대상은 heymoa-ai이며 정본과 권한 판정은 server가 소유합니다.
+
+## 하는 것
+
+- [ ] 이번 회의 명제 스냅샷과 같은 프로젝트의 현재 유효한 확정 명제·근거·승인 버전을 비교합니다. 미승인 후보와 회의 평가는 이전 사실의 근거로 쓰지 않습니다. 대체·철회된 결정은 현재 비교 대상에서 빼되 이력 조회에서는 보존합니다.
+- [ ] 결정은 신규·갱신(대체 후보)·공존·충돌을, 할 일은 추가·보강·완료·취소·재언급을 제안합니다. 기존 항목의 ID와 바뀌는 내용·담당·기한·상태를 특정하고, 서로 다른 일을 문장이 비슷하다는 이유만으로 합치지 않습니다.
+- [ ] 양쪽 명제 ID·revision, 양쪽 회의와 근거, 판단 이유, 적용 조건과 불확실성을 반환합니다. 재언급은 근거 추가일 뿐 상태 변경이나 새 할 일 생성이 아닙니다. 충돌의 최종 선택은 사람에게 남깁니다.
+- [ ] 비교 대상의 범위·버전을 식별하고 대상 수를 관측합니다. 인출 실패나 일부 결과만 받은 상태를 ‘이전 결정 없음’으로 취급하지 않습니다. 이전 승인본이 실제로 없는 첫 회의는 정상 빈 비교 집합으로 처리합니다.
+- [ ] agent가 확정 명제를 찾고, 명제 ID에서 승인된 관계와 연결된 명제·원본 근거를 읽는 최소 읽기 도구 경로를 제공합니다. 화면용 Markdown을 다시 파싱하거나 요약의 문장 유사도로 관계를 복원하지 않습니다.
+- [ ] agent 입력에 명제 ID·유효 상태·승인 버전과 관계 방향·의미·출처 경로를 유지합니다. 예를 들어 할 일에서 이를 낳은 결정, 그 결정의 배경 이슈, 해당 전사를 차례로 확인할 수 있어야 합니다.
+- [ ] 현재 사실 조회와 특정 회의의 analysis/평가 조회를 구분합니다. 후자는 초안·AI 평가 여부를 명시하며, 평가를 확정 사실 조회에 섞지 않습니다. 조회량 제한으로 잘린 경우 이어 읽을 방법과 잘림 여부를 전달합니다.
+- [ ] server가 허용한 프로젝트·명제·근거만 소비하고, 범위 밖 참조·접근 거절·조회 실패를 관계 없음으로 바꾸지 않습니다. 재시도·결과 재전달은 동일 실행의 결과로 추적합니다.
+
+## 프로젝트 개념 요약
+
+- [ ] 프로젝트 목적·범위, 핵심 개념·용어, 현재 방향과 남은 쟁점을 설명하는 요약을 생성합니다. 입력은 권한이 확인된 프로젝트 원본 설명과 현재 유효한 승인 명제·관계·근거이며, AI가 입력 구성과 의미 검증을 맡습니다.
+- [ ] 설명마다 원본 설명의 revision 또는 명제 ID·revision·근거를 연결하고, 요약 전체에 비교한 프로젝트 승인 버전과 생성 기준을 남깁니다. 미승인 회의 제안·평가·철회 또는 대체된 결정을 현재 사실로 섞지 않습니다.
+- [ ] 최초 조회와 원본·승인 버전 변경 후 갱신 요청을 지원합니다. 근거 부족은 요약 불가/범위 제한으로 표시하고, 조회 실패·불완전 입력은 정상 빈 프로젝트로 바꾸지 않습니다. 이전 요약을 근거 대신 재요약하지 않습니다.
+- [ ] agent가 요약과 원본 근거를 함께 읽게 합니다. 요약은 파생 설명이며 새 사실 명제·관계·자동 할 일로 승격하지 않습니다. 저장·최신 버전 판정은 <issue id="798eb565-974c-4939-9870-0371372281ad" href="https://linear.app/minswon/issue/APP-462/analysis-회의-단위-확정과-지식-그래프agent-조회-반영">APP-462</issue>, 화면은 <issue id="76c576d3-e0c7-4a6b-ad62-81865c1c4334" href="https://linear.app/minswon/issue/APP-464/명제-기반-analysis-회의-평가관계-검토확정-화면">APP-464</issue>가 맡습니다.
+
+## 안 하는 것
+
+* 이번 회의 안 연결과 평가 생성은 [APP-463](<https://linear.app/minswon/issue/APP-463>), 제안 저장은 [APP-460](<https://linear.app/minswon/issue/APP-460>), 확정 그래프와 조회 제공자는 [APP-462](<https://linear.app/minswon/issue/APP-462>)가 맡습니다.
+* AI가 관계를 승인하거나 이전 결정을 덮지 않습니다. 외부 Linear·GitHub 상태 변경, 프로젝트 간 자동 탐색, 새로운 벡터 DB·범용 GraphRAG 플랫폼은 범위 밖입니다.
+* 기존 내부 API 인증 문제 전체를 이 이슈에서 해결하지 않습니다. 새 조회 경로의 권한 검증을 생략하는 근거로도 쓰지 않습니다.
+
+## 완료 기준
+
+- [ ] 근거가 있는 프로젝트에서 목적·핵심 개념·현재 방향을 요약하고 각 설명의 원본을 추적할 수 있습니다. 승인본이 없는 프로젝트는 원본 설명으로 가능한 범위만 반환하며 없는 결정을 만들지 않습니다.
+- [ ] 결정 대체·철회·미승인 제안·근거 부족·원본 조회 실패 fixture에서 현재 사실과 이력·요약 불가·실패가 구분됩니다. 요약 실패가 회의 확정이나 명제 연결 비교 성공을 취소하지 않습니다.
+- [ ] 이전 결정과 달라진 새 결정의 대체·공존·충돌을 근거로 비교할 수 있고, 근거가 부족하면 불확실로 나옵니다.
+- [ ] 이전 할 일의 기한 보강·완료·단순 재언급이 구분되며, 재언급으로 상태 변경이 제안되지 않습니다.
+- [ ] 첫 회의의 빈 비교 집합은 성공하고, 조회 실패·불완전 조회는 신규 판정으로 이어지지 않습니다.
+- [ ] 읽기 계약 fixture에서 ‘이 작업은 왜 생겼나요?’에 필요한 작업 → 결정 → 이슈와 근거를 도구가 전달합니다. 미승인 관계·다른 프로젝트의 명제·AI 평가는 현재 사실에 섞이지 않습니다.
+- [ ] 오래된 결정은 이력 요청에서만 과거 상태로 식별되며, 현재 결정으로 제시되지 않습니다.
+- [ ] 새 도구의 DTO·렌더·응답 처리까지 계약 테스트로 검증합니다. 서버 제공자와의 실제 연결은 [APP-462](<https://linear.app/minswon/issue/APP-462>) 완료 후 통합 검증하며, 그전에는 사용자에게 기능을 열지 않습니다.
+
+---
+
+* 선행: 없음 — AI 입력·읽기 계약과 fixture를 먼저 확정합니다.
+* 후속: [APP-460](<https://linear.app/minswon/issue/APP-460>)
+* PRD: [PRO-34](<https://github.com/team-minswon/docs/blob/main/projects/PRO-34-%ED%9A%8C%EC%9D%98-%EA%B2%B0%EA%B3%BC-%ED%99%95%EC%A0%95%EA%B3%BC-%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8-%EC%97%B0%EA%B2%B0/prd.md>) — 명제의 analysis 직접 사용과 회의 평가는 이번 요청으로 추가된 범위이며, 기존 PRD·공유 계약에 이미 반영됐다는 뜻은 아닙니다.
+* 관련: [APP-500](<https://linear.app/minswon/issue/APP-500>) 내부 권한 경계. AI→server 계약 순서는 기존 PRO-34를 따르며 실제 제공자는 <issue id="798eb565-974c-4939-9870-0371372281ad" href="https://linear.app/minswon/issue/APP-462/analysis-검토-결과의-회의-단위-확정-저장">APP-462</issue>에서 연결합니다.
+
+Source: PRO-34-I01 · docs `projects/PRO-34-회의-결과-확정과-프로젝트-연결/docs/issues/PRO-34-I01-project-level-links.md`
+```
+
+### Linear 댓글 원문
+
+#### 댓글 9b997bdd-b90d-48c2-ba0d-8984f3dd3e2a
+
+```json
+{
+  "id": "9b997bdd-b90d-48c2-ba0d-8984f3dd3e2a",
+  "attachments": [],
+  "createdAt": "2026-09-09T09:31:33.629Z",
+  "updatedAt": "2026-09-09T09:31:33.577Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+⑤ 완료
+
+PR: https://github.com/team-minswon/heymoa-ai/pull/152 (squash `018ed8a1` → `pro-34/meeting-results-project-links`) · docs spec https://github.com/team-minswon/docs/pull/70 (병합 `28c3604`) · 계약 미러 https://github.com/team-minswon/docs/pull/71 (사람 검토 대기)
+
+**된 것**
+- 프로젝트 비교·개념 요약 생성과 단일 목적 실행 보관·callback 재전달. 실제 PG + 서버 export 원문 왕복으로 검증 (`tests/integration/test_*project*_exchange.py`)
+- 승인 지식 목록·상세·요약 읽기 도구와 관측, 승인 버전을 유지하는 이어 읽기 (`tests/unit/infrastructure/tools/test_project_knowledge.py`)
+- 서버 action-context 읽기 어댑터와 export fixture. 계약 checkpoint(서버 3ff3d063·docs f81648e)와 대조
+- 검사 넷 + 전체 pytest 3,108 통과(eval·pair 제외). Codex 전체 범위 교차 리뷰 P1·P2 0
+
+**안 된 것**
+- 액션 아이템 담당·기한·내용 제안 lane: 서버와 합의해 보류. `parked/app-461/action-item-proposal` 보관. 필요 시 비교 additions의 담당·기한 원문을 서버가 읽음
+- 다단계 그래프 읽기와 프로젝트 간 연결·정제 제안: APP-565(AI) · APP-563(서버 계약)
+- pair 검사: server 이미지 재빌드 뒤 실행. 승인 → 다음 회의 비교 통합은 APP-460/462/464 뒤
+- 계약 미러 docs #71은 사람이 병합해야 `test_contract.py`가 새 경로를 대조합니다
+
+**설계와 달라진 것**
+- 선택적 재분석(화자 결과 뒤 재요청)을 구현하지 않았습니다. 서버에 그 시점이 없어 트리거 없이 사람이 입력합니다. spec 「화자 결과의 독립 처리와 선택적 재분석」 구현 결과 절에 기록
+- 다단계 읽기는 APP-461 완료 범위에서 APP-565로 이관. spec 「Agentic RAG의 그래프 읽기」 구현 결과 절
+```
+
+#### 댓글 37775f39-aff9-4855-b126-5c3a8526f659
+
+```json
+{
+  "id": "37775f39-aff9-4855-b126-5c3a8526f659",
+  "attachments": [],
+  "createdAt": "2026-09-09T09:08:44.786Z",
+  "updatedAt": "2026-09-09T09:13:05.415Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+마무리 정리 (2026-09-09)
+
+- 액션 아이템 판단 lane(ACTION_ITEM_UPDATE)은 서버와 합의해 보류합니다. 검토 항목의 담당·기한은 사람이 검토 화면에서 입력하고, 필요해지면 비교 결과 additions 의 `assigneeText`/`dueText` 두 필드(AI callback 에 이미 있음)를 서버가 읽는 것으로 대체합니다. 구현은 heymoa-ai `parked/app-461/action-item-proposal` 브랜치에 보관했고, 서버 `GET …/action-context` 어댑터와 export fixture 는 PR #152 에 남깁니다(소비자 없음).
+- 남은 후속은 둘로 냈습니다. AI: APP-565(다단계 읽기 Graph Retriever + 프로젝트 간 연결·정제 제안), 서버: APP-563(일괄 확장 조회 + 제안 저장 계약). 회의 제목·요약 영역은 화면이 요구할 때 별도로 냅니다.
+- 이 이슈는 PR #152(프로젝트 비교·개념 요약·승인 지식 조회 도구·문맥 읽기 어댑터)로 닫습니다.
+```
+
+#### 댓글 4e0a7939-bf4d-440c-b4d8-58952ce75aec
+
+```json
+{
+  "id": "4e0a7939-bf4d-440c-b4d8-58952ce75aec",
+  "attachments": [],
+  "createdAt": "2026-09-09T06:22:36.707Z",
+  "updatedAt": "2026-09-09T06:22:36.658Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "2180196e-15f1-4fb9-bad3-a6c546370cbe",
+    "name": "minswon"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+설계 변경: 사용자 요청으로 독립 화자 처리와 분석 산출물의 입력 의존성을 spec에 보강했습니다.
+
+- Server는 실제 화자 처리 대상·매핑 결과를 저장하고 AI가 입력 변경 영향과 재검증·재생성 대상을 판단합니다. 표시 갱신과 의미 재생성을 구분합니다.
+- 변경 입력은 새 실행으로 추적하며 재사용 결과의 원 생성 기준을 보존합니다. 기존 동일 입력 retainedResults 계약을 변경 입력에 그대로 적용하지 않습니다. 산출물별 준비 계약 검증 전에는 기존 source binding gate를 유지합니다.
+- 제목·회의 요약·평가·kind별 정리·클러스터·그래프 정제·프로젝트 간 연결과 후속 프로젝트 제안을 목표 설계에 포함했습니다. 승인 사실과 AI 제안, 프로젝트 연결 제안과 실제 프로젝트 생성은 구분합니다.
+- APP-460/463/462의 소유 계약 반영, 변경 통지·재요청 wire, 다중 프로젝트 승인 경계는 열린 항목입니다. 이번 변경은 문서이며 전체 기능 구현·머지 완료가 아닙니다.
+
+spec: docs/app-461/project-analysis @ 6ff9169
+[설계 문서](https://github.com/team-minswon/docs/blob/6ff9169/projects/PRO-34-회의-결과-확정과-프로젝트-연결/spec/APP-461/spec.md)
+문서 diff 검사 통과, 코드 테스트는 실행하지 않았습니다.
+```
+
+#### 댓글 b9a0a2c6-f6bb-4928-867b-8a0be1839e44
+
+```json
+{
+  "id": "b9a0a2c6-f6bb-4928-867b-8a0be1839e44",
+  "attachments": [],
+  "createdAt": "2026-09-08T11:55:26.307Z",
+  "updatedAt": "2026-09-08T11:55:25.845Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "2180196e-15f1-4fb9-bad3-a6c546370cbe",
+    "name": "minswon"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+① 착수
+
+PRO-34 전체 구현 지시에 따라 프로젝트 비교·개념 요약·승인 지식 읽기 구현을 진행합니다. spec은 docs `docs/app-461/project-analysis @2ae5e41`, 계획은 AI `feat/app-461/project-analysis @eb012e2`의 `docs/issues/APP-461-project-analysis/plan.md`입니다.
+
+APP-463 PR #151이 PRO 브랜치에 병합되면 계획 브랜치를 갱신하고 값 계약 → 생성 → 실행 보관 → HTTP → agent 읽기 순서로 구현합니다. APP-462 owner `81b9043`의 내용 변경·이력·CAS 계약을 확인했습니다. 실제 서버 API 및 신규 통합 검증은 아직 완료되지 않았습니다.
+```
+
+#### 댓글 7c1ef314-4fd5-4708-8f5d-6a3e7381fda9
+
+```json
+{
+  "id": "7c1ef314-4fd5-4708-8f5d-6a3e7381fda9",
+  "attachments": [],
+  "createdAt": "2026-09-08T11:46:07.095Z",
+  "updatedAt": "2026-09-08T11:46:06.296Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "2180196e-15f1-4fb9-bad3-a6c546370cbe",
+    "name": "minswon"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+③ 설계 변경
+
+APP-462 owner spec의 승인항목·업무 상태·버전과 목록/상세 이어 읽기 경계를 확인했습니다. 담당·기한은 nullable 원문 문자열로 보관하고 필드 부재/명시적 null/문자열을 구분합니다. 기존 업무의 내용 보강도 기대 revision에 대한 명시적 값 변경이며 관계 kind 해석으로 적용하지 않습니다.
+
+이번 회의 비교는 원본과 별도인 사람 검토본을 읽고 APPROVED/REVIEW 참조를 구분합니다. 선택적 원본 출처가 없는 추가 항목에 가짜 원본 ID를 만들지 않습니다. 비교와 개념 요약은 계속 독립 요청입니다.
+
+Spec: `docs/app-461/project-analysis @ 2ae5e41`
+제공자 경계: `docs/app-462/approved-knowledge @ 461583b`
+실제 server endpoint·승인 통합은 아직 없으며 다음 구현 계획과 계약 fixture에서 연결합니다.
+```
+
+#### 댓글 a9bdcbd7-2beb-4532-bbe7-db0910da97fe
+
+```json
+{
+  "id": "a9bdcbd7-2beb-4532-bbe7-db0910da97fe",
+  "attachments": [],
+  "createdAt": "2026-09-08T11:05:48.487Z",
+  "updatedAt": "2026-09-08T11:05:48.452Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "2180196e-15f1-4fb9-bad3-a6c546370cbe",
+    "name": "minswon"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+② 설계 확정
+
+PRO-34 전체 완료 요청에 따라 프로젝트 비교와 개념 요약을 독립 요청으로 설계했습니다. 열린 관계의 설명과 승인 때 적용할 명시적 값 변경을 분리해 새 관계 이름이 서버 상태 분기를 요구하지 않게 합니다. 승인항목·업무 상태·프로젝트 원본 revision과 승인 버전은 APP-462의 신규 저장 계약이며 기존 Proposal 상태를 재사용하지 않습니다.
+
+Spec: [프로젝트 명제 비교와 개념 요약](https://github.com/team-minswon/docs/blob/22ef403/projects/PRO-34-회의-결과-확정과-프로젝트-연결/spec/APP-461/spec.md)
+브랜치: `docs/app-461/project-analysis` · SHA: `22ef403`
+
+AI 입력·의미 검증과 서버 권한·원본 사실·승인 CAS 경계를 유지합니다. 서버 제공자의 실제 경로·담당/기한 타입·통합 검증은 아직 미확정이며 다음 계획과 계약에서 맞춥니다. 새 GraphRAG·worker·outbox·프로젝트 간 탐색은 추가하지 않습니다.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-461",
+  "uuid": "995b79c1-f069-47e6-8bd2-d297ca8a5b16",
+  "title": "프로젝트 명제 연결·개념 요약과 agent 맥락 조회",
+  "priority": {
+    "value": 2,
+    "name": "High"
+  },
+  "url": "https://linear.app/minswon/issue/APP-461/프로젝트-명제-연결개념-요약과-agent-맥락-조회",
+  "gitBranchName": "feature/app-461-프로젝트-명제-연결개념-요약과-agent-맥락-조회",
+  "createdAt": "2026-08-20T02:59:17.301Z",
+  "updatedAt": "2026-09-14T12:39:45.461Z",
+  "archivedAt": null,
+  "completedAt": "2026-09-09T12:30:57.408Z",
+  "startedAt": "2026-09-08T11:50:05.751Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-ai",
+    "Feature"
+  ],
+  "attachments": [
+    {
+      "id": "e9658f38-9ef9-4e34-b2a9-34febe519a10",
+      "title": "[APP-461] openapi3-ai 계약 미러 — 프로젝트 분석 접수·callback",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/71"
+    },
+    {
+      "id": "74b07182-267f-47a8-87f7-50c73bd27bcb",
+      "title": "[APP-461] 프로젝트 명제 연결·개념 요약 spec 구현 반영",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/70"
+    },
+    {
+      "id": "7bcc4c04-e065-4194-8574-d5cfe8019ad5",
+      "title": "리뷰 회차 기록 review.md",
+      "subtitle": "",
+      "url": "https://github.com/team-minswon/heymoa-ai/blob/018ed8a1c2548dceefe9ff20070f482c7a8357b6/docs/issues/APP-461-project-analysis/review.md"
+    },
+    {
+      "id": "3ff2eb98-bcea-42bf-953b-1b2b3b209315",
+      "title": "아티팩트 artifact.html (squash 018ed8a1)",
+      "subtitle": "",
+      "url": "https://github.com/team-minswon/heymoa-ai/blob/018ed8a1c2548dceefe9ff20070f482c7a8357b6/docs/issues/APP-461-project-analysis/artifact.html"
+    },
+    {
+      "id": "870a7449-3328-481f-a0e3-547cbc0b3e0b",
+      "title": "[APP-461] 프로젝트 비교·개념 요약과 승인 지식 조회",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-ai/pull/152"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "1a84957b-42f3-41b0-a825-cb56849ce7b3",
+        "name": "Backlog",
+        "type": "backlog"
+      },
+      "startedAt": "2026-08-20T02:59:17.301Z",
+      "endedAt": "2026-09-06T00:48:53.940Z"
+    },
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-09-06T00:48:53.940Z",
+      "endedAt": "2026-09-08T11:50:05.762Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-09-08T11:50:05.762Z",
+      "endedAt": "2026-09-09T09:18:10.829Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-09-09T09:18:10.829Z",
+      "endedAt": "2026-09-09T09:28:56.629Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-09-09T09:28:56.629Z",
+      "endedAt": "2026-09-09T12:30:57.441Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-09-09T12:30:57.441Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "이민형",
+  "createdById": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "assignee": "이민형",
+  "assigneeId": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "project": "[PRO-34] 회의 결과 확정과 프로젝트 연결",
+  "projectId": "0b1f2bfb-dc90-44c3-bdd9-158251cae8c2",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "08dcd848-26c0-4f17-8c0d-863746397bfc",
+  "relations": {
+    "blocks": [
+      {
+        "id": "APP-460",
+        "title": "명제 기반 analysis·회의 평가 저장과 연결 검토"
+      }
+    ],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-563",
+        "title": "회의 뒤 분석 흐름의 서버 계기와 이력 — 화자 분리 완료 요청 · 담당·기한 구조화 · 검토에서 고르는 확정 · 구형 분석 생성 제거"
+      },
+      {
+        "id": "APP-464",
+        "title": "회의 뒤 검토 화면 — 요약 · 그래프 · 섹션별 항목 관리 · 수정 기록 · 전체 할 일"
+      },
+      {
+        "id": "APP-462",
+        "title": "analysis 회의 단위 확정과 지식 그래프·agent 조회 반영"
+      },
+      {
+        "id": "APP-604",
+        "title": "회의 뒤 최종 요약 재구성 — 제목감 헤드라인 · 회의록 정리 · 안건 요약 간소화 · 회의 안 안건 연결 · 화자 분리 뒤 충돌 판정 · 병렬 구조"
+      },
+      {
+        "id": "APP-605",
+        "title": "에이전트 채팅 lane 고도화 — 탐색 구조 · 한국어 검색 · 웹과 Guardrail"
+      },
+      {
+        "id": "APP-577",
+        "title": "회의 명제 클러스터와 명제 기반 요약 영역"
+      },
+      {
+        "id": "APP-569",
+        "title": "회의 뒤 분석의 AI 판정 — 담당·기한 매핑 · 충돌 리트리버 · 회의 간 관계 연결 · 커뮤니티"
+      },
+      {
+        "id": "APP-568",
+        "title": "승인 지식 관계 확장 조회 API — frontier 묶음의 홉 제한 관계·끝점 · 승인 판 CAS"
+      },
+      {
+        "id": "APP-565",
+        "title": "승인 지식 후속 — 다단계 읽기 Graph Retriever와 프로젝트 간 연결·정제 제안"
+      },
+      {
+        "id": "APP-463",
+        "title": "명제 기반 회의 맥락 보강 — 회의 안 연결 제안·회의 평가"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

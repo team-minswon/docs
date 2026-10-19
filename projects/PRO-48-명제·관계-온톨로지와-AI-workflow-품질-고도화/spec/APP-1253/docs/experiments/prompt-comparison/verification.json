@@ -1,0 +1,20 @@
+{
+  "record_replay_cases_identical": true,
+  "cassette_digest_identical": true,
+  "replay_misses": [],
+  "frozen_inputs_plan_manifest_runner_unchanged": true,
+  "prompt_hashes_match": true,
+  "request_model_outputcap_noheaders": true,
+  "same_source_and_candidate_agenda_renderings": true,
+  "actual_cost_by_arm": {
+    "baseline": "0.003782175",
+    "deletion": "0.003618765"
+  },
+  "record_calls_by_arm": {
+    "baseline": 13,
+    "deletion": 13
+  },
+  "input_unchanged_all": true,
+  "expected_record_exit": 1,
+  "expected_replay_exit": 1
+}

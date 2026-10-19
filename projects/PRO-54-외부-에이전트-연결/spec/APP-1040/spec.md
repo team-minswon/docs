@@ -104,3 +104,288 @@
 - [ ] 설정의 두 메뉴가 「MCP 관리」·「내 MCP 연결」이고 각 화면을 연다(컴포넌트 시험·e2e)
 - [ ] 허용 스위치가 「MCP 연결 허용」이고, 끄면 내 연결의 끊긴 사유와 선택 상자에 MCP 문구가 보인다(e2e)
 - [ ] `pnpm test:run && pnpm verify`·`pnpm test:e2e`·OAuth e2e 가 통과한다
+
+---
+
+## Linear 원문 보존 (2026-10-18)
+
+갱신: 2026-10-18
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-1040/외부-에이전트-동의초대-화면의-옛-머리글과-설정-메뉴-이름-정리-web)
+
+삭제 전 조회한 기록이다. 본문·댓글의 완료 주장과 수치·설계가 현재에도 유효한지는 미확인이다. 사용자 정의 태그와 서식을 그대로 보존하기 위해 원문을 코드 블록에 넣었다. 첨부 파일 자체는 내려받지 않았고 첨부 링크·메타데이터를 보존했다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 제품 결과
+
+Claude·Codex·ChatGPT 에서 HeyMoa 를 연결할 때 열리는 동의 화면과 초대 화면이 지금 HeyMoa 화면처럼 보이고 메뉴 없이 카드에만 집중된다. 설정에서는 팀이 관리하는 메뉴와 내 연결 메뉴가 이름만 보고 갈린다.
+
+## 왜 필요한가
+
+* **동의·초대 화면이 옛 랜딩 머리글을 쓴다** — `/oauth/consent`·`/invite` 위에 옛 마케팅 Navbar(떠 있는 알약, 「회의 정리·근거 확인」, 「대시보드로 이동」)와 옛 푸터가 붙는다. <issue id="9d8e6266-0184-4d09-a8a0-664eb9361263" href="https://linear.app/minswon/issue/APP-931/랜딩을-회의-종류별-카드판새-시안으로-바꾸기-web">APP-931</issue>·934 로 랜딩·약관이 새 상단 바로 바뀐 뒤 이 화면만 남았다. 연결 도중 메뉴를 누르면 흐름 밖으로 나간다.
+* **설정에 「외부 에이전트」가 둘이다** — 워크스페이스 그룹(<issue id="fb23469f-a6d0-4c2f-958f-82446e0f5484" href="https://linear.app/minswon/issue/APP-941/워크스페이스-외부-에이전트-관리-화면과-막힘-표시-web">APP-941</issue>, 허용 스위치·관리자 목록)과 계정 그룹(<issue id="418d930e-f5ab-4879-966b-6c6470a16866" href="https://linear.app/minswon/issue/APP-804/설정에서-외부-에이전트-연결을-만들고-사용-내역을-보고-회수한다-web">APP-804</issue>, 내 연결)이 같은 이름이라 어느 쪽인지 메뉴만 보고 알 수 없다.
+* **워크스페이스 쪽 설명이 어렵다** — 「팀이 외부 에이전트 연결을 허용할지 정하고 열린 연결을 관리합니다.」
+* **동의 카드가 작고 일반 로봇 아이콘을 쓴다** — 무엇에 연결하는지(HeyMoa)가 카드에서 드러나지 않는다.
+
+## 하는 것
+
+- [ ] `/oauth/*`·`/invite` 머리글을 메뉴 없이 HeyMoa 로고와 「로그아웃」만, 발을 「이용약관 · 개인정보 처리방침」만 두는 것으로 바꾼다(로그아웃은 다른 계정으로 바꿀 유일한 길이라 남긴다)
+- [ ] 동의·로그인 카드의 로봇 아이콘을 HeyMoa 로고로, 카드와 글자·입력칸·버튼을 한 단계 키운다(초대 카드도 같은 틀이라 같이)
+- [ ] 설정 메뉴와 화면 제목을 워크스페이스 「MCP 관리」, 계정 「내 MCP 연결」로 바꾸고, 제목 아래 설명은 「Claude·ChatGPT 같은 AI 앱」으로 풀어 쓴다
+- [ ] 허용 스위치와 그에 따른 문구(꺼짐 표시·차단 안내·끊긴 사유)를 「MCP 연결」로, 동의 화면의 「이 에이전트가」를 「이 앱이」로 맞춘다
+
+## 안 하는 것
+
+* 연결 방식·server·계약 — 화면 문구와 틀만 바꾼다
+* 「내 MCP 연결」 화면 안쪽의 나머지 「에이전트」 문구(빈 목록·끊기 확인·사용 내역) — 다음에 본다
+* server 가 주는 오류 문구(「에이전트에서 다시 연결해 주세요」)
+
+## 완료 기준
+
+- [ ] `/oauth/consent`·`/invite` 에 마케팅 메뉴가 없고 로고·로그아웃·약관 링크만 있다(컴포넌트 시험)
+- [ ] 설정의 두 메뉴가 「MCP 관리」·「내 MCP 연결」로 각 화면을 연다(컴포넌트 시험·e2e)
+- [ ] `pnpm test:run && pnpm verify`·`pnpm test:e2e`·OAuth e2e 가 통과한다
+
+## 의존 관계
+
+* 선행: 없음
+* 후속: 없음
+
+## 관련 문서
+
+* PRD: docs `projects/PRO-54-외부-에이전트-연결/prd.md`
+* 이전 화면: docs `projects/PRO-54-외부-에이전트-연결/spec/APP-941/spec.md`(관리 화면), `spec/APP-1031/spec.md`(안내 카드)
+```
+
+### Linear 댓글 원문
+
+#### 댓글 b756e29a-2f28-4f06-bf11-da7bc22f11bb
+
+```json
+{
+  "id": "b756e29a-2f28-4f06-bf11-da7bc22f11bb",
+  "attachments": [],
+  "createdAt": "2026-10-09T06:07:22.170Z",
+  "updatedAt": "2026-10-09T06:07:22.156Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+머지: [`2333505`](https://github.com/team-minswon/heymoa-web/commit/23335053270895dfb13df74577066603e6bb5b4c) — `dev`·`main`, Vercel Production 성공(15:06 KST)
+
+**된 것**
+- `/oauth/*`·`/invite` 에 옛 마케팅 Navbar·Footer 대신 HeyMoa 로고와 「로그아웃」만 있는 머리글, 「이용약관 · 개인정보 처리방침」 발이 섭니다. 운영 `/oauth/consent` 응답(200)에 약관 링크가 있고 「회의 정리」·「대시보드로 이동」이 없는 것을 확인했습니다.
+- 동의·로그인 카드의 머리 표시가 HeyMoa 로고이고, 카드 폭 480·글자 16·선택칸 44·버튼 40 으로 커졌습니다. 같은 틀의 초대 카드도 같이 커졌습니다. MSW 화면(데스크톱·390px)에서 Claude·Codex 요청으로 확인했습니다.
+- 설정 메뉴가 워크스페이스 「MCP 관리」, 계정 「내 MCP 연결」로 갈리고, 허용 스위치·꺼짐 표시·차단 안내·끊긴 사유가 「MCP 연결」로 바뀌었습니다(컴포넌트 시험·e2e).
+- 검증: test:run 2,190 · verify · e2e 92 · OAuth e2e 4, codex 리뷰 1회(지적 없음)
+
+**안 된 것**
+- 로그인한 상태의 운영 동의 화면과 설정 화면은 사용자가 확인할 차례입니다.
+- 「내 MCP 연결」 화면 안쪽의 「에이전트」 문구(빈 목록·끊기 확인·사용 내역)와 server 가 주는 「에이전트에서 다시 연결해 주세요」는 spec 「범위 밖」대로 남았습니다.
+
+**설계와 달라진 것**
+- 없습니다.
+```
+
+#### 댓글 29cd1000-a33d-4232-a1b1-8a8cd9f33bc5
+
+```json
+{
+  "id": "29cd1000-a33d-4232-a1b1-8a8cd9f33bc5",
+  "attachments": [],
+  "createdAt": "2026-10-09T05:56:48.340Z",
+  "updatedAt": "2026-10-09T05:56:48.312Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+착수합니다. spec: docs `projects/PRO-54-외부-에이전트-연결/spec/APP-1040/spec.md` @ `3f7cd7b`
+
+- 순서:
+  1. 동의·초대 화면 틀 — 경로 규칙 `isFocusChromeRoute`, 로고·로그아웃 머리글과 약관 발
+  2. 동의·로그인·초대 카드 — HeyMoa 로고, 한 단계 큰 글자·선택칸·버튼, 「이 앱이」
+  3. 설정 이름·문구 — 「MCP 관리」·「내 MCP 연결」, 스위치·차단 문구, 랜딩 설정 그림
+- 사용자와 로컬 목 화면으로 먼저 확인한 변경을 `feat/app-1040/focus-chrome-mcp-names`(← `pro-54/외부-에이전트-연결` ← `dev` `0377487`)로 옮깁니다.
+- 마지막에 `pnpm test:run && pnpm verify`·`pnpm test:e2e`·OAuth e2e 와 codex 리뷰를 거쳐 dev·main 으로 넣습니다.
+```
+
+#### 댓글 5efe18a5-eda1-43c4-8812-6a1adfbd1a1a
+
+```json
+{
+  "id": "5efe18a5-eda1-43c4-8812-6a1adfbd1a1a",
+  "attachments": [],
+  "createdAt": "2026-10-09T05:53:40.598Z",
+  "updatedAt": "2026-10-09T05:53:40.536Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+설계를 정했습니다. spec: [docs#203](https://github.com/team-minswon/docs/pull/203) — `projects/PRO-54-외부-에이전트-연결/spec/APP-1040/spec.md`
+
+**정한 것**
+- 동의(`/oauth/*`)·초대(`/invite`) 화면의 옛 마케팅 메뉴를 걷고, HeyMoa 로고와 「로그아웃」만 있는 머리글, 약관 링크만 있는 발을 둡니다. 로그아웃은 다른 계정으로 바꿀 유일한 길이라 남깁니다.
+- 동의·로그인 카드의 머리 표시를 HeyMoa 로고로 바꾸고, 카드·글자·입력칸·버튼을 한 단계 키웁니다. 같은 틀의 초대 카드도 같이 키웁니다.
+- 설정의 두 「외부 에이전트」 메뉴를 워크스페이스 「MCP 관리」, 계정 「내 MCP 연결」로 바꿉니다. 사용자가 상대편 앱(claude.ai 커넥터, ChatGPT 개발자 모드, `mcp add`)에서 보는 말과 맞춘 것이고, 제목 아래 설명은 「Claude·ChatGPT 같은 AI 앱」으로 풀어 씁니다.
+- 허용 스위치와 그 결과 문구(꺼짐 표시·차단 안내·끊긴 사유)는 「MCP 연결」로, 동의 카드의 「이 에이전트가」는 「이 앱이」로 맞춥니다.
+
+**일부러 안 하는 것**
+- 연결 방식·server·계약 변경
+- 「내 MCP 연결」 화면 안쪽에 남은 「에이전트」 문구(빈 목록·끊기 확인·사용 내역)
+- server 가 주는 문구, docs 의 제품 용어 「외부 에이전트」
+- `/mock-oauth`·`/settings/integrations` 의 옛 머리글
+
+결정은 운영 화면을 본 사용자 피드백에서 시작해, 동의 화면 시안 셋과 이름 후보, 다른 서비스(Notion·GitHub·Google·Slack)의 이름을 비교해 확인했습니다.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-1040",
+  "uuid": "49610053-7cb1-4add-bdc2-46a630485de9",
+  "title": "외부 에이전트 동의·초대 화면의 옛 머리글과 설정 메뉴 이름 정리 (web)",
+  "priority": {
+    "value": 0,
+    "name": "No priority"
+  },
+  "url": "https://linear.app/minswon/issue/APP-1040/외부-에이전트-동의초대-화면의-옛-머리글과-설정-메뉴-이름-정리-web",
+  "gitBranchName": "feature/app-1040-외부-에이전트-동의초대-화면의-옛-머리글과-설정-메뉴",
+  "createdAt": "2026-10-09T05:50:55.417Z",
+  "updatedAt": "2026-10-09T06:07:20.567Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-09T05:54:59.486Z",
+  "startedAt": "2026-10-09T05:53:35.968Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-web",
+    "Improvement"
+  ],
+  "attachments": [
+    {
+      "id": "32c43775-410d-44f7-8545-97f2a8b2f56d",
+      "title": "[APP-1040] 동의·초대 화면 머리글과 설정 MCP 메뉴 이름 설계",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/203"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-09T05:50:55.417Z",
+      "endedAt": "2026-10-09T05:53:35.968Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-09T05:53:35.968Z",
+      "endedAt": "2026-10-09T05:54:59.486Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-09T05:54:59.486Z",
+      "endedAt": "2026-10-09T05:55:26.048Z"
+    },
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-09T05:55:26.048Z",
+      "endedAt": "2026-10-09T05:56:46.282Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-09T05:56:46.282Z",
+      "endedAt": "2026-10-09T06:07:20.560Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-09T06:07:20.560Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "한지원",
+  "createdById": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+  "assignee": "한지원",
+  "assigneeId": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+  "project": "[PRO-54] 외부 에이전트 연결",
+  "projectId": "9c293be4-c07f-45c0-adc9-66ee94e28a77",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "696183c3-d16d-46db-be01-647f95ad40f6",
+  "relations": {
+    "blocks": [],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-1031",
+        "title": "외부 에이전트 연결 안내 카드의 앱별 단계 개편 (web)"
+      },
+      {
+        "id": "APP-804",
+        "title": "설정에서 외부 에이전트 연결을 만들고, 사용 내역을 보고, 회수한다 (web)"
+      },
+      {
+        "id": "APP-941",
+        "title": "워크스페이스 외부 에이전트 관리 화면과 막힘 표시 (web)"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

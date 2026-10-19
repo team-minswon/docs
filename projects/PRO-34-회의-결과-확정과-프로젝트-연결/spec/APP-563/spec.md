@@ -313,3 +313,999 @@ Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 �
 - 리뷰: P1 없음, P2 넷 반영. 반려한 둘은 「전송이 실패한 같은 판은 같은 판으로 재요청되지 않는다」(스위퍼·사람 재요청 경로가 이 이슈 밖)와 「Handler → Service 방향 역행」(리네임이 정답이나 파일 여섯을 건드려 범위 초과)이다.
 - 남은 것: 계기가 executor 큐 포화나 재배포로 사라지면 줍는 코드가 없다(회의 분석과 같은 선택이고 조회의 「오래됨」이 드러낸다). 한 프로젝트가 하루 20회를 넘으면 완료 시점 재확인(생성이 끝났는데 판이 더 갔으면 한 번 더 요청)으로 접는다. 확인 질의는 `project_analysis_requests` 에서 `purpose = 'CONCEPT_SUMMARY'` 인 최근 1일 행을 프로젝트별로 센다. heymoa-ai 짝 검사에 개념 요약 왕복을 더하는 것은 APP-569 몫이다.
 - PR: heymoa-server#203. `pro-34/회의-결과-확정과-프로젝트-연결` 에 squash `079e8a82`.
+
+---
+
+## Linear 원문 보존 (2026-10-18)
+
+갱신: 2026-10-18
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-563/회의-뒤-분석-흐름의-서버-계기와-이력-화자-분리-완료-요청-담당기한-구조화-검토에서-고르는-확정-구형-분석-생성-제거)
+
+삭제 전 조회한 기록이다. 본문·댓글의 완료 주장과 수치·설계가 현재에도 유효한지는 미확인이다. 사용자 정의 태그와 서식을 그대로 보존하기 위해 원문을 코드 블록에 넣었다. 첨부 파일 자체는 내려받지 않았고 첨부 링크·메타데이터를 보존했다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+heymoa-server `pro-34` 브랜치에는 회의 분석·비교 요청을 보관하고 AI 로 보내는 코드, 콜백 수신, 확정 때의 입력 대조가 모두 있습니다. 그런데 운영 경로에서 요청을 만드는 호출이 없습니다. `CaptureMeetingAnalysisRequestService`·`CaptureProjectComparisonRequestService` 와 두 dispatch 핸들러를 `src/main` 에서 부르는 곳이 0 이고, 테스트만 부릅니다. 화자 분리가 끝나도 이벤트가 나지 않고, 검토본은 사용자가 열 때만 만들어지며, 승인 지식의 관계는 이력 없이 `current` 플래그로 덮어씁니다. 챗봇 노트 맥락은 여전히 구형 3섹션 분석 결과를 읽습니다.
+
+이 이슈가 끝나면 회의를 끝낸 뒤 사람은 검토에서 고치고 저장만 누르면 회의 간 관계 연결까지 흐름이 이어집니다. 원본, 사람이 고친 내용, 관계 변경이 모두 저장 시간 순으로 남습니다.
+
+## 하는 것
+
+설계는 ③ 댓글(2026-09-11)대로 간소화안으로 바뀌었습니다. 아래는 바뀐 범위입니다.
+
+- [ ] 화자 분리 결과가 `SUCCEEDED` 로 저장되면(화자 분리 잡이 없는 노트는 회의 종료 때) 커밋 뒤 회의 분석 요청을 보관하고 AI 로 보냅니다. 순차입니다
+- [ ] 요청에 분석 기준 날짜(회의 종료 날짜, `Asia/Seoul`)·프로젝트 판·참여자·사전 안건·SUMMARY 영역을 싣습니다
+- [ ] 분석 결과(담당·기한, 프로젝트 관계, 기존 할 일 변경 제안)를 받아 성공 콜백이 검토본 1판을 만들고, 검토 조회에 대체·할 일 변경 제안을 싣습니다
+- [ ] 담당은 사람·회의 라벨·없음, 기한은 날짜로 저장하고 담당은 조회 때 풉니다
+- [ ] 사람이 검토에서 대체(끝낼 노드)와 기존 할 일 변경을 고르고, 확정 한 트랜잭션이 검토본 동결·할 일 승격·노드 종료·분석 관계 저장·프로젝트 판 +1 을 씁니다. 원장 대조로 거절하지 않습니다
+- [ ] 사람의 할 일 생성·수정·목록·이력 API 와 노트 사전 안건 API 를 둡니다
+- [ ] 흐름 상태를 조회 때 계산하고, 회의 시작자가 분석을 재요청합니다
+- [ ] 챗봇 노트 맥락은 새 노트에서 검토본·요약·할 일 상태를(확정 전이면 승인 전 표시), 지난 노트에서 구형 결과를 읽기 전용으로 읽습니다
+- [ ] 구형 3섹션 분석 생성 경로·확정 전 비교(COMPARISON)·action-context·부분 재생성을 제거합니다. 구형 결과 행과 `GET analyses/latest` 는 남깁니다
+- [ ] docs spec 과 `openapi3-server.yml` 미러에 반영합니다
+
+## 안 하는 것
+
+* 담당·기한 매핑, 대체·할 일 변경 판정, 회의 간 관계의 의미 판단은 AI 가 맡습니다(<issue id="ec3fc0a1-e0dd-4748-be17-ea1edbd29ee3" href="https://linear.app/minswon/issue/APP-569">APP-569</issue>)
+* 검토·확정·할 일·사전 안건 화면은 web 이 맡습니다(<issue id="76c576d3-e0c7-4a6b-ad62-81865c1c4334" href="https://linear.app/minswon/issue/APP-464">APP-464</issue>)
+* 확정 뒤 재점검·편입, 사람의 관계 수락·기각, 검토 항목 수정 이력 표는 설계 변경으로 폐기했습니다(③ 댓글)
+* 화자 분리가 실패한 노트의 화자 분리 복구는 뒤로 미뤘습니다. 재요청은 분석만 다시 요청합니다
+* 유효 기간(valid time), 커뮤니티, 확정 뒤 재확정은 넣지 않습니다
+* 이 이슈의 옛 범위였던 프로젝트 간 연결·다음 프로젝트·정제 제안 저장은 폐기했습니다
+
+## 완료 기준
+
+- [ ] 회의를 끝내고 화자 분리 성공을 흉내 내면 사람 조작 없이 분석 요청이 보관·전송되고, 성공 콜백 뒤 검토본이 생깁니다
+- [ ] 검토 항목을 고친 뒤 확정해도 거절되지 않고, 확정이 할 일 승격·노드 종료·관계 저장·프로젝트 판 +1 을 씁니다
+- [ ] 끝낸 노드에 닿은 관계는 현재 조회에서 빠지고 이력에 남습니다
+- [ ] 같은 콜백 재전달은 하나로 수렴하고, 늦게 온 옛 요청 콜백은 흐름 상태와 검토본을 바꾸지 않습니다
+- [ ] 구형 분석 생성 경로 없이 새 노트의 챗봇 노트 맥락은 새 결과를, 구형 결과만 있는 지난 노트는 구형 결과를 돌려줍니다
+- [ ] 세부 기준은 spec 「성공 기준」입니다
+
+## 위험과 열린 질문
+
+* 분석 상한 30분은 잠정값입니다. dev 실제 회의 시간을 보고 정합니다
+* 판정 실패를 분석 실패로 두는 <issue id="ec3fc0a1-e0dd-4748-be17-ea1edbd29ee3" href="https://linear.app/minswon/issue/APP-569/회의-뒤-분석의-ai-판정-담당기한-매핑-충돌-리트리버-회의-간-관계-연결-커뮤니티">APP-569</issue> 결정은 사용자 확인이 남았습니다
+* 세 서비스를 함께 띄우는 시나리오 검증은 PRO-34 밖이라, 병합 전 관문은 서버 테스트뿐입니다
+* 모든 변경은 `pro-34` 가 dev 에 병합될 때 한 번에 들어갑니다
+
+---
+
+* 선행: 없음
+* 후속: <issue id="ec3fc0a1-e0dd-4748-be17-ea1edbd29ee3" href="https://linear.app/minswon/issue/APP-569/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8-%EA%B0%84-%EC%97%B0%EA%B2%B0%EB%8B%A4%EC%9D%8C-%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8%EC%A0%95%EC%A0%9C-%EC%A0%9C%EC%95%88%EC%9D%98-%EC%A0%80%EC%9E%A5%EA%B3%BC-%EC%A1%B0%ED%9A%8C-%EA%B3%84%EC%95%BD">APP-569</issue>, <issue id="76c576d3-e0c7-4a6b-ad62-81865c1c4334" href="https://linear.app/minswon/issue/APP-464/%EB%AA%85%EC%A0%9C-%EA%B8%B0%EB%B0%98-analysis-%ED%9A%8C%EC%9D%98-%ED%8F%89%EA%B0%80%EA%B4%80%EA%B3%84-%EA%B2%80%ED%86%A0%ED%99%95%EC%A0%95-%ED%99%94%EB%A9%B4">APP-464</issue>
+* PRD: docs `projects/PRO-34-회의-결과-확정과-프로젝트-연결/prd.md` · 프로젝트 문서: `docs/architecture.md`·`state.md`·`contract.md`·`erd.md`·`migration.md`·`rollout.md` — docs `docs/pro-34/specs` @ `d900ce8`
+* APP 브랜치 base: `pro-34/회의-결과-확정과-프로젝트-연결` (APP → PRO squash)
+```
+
+### Linear 댓글 원문
+
+#### 댓글 631f8a92-592e-4271-bccc-4b46b871b11c
+
+```json
+{
+  "id": "631f8a92-592e-4271-bccc-4b46b871b11c",
+  "attachments": [],
+  "createdAt": "2026-09-11T17:44:28.159Z",
+  "updatedAt": "2026-09-11T17:44:28.101Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+PR: https://github.com/team-minswon/heymoa-server/pull/201 — `pro-34/회의-결과-확정과-프로젝트-연결` 에 squash 병합 `e345775a`
+
+**된 것**
+- 화자 분리 성공(잡이 없으면 회의 종료) 커밋 뒤 회의 분석을 스스로 요청하고, 성공 콜백이 검토본 1판을 만듭니다. 흐름 상태 조회와 회의 시작자 재요청
+- 분석 요청 입력(기준 날짜·프로젝트 판·참여자·사전 안건·SUMMARY)과 RELATIONS 결과(담당·기한·프로젝트 관계·할 일 변경 제안) 수신, 검토 조회의 대체·할 일 변경 제안
+- 담당·기한 구조화(사람·회의 라벨·없음, 조회 때 풀이), 사람의 할 일 생성·수정·목록·이력 API, 노트 사전 안건 API
+- 확정 한 트랜잭션: 검토본 동결·할 일 승격·노드 종료·분석 관계 저장·프로젝트 판 +1
+- 챗봇 노트 맥락이 새 노트에서 검토본·요약·할 일 상태를, 지난 노트에서 구형 결과를 읽음
+- 구형 분석 생성·확정 전 비교·action-context·부분 재생성과 운영에서 부르지 않는 분석 코드 제거
+- docs spec·서버 계약 미러: `docs/pro-34/specs` @ `cc9e2e3` (68경로)
+- 검증: `./gradlew spotlessCheck build`·CI 통과, `clean openapi3` 미러 대조, codex 리뷰(P2 2건)와 영역별 리뷰 1회차(P2 3건) 반영
+
+**안 된 것**
+- 세 서비스를 함께 띄운 시나리오 검증 — 통합 테스트 공간이 PRO-34 밖
+- 화자 분리 실패 노트의 화자 분리 복구 — 뒤로 미룸
+- 분석 상한 30분 확정, 판정 실패 = 분석 실패(APP-569 결정)의 사용자 확인 — 열린 질문
+- 기존 흐름대로 둔 것: 회의 시작자가 워크스페이스를 떠난 노트, 구형 노트 판정 범위, 후보 원장 표 DROP, EVALUATION 원문 보관, 영수증 기록 축소, 확정 잠금 합치기
+- spec 성공 기준 체크박스는 docs 커밋이 필요해 아직 비어 있습니다
+- 테스트 중복·준비 코드 복사·리뷰 P3 → [APP-581](https://linear.app/minswon/issue/APP-581)
+- web 계약 사본·화면 → APP-464, AI 판정 → APP-569
+
+**설계와 달라진 것**
+- 확정 뒤 재점검·편입과 확정 전 비교를 없애고 사람이 검토에서 고르는 흐름으로 간소화(③ 댓글), 부분 재생성·확정의 원장 대조·action-context 제거(각 댓글)
+- 검토본 담당·기한과 제안을 명제 판 없이 명제 ID 로 붙임(리뷰 1회차)
+```
+
+#### 댓글 1af38d2d-bf0c-45c1-a3e4-59e39c29922a
+
+```json
+{
+  "id": "1af38d2d-bf0c-45c1-a3e4-59e39c29922a",
+  "attachments": [],
+  "createdAt": "2026-09-11T17:09:50.134Z",
+  "updatedAt": "2026-09-11T17:09:50.104Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+병합 전 코드 리뷰 1회차를 반영했습니다 — `feat/app-563/post-meeting-flow` @ `218f622a` (PR #201 에 회차 기록)
+
+**방법**
+- 영역 셋(분석 핵심 / 분석 조회·노트·챗봇 노트 맥락·V46 / 프로젝트)을 `code-review` skill 기준으로 나눠 봤습니다. P1 은 없었습니다.
+
+**고친 것**
+- 할 일 수정: 조회에서 사람으로 풀린 회의 라벨 담당을 읽은 대로 돌려보내면 라벨이 사람 담당으로 굳고 판·`approvalVersion` 이 오르던 문제. 이제 저장된 라벨을 유지합니다. 판 충돌(409)도 담당 검사(400)보다 먼저 봅니다
+- 검토본 1판: 요청 뒤 늦은 실행이 명제 판을 올리면 담당·기한과 검토 제안이 빠지던 문제. 명제 판 없이 명제 ID 로 붙입니다
+- 사전 안건: 전각 공백만 있는 내용을 DTO 가 통과시키고 엔티티 `require` 가 막던 것을 DTO 에서 거르고, 1000자로 제한합니다(V46 제자리 `VARCHAR(1000)`)
+- 같은 명제의 담당 중복 콜백 거절, 자동 분석 요청의 보관 실패 로그, 쓰지 않는 `segmentsInProject`·낡은 주석 정리
+- 검증: 대상 테스트(라벨 유지·판 충돌 순서·명제 판 상승 뒤 담당·중복 담당·전각 공백과 길이), `./gradlew spotlessCheck build`, `clean openapi3` 결과가 이전 생성물과 같아 docs 미러(`cc9e2e3`)는 그대로입니다
+
+**반려**
+- AI 전송 경계 로그 누락: 공통 `OutboundHttpLoggingInterceptor` 가 이미 남깁니다
+
+**후속으로 넘긴 것**
+- 반복 질의, 할 일 조회 DAO 의 엔티티 적재, 콜백 리더 위치, 흐름 상한 초과·자동 계기 테스트, 재요청 연타 — 테스트 정리와 함께 별도 이슈 후보입니다
+```
+
+#### 댓글 d2ac6bcb-6380-46be-97e1-7ebd438654cf
+
+```json
+{
+  "id": "d2ac6bcb-6380-46be-97e1-7ebd438654cf",
+  "attachments": [],
+  "createdAt": "2026-09-11T16:16:19.141Z",
+  "updatedAt": "2026-09-11T16:16:19.106Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+PR 을 올렸습니다: https://github.com/team-minswon/heymoa-server/pull/201 (`feat/app-563/post-meeting-flow` → `pro-34/회의-결과-확정과-프로젝트-연결`)
+
+**된 것**
+- 서버 REST 계약 미러 반영: docs `docs/app-563/post-meeting-flow` @ `cc9e2e3` (68경로 · public 55 / internal 13 · 85 operation · 101 schema, `contracts/README.md` 규모 행 갱신)
+- 병합 전 `codex exec review` — P1 0건, P2 2건을 고쳤습니다(`a0e8e7da`)
+  - 재요청 뒤 늦게 온 옛 요청의 성공 콜백이 검토본을 만들어, 최신 분석의 담당·기한이 검토본에 들어가지 않던 문제. 이제 옛 콜백은 보관만 하고 검토본은 최신 요청의 콜백이 만듭니다
+  - 검토 항목에 노트 발화에 없는 회의 라벨을 담당으로 저장할 수 있던 문제. 이제 그 노트에서 발화한 라벨만 받습니다
+- 검증: 대상 테스트와 `./gradlew spotlessCheck build` 통과
+
+**안 된 것**
+- 세 서비스를 함께 띄운 시나리오 검증(통합 테스트 공간은 PRO-34 밖)
+- web 계약 사본·클라이언트 생성은 이 이슈에서 다루지 않았습니다
+
+**그대로 둔 것 (사용자 결정: 기존 흐름대로)**
+- 회의 시작자가 워크스페이스를 떠난 노트의 자동 요청·재요청 주체
+- 구형 노트 판정 범위, 후보 원장 표 DROP, EVALUATION 원문 보관, 영수증 기록 축소, 확정 잠금 합치기
+
+**설계와 달라진 것**
+- 없습니다(앞 댓글들에 적은 변경 이후 추가 변경 없음)
+```
+
+#### 댓글 05a5f58e-5a20-4f9d-b5a8-48ab4c867fe9
+
+```json
+{
+  "id": "05a5f58e-5a20-4f9d-b5a8-48ab4c867fe9",
+  "attachments": [],
+  "createdAt": "2026-09-11T15:57:02.619Z",
+  "updatedAt": "2026-09-11T15:57:02.594Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+2-8 챗봇 노트 맥락을 push했습니다 — `feat/app-563/post-meeting-flow` @ `fa88e559`. 이로써 2단계 남은 조각(2-3 ~ 2-8)을 모두 올렸습니다.
+
+**된 것**
+- `GET /internal/v1/notes/{noteId}/context` 의 `analysis{overview, actionItems, decisions}` 모양은 두고 원천을 바꿨고, `pendingApproval` 하나를 더했습니다
+  - 구형 분석이 성공한 노트: 지금과 같은 구형 결과(`pendingApproval=false`)
+  - 검토본이 있는 노트: 개요는 최신 분석 요청의 SUMMARY 헤드라인·리드 문장, 결정은 포함된 결정 항목, 할 일은 확정 전이면 포함된 할 일 항목·확정 뒤면 승격된 할 일의 현재 상태(진행 중·완료·취소). 확정 전이면 `pendingApproval=true`
+  - 분석 전 노트: `analysis` 는 null
+- 워크스페이스 노트 목록의 `hasAnalysis` 가 검토본이 있는 노트도 참으로 봅니다
+- 검증: 노트 맥락 IT(확정 전, 실제 확정 뒤 할 일 완료 처리), 노트 목록 IT, 문서화 테스트, `./gradlew spotlessCheck build`, `clean openapi3` 미러 대조(노트 맥락 응답에 `pendingApproval` 만 더해짐)
+
+**안 된 것**
+- 담당·기한은 노트 맥락에 싣지 않았습니다
+- 병합 전 남은 일: docs repo 계약 미러 갱신, PR
+
+**설계와 달라진 것**
+- 없습니다
+
+**AI 쪽 합의**
+- 분석 도중 `approvalVersion` 이 올라 AI 지식 조회가 409 를 받으면 AI 가 판 없이 첫 페이지를 다시 읽고 응답 판으로 고정해 재시도하는 B안으로 서버 사용자가 정했습니다. 서버·계약 변경은 없습니다
+
+**남은 사용자 결정**
+- 회의 시작자가 워크스페이스를 떠난 노트(요청이 로그 없이 안 생기고 재요청 주체가 없음)
+- 후보 원장 표 DROP, 구형 노트 판정을 성공 결과로 좁히기, EVALUATION 원문 보관, 영수증 기록 축소, 확정 잠금 합치기
+```
+
+#### 댓글 1e3f2027-6cbd-47d0-8391-7be6cbc21455
+
+```json
+{
+  "id": "1e3f2027-6cbd-47d0-8391-7be6cbc21455",
+  "attachments": [],
+  "createdAt": "2026-09-11T15:42:40.513Z",
+  "updatedAt": "2026-09-11T15:42:40.480Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+2-6 사전 안건을 push했습니다 — `feat/app-563/post-meeting-flow` @ `02b8440b`
+
+**된 것**
+- 노트에 붙는 사전 안건 `note_agendas`(V46 제자리, 노트 삭제 시 함께 삭제)
+- `GET·POST /v1/notes/{noteId}/agendas`, `PUT·DELETE /v1/notes/{noteId}/agendas/{agendaId}` — 노트 멤버가 회의 전·중에 만들고 고치고 지웁니다. 쓰기는 회의 종료와 같은 노트 행 잠금을 잡고, 회의가 끝났으면 기존 오류 코드 `MEETING_ALREADY_ENDED`(409), 없는 안건은 404 입니다
+- 회의 분석 요청 `inputs.agendas` 에 `{agendaId, content}` 로 싣습니다. 검토본·프로젝트 지식에는 넣지 않습니다
+- 검증: 서비스 IT(만들기·고치기·지우기, 만든 순서, 종료 뒤 거절, 워크스페이스 밖 거절), 문서화 테스트(성공 넷과 409·404·400), 분석 요청 IT 의 안건 입력 단언, `./gradlew spotlessCheck build`, `clean openapi3` 미러 대조(안건 경로 넷·스키마 셋만 더해짐)
+
+**안 된 것**
+- 2-8 챗봇 노트 맥락(`hasAnalysis` 포함) — 진행 중입니다
+
+**설계와 달라진 것**
+- 없습니다. 판(CAS)은 두지 않았습니다 — 회의 전·중 편집이 드물고 마지막 쓰기가 이기면 됩니다
+```
+
+#### 댓글 f7cae6e1-eebf-4daa-92bf-da7694cfac0d
+
+```json
+{
+  "id": "f7cae6e1-eebf-4daa-92bf-da7694cfac0d",
+  "attachments": [],
+  "createdAt": "2026-09-11T15:26:30.684Z",
+  "updatedAt": "2026-09-11T15:26:30.651Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+2-7c 검토 조회의 분석 제안을 push했습니다 — `feat/app-563/post-meeting-flow` @ `6081bbb1`
+
+**된 것**
+- 검토 조회·항목 추가·수정 응답이 검토 항목마다 최신 성공 분석의 제안 두 목록을 싣습니다(spec 「분석 결과와 검토본」: 표로 풀지 않고 콜백 원문을 읽음)
+  - `replacements`: 그 항목의 원장 명제에서 나간 제안(PROPOSED) 프로젝트 관계 중 `endsTarget` 인 것 — 받으려면 확정 본문 `endNodeIds` 에 `target.itemId` 를 넣습니다
+  - `taskChanges`: 그 명제의 기존 할 일 변경 제안 — 상태·담당·기한은 null 이면 그대로, 담당·기한의 `value` 가 null 이면 해제입니다. 받으려면 할 일 API 로 고칩니다
+- 제안 담당은 조회 때 풉니다. 풀리지 않는 담당(지워진 사람)은 해제로 잘못 보이지 않게 담당 변경을 뺍니다
+- 사람이 추가한 항목은 원장 명제가 없어 제안이 없습니다
+- 검증: 제안 모음 핸들러 IT, 검토 문서화 테스트, `./gradlew spotlessCheck build`, `clean openapi3` 미러 대조(검토 항목 응답에 두 목록만 더해짐)
+
+**안 된 것**
+- 2-6 사전 안건, 2-8 챗봇 노트 맥락(`hasAnalysis` 포함)
+
+**설계와 달라진 것**
+- 없습니다
+
+**AI 쪽과 협의 중**
+- 분석 도중 `approvalVersion` 이 올라 AI 지식 조회가 409 를 받는 경우: AI 가 판 없이 첫 페이지를 다시 읽고 응답 판으로 고정해 재시도하는 B안을 제안했습니다. 서버는 도착 판을 대조하지 않아 계약·서버 변경이 없고, 양쪽 사용자 결정을 기다립니다
+```
+
+#### 댓글 cda62116-8fe5-47da-a5fd-55172a64ab33
+
+```json
+{
+  "id": "cda62116-8fe5-47da-a5fd-55172a64ab33",
+  "attachments": [],
+  "createdAt": "2026-09-11T15:14:51.207Z",
+  "updatedAt": "2026-09-11T15:14:51.176Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+분석 도메인 흐름 전면 재검토와 정리를 push했습니다 — `feat/app-563/post-meeting-flow` @ `ae01b7f0`
+
+**왜**
+- 구형 레인·새 흐름·검토본 경계를 나눠 운영 호출자를 전부 짚었고, 운영에서 부르지 않는 코드와 새 흐름에서 생길 수 없는 분기가 많이 남아 있었습니다. 사용자 결정으로 필요 없는 것을 지웠습니다
+
+**된 것**
+- `00de6ddd` 쓰지 않는 코드와 생길 수 없는 분기 제거
+  - 구형 레인: 후보 원장 캡처 체인과 저장소, 구형 항목 저장소, 구형 콜백 DTO·저장 커맨드·AI 오류 DTO, `AnalysisJob` 워치독 필드·종료 가드
+  - 새 흐름: 같은 요청 ID 재보관 수렴, 테스트만 부르던 요청 보관·원본 읽기 서비스와 검토본 생성 진입점, `findByRunId`, `readStored`, 두 번 보던 `autoRequest`, 재사용 결과 세부 검증, 아무도 읽지 않는 영수증·원본 필드와 거절 사유. RELATIONS 성공 판정을 영수증 한 곳으로 모음
+- `88c4a145` 검토 항목(REVIEW) 참조 제거 — 요청이 검토본을 싣지 않아 결과 참조는 원장 명제뿐입니다. 확정 IT 는 실제 원장 명제로 다시 썼습니다
+- `ae01b7f0` action-context 내부 조회 제거 — 소비자가 없어 spec 성공 기준에서 빼고(`docs/app-563/post-meeting-flow @ b0c6b68`) 경로·오류 코드 셋·테스트를 지웠습니다
+- 앞서 `8288bea1` 확정의 원장 대조 제거, `9d4039b9` 쓰지 않는 도메인 메서드·주석 정리
+- 검증: 커밋마다 관련 테스트와 `./gradlew spotlessCheck build` 통과. `clean openapi3` 미러 대조에서 이번에 빠진 계약은 action-context 경로·`ActionContextResponse`·`ACTION_CONTEXT_*` 뿐입니다
+
+**설계와 달라진 것**
+- action-context 를 성공 기준과 구현에서 뺐습니다(사용자 결정)
+
+**남은 결정 (사용자에게 올려 둠)**
+- 후보 원장 표 `analysis_request_candidate_ledgers` DROP — 배포된 V32 표라 새 마이그레이션과 운영 데이터 확인 필요
+- 구형 노트 판정 — 지금은 구형 행이 있기만 하면(실패·멈춘 행 포함) 대상 아님이라 새 분석을 영영 못 받습니다. 성공한 구형 결과만 보게 좁히는 안
+- EVALUATION 결과를 해석하지 않고 원문만 보관하는 안 — 지금은 평가가 조금만 틀려도 RELATIONS 까지 400 으로 버려집니다
+- 영수증 기록 축소, 확정 잠금·검토본 조회 이중화 합치기
+- 회의 시작자가 워크스페이스를 떠난 노트 — 자동 요청이 로그 없이 실패하고 재요청 주체가 없습니다
+- 워크스페이스 노트 목록의 `hasAnalysis` 가 구형 결과만 봅니다 — 2-8 범위에 더해야 합니다
+```
+
+#### 댓글 c62299bb-865f-45d6-b8ff-8e0fd22cde97
+
+```json
+{
+  "id": "c62299bb-865f-45d6-b8ff-8e0fd22cde97",
+  "attachments": [],
+  "createdAt": "2026-09-11T14:23:37.451Z",
+  "updatedAt": "2026-09-11T14:23:37.390Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+2-7b RELATIONS 결과 수신을 push했습니다 — `feat/app-563/post-meeting-flow` @ `ec5e53ce`
+
+**된 것**
+- RELATIONS 결과의 `assignments`·`projectRelations`·`taskChanges` 를 읽습니다(APP-569 `a549e0f` 모양). 키가 없는 이전 콜백은 빈 목록으로 읽어 AI 8단계를 기다리지 않습니다
+- 수신 대조: 할 일이 아닌 명제의 담당, 요청 `speakers`·`participants` 밖 담당, 이 프로젝트에 없는 관계 도착·할 일 변경 대상, 값과 후보를 함께 낸 담당은 콜백 전체를 거절합니다
+- 검토본 1판의 할 일 담당·기한을 분석 값으로 채웁니다(`label:{라벨}` 은 회의 라벨 담당, 참여자는 사람 담당)
+- 확정이 제안(PROPOSED) 프로젝트 관계도 저장합니다 — 출발이 포함 항목이고 도착이 이 프로젝트의 노드·할 일인 것만
+- 검증: 리더 거절 단위 테스트, 수신·검토본 1판 IT, 확정 IT 사례, `./gradlew spotlessCheck build` 통과, 서버 REST 계약 구조 변화 없음
+
+**안 된 것**
+- 검토 조회의 대체·할 일 변경 제안 표시는 2-7c 입니다
+
+**설계와 달라진 것 (사용자 결정)**
+- 확정의 원장 대조를 지웁니다. 확정은 검토본을 만들 때 기억한 원장 명제 판이 앞서 나갔거나 포함 항목의 명제가 철회됐으면 409 를 냈는데, 회의 종료 뒤 늦은 실시간 분석 실행이 원장을 바꾸면 다시 읽기·항목 수정·재요청 어느 것으로도 풀 수 없어 그 노트를 영구히 확정할 수 없었습니다. spec 도 원본 대조를 두지 않고 "원본이 바뀐 노트도 확정된다"를 수용한 위험으로 적어 두었습니다. 확정은 검토본 판 대조만 합니다(다음 커밋)
+
+**막힌 것과 우회**
+- `clean openapi3` 가 Kotlin 컴파일 데몬 메모리 부족으로 다시 실패해, 사용자가 앞서 정한 대로 데몬을 내린 뒤 한 번 더 돌려 통과했습니다
+```
+
+#### 댓글 97b24258-a114-4877-9382-db20c23f232a
+
+```json
+{
+  "id": "97b24258-a114-4877-9382-db20c23f232a",
+  "attachments": [],
+  "createdAt": "2026-09-11T14:03:52.350Z",
+  "updatedAt": "2026-09-11T14:03:52.270Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+2-7a 회의 분석 요청 입력을 push했습니다 — `feat/app-563/post-meeting-flow` @ `d22f6190`
+
+**된 것**
+- 요청 최상위에 `workspaceId`·`requestedBy`, `inputs` 에 `analysisDate`(회의 종료 날짜, Asia/Seoul)·`approvalVersion`·`participants`(`{type, id, name}`)·`agendas`·발화 `startedAtMs` 를 싣습니다. 이름은 APP-569 `a549e0f` 제안 그대로입니다
+- 화자 id 는 화자 지정과 무관하게 `label:{라벨}` 입니다(라벨 없는 발화는 null)
+- 요청 영역에 SUMMARY 를 더했고, 콜백의 SUMMARY 결과는 원문으로만 보관합니다
+- 검증: 분석 요청·검토·확정·재요청·흐름 상태 테스트와 새 입력을 보는 요청 IT, `./gradlew spotlessCheck build` 통과, `clean openapi3` 미러 대조에서 서버 계약 변화는 콜백 영역 enum 의 SUMMARY 뿐입니다
+
+**안 된 것**
+- `agendas` 는 사전 안건 조각(2-6) 전까지 빈 목록입니다
+- RELATIONS 의 담당·기한·프로젝트 관계·할 일 변경 수신은 2-7b, 검토 조회의 제안 표시는 2-7c 입니다
+
+**막힌 것과 우회**
+- `clean openapi3` 가 Kotlin 컴파일 데몬 메모리 부족(GC overhead limit exceeded)으로 두 번 실패했습니다. `gradle.properties` 는 두고 사용자 결정대로 `./gradlew --stop` 으로 데몬을 내린 뒤 다시 돌려 통과했습니다
+
+**설계와 달라진 것**
+- 없습니다
+```
+
+#### 댓글 26a8f9ef-502a-4d11-8f6f-f7925a2b6409
+
+```json
+{
+  "id": "26a8f9ef-502a-4d11-8f6f-f7925a2b6409",
+  "attachments": [],
+  "createdAt": "2026-09-11T13:20:57.153Z",
+  "updatedAt": "2026-09-11T13:20:57.133Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+설계와 달라진 것 — 회의 분석 부분 재생성을 지웠습니다(사용자 결정) · `feat/app-563/post-meeting-flow` @ `f4301494`
+
+**왜**
+- 간소화된 흐름은 재요청도 새 요청 ID 로 모든 영역을 보내므로, 이전 실행의 영역 결과를 재사용하는 부분 재생성을 쓰지 않습니다
+- 2-7a 가 분석 요청 입력을 바꾸면 부분 재생성 교환 fixture 의 바이트 대조가 모두 깨지는데, 쓰지 않는 경로를 고쳐 둘 이유가 없었습니다
+
+**무엇이 바뀌었나**
+- 요청 보관은 요청자·노트·요청 ID 만 받습니다. 이전 요청 ID·검토본 판·영역 선택 인자, 요청의 검토본 스냅샷 입력, 이전 실행 결과 재사용 대조, 원본 스냅샷 보관·대조(`source_snapshot` 칼럼, V46 제자리)를 없앴습니다
+- 콜백은 `previousRunId` 가 null 이고 `retainedResults` 가 비어 있어야 받습니다. 두 필드는 AI 계약상 필수라 읽기는 남깁니다
+- 부분 재생성 IT, 검토본 교환 API 테스트와 그 fixture 를 지웠습니다
+- 검증: 분석 요청·검토·확정·재요청·흐름 상태·action-context 테스트, `./gradlew spotlessCheck build` 통과, 서버 REST 계약 변화 없음
+
+**남겨 둔 것**
+- 확정의 검토본 판 대조(`ReadMeetingReviewSnapshotHandler`)는 확정이 써서 남겼습니다. 이 핸들러가 원장 명제 판이 앞서 나가면 확정을 거절하는데, spec 은 확정에서 원본 대조를 두지 않는다고 적어 정리할지 사용자에게 여쭤 둔 상태입니다
+```
+
+#### 댓글 864604a5-e97b-4e0b-8263-0a70ff60dcb0
+
+```json
+{
+  "id": "864604a5-e97b-4e0b-8263-0a70ff60dcb0",
+  "attachments": [],
+  "createdAt": "2026-09-11T12:54:12.411Z",
+  "updatedAt": "2026-09-11T12:54:12.301Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+2-5 담당·기한 구조화를 push했습니다 — `feat/app-563/post-meeting-flow` @ `34b3ab87`
+
+**된 것**
+- 검토 항목·할 일·할 일 이력의 담당·기한 원문을 담당 종류(USER·GUEST·SPEAKER_LABEL)·id·라벨과 기한 날짜로 바꿨습니다(V46 제자리)
+- 담당은 저장 때 풀지 않고 조회 때 한 번 풉니다. 응답은 사람 `{type, id, name}`, 한 사람으로 풀리지 않은 회의 라벨 `{type, noteId, label}` 입니다. 회의 라벨은 그 라벨의 발화가 모두 한 참여자로 지정됐을 때만 사람으로 풀립니다
+- 검토 항목 추가·수정은 사람·회의 라벨·없음과 날짜를 받습니다. 워크스페이스 밖 사람과 할 일이 아닌 항목의 담당·기한은 400 입니다
+- 할 일 생성은 사람만, 수정은 읽은 회의 라벨을 그대로 보내 유지할 수 있습니다
+- 확정은 담당·기한을 그대로 할 일로 옮기고, 지식 조회·action-context·개념 요약 입력이 같은 모양을 냅니다
+- 검증: 대상 테스트(검토·할 일·확정·action-context·지식·요약·담당 풀이 `AssigneeHandlerIT`), `./gradlew spotlessCheck build` 통과, `clean openapi3` 를 미러와 대조해 담당·기한 필드 모양만 바뀐 것을 확인했습니다
+
+**설계와 달라진 것**
+- plan 은 2-5a·2-5b 두 번에 나누려 했지만 저장 모양이 바뀌면 전 경로가 한꺼번에 컴파일 경계를 넘어 한 커밋으로 갔습니다
+- action-context 의 문자 한도에서 담당·기한을 뺐습니다. 구조값이라 원문 길이를 셀 이유가 없어졌습니다
+
+**남은 것**
+- 2-7 분석 입력·결과 리더(APP-569 `a549e0f` 이름), 2-6 사전 안건, 2-8 챗봇 노트 맥락
+- heymoa-ai 세션에 SHA 와 모양을 전달했습니다
+```
+
+#### 댓글 747d148b-3b23-426b-ba65-f1e5cb3d4ba9
+
+```json
+{
+  "id": "747d148b-3b23-426b-ba65-f1e5cb3d4ba9",
+  "attachments": [],
+  "createdAt": "2026-09-11T12:19:33.052Z",
+  "updatedAt": "2026-09-11T12:19:32.980Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+진행 보고 — 2-4 계기·흐름 상태·재요청을 올렸습니다(브랜치 `feat/app-563/post-meeting-flow`).
+
+**된 것**
+- `e9345ba2` 2-4a 화자 분리 결과가 성공으로 저장되면(잡이 없는 노트는 회의 종료 때) 커밋 뒤 회의 시작자로 회의 분석을 스스로 요청합니다. 구형 결과가 있거나 최신 요청이 종결 전이면 건너뛰고, 전송 실패는 요청 행으로 남습니다. 테스트 프로필은 `analysis.auto-request: false`
+- `9f4a219d` 2-4b 검토본을 RELATIONS 성공 콜백 저장 트랜잭션에서 만들고, 공개 `POST /v1/notes/{noteId}/meeting-review` 를 없앴습니다
+- `5f9c77c3` 2-4c 흐름 상태 조회 `GET /v1/notes/{noteId}/analyses/flow` 와 분석 재요청 `POST /v1/notes/{noteId}/analyses`(202). 상태는 조회 때 계산하고(대상 아님·확정됨·검토 가능·분석 실패·분석 중·요청 전·화자 분리 중), 재요청은 회의 시작자만·분석 실패·요청 전에서만 받습니다. 콜백 상한 `analysis.request-timeout: PT30M`
+- 조각마다 `spotlessCheck build` 통과, `clean openapi3` 를 docs 미러와 대조해 의도한 변경만 확인했습니다
+
+**계약 변화(이번 조각)**
+- 더함: `GET /v1/notes/{noteId}/analyses/flow`, `POST /v1/notes/{noteId}/analyses`(새 모양, 202), `MeetingAnalysisFlowResponse`·`MeetingAnalysisRequestResponse`
+- 빠짐: `POST /v1/notes/{noteId}/meeting-review`
+- 경로 이름은 기존 노트 하위 명사형 컬렉션(`/analyses/latest`)에 맞췄습니다(사용자 결정)
+
+**안 된 것**
+- 2-5 담당·기한 구조화, 2-6 사전 안건, 2-7 분석 입력·결과 리더(APP-569 spec `a549e0f`: `analysisDate`·`approvalVersion`·`participants`·`agendas`·발화 `startedAtMs`, RELATIONS `assignments`·`projectRelations`·`taskChanges`), 2-8 챗봇 노트 맥락
+- 판정 실패 = 분석 실패(APP-569 결정)에 대한 사용자 확인은 열린 질문입니다
+
+**설계와 달라진 것**
+- 화자 분리가 실패한 노트의 재요청은 화자 분리 복구 없이 분석만 요청합니다(spec 「계기와 전송」의 복구 흐름은 뒤로 미룸, plan 2-4 에 적음)
+- 분석 상한 30분은 잠정값입니다(spec 열린 질문대로 dev 실측 뒤 정함)
+```
+
+#### 댓글 836a7708-6527-4020-9986-a23a260db26b
+
+```json
+{
+  "id": "836a7708-6527-4020-9986-a23a260db26b",
+  "attachments": [],
+  "createdAt": "2026-09-11T11:40:09.484Z",
+  "updatedAt": "2026-09-11T11:40:09.427Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+진행 보고 — 2단계 조각 셋을 올렸습니다(브랜치 `feat/app-563/post-meeting-flow`).
+
+**된 것**
+- `c0cc9667` 2-2 사람의 할 일 생성·수정·목록·이력 공개 API. 할 일 판 CAS, 값이 바뀔 때만 판·이력(바꾼 사람)·프로젝트 판 +1. 대상 테스트와 `spotlessCheck build` 통과
+- `5e31ed39` 2-3a 확정 간소화. 본문이 요청 ID·검토본 ID·검토본 판·끝낼 노드 목록뿐이고, 한 트랜잭션에서 동결·할 일 승격·노드 종료·분석 관계 저장(PROPOSED 이고 두 끝점이 포함 항목인 것만)·판 +1. 비교 대조·원본 대조·REVIEW_STALE 제거
+- `dc58baf3` 2-3b 확정 전 비교 파이프라인(COMPARISON 목적·요청·콜백·리더) 제거, 관계·할 일 종료 칼럼 제거. 관계 현재성은 끝점 노드로 계산. `spotlessCheck build`·`clean openapi3` 통과
+
+**계약 변화(docs 미러 대비)**
+- 빠짐: `POST /v1/notes/{noteId}/analyses`, `/internal/v1/callbacks/analyses/{analysisId}`, 구형 분석·비교 콜백 스키마
+- 더함: 프로젝트 할 일 경로 넷
+- 바뀜: 회의 종료 응답 `204`, 확정 요청 본문, 프로젝트 분석 콜백은 요약 성공·실패 둘, 할 일 응답에 `current`·`ended` 없음
+- 미러 반영은 병합 전 한 번에 합니다
+
+**안 된 것**
+- 2-4 계기·흐름 상태·재요청 착수 중, 2-5 담당·기한 구조화, 2-6 사전 안건, 2-7 분석 입력·결과 리더(APP-569 spec `492d57b` 이름), 2-8 챗봇 노트 맥락
+- 판정 실패 = 분석 실패(APP-569 결정)에 대한 사용자 확인은 아직 열린 질문입니다
+
+**설계와 달라진 것**
+- 없습니다(spec `2aec254` 대로). UNCERTAIN 관계를 저장하지 않는 것은 plan 2-3 에 적었습니다
+```
+
+#### 댓글 3ce6c637-b84b-4e3d-af8b-379432999357
+
+```json
+{
+  "id": "3ce6c637-b84b-4e3d-af8b-379432999357",
+  "attachments": [],
+  "createdAt": "2026-09-11T10:50:13.887Z",
+  "updatedAt": "2026-09-11T10:50:13.847Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+````markdown
+③ 설계 변경 — 확정 뒤 재점검을 없애고, 사람이 검토에서 고르는 흐름으로 간소화했습니다.
+
+spec: docs `docs/app-563/post-meeting-flow @ 2d08d80` (`projects/PRO-34-회의-결과-확정과-프로젝트-연결/spec/APP-563/spec.md`)
+
+**무엇이 달라졌나**
+- 확정 전 프로젝트 비교(COMPARISON)와 확정 뒤 재점검·편입을 모두 없앱니다. AI 왕복은 회의 분석 한 번뿐입니다.
+- 대체(끝낼 옛 노드)와 기존 할 일 변경은 회의 분석 결과의 제안으로 오고, 사람이 검토에서 고릅니다. 옛 노드 종료는 확정 본문(종료할 노드 id 목록)으로, 기존 할 일 변경은 할 일 API 로 반영합니다.
+- 확정 한 트랜잭션이 검토본 동결 · ActionItem 을 할 일로 승격 · 노드 종료 · 분석 관계 저장 · 프로젝트 판 +1 을 씁니다.
+- 관계는 분석 결과대로 저장하고(채팅 그래프 읽기가 씁니다), 종료 칼럼 없이 두 끝점이 현재인지로 현재성을 계산합니다.
+- 담당은 사람·회의 라벨·없음으로 저장하고 조회 때 한 번만 풉니다(확정 때 풀이 없음).
+- 흐름 상태는 대상 아님·확정됨·검토 가능·분석 실패·분석 중·요청 전·화자 분리 중이고, 스위퍼 대신 회의 시작자의 재요청 한 경로입니다.
+- `SOURCE_CHANGED`·`REVIEW_STALE`·검토 항목 수정 이력 표를 두지 않습니다.
+- 분석 기준 날짜는 회의 종료 날짜(Asia/Seoul), 사전 안건은 회의 분석 입력에만 싣습니다(APP-569 결정).
+
+```mermaid
+sequenceDiagram
+    participant S as server
+    participant AI as heymoa-ai
+    participant W as web
+    S->>AI: 회의 분석 요청(화자 분리 완료 뒤)
+    AI->>S: 콜백(관계 · 담당·기한 · 대체 · 기존 할 일 변경 제안)
+    Note over S: 검토본 생성
+    W->>S: 검토 수정 · 기존 할 일 변경(할 일 API)
+    W->>S: 확정(종료할 노드)
+    Note over S: 동결 · 할 일 승격 · 노드 종료 · 관계 저장 · 판 +1
+```
+
+**왜 바꿨나**
+재점검·편입이 편입 콜백, 흐름 상태 둘, 판 경합 자동 재요청, 스위퍼, 결과 검증 실패 경로를 만들어 작업을 난해하게 했습니다. 대체·할 일 판정은 회의 분석이 이미 내므로 사람이 검토에서 고르면 한 번에 끝납니다(사용자 결정).
+
+**확인 대기**
+- AI 판정 실패를 RELATIONS 실패(분석 실패 → 재요청)로 두는 APP-569 결정이 사용자 선택("판정 못 함 상태 표시")과 달라 확인을 받습니다.
+- PRD 의 "관계를 검토하지 않고 확정하면 재점검해 편입한다" 문장은 사람이 별도 PR 로 고칩니다.
+
+진행: 2-1 구형 분석 생성 제거 완료(`aea9bed3`), 2-2 사람의 할 일 생성·수정·목록·이력 API 테스트 중입니다.
+````
+
+#### 댓글 8abf068a-6bf0-42c9-a33e-563e1967e057
+
+```json
+{
+  "id": "8abf068a-6bf0-42c9-a33e-563e1967e057",
+  "attachments": [],
+  "createdAt": "2026-09-11T08:18:40.200Z",
+  "updatedAt": "2026-09-11T09:48:07.318Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+착수합니다. plan: heymoa-server `feat/app-563/post-meeting-flow` · `docs/issues/APP-563-post-meeting-flow/plan.md` (spec docs `docs/app-563/post-meeting-flow` @ `6c63c69`)
+
+프로젝트 지식 저장 모델을 바꾸기로 해서(③ 댓글) 구현을 두 단계로 나눴습니다.
+
+- **1단계 — 저장소 이관(APP 브랜치에 올림, `0436327f`).** 승인 지식 표를 지우고 V46 을 다시 썼습니다. 확정 쓰기·지식 조회·개념 요약·비교 입력이 새 저장소(확정된 검토 항목 = 지식 노드, 할 일 표, 끝점 종류 + id 관계, 발화 근거)로 옮겨졌습니다. `./gradlew spotlessCheck build` 는 전체 테스트까지 통과했고, `clean openapi3` 결과가 docs 미러와 경로·스키마 모두 같습니다. 바뀐 값의 뜻은 APP-569 세션에 전했습니다. `pro-34` 에는 아직 합치지 않았습니다.
+- **2단계 — 새 기능(사용자 결정으로 보류).** 할 일 직접 생성·사전 안건·담당 구조화·화자 분리 계기·확정 축소와 재점검 편입·흐름 상태·챗봇 맥락 전환·구형 분석 제거입니다. 시작할 때 순서를 다시 씁니다.
+```
+
+#### 댓글 773955dc-fb2f-4f54-bbeb-670c2c79be94
+
+```json
+{
+  "id": "773955dc-fb2f-4f54-bbeb-670c2c79be94",
+  "attachments": [],
+  "createdAt": "2026-09-11T07:56:24.578Z",
+  "updatedAt": "2026-09-11T08:18:02.501Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+````markdown
+plan 을 쓰려고 spec 을 코드와 대조하다가 설계와 다르게 가야 할 자리가 나와 spec 을 고쳤습니다. spec: docs `docs/app-563/post-meeting-flow` @ `9dc01c4` (`71605a1` → `4464d26` → `a1a4a2a` → `9dc01c4`)
+
+**무엇이 달라졌고 왜 바꿨나**
+- **확정 대조에서 화자 정보를 뺍니다.** `source_snapshot`(`MeetingAnalysisSource`)에 화자 지정·참여자 이름이 들어 있어, 화자에 이름만 붙여도 `SOURCE_CHANGED` 가 났습니다. 화자 편집은 검토의 일부이고 저장이 곧 확정이라, 발화·후보 원장·실행·화자 분리 결과만 대조합니다.
+- **`SOURCE_CHANGED` 뒤 복구 경로는 두지 않습니다.** 화자 분리 뒤에 요청하므로 원본이 바뀌지 않는다고 봅니다. 실제로 나는지는 관측합니다(열린 질문 1을 이것으로 바꿨습니다).
+- **지난 노트는 구형 `analysis_jobs` 행으로 가릅니다.** 기준이 없으면 스위퍼가 첫 주기에 지난 노트 전부를 분석 요청합니다. 흐름 상태에 「대상 아님」을 더했습니다.
+- **기한은 어디서나 날짜 하나입니다.** 검토 항목·승인 항목·서버와 AI 계약의 `dueText` 문자열을 없앱니다.
+- **담당은 승인 항목과 AI 계약까지 구조화하고, 담당 지정과 화자 지정을 분리합니다.**
+  - AI 입력의 화자 id 는 라벨이 있으면 항상 라벨입니다. 회의 참여자 목록(계정·임시 참여자 + 이름)을 함께 싣습니다.
+  - AI 담당과 미정 후보는 회의 라벨·참여자 목록의 사람·없음뿐입니다. 이름 원문은 어디서나 없앱니다. 서버는 수신 때 후보까지 대조합니다.
+  - 검토에서는 할 일마다 담당을 계정·임시 참여자로 직접 고를 수 있습니다.
+  - 확정 때 라벨 담당을 그 시점 지정으로 계정·임시 참여자로 풉니다. 풀리지 않으면 회의 라벨로 남기고, 조회할 때 풉니다(확정 뒤 화자 지정이 되므로 나중에 사람으로 보입니다).
+  - 참여자 id(`note_participants`)는 회의마다 행이라 쓰지 않습니다.
+  - 사람 담당은 조회 때 표시 이름을 함께 싣습니다.
+- **재점검이 이전 회의 승인 할 일의 담당·기한을 고칠 수 있습니다.** 고를 수 있는 담당은 이번 회의 화자·참여자 목록·입력에 실린 이전 항목의 현재 담당입니다.
+- 확정 때 사람으로 풀린 담당은 확정 뒤 화자를 고쳐도 바뀌지 않습니다. 이것은 수용한 위험으로 적었습니다.
+
+```mermaid
+flowchart LR
+    A["분석 요청<br/>화자 id = 라벨 · 참여자 목록"] --> R["검토<br/>담당 = 라벨 · 사람 · 없음"]
+    R --> C["확정<br/>그 시점 지정으로 풀이"]
+    C -->|한 사람| P["승인 담당 = 계정·임시 참여자"]
+    C -->|안 풀림| L["승인 담당 = 회의 라벨<br/>조회 때 풀이"]
+```
+
+필드 모양과 위치는 heymoa-ai 세션(APP-569)과 사실을 맞췄습니다. `openapi3-ai.yml` 반영은 계속 APP-569 몫입니다.
+````
+
+#### 댓글 0fb051dd-74be-4708-96ea-48e614042cf1
+
+```json
+{
+  "id": "0fb051dd-74be-4708-96ea-48e614042cf1",
+  "attachments": [],
+  "createdAt": "2026-09-11T06:48:17.739Z",
+  "updatedAt": "2026-09-11T06:48:17.683Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+설계를 확정했습니다. spec: docs `docs/app-563/post-meeting-flow` @ `71605a1` · `projects/PRO-34-회의-결과-확정과-프로젝트-연결/spec/APP-563/spec.md`
+
+**정한 것**
+- 저장은 검토본 동결과 확정 기록만 합니다. 승인 요청 본문에서 relations·updates·additions·comparison 을 빼고, 경로는 서버의 `POST /v1/notes/{noteId}/approval` 을 유지합니다
+- 커밋 뒤 기존 COMPARISON 을 재점검으로 보냅니다(회의 전체 + 사람 수정 표시 + `approvalVersion`, 프로젝트 승인 원본 전체는 싣지 않음). 콜백 결과는 기존 `ApproveMeetingReviewHandler` 적용 단계로 편입하고, 판이 경합하면 새 판으로 다시 요청합니다
+- 반영 신호는 두지 않습니다. 분석·재점검 요청에 `approvalVersion` 을 싣고 heymoa-ai 가 읽을 때 따라잡습니다
+- 흐름 상태는 칼럼 없이 보관된 사실에서 계산합니다. 새로 저장하는 것은 편입 완료 시각 하나입니다
+- 계기: 화자 분리 `SUCCEEDED` 이벤트 → AFTER_COMMIT 에 요청 보관·전송, 유실은 킥+스위퍼로 다시 보냅니다. 성공 콜백이 검토본을 만듭니다
+- 확정 대조 기준을 최신 분석 요청의 `source_snapshot` 으로 옮겨 사람 수정으로 거절되지 않게 합니다
+- 검토 항목 수정은 이력 행을 더하고, 관계는 종료 시각·종료시킨 확정 두 칼럼으로 이력을 남깁니다. 승인 항목 revision 목록 내부 GET 을 더합니다(9/9 댓글의 요청)
+- 챗봇 노트 맥락은 확정 전에도 그 노트 안에서만 검토본 최신 revision 을 승인 전 표시와 함께 싣고, 프로젝트 지식 조회에는 섞지 않습니다
+
+**일부러 안 하는 것**
+- AI 판정과 `openapi3-ai.yml` 의 날짜·`approvalVersion`·재점검 입력 반영(APP-569), 화면(APP-464), 통합 테스트 공간, 확정 뒤 재확정, 유효 구간, 공개 개념 요약 경로, 결정 원장 문장 정리
+
+**열린 질문**
+- 분석 뒤 원본이 바뀌어 다시 분석할 때 사람 revision 을 잇는 방법
+- 분석·재점검 상한, 자동 재요청 횟수, 스위퍼 주기의 값
+- 재점검 결과가 판정 완료 규칙을 어길 때 부분 편입이 필요한지
+
+다음은 `/moa:plan APP-563` 입니다.
+```
+
+#### 댓글 0e3d525f-52e2-4bcc-91e6-7f39ca31b4ad
+
+```json
+{
+  "id": "0e3d525f-52e2-4bcc-91e6-7f39ca31b4ad",
+  "attachments": [],
+  "createdAt": "2026-09-09T15:18:00.043Z",
+  "updatedAt": "2026-09-09T15:18:00.020Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+AI 채팅 lane 에서 "특정 승인 항목의 변경 이력" 을 도구로 읽으려 했는데, 내부 지식 조회에는 항목 revision 이력을 주는 계약이 없습니다 (`/v1/notes/{noteId}/proposals/{proposalId}/revisions` 는 공개 경로라 내부 토큰으로 못 씁니다). 이 이슈의 계약을 정하실 때 다음 하나를 함께 검토해 주세요.
+
+- 승인 항목 하나의 revision 목록 (revision·content·바뀐 시점·바뀐 회의 참조)을 프로젝트 scope 와 승인 버전을 고정한 내부 GET 으로
+
+없으면 AI 는 상세 조회의 `current=false` 관계로만 이력을 설명합니다. 계약이 나오면 AI 쪽은 도구 하나만 더하면 됩니다 (APP-565 후속).
+```
+
+#### 댓글 5cc0c257-bcc9-40dc-8a99-6ed148868da8
+
+```json
+{
+  "id": "5cc0c257-bcc9-40dc-8a99-6ed148868da8",
+  "attachments": [],
+  "createdAt": "2026-09-09T15:09:06.199Z",
+  "updatedAt": "2026-09-09T15:09:06.151Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+````markdown
+하위 이슈 둘로 나눴습니다. 계약 둘의 소비자와 시점이 달라 한 이슈로 두면 조회가 제안 설계를 기다리게 되기 때문입니다.
+
+- **APP-568** 승인 지식 일괄 확장 조회 API — Todo, High. AI 코어(APP-565 1~3단계)가 이미 가정한 계약이 있고 4단계 어댑터가 그 위에서 진행 중이라 먼저 확정합니다.
+- **APP-569** 프로젝트 간 연결·다음 프로젝트·정제 제안의 저장과 조회 계약 — Backlog, Medium. 제안의 모양이 APP-565 6단계 출력에 달려 있어 그 뒤에 spec 을 씁니다(`blockedBy` APP-565).
+
+둘 다 heymoa-server, base 는 `pro-34/회의-결과-확정과-프로젝트-연결`, APP → PRO squash 입니다. 이 이슈의 `하는 것`은 자식 링크로 바꿨고 각 자식이 정본입니다.
+
+```mermaid
+flowchart LR
+    A[APP-568 일괄 확장 조회] --> R[APP-565 4단계 어댑터]
+    R --> G[APP-565 6단계 제안 생성]
+    G --> B[APP-569 제안 저장·조회]
+```
+````
+
+#### 댓글 1b6cc031-d716-4885-b5e6-34e83c13519c
+
+```json
+{
+  "id": "1b6cc031-d716-4885-b5e6-34e83c13519c",
+  "attachments": [],
+  "createdAt": "2026-09-09T11:51:15.794Z",
+  "updatedAt": "2026-09-09T11:51:15.705Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+AI 쪽 탐색 코어(APP-565 1~3단계, heymoa-ai PR #154)가 합성 Reader로 먼저 들어가면서 서버 일괄 확장 조회에 대해 다음을 가정했습니다. 계약을 정할 때 참고해 주시고, 다르게 정하시면 AI 어댑터가 맞추고 코어는 바뀌지 않습니다.
+
+- 응답에 **읽은 승인 버전**이 실리고, 요청한 버전과 다르면 충돌(409)입니다. AI는 이전 페이지와 합치지 않고 끝냅니다.
+- 끝점 항목은 **돌려준 관계의 양 끝 전부이고 그 밖의 항목은 없어야** 합니다. 관계 없이 온 항목은 어디서 왔는지 알 수 없어 AI 값이 거절합니다. frontier 항목 자체도 관계가 없으면 안 실려도 됩니다(시작 항목은 AI가 이미 압니다).
+- 다음 페이지는 **같은 frontier 묶음·방향·승인 버전**으로만 이어 읽고, cursor를 다른 묶음에 재사용하지 않습니다. 한 페이지 크기는 기존 한 번 읽기 계약 상한(100)을 넘지 않게 요청합니다.
+- scope 밖 프로젝트·옛 revision의 frontier는 빈 결과가 아니라 **오류**여야 합니다. 부분 성공으로 섞이면 AI가 "관계 없음"으로 잘못 답합니다.
+- 같은 항목 ID/revision 또는 같은 관계 ID에 다른 본문이 오면 AI는 조회 계약 오류로 끝냅니다.
+
+근거 본문은 이 조회에 싣지 않고 기존 항목 상세 조회로 읽습니다. 자세한 것은 docs spec APP-461 「Agentic RAG의 그래프 읽기」의 APP-565 구현 결과 문단(docs PR 준비 중)에 있습니다.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-563",
+  "uuid": "4fdd276d-87b3-42bd-a49e-69195b0691a1",
+  "title": "회의 뒤 분석 흐름의 서버 계기와 이력 — 화자 분리 완료 요청 · 담당·기한 구조화 · 검토에서 고르는 확정 · 구형 분석 생성 제거",
+  "priority": {
+    "value": 2,
+    "name": "High"
+  },
+  "url": "https://linear.app/minswon/issue/APP-563/회의-뒤-분석-흐름의-서버-계기와-이력-화자-분리-완료-요청-담당기한-구조화-검토에서-고르는-확정-구형-분석-생성-제거",
+  "gitBranchName": "feature/app-563-회의-뒤-분석-흐름의-서버-계기와-이력-화자-분리-완료",
+  "createdAt": "2026-09-09T09:06:13.412Z",
+  "updatedAt": "2026-10-06T05:53:04.678Z",
+  "archivedAt": null,
+  "completedAt": "2026-09-11T17:43:49.357Z",
+  "startedAt": "2026-09-11T07:58:49.832Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-server",
+    "Feature"
+  ],
+  "attachments": [
+    {
+      "id": "7925e70f-790c-46a3-af4d-39852d6655e2",
+      "title": "[APP-563] 회의 뒤 분석 흐름의 서버 계기와 이력",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-server/pull/201"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "1a84957b-42f3-41b0-a825-cb56849ce7b3",
+        "name": "Backlog",
+        "type": "backlog"
+      },
+      "startedAt": "2026-09-09T09:06:13.412Z",
+      "endedAt": "2026-09-11T04:27:30.000Z"
+    },
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-09-11T04:27:30.000Z",
+      "endedAt": "2026-09-11T07:58:49.843Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-09-11T07:58:49.843Z",
+      "endedAt": "2026-09-11T17:43:49.402Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-09-11T17:43:49.402Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "이민형",
+  "createdById": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "assignee": "이민형",
+  "assigneeId": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "project": "[PRO-34] 회의 결과 확정과 프로젝트 연결",
+  "projectId": "0b1f2bfb-dc90-44c3-bdd9-158251cae8c2",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "08dcd848-26c0-4f17-8c0d-863746397bfc",
+  "relations": {
+    "blocks": [
+      {
+        "id": "APP-464",
+        "title": "회의 뒤 검토 화면 — 요약 · 그래프 · 섹션별 항목 관리 · 수정 기록 · 전체 할 일"
+      },
+      {
+        "id": "APP-569",
+        "title": "회의 뒤 분석의 AI 판정 — 담당·기한 매핑 · 충돌 리트리버 · 회의 간 관계 연결 · 커뮤니티"
+      }
+    ],
+    "blockedBy": [
+      {
+        "id": "APP-462",
+        "title": "analysis 회의 단위 확정과 지식 그래프·agent 조회 반영"
+      }
+    ],
+    "relatedTo": [
+      {
+        "id": "APP-921",
+        "title": "회의 뒤 분석 요약 먼저 받기 · 두 요청 · 회의 중 관계 서버 원장 · 승인 지식 변경분 조회 (server)"
+      },
+      {
+        "id": "APP-592",
+        "title": "검토 화면 서버 계약 보강 — 회의 요약 조회 · 분석 제안 내용과 선택 · 이슈·질문 담당·기한"
+      },
+      {
+        "id": "APP-577",
+        "title": "회의 명제 클러스터와 명제 기반 요약 영역"
+      },
+      {
+        "id": "APP-565",
+        "title": "승인 지식 후속 — 다단계 읽기 Graph Retriever와 프로젝트 간 연결·정제 제안"
+      },
+      {
+        "id": "APP-461",
+        "title": "프로젝트 명제 연결·개념 요약과 agent 맥락 조회"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

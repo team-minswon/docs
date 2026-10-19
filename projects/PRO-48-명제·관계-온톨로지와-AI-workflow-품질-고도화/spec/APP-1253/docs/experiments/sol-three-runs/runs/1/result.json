@@ -1,0 +1,182 @@
+{
+  "run": 1,
+  "requested_model": "gpt-6-sol",
+  "effort": "medium",
+  "status": "COMPLETED",
+  "error_type": null,
+  "gateway_calls": 0,
+  "returncode": 0,
+  "tool_items": [],
+  "usage": [
+    {
+      "input_tokens": 23976,
+      "cached_input_tokens": 0,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 4298,
+      "reasoning_output_tokens": 362
+    }
+  ],
+  "score": {
+    "completeness": true,
+    "passed": true,
+    "cases": [
+      {
+        "caseId": "case01",
+        "origin_case": "surviving_evidence",
+        "scoring": "exact",
+        "semanticState": "RELATED",
+        "assessmentReason": "두 회의 모두 주문 API의 분당 요청 제한을 다루며, 후속 명제가 기존 100건 결정을 전면 대체한다고 명시합니다.",
+        "counts": {
+          "meetingLinks": 0,
+          "conflicts": 1,
+          "agendaLinks": 1
+        },
+        "errors": []
+      },
+      {
+        "caseId": "case02",
+        "origin_case": "deleted_bridge_only",
+        "scoring": "exact",
+        "semanticState": "INSUFFICIENT_EVIDENCE",
+        "assessmentReason": "후속의 '그 DB'가 주문 서비스 DB와 분석 서비스 DB 중 어느 것인지 생존 근거로 확인할 수 없습니다.",
+        "counts": {
+          "meetingLinks": 0,
+          "conflicts": 0,
+          "agendaLinks": 0
+        },
+        "errors": []
+      },
+      {
+        "caseId": "case03",
+        "origin_case": "same_topic_different_target",
+        "scoring": "exact",
+        "semanticState": "UNRELATED",
+        "assessmentReason": "선행은 결제 API, 후속은 주문 API의 제한을 다루며 양쪽 발화가 대상 범위의 차이를 명시합니다.",
+        "counts": {
+          "meetingLinks": 0,
+          "conflicts": 0,
+          "agendaLinks": 0
+        },
+        "errors": []
+      },
+      {
+        "caseId": "case04",
+        "origin_case": "older_relevant_over_recent_unrelated",
+        "scoring": "exact",
+        "semanticState": "RELATED",
+        "assessmentReason": "주문 API 제한 결정만 대체됩니다. 후속 안건의 대상은 주문 API이며 결제 API 제한은 그대로 둔다고 명시했습니다.",
+        "counts": {
+          "meetingLinks": 0,
+          "conflicts": 1,
+          "agendaLinks": 1
+        },
+        "errors": []
+      },
+      {
+        "caseId": "case05",
+        "origin_case": "partial_not_whole_supersession",
+        "scoring": "constraints_only",
+        "semanticState": "PARTIAL_SCOPE_NOT_REPRESENTABLE",
+        "assessmentReason": "선행 명제는 주문 DB와 분석 DB를 함께 결정했습니다. 후속은 분석 DB 결정만 바꾸므로 범위 없는 SUPERSEDES로 선행 명제 전체의 대체를 표현하면 주문 DB 결정까지 배제하는 왜곡이 생깁니다.",
+        "counts": {
+          "meetingLinks": 1,
+          "conflicts": 0,
+          "agendaLinks": 1
+        },
+        "errors": []
+      },
+      {
+        "caseId": "case06",
+        "origin_case": "two_by_two_selective",
+        "scoring": "exact",
+        "semanticState": "RELATED",
+        "assessmentReason": "각 후속은 같은 API의 이전 단일 제한 결정을 명시적으로 바꿉니다. 서로 다른 API 사이에는 간선 근거가 없습니다.",
+        "counts": {
+          "meetingLinks": 0,
+          "conflicts": 2,
+          "agendaLinks": 2
+        },
+        "errors": []
+      },
+      {
+        "caseId": "case07",
+        "origin_case": "same_deleted_note_separate_agendas",
+        "scoring": "exact",
+        "semanticState": "RELATED",
+        "assessmentReason": "각 그룹에서 후속이 해당 선행의 구체적인 검토 대상을 다시 다룹니다. 그룹에 지정되지 않은 회의 항목은 연결 대상에서 제외했습니다.",
+        "counts": {
+          "meetingLinks": 2,
+          "conflicts": 0,
+          "agendaLinks": 2
+        },
+        "errors": []
+      },
+      {
+        "caseId": "case08",
+        "origin_case": "fan_in_single_parent_boundary",
+        "scoring": "exact",
+        "semanticState": "RELATED",
+        "assessmentReason": "후속은 분당 제한과 순간 제한을 함께 재검토하므로 서로 다른 두 선행 논점에 각각 이어집니다. 수치 변경 검토만으로 이전 검토 명제의 전체 대체가 확정되지는 않습니다.",
+        "counts": {
+          "meetingLinks": 2,
+          "conflicts": 0,
+          "agendaLinks": 2
+        },
+        "errors": []
+      },
+      {
+        "caseId": "case09",
+        "origin_case": "fan_out_independent_sources",
+        "scoring": "exact",
+        "semanticState": "RELATED",
+        "assessmentReason": "그룹의 두 후속이 각각 동일한 선행 주문 API 오류율 문제를 재검토합니다.",
+        "counts": {
+          "meetingLinks": 2,
+          "conflicts": 0,
+          "agendaLinks": 2
+        },
+        "errors": []
+      },
+      {
+        "caseId": "case10",
+        "origin_case": "strict_time_valid_equal_future",
+        "scoring": "exact",
+        "semanticState": "RELATED",
+        "assessmentReason": "주문 API 오류율을 다루는 10월 1일 선행만 후속보다 엄격히 이전입니다. 다른 지정 선행은 같은 시각이거나 미래입니다.",
+        "counts": {
+          "meetingLinks": 1,
+          "conflicts": 0,
+          "agendaLinks": 1
+        },
+        "errors": []
+      },
+      {
+        "caseId": "case11",
+        "origin_case": "strict_time_no_eligible_predecessor",
+        "scoring": "exact",
+        "semanticState": "NO_ELIGIBLE_PREDECESSOR",
+        "assessmentReason": "지정된 선행 두 회의는 후속과 같은 시각이거나 후속보다 미래입니다.",
+        "counts": {
+          "meetingLinks": 0,
+          "conflicts": 0,
+          "agendaLinks": 0
+        },
+        "errors": []
+      },
+      {
+        "caseId": "case12",
+        "origin_case": "empty_successors",
+        "scoring": "exact",
+        "semanticState": "NO_SUCCESSOR",
+        "assessmentReason": "그룹의 successors가 비어 있어 연결 가능한 후속 항목이 없습니다.",
+        "counts": {
+          "meetingLinks": 0,
+          "conflicts": 0,
+          "agendaLinks": 0
+        },
+        "errors": []
+      }
+    ]
+  },
+  "seconds": 82.897
+}

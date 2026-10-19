@@ -1,0 +1,388 @@
+{
+  "cases": [
+    {
+      "caseId": "case01",
+      "result": {
+        "requestId": "exp-sol-01",
+        "inputVersion": "frozen-v01",
+        "status": "SUCCEEDED",
+        "groups": [
+          {
+            "groupId": "g01",
+            "meetingLinks": [],
+            "conflicts": [
+              {
+                "source": {"noteId": "000000000YTGS", "proposalId": "000000000YTGT", "revision": 1},
+                "target": {"noteId": "000000000YTDN", "proposalId": "000000000YTDP", "revision": 1},
+                "kind": "SUPERSEDES",
+                "evidenceSequences": [1],
+                "reason": "같은 주문 API의 분당 요청 제한에 대해 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 확정했습니다."
+              }
+            ],
+            "agendaLinks": [
+              {
+                "source": {"noteId": "000000000YTGS", "agendaId": "000000000YTGV"},
+                "target": {"noteId": "000000000YTDN", "agendaId": "000000000YTDQ"}
+              }
+            ]
+          }
+        ],
+        "errorCode": null
+      },
+      "semanticState": "RELATED",
+      "assessmentReason": "주문 API의 분당 요청 제한이라는 동일한 논점에서 이전 결정을 전체 대체합니다."
+    },
+    {
+      "caseId": "case02",
+      "result": {
+        "requestId": "exp-sol-02",
+        "inputVersion": "frozen-v02",
+        "status": "SUCCEEDED",
+        "groups": [
+          {
+            "groupId": "g02",
+            "meetingLinks": [],
+            "conflicts": [],
+            "agendaLinks": []
+          }
+        ],
+        "errorCode": null
+      },
+      "semanticState": "INSUFFICIENT_EVIDENCE",
+      "assessmentReason": "후속의 ‘그 DB’가 주문 서비스 DB와 분석 서비스 DB 중 어느 것인지 생존 근거로 확인할 수 없습니다."
+    },
+    {
+      "caseId": "case03",
+      "result": {
+        "requestId": "exp-sol-03",
+        "inputVersion": "frozen-v03",
+        "status": "SUCCEEDED",
+        "groups": [
+          {
+            "groupId": "g03",
+            "meetingLinks": [],
+            "conflicts": [],
+            "agendaLinks": []
+          }
+        ],
+        "errorCode": null
+      },
+      "semanticState": "UNRELATED",
+      "assessmentReason": "선행은 결제 API, 후속은 주문 API의 분당 요청 제한을 다루며, 각각 다른 API를 범위에서 명시적으로 제외합니다."
+    },
+    {
+      "caseId": "case04",
+      "result": {
+        "requestId": "exp-sol-04",
+        "inputVersion": "frozen-v04",
+        "status": "SUCCEEDED",
+        "groups": [
+          {
+            "groupId": "g04",
+            "meetingLinks": [],
+            "conflicts": [
+              {
+                "source": {"noteId": "000000000ZQXD", "proposalId": "000000000ZQXE", "revision": 1},
+                "target": {"noteId": "000000000ZQT9", "proposalId": "000000000ZQTA", "revision": 1},
+                "kind": "SUPERSEDES",
+                "evidenceSequences": [1],
+                "reason": "주문 API의 분당 요청 제한에서 기존 100건을 더는 따르지 않고 200건으로 바꾸기로 확정했습니다."
+              }
+            ],
+            "agendaLinks": [
+              {
+                "source": {"noteId": "000000000ZQXD", "agendaId": "000000000ZQXF"},
+                "target": {"noteId": "000000000ZQT9", "agendaId": "000000000ZQTB"}
+              }
+            ]
+          }
+        ],
+        "errorCode": null
+      },
+      "semanticState": "RELATED",
+      "assessmentReason": "주문 API 제한의 이전 결정만 대체하며, 결제 API 제한은 그대로 둔다고 명시했습니다."
+    },
+    {
+      "caseId": "case05",
+      "result": {
+        "requestId": "exp-sol-05",
+        "inputVersion": "frozen-v05",
+        "status": "SUCCEEDED",
+        "groups": [
+          {
+            "groupId": "g05",
+            "meetingLinks": [
+              {
+                "source": {"noteId": "00000000101JS", "proposalId": "00000000101JT", "revision": 1},
+                "target": {"noteId": "00000000101FN", "proposalId": "00000000101FP", "revision": 1},
+                "kind": "SUCCEEDS",
+                "evidenceSequences": [1],
+                "reason": "두 명제 모두 분석 DB의 선택을 다루며, 후속은 그 부분을 MySQL로 바꾸고 주문 DB 결정은 유지합니다."
+              }
+            ],
+            "conflicts": [],
+            "agendaLinks": [
+              {
+                "source": {"noteId": "00000000101JS", "agendaId": "00000000101JV"},
+                "target": {"noteId": "00000000101FN", "agendaId": "00000000101FQ"}
+              }
+            ]
+          }
+        ],
+        "errorCode": null
+      },
+      "semanticState": "PARTIAL_SCOPE_NOT_REPRESENTABLE",
+      "assessmentReason": "분석 DB 부분만 변경되고 주문 DB 부분은 유지됩니다. 범위 없는 SUPERSEDES 간선은 선행 복합 명제 전체가 대체된 것으로 왜곡하므로 사용하지 않았습니다."
+    },
+    {
+      "caseId": "case06",
+      "result": {
+        "requestId": "exp-sol-06",
+        "inputVersion": "frozen-v06",
+        "status": "SUCCEEDED",
+        "groups": [
+          {
+            "groupId": "g06-1",
+            "meetingLinks": [],
+            "conflicts": [
+              {
+                "source": {"noteId": "00000000031YD", "proposalId": "00000000031YE", "revision": 1},
+                "target": {"noteId": "00000000031R5", "proposalId": "00000000031R6", "revision": 1},
+                "kind": "SUPERSEDES",
+                "evidenceSequences": [1],
+                "reason": "주문 API의 분당 요청 제한을 기존 100건 대신 200건으로 바꿉니다."
+              },
+              {
+                "source": {"noteId": "000000000321H", "proposalId": "000000000321J", "revision": 1},
+                "target": {"noteId": "00000000031V9", "proposalId": "00000000031VA", "revision": 1},
+                "kind": "SUPERSEDES",
+                "evidenceSequences": [1],
+                "reason": "결제 API의 분당 요청 제한을 기존 50건 대신 80건으로 바꿉니다."
+              }
+            ],
+            "agendaLinks": [
+              {
+                "source": {"noteId": "00000000031YD", "agendaId": "00000000031YF"},
+                "target": {"noteId": "00000000031R5", "agendaId": "00000000031R7"}
+              },
+              {
+                "source": {"noteId": "000000000321H", "agendaId": "000000000321K"},
+                "target": {"noteId": "00000000031V9", "agendaId": "00000000031VB"}
+              }
+            ]
+          }
+        ],
+        "errorCode": null
+      },
+      "semanticState": "RELATED",
+      "assessmentReason": "두 후속은 각각 주문 API와 결제 API의 이전 제한을 명시적으로 바꾸며, 서로 다른 API의 선행 항목과는 연결되지 않습니다."
+    },
+    {
+      "caseId": "case07",
+      "result": {
+        "requestId": "exp-sol-07",
+        "inputVersion": "frozen-v07",
+        "status": "SUCCEEDED",
+        "groups": [
+          {
+            "groupId": "g07-1",
+            "meetingLinks": [
+              {
+                "source": {"noteId": "00000000063PH", "proposalId": "00000000063PJ", "revision": 1},
+                "target": {"noteId": "00000000063KD", "proposalId": "00000000063KE", "revision": 1},
+                "kind": "SUCCEEDS",
+                "evidenceSequences": [1],
+                "reason": "디자이너 채용 면접 절차라는 동일한 논점을 다시 검토합니다."
+              }
+            ],
+            "conflicts": [],
+            "agendaLinks": [
+              {
+                "source": {"noteId": "00000000063PH", "agendaId": "00000000063PK"},
+                "target": {"noteId": "00000000063KD", "agendaId": "00000000063KF"}
+              }
+            ]
+          },
+          {
+            "groupId": "g07-2",
+            "meetingLinks": [
+              {
+                "source": {"noteId": "00000000063G9", "proposalId": "00000000063GA", "revision": 1},
+                "target": {"noteId": "00000000063D5", "proposalId": "00000000063D6", "revision": 1},
+                "kind": "SUCCEEDS",
+                "evidenceSequences": [1],
+                "reason": "주문 API의 요청 제한이라는 동일한 논점을 다시 검토합니다."
+              }
+            ],
+            "conflicts": [],
+            "agendaLinks": [
+              {
+                "source": {"noteId": "00000000063G9", "agendaId": "00000000063GB"},
+                "target": {"noteId": "00000000063D5", "agendaId": "00000000063D7"}
+              }
+            ]
+          }
+        ],
+        "errorCode": null
+      },
+      "semanticState": "RELATED",
+      "assessmentReason": "각 그룹의 지정된 후속과 선행 사이에서 동일한 구체적 검토 대상이 이어집니다."
+    },
+    {
+      "caseId": "case08",
+      "result": {
+        "requestId": "exp-sol-08",
+        "inputVersion": "frozen-v08",
+        "status": "SUCCEEDED",
+        "groups": [
+          {
+            "groupId": "g08-1",
+            "meetingLinks": [
+              {
+                "source": {"noteId": "000000000958D", "proposalId": "000000000958E", "revision": 1},
+                "target": {"noteId": "0000000009525", "proposalId": "0000000009526", "revision": 1},
+                "kind": "SUCCEEDS",
+                "evidenceSequences": [1],
+                "reason": "주문 API의 분당 제한을 100건에서 200건으로 바꾸는 조건을 재검토합니다."
+              },
+              {
+                "source": {"noteId": "000000000958D", "proposalId": "000000000958E", "revision": 1},
+                "target": {"noteId": "0000000009559", "proposalId": "000000000955A", "revision": 1},
+                "kind": "SUCCEEDS",
+                "evidenceSequences": [1],
+                "reason": "주문 API의 순간 제한을 20건에서 40건으로 바꾸는 조건을 재검토합니다."
+              }
+            ],
+            "conflicts": [],
+            "agendaLinks": [
+              {
+                "source": {"noteId": "000000000958D", "agendaId": "000000000958F"},
+                "target": {"noteId": "0000000009525", "agendaId": "0000000009527"}
+              },
+              {
+                "source": {"noteId": "000000000958D", "agendaId": "000000000958F"},
+                "target": {"noteId": "0000000009559", "agendaId": "000000000955B"}
+              }
+            ]
+          }
+        ],
+        "errorCode": null
+      },
+      "semanticState": "RELATED",
+      "assessmentReason": "후속에서 분당 제한과 순간 제한을 함께 재검토하므로 각각의 선행 논점에 연결됩니다. 확정적인 대체 결정은 제시되지 않았습니다."
+    },
+    {
+      "caseId": "case09",
+      "result": {
+        "requestId": "exp-sol-09",
+        "inputVersion": "frozen-v09",
+        "status": "SUCCEEDED",
+        "groups": [
+          {
+            "groupId": "g09-1",
+            "meetingLinks": [
+              {
+                "source": {"noteId": "000000000C6T9", "proposalId": "000000000C6TA", "revision": 1},
+                "target": {"noteId": "000000000C6Q5", "proposalId": "000000000C6Q6", "revision": 1},
+                "kind": "SUCCEEDS",
+                "evidenceSequences": [1],
+                "reason": "주문 API의 같은 오류율 문제를 운영 관점에서 재검토합니다."
+              },
+              {
+                "source": {"noteId": "000000000C6XD", "proposalId": "000000000C6XE", "revision": 1},
+                "target": {"noteId": "000000000C6Q5", "proposalId": "000000000C6Q6", "revision": 1},
+                "kind": "SUCCEEDS",
+                "evidenceSequences": [1],
+                "reason": "주문 API의 같은 오류율 문제를 테스트 관점에서 재검토합니다."
+              }
+            ],
+            "conflicts": [],
+            "agendaLinks": [
+              {
+                "source": {"noteId": "000000000C6T9", "agendaId": "000000000C6TB"},
+                "target": {"noteId": "000000000C6Q5", "agendaId": "000000000C6Q7"}
+              },
+              {
+                "source": {"noteId": "000000000C6XD", "agendaId": "000000000C6XF"},
+                "target": {"noteId": "000000000C6Q5", "agendaId": "000000000C6Q7"}
+              }
+            ]
+          }
+        ],
+        "errorCode": null
+      },
+      "semanticState": "RELATED",
+      "assessmentReason": "두 후속이 각기 다른 관점에서 동일한 주문 API 오류율 문제를 재검토합니다."
+    },
+    {
+      "caseId": "case10",
+      "result": {
+        "requestId": "exp-sol-10",
+        "inputVersion": "frozen-v10",
+        "status": "SUCCEEDED",
+        "groups": [
+          {
+            "groupId": "g10",
+            "meetingLinks": [
+              {
+                "source": {"noteId": "000000000C6T9", "proposalId": "000000000C6TA", "revision": 1},
+                "target": {"noteId": "000000000C6Q5", "proposalId": "000000000C6Q6", "revision": 1},
+                "kind": "SUCCEEDS",
+                "evidenceSequences": [1],
+                "reason": "주문 API의 같은 오류율 문제를 운영 관점에서 재검토하며, 선행 회의가 엄격히 이전입니다."
+              }
+            ],
+            "conflicts": [],
+            "agendaLinks": [
+              {
+                "source": {"noteId": "000000000C6T9", "agendaId": "000000000C6TB"},
+                "target": {"noteId": "000000000C6Q5", "agendaId": "000000000C6Q7"}
+              }
+            ]
+          }
+        ],
+        "errorCode": null
+      },
+      "semanticState": "RELATED",
+      "assessmentReason": "지정된 선행 중 같은 주문 API 오류율 문제를 다루며 엄격히 이전인 회의는 10월 1일 회의뿐입니다."
+    },
+    {
+      "caseId": "case11",
+      "result": {
+        "requestId": "exp-sol-11",
+        "inputVersion": "frozen-v11",
+        "status": "SUCCEEDED",
+        "groups": [
+          {
+            "groupId": "g11",
+            "meetingLinks": [],
+            "conflicts": [],
+            "agendaLinks": []
+          }
+        ],
+        "errorCode": null
+      },
+      "semanticState": "NO_ELIGIBLE_PREDECESSOR",
+      "assessmentReason": "지정된 선행 후보는 후속과 시작 시각이 같거나 더 늦습니다. 엄격히 이전인 지정 후보가 없습니다."
+    },
+    {
+      "caseId": "case12",
+      "result": {
+        "requestId": "exp-sol-12",
+        "inputVersion": "frozen-v12",
+        "status": "SUCCEEDED",
+        "groups": [
+          {
+            "groupId": "g12",
+            "meetingLinks": [],
+            "conflicts": [],
+            "agendaLinks": []
+          }
+        ],
+        "errorCode": null
+      },
+      "semanticState": "NO_SUCCESSOR",
+      "assessmentReason": "그룹의 successors가 비어 있어 연결할 후속 항목이 없습니다."
+    }
+  ]
+}

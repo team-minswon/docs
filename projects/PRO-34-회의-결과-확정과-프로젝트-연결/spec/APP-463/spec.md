@@ -173,3 +173,456 @@ Linear 이슈 본문·댓글에만 있던 것을 옮긴다(2026-09-29, 250건 �
 - heymoa-ai [PR #182](https://github.com/team-minswon/heymoa-ai/pull/182), dev `8343e414`. 2026-09-27 22:55 KST 운영 배포(`c6400f18`, deploy run 36324085396)에 다른 이슈와 함께 실렸다. 운영에서 동작을 따로 검증하지는 않았다.
 - 남은 한계: 고치기 전에 보관된 결과(`meeting_result_archive`)를 다시 보내는 경로는 저장된 값을 그대로 싣는다. 이미 중복이 든 보관본을 재전송하면 여전히 거절된다.
 - 이슈에서 뺀 것: 콜백 거절이 화면을 30분간 「분석 중」에 두는 문제는 server 쪽 별건이다.
+
+---
+
+## Linear 원문 보존 (2026-10-18)
+
+갱신: 2026-10-18
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-463/명제-기반-회의-맥락-보강-회의-안-연결-제안회의-평가)
+
+삭제 전 조회한 기록이다. 본문·댓글의 완료 주장과 수치·설계가 현재에도 유효한지는 미확인이다. 사용자 정의 태그와 서식을 그대로 보존하기 위해 원문을 코드 블록에 넣었다. 첨부 파일 자체는 내려받지 않았고 첨부 링크·메타데이터를 보존했다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+분류가 끝난 명제 자체를 analysis 본문으로 사용합니다. 전사를 다시 요약해 결정·할 일을 별도로 만드는 대신, 기존 명제가 어떤 논의에서 나왔고 서로 왜 이어지는지를 보강합니다. 회의에 대한 평가도 같은 입력을 참조하는 별도 분석 결과로 생성합니다. 변경 대상은 heymoa-ai입니다.
+
+## 하는 것
+
+- [ ] server가 같은 읽기에서 제공한 회의 전체 명제·전사·화자 처리 대상·실제 반영 순서의 저장 사실을 받고 AI가 준비 여부를 판단합니다. 출처가 없는 버전을 합성하지 않습니다. 마지막 배치나 열린 명제만으로 전체 회의를 평가하지 않습니다.
+- [ ] 원본 명제의 내용과 ID를 유지합니다. 설명이 필요하면 해당 명제에 맥락 설명을 붙이되, 별도의 결정·할 일을 다시 생성하거나 원본을 몰래 고치지 않습니다. 지시어·담당자·기한을 근거로 해소하지 못하면 미확인으로 남깁니다.
+- [ ] 결정 → 할 일(실행), 이슈 → 결정(결정의 배경), 결정 → 이슈(해결), 이슈 → 할 일(대응)의 관계를 제안합니다. 안건 소속, 진행 보고, 인사이트의 결정 근거 연결도 제안합니다. 원장에 안건 소속이 저장돼 있다고 가정하지 않으며 기존 질문 해결 출처와 철회 사유를 보존합니다. 관계의 열린 kind·표시·정의 버전을 보관해 서버 의미 분기에 의존하지 않습니다.
+- [ ] 관계마다 양쪽 명제 ID·revision, 방향·의미, 판단 이유와 실제 근거 전사를 반환합니다. 두 항목이 같은 안건에 있거나 가까이 발화됐다는 이유만으로 인과·해결을 단정하지 않습니다. 근거 부족과 관계가 없는 정상 결과를 구분합니다.
+- [ ] 회의 평가를 명제와 구분된 결과로 반환합니다. 초안은 점수 없는 ‘결정의 명확성·할 일의 구체성·남은 논점’ 피드백입니다. 각 평가에는 관찰 내용·개선 제안·참조 명제/전사·평가 가능한 범위·생성 기준 버전을 붙입니다. 사람의 능력·성향을 평가하지 않습니다.
+- [ ] 명제의 담당·기한이 비어 있다는 관찰과 ‘실제로 담당자를 정하지 않았다’는 판단을 구분합니다. 후자는 관련 전사까지 확인해야 합니다. 미해결 질문·이슈도 평가의 근거로 참조하되 새로운 관계 어휘를 만들지는 않습니다.
+- [ ] 원본과 별도 검토본을 함께 받으면 포함된 최신 검토 항목으로 분석합니다. 사람 추가 항목의 원본 없음과 REVIEW 참조를 보존하고, 편집·제외로 입력이 바뀌면 이전 성공 결과를 그대로 재사용하지 않습니다.
+- [ ] 관계와 평가의 처리 상태를 분리합니다. 한쪽 실패가 다른 쪽의 성공 결과를 지우지 않으며, 실패를 빈 결과나 좋은 평가로 반환하지 않습니다. 동일 실행 재전달은 중복 저장되지 않도록 입력 버전과 실행 식별자를 반환합니다.
+
+## 안 하는 것
+
+* 이전 회의와의 연결은 [APP-461](<https://linear.app/minswon/issue/APP-461>), 저장 사실 제공·요청 보관·사용자 수정은 [APP-460](<https://linear.app/minswon/issue/APP-460>), 확정은 [APP-462](<https://linear.app/minswon/issue/APP-462>)가 맡습니다.
+* 명제 정본·확정 그래프에 직접 쓰지 않습니다. 관계는 승인 전 제안이고, 회의 평가는 AI의 해석이지 프로젝트의 사실 명제가 아닙니다.
+* 기존 명제 분류를 다시 구현하거나 새 질문 관계 어휘, 개인별 점수·순위, 발화량 기반 능력 판단을 도입하지 않습니다.
+
+## 완료 기준
+
+- [ ] ‘지연 문제 → 캐시 도입 결정 → 적용 작업’ 입력에서 각 연결의 의미와 근거가 나오고, 관련 없는 작업은 연결되지 않습니다.
+- [ ] 같은 결정에서 나온 할 일 둘은 각각 연결되며, 관계가 없는 명제도 analysis 입력에서 사라지지 않습니다.
+- [ ] 모든 결과가 입력 명제 ID·revision과 실제 전사로 추적되고, 화자 라벨만으로 담당자 이름이 만들어지지 않습니다.
+- [ ] 이전 확정 기록이 없는 첫 회의에서도 회의 안 연결과 평가가 동작합니다.
+- [ ] 미확인 정보가 많은 회의는 평가 한계를 표시합니다. 평가 실패와 평가할 대상이 없는 경우가 구분됩니다.
+- [ ] 평가만 실패시켜도 관계 결과는 보존되고, 관계 생성 실패가 평가 성공으로 감춰지지 않습니다.
+
+## 검증 경계
+
+점수 없는 세 평가 축과 최소 관계 어휘는 spec을 따릅니다. 합성 fixture로 기능을 증명하고 실제 회의의 의미 정확도·운영 비용은 별도로 검증합니다.
+
+---
+
+* 선행: 없음 — 준비된 명제 스냅샷 계약과 fixture로 독립 구현합니다.
+* 후속: [APP-460](<https://linear.app/minswon/issue/APP-460>)
+* PRD: [PRO-34](<https://github.com/team-minswon/docs/blob/main/projects/PRO-34-%ED%9A%8C%EC%9D%98-%EA%B2%B0%EA%B3%BC-%ED%99%95%EC%A0%95%EA%B3%BC-%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8-%EC%97%B0%EA%B2%B0/prd.md>) — 추가 범위는 <pull-request id="7769243d-cf8a-476f-bbc5-88bf79ecf4a4" href="https://linear.app/minswon/review/pro-34-명제-연결-검토와-프로젝트-개념-요약-범위-보완-29fae55744d6">team-minswon/docs#67</pull-request>에서 검토합니다.
+* 코드 기준: `heymoa-ai/src/heymoa/infrastructure/agent/analysis/`, `domain/entities/analysis.py`
+
+설계: docs `projects/PRO-34-회의-결과-확정과-프로젝트-연결/spec/APP-463/spec.md` · <pull-request id="34635b90-36e7-4bde-9b6f-81431da56621" href="https://linear.app/minswon/review/app-463-회의-명제-분석과-보관-재전달-계약-추가-c8fcdc2c5499">team-minswon/docs#68</pull-request>
+
+Source: PRO-34-I02 · docs `projects/PRO-34-회의-결과-확정과-프로젝트-연결/docs/issues/PRO-34-I02-in-meeting-links.md`
+```
+
+### Linear 댓글 원문
+
+#### 댓글 a7a8c804-69da-4c16-9731-e0b0e144109f
+
+```json
+{
+  "id": "a7a8c804-69da-4c16-9731-e0b0e144109f",
+  "attachments": [],
+  "createdAt": "2026-09-08T12:32:31.028Z",
+  "updatedAt": "2026-09-08T12:32:30.985Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "2180196e-15f1-4fb9-bad3-a6c546370cbe",
+    "name": "minswon"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+⑤ 구현 병합
+
+PR: https://github.com/team-minswon/heymoa-ai/pull/151 → `pro-34/meeting-results-project-links @65dad9a`
+설계·AI 계약: https://github.com/team-minswon/docs/pull/68 → docs `main @b43a3f5`
+
+**된 것**
+- 전체 원본·별도 검토본의 관계·평가 생성, 준비 판단, 영역별 실패 보관과 동일 POST 재전달을 구현했습니다.
+- 전체 검사 pytest 2751개·기존 pair 17개가 통과했고, 후속 관측 수정은 관련 12개 및 Ruff·format·mypy를 확인했습니다. 전체 교차 리뷰와 최종 기록 확인에서 P1·P2 0건으로 합의했습니다.
+- 서버가 생성한 합성 요청 3개를 AI 실제 route·PG에서 처리하고 보관 callback을 재전달했습니다. 서버 담당자가 실제 internal HTTP·PG에서 동일 callback의 중복 204와 바이트·버전 보존을 검증해 `0b05bec8`에 교환 fixture를 보관했습니다.
+
+**안 된 것**
+- PRO-34 전체 dev 반영, 검토본·부분 재생성·승인·web의 제품 통합은 APP-460/461/462/464와 계속 진행합니다. 실제 모델 품질·운영 비용을 검증한 결과는 아닙니다.
+
+**설계와 달라진 것**
+- 추가 관계, 별도 REVIEW 입력, 실제 화자 대상 ID와 applyOrderKnown 출처 구분을 spec·계약에 반영했습니다. AI 준비·의미 판단과 서버 저장·권한·CAS 경계를 유지합니다.
+```
+
+#### 댓글 b737f418-6a2b-4819-adaf-accf23834356
+
+```json
+{
+  "id": "b737f418-6a2b-4819-adaf-accf23834356",
+  "attachments": [],
+  "createdAt": "2026-09-08T11:46:04.687Z",
+  "updatedAt": "2026-09-08T11:46:04.641Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "2180196e-15f1-4fb9-bad3-a6c546370cbe",
+    "name": "minswon"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+③ 설계 변경
+
+APP-460 소비자 연결에서 사람 편집은 원장 HUMAN revision과 별도인 검토 항목으로 확정했습니다. 선택적 reviewSnapshot을 받아 현재 검토 내용으로 분석하고, 결과는 REVIEW 항목 ID·revision을 참조합니다. 기존 원본 요청·입력 digest·보관 callback은 유지합니다.
+
+실제 반영 종결 순서가 없는 과거 이력은 applyOrderKnown=false로 표현해 SOURCE_BINDING_UNAVAILABLE로 보관하며 모델을 호출하지 않습니다. 서버가 실제 completionOrder를 기록·제공하고 AI가 후속 복구를 판단합니다.
+
+Spec·AI 계약: `docs/app-463/meeting-context-enrichment @ b6215cb`
+구현 PR: https://github.com/team-minswon/heymoa-ai/pull/151 (대상 `pro-34/meeting-results-project-links`)
+
+전체 pytest 2,751개·기존 server pair 17개·계약 대조 8개와 정적 검사를 통과했습니다. 독립 tester의 PG/HTTP 실패 검증도 완료했고 전체 diff 리뷰를 진행 중입니다. 신규 server 저장·승인·web 통합 및 dev 반영 전에는 전체 기능 완료로 처리하지 않습니다.
+```
+
+#### 댓글 e91bb45e-3429-4464-8bc1-661ac46f7987
+
+```json
+{
+  "id": "e91bb45e-3429-4464-8bc1-661ac46f7987",
+  "attachments": [],
+  "createdAt": "2026-09-08T11:05:51.645Z",
+  "updatedAt": "2026-09-08T11:05:51.602Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "2180196e-15f1-4fb9-bad3-a6c546370cbe",
+    "name": "minswon"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+③ 설계 변경
+
+APP-460 소비자와 확인한 실제 화자 처리 대상 기록을 입력에 연결했습니다. 서버는 불변 전사를 읽은 ID와 raw 라벨 결과를 기존 Job 성공과 같은 트랜잭션에 보관하고, 현재 raw 매핑과 일치할 때만 `speakerSourceSegmentIds`를 제공합니다. AI가 전체 ID를 대조하며 기존 nullable revision과 출처 없는 과거 기록을 유지합니다. 새 필드가 없으면 기존 요청의 입력 digest와 보관 snapshot도 유지합니다.
+
+Spec·공용 AI 계약: [0c1da04](https://github.com/team-minswon/docs/commit/0c1da04) · `docs/app-463/meeting-context-enrichment`
+AI: [73615ac](https://github.com/team-minswon/heymoa-ai/commit/73615ac) · `feat/app-463/meeting-context-enrichment`
+
+관련 검증 74개와 후보 공용 계약 8개 검사를 통과했습니다. 독립 tester의 추가 경계 확인과 최종 검사·전체 PR 리뷰는 진행 중입니다. 실제 server 저장·승인·web 통합 및 의미 품질 검증 완료를 뜻하지 않습니다.
+```
+
+#### 댓글 8be9ef28-1226-42de-a623-89b8aa5d3984
+
+```json
+{
+  "id": "8be9ef28-1226-42de-a623-89b8aa5d3984",
+  "attachments": [],
+  "createdAt": "2026-09-07T06:42:01.176Z",
+  "updatedAt": "2026-09-07T06:42:01.157Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "2180196e-15f1-4fb9-bad3-a6c546370cbe",
+    "name": "minswon"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+① 착수
+
+사용자 승인과 server 소비자 계획 검토를 반영해 구현을 시작했습니다.
+[구현 계획](https://github.com/team-minswon/heymoa-ai/blob/f6f1c8f/docs/issues/APP-463-meeting-context-enrichment/plan.md)을 push했습니다.
+작업 브랜치는 `feat/app-463/meeting-context-enrichment`, 병합 대상은 `pro-34/meeting-results-project-links`입니다.
+먼저 입력·결과 타입과 참조 검증을 구현하고 단계별 사용자 diff 확인을 진행합니다.
+```
+
+#### 댓글 7c101219-d4f4-4d04-a7c0-eb601b49b7c6
+
+```json
+{
+  "id": "7c101219-d4f4-4d04-a7c0-eb601b49b7c6",
+  "attachments": [],
+  "createdAt": "2026-09-07T06:25:52.716Z",
+  "updatedAt": "2026-09-07T06:25:52.701Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "2180196e-15f1-4fb9-bad3-a6c546370cbe",
+    "name": "minswon"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+③ 설계 정정
+
+구현 계획을 현재 코드와 대조하면서 종료 상태 예시와 준비 판정을 바로잡았습니다. RESOLVED는 현재 QUESTION에만 허용되므로, CLOSED 보존 예시는 해결된 질문으로 바꿨습니다. ISSUE 해결은 원본 상태를 유지하는 별도 미승인 관계 제안입니다. 새 QUESTION 관계나 server 종료 규칙은 추가하지 않습니다.
+
+AI cursor는 ABANDONED에도 전진하고 PROCESSED에는 PARTIAL_RECORDED도 포함됩니다. 준비 판단은 실제 반영 결과·미해결 시도·후속 복구 근거를 대조하도록 명시했습니다. server pane에서 현재 서버 코드와 대조해 확인했습니다.
+
+Spec: [종료 상태·준비 판정 정정본](https://github.com/team-minswon/docs/blob/a35b655/projects/PRO-34-회의-결과-확정과-프로젝트-연결/spec/APP-463/spec.md)
+브랜치: `docs/app-463/meeting-context-enrichment` · SHA: `a35b655`
+
+구현 계획은 사용자 파일별 구현 방식 검토를 위한 로컬 초안이며 아직 APP 브랜치에 확정·push하지 않았습니다. 구현 코드는 변경하지 않았습니다.
+```
+
+#### 댓글 74720442-af88-468e-8e1a-e5635623d339
+
+```json
+{
+  "id": "74720442-af88-468e-8e1a-e5635623d339",
+  "attachments": [],
+  "createdAt": "2026-09-07T06:13:25.726Z",
+  "updatedAt": "2026-09-07T06:15:17.124Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "2180196e-15f1-4fb9-bad3-a6c546370cbe",
+    "name": "minswon"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+③ 설계 변경
+
+사용자 요청에 따라 PRO-45의 역할 경계와 최소 구현 원칙을 명시했습니다. App Server는 순서 있는 원본·종료 경계·apply 결과·화자 상태·revision을 제공하고, AI가 자기 cursor와 대조해 분석 준비·인출·입력 구성·매핑·의미 검증을 맡습니다. 기존 spec의 server 준비 판정 문구를 바로잡았습니다.
+
+모델 입력 추적과 동일 AI 실행의 다른 입력 감지는 AI 책임입니다. 이를 서버 해시 검사로 확대하지 않으며 기존 apply의 같은 runKey 첫 결과 반환과 사람 검토·승인 CAS를 구분합니다. 범용 workflow·별도 outbox·server 의미 검증기는 추가하지 않습니다.
+
+server pane과 경계를 대조했습니다. CLOSED 전체 제외 대신 closeReason을 구분하고, 재생성 미요청 영역과 요청했지만 누락된 결과를 구분합니다. 중복 apply는 오류가 아닌 첫 결과 반환이며 조회형 입력은 원본 조회 후 모델 호출 전에 검증하도록 문구도 명확히 했습니다.
+
+Spec: [PRO-45 역할 경계 반영본](https://github.com/team-minswon/docs/blob/5f7a148/projects/PRO-34-회의-결과-확정과-프로젝트-연결/spec/APP-463/spec.md)
+브랜치: `docs/app-463/meeting-context-enrichment` · SHA: `5f7a148`
+PRO-45 PRD는 docs `origin/main @ dc142eb`에 없어 Linear 프로젝트 정의·사용자 지시를 근거로 했습니다. 문서 검사를 통과했으며 구현·wire 통합 검증은 아직 수행하지 않았습니다.
+```
+
+#### 댓글 d85b0561-783e-4b98-9f0d-0b6a76277ed4
+
+```json
+{
+  "id": "d85b0561-783e-4b98-9f0d-0b6a76277ed4",
+  "attachments": [],
+  "createdAt": "2026-09-07T06:07:19.820Z",
+  "updatedAt": "2026-09-07T06:07:19.799Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "2180196e-15f1-4fb9-bad3-a6c546370cbe",
+    "name": "minswon"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+② 설계 확정
+
+원본 명제를 유지하며 회의 안 관계와 점수 없는 평가(결정의 명확성·할 일의 구체성·남은 논점)를 생성하도록 설계를 정했습니다. 관계·평가 실패를 분리하고, 기존 분석을 지원하면서 AI → server → web 순서로 전환합니다.
+
+server pane과 입력 전체의 불변 버전, 준비 완료 판정, 기존 callback과 새 결과의 분리, 재전달과 재생성의 구분, 참조 무결성, 최종 확정 경계를 대조해 반영했습니다. server의 검토 저장·승인 구현과 프로젝트 비교는 후속 이슈 범위입니다.
+
+Spec: [명제 기반 회의 맥락 보강과 평가](https://github.com/team-minswon/docs/blob/456edb7/projects/PRO-34-회의-결과-확정과-프로젝트-연결/spec/APP-463/spec.md)
+브랜치: `docs/app-463/meeting-context-enrichment` · SHA: `456edb7`
+읽은 docs: `origin/main @ dc142eb`
+
+문서 절 구성·상대 링크·코드 블록 검사를 통과하고 push를 확인했습니다. 실제 회의 품질 측정, PRD 확장 범위 동기화, 구현·통합 검증은 아직 남아 있습니다. 다음 단계는 이 ref를 읽어 구현 계획을 작성하는 것입니다. spec 단계이므로 Todo를 유지하며 PR은 열지 않았습니다.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-463",
+  "uuid": "9c1a5404-13fa-4b0e-a28e-c60ae69d5ab1",
+  "title": "명제 기반 회의 맥락 보강 — 회의 안 연결 제안·회의 평가",
+  "priority": {
+    "value": 2,
+    "name": "High"
+  },
+  "url": "https://linear.app/minswon/issue/APP-463/명제-기반-회의-맥락-보강-회의-안-연결-제안회의-평가",
+  "gitBranchName": "feature/app-463-명제-기반-회의-맥락-보강-회의-안-연결-제안회의",
+  "createdAt": "2026-08-20T03:00:31.487Z",
+  "updatedAt": "2026-09-15T05:39:59.414Z",
+  "archivedAt": null,
+  "completedAt": "2026-09-08T12:32:32.515Z",
+  "startedAt": "2026-09-07T06:38:20.038Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-ai",
+    "Feature"
+  ],
+  "attachments": [
+    {
+      "id": "31dc38c1-d7cb-4353-a916-5c91608a43cd",
+      "title": "[APP-463] 회의 명제 분석과 보관 재전달 계약 추가",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/68"
+    },
+    {
+      "id": "cad500c1-77e2-403e-8030-520b74d904e4",
+      "title": "[APP-463] 명제 기반 회의 맥락 보강과 검토본 관계·평가 생성",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-ai/pull/151"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "1a84957b-42f3-41b0-a825-cb56849ce7b3",
+        "name": "Backlog",
+        "type": "backlog"
+      },
+      "startedAt": "2026-08-20T03:00:31.487Z",
+      "endedAt": "2026-09-06T00:48:50.716Z"
+    },
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-09-06T00:48:50.716Z",
+      "endedAt": "2026-09-07T06:38:20.050Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-09-07T06:38:20.050Z",
+      "endedAt": "2026-09-08T11:45:38.897Z"
+    },
+    {
+      "state": {
+        "id": "4dc4e15f-2adc-49a2-afb2-d92a379515bb",
+        "name": "In Review",
+        "type": "started"
+      },
+      "startedAt": "2026-09-08T11:45:38.897Z",
+      "endedAt": "2026-09-08T11:59:21.988Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-09-08T11:59:21.988Z",
+      "endedAt": "2026-09-08T12:06:14.213Z"
+    },
+    {
+      "state": {
+        "id": "4dc4e15f-2adc-49a2-afb2-d92a379515bb",
+        "name": "In Review",
+        "type": "started"
+      },
+      "startedAt": "2026-09-08T12:06:14.213Z",
+      "endedAt": "2026-09-08T12:11:12.441Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-09-08T12:11:12.441Z",
+      "endedAt": "2026-09-08T12:32:32.542Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-09-08T12:32:32.542Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "이민형",
+  "createdById": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "assignee": "이민형",
+  "assigneeId": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "project": "[PRO-34] 회의 결과 확정과 프로젝트 연결",
+  "projectId": "0b1f2bfb-dc90-44c3-bdd9-158251cae8c2",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "08dcd848-26c0-4f17-8c0d-863746397bfc",
+  "relations": {
+    "blocks": [
+      {
+        "id": "APP-460",
+        "title": "명제 기반 analysis·회의 평가 저장과 연결 검토"
+      }
+    ],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-461",
+        "title": "프로젝트 명제 연결·개념 요약과 agent 맥락 조회"
+      },
+      {
+        "id": "APP-605",
+        "title": "에이전트 채팅 lane 고도화 — 탐색 구조 · 한국어 검색 · 웹과 Guardrail"
+      },
+      {
+        "id": "APP-601",
+        "title": "회의 관계 단일 어휘와 회의 뒤 다듬기"
+      },
+      {
+        "id": "APP-604",
+        "title": "회의 뒤 최종 요약 재구성 — 제목감 헤드라인 · 회의록 정리 · 안건 요약 간소화 · 회의 안 안건 연결 · 화자 분리 뒤 충돌 판정 · 병렬 구조"
+      },
+      {
+        "id": "APP-577",
+        "title": "회의 명제 클러스터와 명제 기반 요약 영역"
+      },
+      {
+        "id": "APP-462",
+        "title": "analysis 회의 단위 확정과 지식 그래프·agent 조회 반영"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

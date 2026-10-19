@@ -154,3 +154,435 @@ sequenceDiagram
 - [ ] 연결하고 1시간이 지난 뒤 다시 허락하지 않고 이어진다
 - [ ] 로컬에서 3단계 SHA 로 켰다 끈 뒤 `hmo_` 401·개인 토큰 정상·메타데이터 404 이고, 다시 켜면 이어진다
 - [ ] 시험 연결이 모두 회수됐고 임시 설정 폴더가 지워졌다
+
+---
+
+## Linear 원문 보존 (2026-10-18)
+
+갱신: 2026-10-18
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-932/운영-외부-에이전트-oauth-켜기와-에이전트별-연결-확인-server)
+
+삭제 전 조회한 기록이다. 본문·댓글의 완료 주장과 수치·설계가 현재에도 유효한지는 미확인이다. 사용자 정의 태그와 서식을 그대로 보존하기 위해 원문을 코드 블록에 넣었다. 첨부 파일 자체는 내려받지 않았고 첨부 링크·메타데이터를 보존했다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 제품 결과
+
+운영에서 Claude Code·Codex CLI·[claude.ai](<http://claude.ai>)·ChatGPT 가 HeyMoa MCP 주소만 등록하고, HeyMoa 로그인과 동의를 거쳐 도구를 부른다. 토큰을 복사하지 않는다.
+
+## 왜 필요한가
+
+OAuth 인가 서버(<issue id="646ebbab-db1c-400d-9ba6-1077b61d953e" href="https://linear.app/minswon/issue/APP-885/oauth-인가-서버-골격과-클라이언트-자체-등록-server">APP-885</issue>·886·887)는 server 프로젝트 브랜치 `pro-54/외부-에이전트-연결` 에만 있고, 운영 설정 `agent-oauth.enabled` 는 꺼져 있다. 동의 화면(<issue id="54fe2fb0-8c55-4cd8-b869-09e14def91fc" href="https://linear.app/minswon/issue/APP-888/외부-에이전트-연결-동의-화면-web">APP-888</issue>)이 운영에 나가기 전에 켜면, 개인 토큰이 만료된 에이전트가 401 안내를 보고 아직 없는 동의 화면으로 사용자를 데려간다. 그래서 web 이 먼저 나간 뒤 켜야 한다.
+
+## 하는 것
+
+- [ ] server `pro-54/외부-에이전트-연결` 을 dev 로 rebase 해 OAuth 가 꺼진 채 운영에 배포한다. 시험 fixture `Fixtures.kt` 생성자 인자에서 단순 충돌이 난다(양쪽을 다 남긴다, <issue id="54fe2fb0-8c55-4cd8-b869-09e14def91fc" href="https://linear.app/minswon/issue/APP-888/외부-에이전트-연결-동의-화면-web">APP-888</issue> 로컬 병합에서 확인)
+- [ ] web PRO-54(<issue id="54fe2fb0-8c55-4cd8-b869-09e14def91fc" href="https://linear.app/minswon/issue/APP-888/외부-에이전트-연결-동의-화면-web">APP-888</issue>·889)를 dev·main 으로 올려 안내 설정(`NEXT_PUBLIC_AGENT_OAUTH_GUIDE`)이 꺼진 채 운영에 내보낸다. server 가 먼저다 — web 목록이 읽는 `credentialKind` 가 운영 server 에 없으면 종류 뱃지가 비어 보인다
+- [ ] 운영에서 `agent-oauth.enabled` 를 켠다
+- [ ] 운영 확인
+  * 보호 리소스·인가 서버 메타데이터가 200
+  * Claude Code·Codex CLI·[claude.ai](<http://claude.ai>) 가 주소 등록 → 로그인·동의 → 도구 호출까지 간다
+  * ChatGPT 는 커스텀 커넥터를 쓸 수 있는 요금제 계정으로 확인하고, 확인한 요금제 조건을 적는다
+  * 연결 하나를 회수하면 그 에이전트의 다음 호출이 401 이다
+  * access 토큰(1시간)이 끝난 뒤 refresh 로 다시 허락 없이 이어진다
+
+## 안 하는 것
+
+* web 의 OAuth 안내 켜기와 안내 정리 — <issue id="4018f3c0-9121-4c23-aaf6-6d96807329f1" href="https://linear.app/minswon/issue/APP-933/운영-oauth-연결-안내-켜기와-안내-한-갈래로-정리-web">APP-933</issue>
+* 개인 토큰 연결 변경 — 그대로 둔다(PRD 「정한 것」 6)
+
+## 완료 기준
+
+- [ ] 운영에서 Claude Code·Codex CLI·[claude.ai](<http://claude.ai>) 가 주소 등록부터 도구 호출까지 간다. ChatGPT 는 확인한 요금제 조건과 결과가 적혀 있다
+- [ ] 운영에서 연결 하나를 회수하면 그 에이전트의 다음 호출이 401 이다
+- [ ] 문제가 생기면 `agent-oauth.enabled` 를 끄는 것으로 지금 상태(개인 토큰만)로 돌아감을 확인했다
+
+## 의존 관계
+
+* 선행: <issue id="9eb8e70f-2764-4b29-8733-4e1e0b0066fe" href="https://linear.app/minswon/issue/APP-889/%EC%99%B8%EB%B6%80-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-%EC%97%B0%EA%B2%B0-%ED%99%94%EB%A9%B4%EC%9D%98-oauth-%EC%97%B0%EA%B2%B0-%EB%AA%A9%EB%A1%9D%EA%B3%BC-%EC%95%88%EB%82%B4-%EC%A0%84%ED%99%98-web">APP-889</issue>
+* 후속: <issue id="4018f3c0-9121-4c23-aaf6-6d96807329f1" href="https://linear.app/minswon/issue/APP-933/%EC%9A%B4%EC%98%81-oauth-%EC%97%B0%EA%B2%B0-%EC%95%88%EB%82%B4-%EC%BC%9C%EA%B8%B0%EC%99%80-%EC%95%88%EB%82%B4-%ED%95%9C-%EA%B0%88%EB%9E%98%EB%A1%9C-%EC%A0%95%EB%A6%AC-web">APP-933</issue> (운영 OAuth 연결 안내 켜기와 안내 한 갈래로 정리, web)
+
+## 관련 문서
+
+* PRD: docs `projects/PRO-54-외부-에이전트-연결/prd.md` — 「다 됐다고 판단하는 기준 · 2단계」
+* <issue id="9eb8e70f-2764-4b29-8733-4e1e0b0066fe" href="https://linear.app/minswon/issue/APP-889/%EC%99%B8%EB%B6%80-%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-%EC%97%B0%EA%B2%B0-%ED%99%94%EB%A9%B4%EC%9D%98-oauth-%EC%97%B0%EA%B2%B0-%EB%AA%A9%EB%A1%9D%EA%B3%BC-%EC%95%88%EB%82%B4-%EC%A0%84%ED%99%98-web">APP-889</issue> spec 「운영 순서」: docs `projects/PRO-54-외부-에이전트-연결/spec/APP-889/spec.md`
+* spec: docs `projects/PRO-54-외부-에이전트-연결/spec/APP-932/spec.md` (docs#183)
+```
+
+### Linear 댓글 원문
+
+#### 댓글 8b7ae42b-6712-4246-a6d7-03019eb27ab8
+
+```json
+{
+  "id": "8b7ae42b-6712-4246-a6d7-03019eb27ab8",
+  "attachments": [],
+  "createdAt": "2026-10-07T06:47:20.647Z",
+  "updatedAt": "2026-10-07T06:47:20.452Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+⑤ 완료 — PR: server [#357](https://github.com/team-minswon/heymoa-server/pull/357)(PRO-54 dev 반영) · [#358](https://github.com/team-minswon/heymoa-server/pull/358)(켜기) · docs [#183](https://github.com/team-minswon/docs/pull/183)(spec) · [#184](https://github.com/team-minswon/docs/pull/184)(계약 문구) · web dev·main `35c6795`
+
+**된 것**
+- **배포 순서**
+  1. server 를 OAuth 꺼진 채 배포했습니다. `3fdd53a7`, 태스크 정의 82.
+  2. web PRO-54 를 dev·main 으로 올려 Vercel 운영에 냈습니다. `35c6795`, 안내 꺼짐. 기존 연결에 「개인 토큰」 뱃지가 보이는 것까지 화면으로 확인했습니다.
+  3. OAuth 를 켰습니다. `18e63d7e`, 태스크 정의 83, `AGENT_OAUTH_ENABLED=true`, 허용 호스트에 `claude.com` 추가.
+  - **끄기 SHA = `3fdd53a7c6827efdadf7b3e1de6d42ac12ea8416`**
+- **운영 메타데이터 (켜기 뒤)**
+  - 보호 리소스 메타데이터에 `authorization_servers: https://api.heymoa.app`·`scopes_supported: mcp:read` 가 생겼습니다.
+  - 인가 서버 메타데이터가 401 → 200 이 됐습니다(`issuer` api.heymoa.app, PKCE S256).
+  - 토큰 없는 `/mcp` 401 에 `resource_metadata` 가 실립니다.
+  - 기존 개인 토큰 연결은 그대로 동작했습니다.
+- **에이전트별 운영 확인** (워크스페이스 minswon 팀)
+
+| 에이전트 | 등록·로그인·동의 → 토큰 | 도구 호출 |
+|---|---|---|
+| Claude Code 2.1.285 | ✅ | 연결(`initialize`)까지 — 모델 없는 임시 설정 |
+| Codex CLI 0.160 | ✅ | 연결까지 — 토큰이 키체인에 있어 직접 호출 불가 |
+| claude.ai (커스텀 커넥터, DCR) | ✅ Anthropic 서버에서 | ✅ 사용 내역 「연결 확인」「프로젝트 목록」 |
+| ChatGPT 데스크톱 앱 (MCP 서버 추가) | ✅ | ✅ 사용 내역 「프로젝트 목록」 |
+
+- **refresh**
+  - 연결 1시간 뒤 Claude Code·Codex 가 다시 허락 없이 `grantType=refresh_token` 으로 이어졌습니다.
+  - 처음 허락과 같은 인가 기록이라 새 연결이 생기지 않았습니다.
+- **회수**
+  - 설정 화면에서 Codex 연결을 회수하자, 아직 만료 전이던 access 토큰의 다음 `POST /mcp` 가 401 이었습니다.
+  - 그 뒤 MCP 연결도 refresh 도 없었습니다. 같은 시각 Claude Code 는 연결이 유지됐습니다.
+- **끄는 길**
+  - 켜기 커밋 이미지로 로컬(일회용 DB)에서 켜고 → 끄고 → 다시 켰습니다.
+  - 끈 상태는 OAuth 토큰 401, 개인 토큰 200, `authorization_servers` 없음, 인가 서버 메타데이터 401 이었습니다. 운영의 꺼짐 기준선과 같습니다.
+  - 다시 켜면 같은 토큰이 다시 통했습니다.
+- **정리**
+  - 시험 연결은 모두 회수했고, 임시 설정 폴더는 로그아웃 뒤 지웠습니다.
+  - server·web·docs 의 병합된 브랜치와 워크트리, 로컬 시험 이미지를 지웠습니다.
+
+**안 된 것**
+- **ChatGPT 웹(chatgpt.com)의 커스텀 커넥터는 확인하지 못했습니다.**
+  - team.minswon 계정의 웹 설정(「플러그인」)에는 개발자 모드가 없었습니다.
+  - 데스크톱 앱의 「플러그인 › 추가 › MCP 서버 추가」로만 연결됐습니다. 이 연결은 OpenAI 서버를 거치지 않고, 사용자 컴퓨터의 Codex 엔진(`codex-mcp-client/0.160.1`)이 붙습니다.
+  - 그래서 OpenAI 서버에서 오는 ChatGPT 연결(`chatgpt.com` 콜백)은 운영에서 보지 못했습니다.
+- **claude.ai 의 refresh 는 관측하지 못했습니다.** Anthropic 서버는 다음 사용 때 갱신하는 것으로 보입니다.
+- **OAuth 전용 관측 지표**는 spec 범위 밖이라 두지 않았습니다. 이번 확인은 서버 로그와 HTTP 지표로 했습니다.
+
+**설계와 달라진 것**
+- 순서(server 먼저), 꺼짐 기준선(메타데이터 404 가 아니라 200/401), 운영 배포를 사용자가 누르는 것은 ③ 댓글 그대로입니다.
+- 위임 워크스페이스는 검증 워크스페이스(`0R1Q3TMN6P4QY`, 사용자가 멤버 아님)가 아니라 minswon 팀으로 했습니다.
+- Codex 는 저장한 토큰으로 도구를 직접 부르려 했지만, 0.160 이 토큰을 키체인에 두어 서버 로그의 연결 기록으로 대신 확인했습니다.
+- ChatGPT 는 개발자 모드 커넥터 대신 데스크톱 앱의 MCP 서버 추가로 확인했습니다(위 「안 된 것」).
+
+**APP-933(안내 켜기)에 넘길 관찰**
+- 이미 개인 토큰 헤더로 HeyMoa 를 등록한 사용자는 OAuth 항목을 더해도 에이전트가 두 HeyMoa 중 개인 토큰 쪽을 골랐습니다. claude.ai 대화와 ChatGPT 앱 모두 그랬습니다.
+- Claude Code 는 `Authorization` 헤더가 있으면 OAuth 로 넘어가지 않습니다(「OAuth fallback is disabled when headers.Authorization is set」).
+- 그래서 OAuth 안내에는 「기존 개인 토큰 등록을 먼저 지우라」는 문장이 필요합니다.
+```
+
+#### 댓글 11abb97d-ef47-47d1-b1e7-fb69a398784f
+
+```json
+{
+  "id": "11abb97d-ef47-47d1-b1e7-fb69a398784f",
+  "attachments": [],
+  "createdAt": "2026-10-06T15:46:56.849Z",
+  "updatedAt": "2026-10-06T15:46:56.785Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+③ 1단계(server OAuth 꺼짐 배포) 결과와 설계와 달라진 것 두 가지
+
+**1단계 결과**
+- server#357 이 dev 에 들어갔습니다.
+  - 병합이 squash 로 되어 dev 에 커밋 하나(`f6e2c796`)로 남았습니다. 같은 트리의 rebase 결과 `3fdd53a7`(APP-885·886·887 커밋 셋)로 dev 를 force push 해 되돌렸습니다. 코드 변화는 없습니다.
+  - rebase 중 dev 의 `ConcurrentOAuthFlowTest`(PRO-55) 6개가 실패했습니다. APP-885 가 Google 로그인 콜백의 `returnTo` 를 인코딩하게 바꾼 것과 엇갈렸기 때문이고, 시험 기대값만 맞췄습니다. 전체 시험 2,921개가 통과했습니다.
+- 운영 배포 `3fdd53a7` → 태스크 정의 `heymoa-server:82`, 성공. **꺼짐 기준 SHA = `3fdd53a7c6827efdadf7b3e1de6d42ac12ea8416`**, 직전 운영 = `84860654`.
+- 운영 기준선
+  - 마이그레이션 3개가 적용됐습니다(`out of order`). 배포 뒤 오류 로그는 0줄이고, 경고는 Flyway `outOfOrder` 안내 2줄뿐입니다.
+  - 토큰 없는 `/mcp` 는 401(`WWW-Authenticate: Bearer`)입니다.
+  - 사용자 개인 토큰 MCP 연결은 「Connected」입니다.
+
+**설계와 달라진 것**
+1. **꺼짐 기준선의 메타데이터는 404 가 아닙니다.** spec·plan 은 메타데이터 두 주소가 404 라고 적었는데 틀렸습니다.
+   - 보호 리소스 메타데이터(`/.well-known/oauth-protected-resource/mcp`)는 **200** 이지만 `authorization_servers` 가 없습니다. web 쿠키 로그인 체인의 `oauth2ResourceServer { jwt }` 가 붙이는 Spring Security 기본 필터의 응답이고, PRO-54 이전 코드에도 같은 체인이 있습니다. APP-885 의 메타데이터 필터는 OAuth 를 켤 때만 등록됩니다.
+   - 인가 서버 메타데이터는 **401** 입니다. 서버에 없는 경로인데, 로그인 안 된 요청은 없는 경로에서도 404 대신 401 을 받습니다.
+   - 그래서 켜기 뒤 확인은 「보호 리소스 메타데이터에 `authorization_servers`·`scopes_supported` 가 생기고 인가 서버 메타데이터가 401 → 200」으로 봅니다.
+2. **운영 배포는 사용자가 누릅니다.** 결정 5에서는 「승인 후 제가 실행」이었지만, `deploy.yml` 의 「배포는 사람이 누릅니다」에 맞춰 바꿨습니다. 저는 SHA 를 드리고 실행을 지켜본 뒤 확인합니다. 공유 브랜치(dev) force push 도 사용자가 실행했습니다.
+
+다음은 2단계 web PRO-54 dev·main 승격(안내 꺼짐)입니다.
+```
+
+#### 댓글 6a8613b7-90da-4dbc-9416-cc6d2fa3539d
+
+```json
+{
+  "id": "6a8613b7-90da-4dbc-9416-cc6d2fa3539d",
+  "attachments": [],
+  "createdAt": "2026-10-06T14:23:50.362Z",
+  "updatedAt": "2026-10-06T14:23:50.326Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+① 착수 — plan: server `docs/issues/APP-932-enable-agent-oauth-in-prod/plan.md` (spec @ docs `aa26fe5`)
+
+- server `pro-54/외부-에이전트-연결` 을 dev 로 rebase 하고 전체 빌드를 돌리는 것부터 시작합니다. 충돌은 `Fixtures.kt` 하나로 예상합니다.
+- 그다음 순서는 PR `[PRO-54]`(Rebase and merge) → OAuth 꺼진 채 배포·기준선 → web PRO-54 dev·main 승격 → 켜기 PR → 운영 OAuth 켜기 → 에이전트별 확인입니다.
+- 켜기 PR 은 PRO 병합 뒤 dev 에서 딴 `feat/app-932/enable-agent-oauth-in-prod` 로 엽니다. PRO-48 → APP-921 과 같은 모양입니다.
+- 같은 PR 에서 허용 호스트에 `claude.com` 을 더하므로, docs `contracts/server-agent.md` 의 허용 호스트 문구도 docs PR 로 먼저 고칩니다.
+- 운영 배포·force push·web push 는 단계마다 승인을 받고 실행합니다.
+```
+
+#### 댓글 b6ba220f-b002-4da1-aea3-c13d6651ab99
+
+```json
+{
+  "id": "b6ba220f-b002-4da1-aea3-c13d6651ab99",
+  "attachments": [],
+  "createdAt": "2026-10-06T14:13:34.907Z",
+  "updatedAt": "2026-10-06T14:13:34.797Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+② 설계 확정 — spec: https://github.com/team-minswon/docs/pull/183 (`projects/PRO-54-외부-에이전트-연결/spec/APP-932/spec.md`)
+
+**정한 것**
+- **순서를 바꿨습니다.** server(OAuth 꺼짐) 배포 → web PRO-54 dev·main 승격(안내 꺼짐) → server OAuth 켜기 → 에이전트별 운영 확인 → APP-933 입니다.
+  - web 목록이 읽는 `credentialKind` 가 운영 server 에 없어서, web 이 먼저 나가면 기존 연결의 종류 뱃지가 비어 보입니다.
+  - OAuth 가 꺼진 server 는 지금과 똑같이 동작하므로 server 를 먼저 냅니다. 이슈 본문 「하는 것」도 이 순서로 고쳤습니다.
+- **web 승격은 이 이슈의 한 단계입니다.** web 에는 새 코드가 없고, rebase → 전체 관문 → dev → main 만 합니다.
+- **켜기는 server PR 하나입니다.**
+  - `deploy/ecs/taskdef.json` 에 `AGENT_OAUTH_ENABLED=true` 를 넣습니다. APP-921 이 `ANALYSIS_TWO_PHASE` 를 켠 방식과 같습니다.
+  - 같은 PR 에서 허용 호스트 기본값에 `claude.com` 을 더합니다. Anthropic 도움말이 claude.ai 콜백이 claude.com 으로 바뀔 수 있다고 안내하기 때문입니다.
+- **끄기는 켜기 배포의 「직전 이미지」 SHA 를 다시 배포하는 것입니다.**
+  - 운영에서는 1단계 직후의 모습을 기준선으로 남깁니다. 메타데이터 404, 개인 토큰 정상입니다.
+  - 켰다 끈 뒤의 동작은 로컬 compose 에서 같은 커밋으로 확인합니다.
+- **운영 확인은 이렇게 나눕니다.**
+  - 위임은 검증 워크스페이스 `0R1Q3TMN6P4QY` 로 합니다.
+  - Claude Code·Codex 는 임시 설정 폴더에서 모델 없이 확인합니다.
+  - claude.ai·ChatGPT 는 사용자 계정으로 확인합니다.
+  - refresh 는 연결하고 1시간 뒤에 봅니다.
+  - 배포와 push 는 단계마다 승인을 받고 실행합니다.
+
+**일부러 안 하는 것**
+- web 에 `credentialKind` 방어 코드 넣기
+- server 반영과 OAuth 켜기를 한 배포로 하기
+- `application.yml`·콘솔에서 켜기
+- 운영에서 실제로 껐다 켜 보기
+- OAuth 전용 관측 지표
+
+**남은 확인 (4단계 직전)**
+- 검증 워크스페이스 멤버 여부
+- ChatGPT 개발자 모드를 쓸 수 있는 요금제 계정
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-932",
+  "uuid": "a463b8bd-a1d9-49a4-a7c3-7b94dc3e9a52",
+  "title": "운영 외부 에이전트 OAuth 켜기와 에이전트별 연결 확인 (server)",
+  "priority": {
+    "value": 0,
+    "name": "No priority"
+  },
+  "url": "https://linear.app/minswon/issue/APP-932/운영-외부-에이전트-oauth-켜기와-에이전트별-연결-확인-server",
+  "gitBranchName": "feature/app-932-운영-외부-에이전트-oauth-켜기와-에이전트별-연결",
+  "createdAt": "2026-10-06T13:07:38.149Z",
+  "updatedAt": "2026-10-07T11:06:57.183Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-07T06:47:22.249Z",
+  "startedAt": "2026-10-06T14:13:20.376Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-server",
+    "Feature"
+  ],
+  "attachments": [
+    {
+      "id": "42db3157-44c8-460b-906a-c825abc485ea",
+      "title": "[APP-932] 운영 외부 에이전트 OAuth 켜기",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-server/pull/358"
+    },
+    {
+      "id": "a2a3727e-eaba-4a70-821e-1e714581b53b",
+      "title": "외부 에이전트 OAuth 허용 호스트 기본값에 claude.com 추가",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/184"
+    },
+    {
+      "id": "3fc423e9-4f8a-4a22-81c5-ad9b8b7718bd",
+      "title": "운영 외부 에이전트 OAuth 켜기와 에이전트별 연결 확인 설계",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/183"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "1a84957b-42f3-41b0-a825-cb56849ce7b3",
+        "name": "Backlog",
+        "type": "backlog"
+      },
+      "startedAt": "2026-10-06T13:07:38.149Z",
+      "endedAt": "2026-10-06T14:13:20.376Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-06T14:13:20.376Z",
+      "endedAt": "2026-10-06T14:13:22.920Z"
+    },
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-06T14:13:22.920Z",
+      "endedAt": "2026-10-06T14:16:04.862Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-06T14:16:04.862Z",
+      "endedAt": "2026-10-06T14:16:23.070Z"
+    },
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-06T14:16:23.070Z",
+      "endedAt": "2026-10-06T14:23:48.883Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-06T14:23:48.883Z",
+      "endedAt": "2026-10-06T17:14:15.203Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-06T17:14:15.203Z",
+      "endedAt": "2026-10-06T17:15:49.162Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-06T17:15:49.162Z",
+      "endedAt": "2026-10-07T06:47:22.268Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-07T06:47:22.268Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "한지원",
+  "createdById": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+  "assignee": "한지원",
+  "assigneeId": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+  "project": "[PRO-54] 외부 에이전트 연결",
+  "projectId": "9c293be4-c07f-45c0-adc9-66ee94e28a77",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "696183c3-d16d-46db-be01-647f95ad40f6",
+  "relations": {
+    "blocks": [
+      {
+        "id": "APP-933",
+        "title": "운영 OAuth 연결 안내 켜기와 안내 한 갈래로 정리 (web)"
+      }
+    ],
+    "blockedBy": [
+      {
+        "id": "APP-889",
+        "title": "외부 에이전트 연결 화면의 OAuth 연결 목록과 안내 전환 (web)"
+      }
+    ],
+    "relatedTo": [
+      {
+        "id": "APP-921",
+        "title": "회의 뒤 분석 요약 먼저 받기 · 두 요청 · 회의 중 관계 서버 원장 · 승인 지식 변경분 조회 (server)"
+      },
+      {
+        "id": "APP-885",
+        "title": "OAuth 인가 서버 골격과 클라이언트 자체 등록 (server)"
+      },
+      {
+        "id": "APP-888",
+        "title": "외부 에이전트 연결 동의 화면 (web)"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```
