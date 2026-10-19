@@ -7828,6 +7828,7 @@ paths:
                       startedAt: "2026-07-14T01:02:03Z"
                       endedAt: "2026-07-14T01:02:03Z"
                       endReason: "CLIENT_DISCONNECTED"
+                      firstRecording: false
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -10504,6 +10505,7 @@ paths:
                       startedAt: null
                       endedAt: null
                       endReason: null
+                      firstRecording: false
                     error: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
@@ -10585,6 +10587,7 @@ paths:
                       startedAt: null
                       endedAt: null
                       endReason: null
+                      firstRecording: true
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -31122,6 +31125,7 @@ components:
           required:
           - "endReason"
           - "endedAt"
+          - "firstRecording"
           - "noteId"
           - "readyExpiresAt"
           - "sessionId"
@@ -31129,6 +31133,12 @@ components:
           - "status"
           type: "object"
           properties:
+            firstRecording:
+              type: "boolean"
+              description: "이 호출이 사용자의 첫 녹음 세션을 만들었으면 true (세션 생성 응답에서만 true 가 될 수\
+                \ 있다)"
+              nullable: false
+              example: false
             readyExpiresAt:
               type: "string"
               description: "전사 연결 대기 만료 시각"
@@ -31820,6 +31830,7 @@ components:
           required:
           - "endReason"
           - "endedAt"
+          - "firstRecording"
           - "noteId"
           - "readyExpiresAt"
           - "sessionId"
@@ -31827,6 +31838,12 @@ components:
           - "status"
           type: "object"
           properties:
+            firstRecording:
+              type: "boolean"
+              description: "이 호출이 사용자의 첫 녹음 세션을 만들었으면 true (세션 생성 응답에서만 true 가 될 수\
+                \ 있다)"
+              nullable: false
+              example: false
             endReason:
               type: "string"
               description: "전사 종료 사유 (READY면 null)"
