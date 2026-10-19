@@ -1,0 +1,73 @@
+{
+  "output": {
+    "requestId": "exp-groups-3",
+    "inputVersion": "opaque-fixture-v3",
+    "status": "SUCCEEDED",
+    "groups": [
+      {
+        "groupId": "fan_in_single_parent_boundary",
+        "meetingLinks": [
+          {
+            "source": {
+              "noteId": "300301",
+              "proposalId": "300302",
+              "revision": 1
+            },
+            "target": {
+              "noteId": "300101",
+              "proposalId": "300102",
+              "revision": 1
+            },
+            "kind": "SUCCEEDS",
+            "evidenceSequences": [
+              1
+            ],
+            "reason": "동일한 주문 API의 분당 요청 제한을 두 명제가 다룹니다. 후속 명제는 분당 제한을 200건으로 바꾸어 재검토한다고 명시합니다."
+          },
+          {
+            "source": {
+              "noteId": "300301",
+              "proposalId": "300302",
+              "revision": 1
+            },
+            "target": {
+              "noteId": "300201",
+              "proposalId": "300202",
+              "revision": 1
+            },
+            "kind": "SUCCEEDS",
+            "evidenceSequences": [
+              1
+            ],
+            "reason": "동일한 주문 API의 순간 요청 제한을 두 명제가 다룹니다. 후속 명제는 순간 제한을 40건으로 바꾸어 재검토한다고 명시합니다."
+          }
+        ],
+        "conflicts": [],
+        "agendaLinks": [
+          {
+            "source": {
+              "noteId": "300301",
+              "agendaId": "300303"
+            },
+            "target": {
+              "noteId": "300101",
+              "agendaId": "300103"
+            }
+          },
+          {
+            "source": {
+              "noteId": "300301",
+              "agendaId": "300303"
+            },
+            "target": {
+              "noteId": "300201",
+              "agendaId": "300203"
+            }
+          }
+        ]
+      }
+    ],
+    "errorCode": null
+  },
+  "parsing_error": null
+}

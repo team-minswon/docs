@@ -1,0 +1,99 @@
+{
+  "case": "fan_out_independent_sources",
+  "calls": 1,
+  "seconds": 3.615,
+  "response": {
+    "requestId": "exp-groups-4",
+    "inputVersion": "opaque-fixture-v4",
+    "status": "SUCCEEDED",
+    "groups": [
+      {
+        "groupId": "fan_out_independent_sources",
+        "meetingLinks": [
+          {
+            "source": {
+              "noteId": "400201",
+              "proposalId": "400202",
+              "revision": 1
+            },
+            "target": {
+              "noteId": "400101",
+              "proposalId": "400102",
+              "revision": 1
+            },
+            "kind": "SUCCEEDS",
+            "evidenceSequences": [
+              1
+            ],
+            "reason": "주문 API 오류율이라는 같은 구체적 문제를 운영 관점에서 재검토하며, 선행 회의의 문제 검토를 이어갑니다."
+          },
+          {
+            "source": {
+              "noteId": "400301",
+              "proposalId": "400302",
+              "revision": 1
+            },
+            "target": {
+              "noteId": "400101",
+              "proposalId": "400102",
+              "revision": 1
+            },
+            "kind": "SUCCEEDS",
+            "evidenceSequences": [
+              1
+            ],
+            "reason": "주문 API 오류율이라는 같은 구체적 문제를 테스트 관점에서 재검토하며, 선행 회의의 문제 검토를 이어갑니다."
+          }
+        ],
+        "conflicts": [],
+        "agendaLinks": [
+          {
+            "source": {
+              "noteId": "400201",
+              "agendaId": "400203"
+            },
+            "target": {
+              "noteId": "400101",
+              "agendaId": "400103"
+            }
+          },
+          {
+            "source": {
+              "noteId": "400301",
+              "agendaId": "400303"
+            },
+            "target": {
+              "noteId": "400101",
+              "agendaId": "400103"
+            }
+          }
+        ]
+      }
+    ],
+    "errorCode": null
+  },
+  "errors": [],
+  "legacy_projection": {
+    "kind": "REAL_CHAIN_LINKS_PROJECTION_NOT_OLD_PROMPT_EVALUATION",
+    "groups": [
+      {
+        "groupId": "fan_out_independent_sources",
+        "raw_multiedge_count": 2,
+        "legacy_single_previous_count": 2,
+        "lost_count": 0,
+        "legacy_edges": [
+          {
+            "sourceAgendaId": "400203",
+            "targetNoteId": "400101",
+            "targetAgendaId": "400103"
+          },
+          {
+            "sourceAgendaId": "400303",
+            "targetNoteId": "400101",
+            "targetAgendaId": "400103"
+          }
+        ]
+      }
+    ]
+  }
+}

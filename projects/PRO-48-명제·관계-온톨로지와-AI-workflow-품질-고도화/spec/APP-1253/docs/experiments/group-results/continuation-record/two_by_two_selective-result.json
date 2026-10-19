@@ -1,0 +1,99 @@
+{
+  "case": "two_by_two_selective",
+  "calls": 1,
+  "seconds": 0.191,
+  "response": {
+    "requestId": "exp-groups-1",
+    "inputVersion": "opaque-fixture-v1",
+    "status": "SUCCEEDED",
+    "groups": [
+      {
+        "groupId": "two_by_two_selective",
+        "meetingLinks": [],
+        "conflicts": [
+          {
+            "source": {
+              "noteId": "100301",
+              "proposalId": "100302",
+              "revision": 1
+            },
+            "target": {
+              "noteId": "100101",
+              "proposalId": "100102",
+              "revision": 1
+            },
+            "kind": "SUPERSEDES",
+            "evidenceSequences": [
+              1
+            ],
+            "reason": "주문 API 분당 요청 제한이라는 같은 논점에서 source가 기존 100건을 200건으로 바꾼다고 명시해 target의 결정을 대체합니다."
+          },
+          {
+            "source": {
+              "noteId": "100401",
+              "proposalId": "100402",
+              "revision": 1
+            },
+            "target": {
+              "noteId": "100201",
+              "proposalId": "100202",
+              "revision": 1
+            },
+            "kind": "SUPERSEDES",
+            "evidenceSequences": [
+              1
+            ],
+            "reason": "결제 API 분당 요청 제한이라는 같은 논점에서 source가 기존 50건을 80건으로 바꾼다고 명시해 target의 결정을 대체합니다."
+          }
+        ],
+        "agendaLinks": [
+          {
+            "source": {
+              "noteId": "100301",
+              "agendaId": "100303"
+            },
+            "target": {
+              "noteId": "100101",
+              "agendaId": "100103"
+            }
+          },
+          {
+            "source": {
+              "noteId": "100401",
+              "agendaId": "100403"
+            },
+            "target": {
+              "noteId": "100201",
+              "agendaId": "100203"
+            }
+          }
+        ]
+      }
+    ],
+    "errorCode": null
+  },
+  "errors": [],
+  "legacy_projection": {
+    "kind": "REAL_CHAIN_LINKS_PROJECTION_NOT_OLD_PROMPT_EVALUATION",
+    "groups": [
+      {
+        "groupId": "two_by_two_selective",
+        "raw_multiedge_count": 2,
+        "legacy_single_previous_count": 2,
+        "lost_count": 0,
+        "legacy_edges": [
+          {
+            "sourceAgendaId": "100303",
+            "targetNoteId": "100101",
+            "targetAgendaId": "100103"
+          },
+          {
+            "sourceAgendaId": "100403",
+            "targetNoteId": "100201",
+            "targetAgendaId": "100203"
+          }
+        ]
+      }
+    ]
+  }
+}
