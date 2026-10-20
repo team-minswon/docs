@@ -101,6 +101,12 @@ sequenceDiagram
 
 **push와 pull이 흐름마다 다른 것은 의도다.** 분석은 한 번에 끝나는 배치라 payload가 자연스럽고, 채팅은 멀티턴이라 매번 실어 보내면 checkpoint가 전사로 부풀고 진행 중 회의의 최신 상태도 반영되지 않는다.
 
+APP-1159의 준비 브랜치는 기존 v1 pull과 Graph 계약을 보존하고 `/internal/v2/.../query/...` 읽기를 추가한다. AI의 소비 전환은 APP-1160이며 이 변경은 아직 미병합·미배포다. 조건·후보 순위·한도·continuation의 정본은 [server 생성 계약](specs/openapi3-server.yml)이다.
+
+회의 연결 v2는 출발 callback의 outgoing이다. RELATIONS와 SUMMARY의 원본을 별도로 선택하고 응답의 phase·두 요청 ID·페이지 위치를 재개에 전달한다. SUMMARY의 빈 연결은 이전 결과로 대체하지 않는다. 정확한 명제 판·승인 끝점·conflicts를 보존하며, 삭제 후 재연결을 합친 기존 정본 주변 조회와 구분한다. 승인 Graph의 기존 v1 호출과 v2 continuation 의미는 유지한다.
+
+옛 content·createdBy 기반 사전 안건 채팅 CRUD는 제거하고 정본 GET/PUT는 보존한다. 배포 전 실제 AI 이미지에서 옛 도구 제거 여부를 확인한다. 기존 SHA의 pair/HTTP 결과는 새 준비 SHA의 소비 검증을 대신하지 않는다.
+
 ### 4. 인증 비대칭
 
 | 방향 | 인증 | 확인된 사실 |
