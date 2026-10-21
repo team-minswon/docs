@@ -2,7 +2,7 @@
 draftId: PRO-67-I03
 title: 분석 흐름과 최신 분석이 3~15초 폴링으로 갱신된다
 repository: heymoa-web
-milestone: "A · 이벤트 스트림"
+milestone: "C · 이벤트 스트림"
 dependsOn: [PRO-67-I02]
 ---
 

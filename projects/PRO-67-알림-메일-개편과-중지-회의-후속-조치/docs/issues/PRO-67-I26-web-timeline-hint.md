@@ -2,8 +2,8 @@
 draftId: PRO-67-I26
 title: 첫 사용자가 타임라인 탭을 발견하지 못한다
 repository: heymoa-web
-milestone: "E · 계측과 부가"
-dependsOn: [PRO-67-I25]
+milestone: "독립 · 타임라인 안내"
+dependsOn: []
 ---
 
 # PRO-67-I26 — 첫 사용자가 타임라인 탭을 발견하지 못한다
@@ -19,7 +19,7 @@ dependsOn: [PRO-67-I25]
 - [ ] 12초 뒤 자동으로 사라진다. 창이 보이고 포커스가 있을 때만 시간을 세고 마우스를 올리면 멈춘다. ×로 닫을 수 있다
 - [ ] 졸업: 타임라인 탭을 직접 열거나 말풍선을 눌러 이동하거나 ×로 닫으면 더 띄우지 않는다. 자동으로 사라진 경우 다음 회의에 한 번 더 띄운다. 졸업 기록의 위치(브라우저별 플래그)는 spec에서 정한다
 - [ ] 줄바꿈은 한 줄이고 좁은 창에서만 정리한다. 오른쪽 위의 「복사」 같은 요소를 가리지 않는다
-- [ ] 제품 사건 `timeline_hint_shown`·`timeline_hint_clicked`(`role`), `timeline_hint_dismissed`(`reason`)를 보낸다. 효과는 기존 `note_tab_opened`(`tab=context`) 비율로 본다
+- [ ] 제품 사건 `timeline_hint_shown`·`timeline_hint_clicked`(`role`), `timeline_hint_dismissed`(`reason`)를 이 이슈에서 `AnalyticsEvent`에 등록하고 보낸다(다른 이슈의 등록을 기다리지 않는다). 효과는 기존 `note_tab_opened`(`tab=context`) 비율로 본다
 
 ## 안 하는 것
 
