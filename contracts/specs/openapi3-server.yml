@@ -10477,7 +10477,7 @@ paths:
       tags:
       - "Users"
       summary: "현재 사용자 조회"
-      description: "현재 인증된 사용자의 기본 정보를 조회한다."
+      description: "현재 인증된 사용자의 기본 정보와 필수 문서(개인정보처리방침·이용약관) 동의 상태를 조회한다."
       operationId: "getCurrentUser"
       responses:
         "404":
@@ -10510,6 +10510,80 @@ paths:
                       name: "홍길동"
                       email: "hong@example.com"
                       image: "https://cdn.heymoa.com/profiles/member.png"
+                      language: "en"
+                      consentRequired: true
+                      consents:
+                      - documentType: "PRIVACY"
+                        currentVersion: "2026-10-21"
+                        agreed: true
+                      - documentType: "TERMS"
+                        currentVersion: "2026-10-21"
+                        agreed: false
+                    error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+    patch:
+      tags:
+      - "Users"
+      summary: "현재 사용자 변경"
+      description: "계정의 화면 언어를 바꾸고 바뀐 내 정보를 돌려준다. 같은 값을 다시 보내도 결과가 같다."
+      operationId: "updateCurrentUser"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCurrentUserRequest"
+            examples:
+              updateCurrentUser_BadRequest:
+                value:
+                  language: "ja"
+              updateCurrentUser_Success:
+                value:
+                  language: "en"
+      responses:
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details:
+                      - field: "language"
+                        message: "형식이 올바르지 않습니다."
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentUserResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      userId: "0HZX2K7M9Q4AC"
+                      name: "홍길동"
+                      email: "hong@example.com"
+                      image: "https://cdn.heymoa.com/profiles/member.png"
+                      language: "en"
+                      consentRequired: true
+                      consents:
+                      - documentType: "PRIVACY"
+                        currentVersion: "2026-10-21"
+                        agreed: true
+                      - documentType: "TERMS"
+                        currentVersion: "2026-10-21"
+                        agreed: false
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -11337,6 +11411,7 @@ paths:
                 value:
                   state: "sssssssssssssssssssssssssssssssssssssssssss"
                   codeChallenge: "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+                  language: "en"
               startDesktopLogin_BadRequest:
                 value:
                   state: "https://evil.test"
@@ -13646,6 +13721,57 @@ paths:
                     error:
                       code: "PROJECT_NOT_FOUND"
                       message: "프로젝트를 찾을 수 없습니다."
+                      details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/users/me/consents:
+    post:
+      tags:
+      - "Users"
+      summary: "필수 문서 동의 기록"
+      description: "로그인 직후 개인정보처리방침·이용약관 동의를 기록한다. 멱등이라 같은 버전을 다시 보내도 기록은 하나이고 처음\
+        \ 동의한 시각이 남는다. 하나라도 지금 버전이 아니면 아무것도 기록하지 않고 409 CONSENT_VERSION_OUTDATED 다\
+        ."
+      operationId: "recordConsents"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordConsentRequest"
+            examples:
+              recordConsents_Success:
+                value:
+                  consents:
+                  - documentType: "PRIVACY"
+                    version: "2026-10-21"
+                  - documentType: "TERMS"
+                    version: "2026-10-21"
+              recordConsents_ConsentVersionOutdatedException:
+                value:
+                  consents:
+                  - documentType: "PRIVACY"
+                    version: "2026-01-01"
+                  - documentType: "TERMS"
+                    version: "2026-01-01"
+      responses:
+        "204":
+          description: "처리 성공"
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                CONSENT_VERSION_OUTDATED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "CONSENT_VERSION_OUTDATED"
+                      message: "약관이 새로 바뀌었습니다. 다시 확인한 뒤 동의해 주세요."
                       details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -28147,6 +28273,14 @@ components:
                   description: "이름"
                   nullable: false
                   example: "문서 사용자"
+                language:
+                  type: "string"
+                  description: "계정 화면 언어. 고르지 않았으면 null"
+                  nullable: true
+                  example: "en"
+                  enum:
+                  - "ko"
+                  - "en"
                 userId:
                   type: "string"
                   description: "사용자 ID"
@@ -28164,6 +28298,7 @@ components:
               - "name"
               - "email"
               - "image"
+              - "language"
           description: "성공 응답 데이터"
           nullable: false
         success:
@@ -28610,8 +28745,11 @@ components:
       properties:
         data:
           required:
+          - "consentRequired"
+          - "consents"
           - "email"
           - "image"
+          - "language"
           - "name"
           - "userId"
           type: "object"
@@ -28622,11 +28760,54 @@ components:
               nullable: true
               example: "https://cdn.heymoa.com/profiles/member.png"
               format: "uri"
+            consents:
+              type: "array"
+              description: "필수 문서마다 지금 버전과 동의 여부. 늘 PRIVACY·TERMS 둘"
+              items:
+                required:
+                - "agreed"
+                - "currentVersion"
+                - "documentType"
+                type: "object"
+                properties:
+                  documentType:
+                    type: "string"
+                    description: "문서 종류"
+                    nullable: false
+                    example: "PRIVACY"
+                    enum:
+                    - "PRIVACY"
+                    - "TERMS"
+                  agreed:
+                    type: "boolean"
+                    description: "지금 버전에 동의했나"
+                    nullable: false
+                    example: true
+                  currentVersion:
+                    type: "string"
+                    description: "서버가 정한 지금 문서 버전. 동의를 기록할 때 이 값을 그대로 보낸다"
+                    nullable: false
+                    example: "2026-10-21"
+              nullable: false
             name:
               type: "string"
               description: "사용자 이름"
               nullable: false
               example: "홍길동"
+            language:
+              type: "string"
+              description: "계정 화면 언어. 고르지 않았으면 null 이고, 그때 web 은 쿠키 → ko 순으로 정한다"
+              nullable: true
+              example: "en"
+              enum:
+              - "ko"
+              - "en"
+            consentRequired:
+              type: "boolean"
+              description: "필수 문서 중 하나라도 지금 버전에 동의하지 않았으면 true. true 면 동의를 받고 POST\
+                \ /v1/users/me/consents 를 부른다"
+              nullable: false
+              example: true
             userId:
               type: "string"
               description: "사용자의 13자리 TSID"
@@ -28775,6 +28956,14 @@ components:
           nullable: false
           minLength: 43
           maxLength: 43
+        language:
+          type: "string"
+          description: "앱 화면 언어. 브라우저 인증 완료 화면을 이 언어로 그린다. 없으면 한국어(구버전 앱)"
+          nullable: false
+          example: "en"
+          enum:
+          - "ko"
+          - "en"
         state:
           type: "string"
           description: "앱이 생성한 랜덤 state"
@@ -36399,6 +36588,37 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    RecordConsentRequest:
+      title: "RecordConsentRequest"
+      required:
+      - "consents"
+      type: "object"
+      properties:
+        consents:
+          type: "array"
+          description: "동의한 문서들. 1~10개"
+          items:
+            required:
+            - "documentType"
+            - "version"
+            type: "object"
+            properties:
+              documentType:
+                type: "string"
+                description: "문서 종류"
+                nullable: false
+                example: "PRIVACY"
+                enum:
+                - "PRIVACY"
+                - "TERMS"
+              version:
+                type: "string"
+                description: "동의한 문서 버전. 내 정보의 consents[].currentVersion 과 같아야 한다"
+                nullable: false
+                example: "2026-10-21"
+                minLength: 1
+                maxLength: 40
+          nullable: false
     RefreshTokensResponse:
       title: "RefreshTokensResponse"
       required:
@@ -37870,6 +38090,20 @@ components:
     Tsid:
       type: "string"
       pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+    UpdateCurrentUserRequest:
+      title: "UpdateCurrentUserRequest"
+      required:
+      - "language"
+      type: "object"
+      properties:
+        language:
+          type: "string"
+          description: "화면 언어"
+          nullable: false
+          example: "en"
+          enum:
+          - "ko"
+          - "en"
     UpdateMeetingReviewItemRequest:
       title: "UpdateMeetingReviewItemRequest"
       required:
