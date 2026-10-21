@@ -135,7 +135,7 @@ flowchart LR
 | [`PRO-67-I25`](issues/PRO-67-I25-web-product-events.md) | 메일 유입이 web 사건으로 세어지고 처리방침 개정 항목이 확정된다 | heymoa-web | A-1 | 없음 | Improvement · Medium | [APP-1309](https://linear.app/minswon/issue/APP-1309) |
 | [`PRO-67-I26`](issues/PRO-67-I26-web-timeline-hint.md) | 첫 항목이 생기면 탭 아래 한 줄 말풍선이 한 번 뜬다 | heymoa-web | 독립 | 없음 | Improvement · Medium | [APP-1333](https://linear.app/minswon/issue/APP-1333) |
 | [`PRO-67-I27`](issues/PRO-67-I27-server-paused-filter.md) | 노트 목록을 중지된 회의만 서버에서 거를 수 있다(선택) | heymoa-server | A-1 | 없음 | Improvement · Low | [APP-1310](https://linear.app/minswon/issue/APP-1310) |
-| [`PRO-67-I28`](issues/PRO-67-I28-web-paused-filter.md) | 목록 「중지됨」 필터와 기간 안내(선택) | heymoa-web | A-1 | I27 | Improvement · Low | [APP-1313](https://linear.app/minswon/issue/APP-1313) |
+| [`PRO-67-I28`](issues/PRO-67-I28-web-paused-filter.md) | 목록 행·노트 띠의 중지 기간 안내(선택). 목록 필터 없음(2026-10-22 사용자 결정, APP-1347) | heymoa-web | A-1 | I27 | Improvement · Low | [APP-1313](https://linear.app/minswon/issue/APP-1313) |
 | [`PRO-67-I29`](issues/PRO-67-I29-server-hint-sources-lists.md) | 채팅·노트 목록·알림·멤버십이 바뀌면 서버가 힌트를 내고 열린 연결의 구독이 다시 계산된다 | heymoa-server | C | I01, I06, I07 | Feature · High | [APP-1343](https://linear.app/minswon/issue/APP-1343) |
 | [`PRO-67-I30`](issues/PRO-67-I30-server-auto-end-notice-mail.md) | 자동 종료한 날 리마인더와 같은 사람에게 안내 메일이 한 통 가고, 메일이 실패해도 종료는 그대로다 | heymoa-server | A-2 | I17, I18 | Feature · Medium | [APP-1318](https://linear.app/minswon/issue/APP-1318) |
 | [`PRO-67-I31`](issues/PRO-67-I31-server-mail-footer-settings-link.md) | 선택 메일 푸터에 알림 설정 링크가 더해진다 | heymoa-server | B | I10, I11 | Improvement · Low | [APP-1346](https://linear.app/minswon/issue/APP-1346) |
