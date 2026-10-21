@@ -35,7 +35,7 @@ Grafana `heymoa · ai` 대시보드에서 `heymoa_model_tokens_total`의 `cache_
 
 `settle_output`은 회의 중 안건, 회의 끝 마무리(`live/agenda_close`), 회의 뒤 최종 확정이 함께 쓴다. 스키마를 고정하면 세 경로가 모두 바뀐다.
 
-**관계 판정 스키마**는 후보 번호를 `RelationCandidatePolicy.max_candidates`(`policies/agendas.yml`의 `relation_candidates`)까지 고정한 enum으로 둔다. 후보 수에 상한이 있으므로 `live/context`와 같은 방식을 따른다. enum은 정책값에서만 나오므로 모든 호출에서 같다. 실제 후보보다 큰 번호가 오면 `project_checks`가 무시한다. `project_checks`는 실제 후보 1..n만 훑기 때문이다.
+**관계 판정 스키마**도 후보 번호 `number`를 enum 없는 문자열로 고정한다. 모델에 번호를 매기는 후보 목록(`RelateRequestDto.candidates`, `application/services/live_link/relation_request.py`)은 새 명제마다, 관계 종류마다, 질문당 `max_candidates_per_question`까지 쌓인다. 그래서 개수에 고정 상한이 없다. `RelationCandidatePolicy.max_candidates`는 새 명제 하나의 짝 후보 수 상한이라 번호 상한이 되지 못한다. 없는 번호는 `project_checks`가 실제 후보 1..n만 훑으면서 이미 무시한다.
 
 **cache key**는 `invoke.py`의 `cache_key`와 `bind_structured_output`을 다시 쓴다. 키는 호출 지점마다 가른다. 회의 중 안건, 회의 끝 마무리, 회의 뒤 최종 확정, 관계 판정이 각자 다른 `call` 이름을 갖고, 모델·프롬프트 지문·노트를 함께 섞는다. 이렇게 하면 적중 회계가 호출 지점별로 갈린다. `agenda/settle` 지표가 회의 중과 회의 뒤로 섞여 보이는 문제도, 키 단위에서는 섞이지 않는다. 회의 뒤 최종 확정은 노트 id 대신 실행 id를 받는다(`meeting_settlement.py`). 그래도 회의당 한 번만 도는 호출이라 키 단위가 결과를 바꾸지 않는다.
 
@@ -49,7 +49,8 @@ Grafana `heymoa · ai` 대시보드에서 `heymoa_model_tokens_total`의 `cache_
 |---|---|
 | 안건 번호를 정책 상한까지 고정한 enum | 명제 수에 상한이 없어 상한을 새로 정해야 하고, 넘으면 자르거나 실패시키는 처리가 따로 필요하다 |
 | 안건 번호를 구간 단위로 반올림한 enum (예: 32의 배수) | enum 제약은 남지만 구간이 바뀔 때마다 캐시가 깨지고 코드가 늘어난다. 답을 읽는 쪽이 이미 검증하므로 제약을 남길 이득이 작다 |
-| 관계 번호도 문자열로 풀기 | 후보 수에 상한이 있어 고정 enum으로 제약을 지킬 수 있다. 굳이 버릴 이유가 없다 |
+| 관계 번호를 `max_candidates`까지 고정한 enum | 처음 고른 안이었다. 구현 중 확인해 보니 `max_candidates`는 짝 후보 수 상한이고, 번호를 매기는 후보 목록은 명제·관계 종류·질문 수에 따라 그보다 커진다. 상한을 넘는 후보는 답할 번호가 없어 미판정으로 남는다(사용자 결정으로 문자열로 바꿈) |
+| 관계 번호를 이론상 최대치까지 고정한 enum | enum이 수백 개라 스키마가 커지고, 상한 계산이 정책 세 곳에 묶인다 |
 | 모델 호출 경로를 어댑터 하나로 통합 | 구조화 출력 호출을 만드는 다섯 곳을 한 곳으로 모으는 근본 해법이다. 다만 회의 뒤 분석까지 범위가 커진다. 사용자가 이번에는 실시간 안건·관계 복구만 하기로 정했다 |
 | `prompt_cache_options.mode: explicit`로 캐시 지점을 지정하거나 쓰기를 끄기 | OpenRouter에서 동작하는 것은 확인했다. 그러나 사용자가 기본 옵션을 쓰기로 정했다 |
 | cache key를 prompt 단위로 공유 | 회의 중과 회의 뒤 안건 확정이 한 키를 쓰게 되어 적중 회계가 섞인다 |
