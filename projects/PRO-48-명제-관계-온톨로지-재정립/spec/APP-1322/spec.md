@@ -26,6 +26,16 @@ Grafana `heymoa · ai` 대시보드에서 `heymoa_model_tokens_total`의 `cache_
 
 1. **출력 스키마가 호출마다 바뀐다.** 안건 확정은 `agent/agendas/model_io.py`의 `settle_output`이, 관계 판정은 `agent/live/link/relate_checks.py`의 `relate_output`이 입력 개수만큼의 번호 enum을 호출마다 새로 만든다. OpenAI 캐시는 요청 맨 앞부터 일치하는 구간만 다시 쓰는데, 구조화 출력 스키마는 그 앞쪽에 실린다. 그래서 스키마가 달라지면 뒤따르는 지시문까지 캐시를 놓친다. `live/context`도 같은 이유로 628회 호출 동안 캐시 읽기가 0이었고, 정책 상한까지 고정한 번호로 바꾼 뒤에 고쳐졌다(`invoke.py` 모듈 docstring).
 2. **`prompt_cache_key`를 보내지 않는다.** `settler.py`와 `relate_call.py`가 `with_structured_output`을 직접 만든다. `live/context`는 바깥 `bind`로 붙인 키가 조용히 버려지는 문제를 겪었고, 그래서 키를 스키마와 한 bind에 묶는 `bind_structured_output`을 쓴다. 두 호출에는 이 방식이 퍼지지 않았다.
+3. **채운 입력을 system 메시지로 보낸다.** 두 지시문은 `{{input}}` 슬롯을 쓰고, `llm/template.py`의 `assemble`은 슬롯을 채운 입력을 `SystemMessage`로 만든다. 그래서 요청이 system(지시문) → system(입력)이 된다. 자동 캐시는 마지막 user 메시지 앞에 지점을 잡는 것으로 보인다. user 메시지가 없으면 지점이 요청 끝에 잡혀, 입력이 조금만 달라도 다시 읽히지 않는다. 캐시가 되는 `live/context`는 system → user로 보낸다. 1·2를 고친 뒤(#280, `1005cbcd`) 배포 전 실제 호출로 이 원인을 확인했다.
+
+| 같은 노트에 3회, 입력이 늘어남 | 2회째 읽기 | 3회째 읽기 |
+|---|---|---|
+| 안건, 입력 system(#280 그대로) | 0 | 0 |
+| 안건, 입력 user | 1,221 / 2,017 | 1,221 / 2,285 |
+| 관계, 입력 system(#280 그대로) | 0 | 0 |
+| 관계, 입력 user | 3,422 / 6,423 | 3,422 / 5,307 |
+
+settler·linker가 실제로 보낸 본문에서 입력 메시지의 역할만 바꿔 OpenRouter → openai `gpt-6-luna`로 보낸 값이다. 다시 읽힌 부분은 스키마와 지시문이고, 뒤에 붙는 입력은 다시 읽히지 않는다.
 
 자동 캐시는 다시 읽히지 않는 입력도 1.25배 단가로 캐시에 쓴다. 그래서 두 호출은 지금 캐시가 없을 때보다 입력 비용이 더 든다. 2026-10-22 OpenRouter를 거친 `gpt-6-luna` 실측에서, 같은 앞부분을 두 번 보내면 첫 호출은 쓰고 두 번째 호출은 읽는 것을 확인했다.
 
@@ -38,6 +48,8 @@ Grafana `heymoa · ai` 대시보드에서 `heymoa_model_tokens_total`의 `cache_
 **관계 판정 스키마**도 후보 번호 `number`를 enum 없는 문자열로 고정한다. 모델에 번호를 매기는 후보 목록(`RelateRequestDto.candidates`, `application/services/live_link/relation_request.py`)은 새 명제마다, 관계 종류마다, 질문당 `max_candidates_per_question`까지 쌓인다. 그래서 개수에 고정 상한이 없다. `RelationCandidatePolicy.max_candidates`는 새 명제 하나의 짝 후보 수 상한이라 번호 상한이 되지 못한다. 후보에 없는 번호가 섞인 답도 안건과 같이 통째로 버리고 다시 부른다(`RelateChecks.has_unknown_numbers`). 지금 enum 검증이 하던 동작이고 테스트 `test_후보밖_번호나_추가_키는_응답_전체를_거부한다`가 지킨다.
 
 **cache key**는 `invoke.py`의 `cache_key`와 `bind_structured_output`을 다시 쓴다. 키는 호출 지점마다 가른다. 회의 중 안건, 회의 끝 마무리, 회의 뒤 최종 확정, 관계 판정이 각자 다른 `call` 이름을 갖고, 모델·프롬프트 지문·노트를 함께 섞는다. 이렇게 하면 적중 회계가 호출 지점별로 갈린다. `agenda/settle` 지표가 회의 중과 회의 뒤로 섞여 보이는 문제도, 키 단위에서는 섞이지 않는다. 회의 뒤 최종 확정은 노트 id 대신 실행 id를 받는다(`meeting_settlement.py`). 그래도 회의당 한 번만 도는 호출이라 키 단위가 결과를 바꾸지 않는다.
+
+**입력 메시지 역할.** 안건 확정과 관계 판정은 슬롯을 채운 입력을 user 메시지로 보낸다. `assemble`에 채운 입력의 메시지 종류를 받는 인자를 두고, 두 호출만 user를 넘긴다. 기본값은 system 그대로라 회의 뒤 분석 호출은 바뀌지 않는다.
 
 캐시 옵션은 provider 기본값(자동)을 그대로 쓴다.
 
@@ -53,6 +65,8 @@ Grafana `heymoa · ai` 대시보드에서 `heymoa_model_tokens_total`의 `cache_
 | 관계 번호를 이론상 최대치까지 고정한 enum | enum이 수백 개라 스키마가 커지고, 상한 계산이 정책 세 곳에 묶인다 |
 | 모델 호출 경로를 어댑터 하나로 통합 | 구조화 출력 호출을 만드는 다섯 곳을 한 곳으로 모으는 근본 해법이다. 다만 회의 뒤 분석까지 범위가 커진다. 사용자가 이번에는 실시간 안건·관계 복구만 하기로 정했다 |
 | `prompt_cache_options.mode: explicit`로 캐시 지점을 지정하거나 쓰기를 끄기 | OpenRouter에서 동작하는 것은 확인했다. 그러나 사용자가 기본 옵션을 쓰기로 정했다 |
+| `assemble` 기본값을 user로 바꿔 모든 슬롯 호출에 적용 | 회의 뒤 분석(`meeting/*`)의 메시지 구조까지 바뀌어 품질 확인 범위가 커진다. 그쪽은 회의당 한 번이라 캐시 이득도 작다 |
+| `explicit` 모드로 지시문 끝에 캐시 지점을 직접 표시 | 역할을 바꾸지 않고도 될 수 있지만, 사용자가 기본 캐시 옵션을 쓰기로 했다 |
 | cache key를 prompt 단위로 공유 | 회의 중과 회의 뒤 안건 확정이 한 키를 쓰게 되어 적중 회계가 섞인다 |
 
 ## 범위 밖
@@ -66,6 +80,8 @@ Grafana `heymoa · ai` 대시보드에서 `heymoa_model_tokens_total`의 `cache_
 ## 실패와 되돌리기
 
 **품질.** enum이 생성 단계에서 막던 잘못된 번호를 이제 답을 읽는 쪽이 막는다. 걸린 답은 지금처럼 버리고 다시 부르므로 결과는 같지만, 모델이 없는 번호를 자주 내면 재호출이 늘고 시도 상한(`empty_attempts`)을 다 쓰면 그 주기는 답 없이 끝난다. 이 변화는 단위 테스트로는 보이지 않는다. 그래서 운영에서 없는 번호 지표로 판정한다. 유료 재생은 하지 않는다. APP-924 품질을 잰 실험(`exp/live-link`)은 운영 settler가 아니라 자체 러너(`benchmarks/live_agenda/v2`)로 돌았기 때문에 이번 변경을 잴 수 없다. 운영 settler로 도는 재생 러너를 새로 짜는 것보다 운영 관측이 싸고, 실제 입력으로 판정할 수 있다(사용자 결정).
+
+**메시지 역할.** 입력이 system에서 user로 바뀌면 모델이 지시와 입력을 받아들이는 방식이 달라질 수 있다. 출력 형식은 고정 스키마가 묶으므로, 바뀌는 쪽은 판단 품질이다. 없는 번호 지표와 배포 뒤 안건·관계 결과로 본다. 되돌릴 때는 두 호출의 인자 하나를 지우면 된다.
 
 **키 유실.** 키를 바깥 `bind`로 붙이면 오류 없이 버려진다. 실제 요청 본문에 `prompt_cache_key`가 실리는지를 테스트로 고정한다.
 
@@ -81,6 +97,8 @@ Grafana `heymoa · ai` 대시보드에서 `heymoa_model_tokens_total`의 `cache_
 
 - [ ] 안건 확정과 관계 판정의 출력 스키마가 입력과 무관하게 같은 JSON을 낸다. 서로 다른 입력 개수로 만든 스키마가 같다는 단위 테스트로 확인한다
 - [ ] 네 호출 지점의 실제 요청 본문에 `prompt_cache_key`가 실린다. 테스트로 확인한다
+- [ ] 안건 확정·관계 판정의 요청 본문에서 채운 입력이 user 메시지다. 테스트로 확인한다
+- [ ] 배포 전, 고친 코드로 같은 노트에 입력을 늘려 가며 실제로 세 번 부르면 2회째부터 캐시 읽기가 0보다 크다(안건·관계 각각)
 - [ ] 없는 번호(안건의 입력에 없는 `P` 번호, 관계의 후보에 없는 번호)가 섞인 답은 통째로 버리고 다시 부른다. 테스트로 확인한다
 - [ ] 배포 뒤 24시간, `live/relate_inline`과 `agenda/settle`의 캐시 적중률이 오르고 실제 입력 비용이 1 아래로 내려간다(`heymoa · ai` 대시보드)
 - [ ] `live/context`와 `live/precision`의 적중률이 배포 전보다 나빠지지 않는다
