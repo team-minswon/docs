@@ -129,6 +129,7 @@ sequenceDiagram
 - `List-Unsubscribe` 헤더의 URL은 POST를 받는 server(API 호스트 `api.heymoa.app`)를 가리킨다. web은 `/v1`을 프록시하지 않고, 비로그인 POST를 받는 선례가 없으며, 서버의 `permitAll` 경로 선례는 API 호스트에만 있다(그래서 이 경로를 `permitAll`에 새로 더해야 한다). 푸터의 사람용 링크는 web의 확인 화면(`/unsubscribe?t=…`)을 가리킨다. 운영 `NEXT_PUBLIC_API_BASE_URL` 값은 레포에 없어 확인하지 못했다(`미확인`).
 - 토큰 코덱은 새로 만든다. 기존 `InvitationTokenCodec`은 랜덤 토큰과 해시를 DB에 두는 상태 있는 방식이라 맞지 않고, `OAuthStateCodec`(HMAC-SHA256, 상수 시간 비교)이 가장 가까운 선례이나 키 번호와 무만료가 없다. 서명 키는 용도를 분리한 새 시크릿이며 Secrets Manager 등록, 태스크 정의 수정, 새 태스크 정의 배포가 한 묶음이다. 토큰 해석 실패는 `require`가 아니라 한·영 문구 쌍을 가진 `BaseException` + `AppErrorType`이어야 한다(`IllegalArgumentException`은 500이 된다).
 - 구현 결과(APP-1311): 응답 `data`는 `kind`(꺼지는 설정 항목, 자동 종료 안내 링크여도 `MEETING_PAUSED_REMINDER`)·`email`(가린 값, 예 `al***@example.com`)·`unsubscribed`(이미 꺼져 있으면 GET에서 true, POST는 늘 true)다. 오류는 `UNSUBSCRIBE_LINK_INVALID`(400, 서명·키 번호·용도·종류·무효화 번호·없는 사용자를 한 코드로 접는다)와 `UNSUBSCRIBE_RATE_LIMITED`(429, 사용자당 10분 20회) 둘이다. 원클릭은 본문 `List-Unsubscribe=One-Click`(폼)으로 가르고 사건 `via=one_click`, 본문이 없으면 `link`다. 원클릭 주소는 `app.api.base-url`(운영 `https://api.heymoa.app`)이다. 토큰 형식은 `{키 번호}.{base64url payload}.{HMAC}`로 URL에 그대로 실린다. 서명 키(`MAIL_UNSUBSCRIBE_SIGNING_KEY`)는 아직 운영에 등록되지 않았다.
+- 구현 결과(APP-1328): GET·POST 응답 `data`에 불리언 `autoEndActive`를 더했다. 자동 종료 실행 DB 플래그(`auto_end_execute`)가 켜져 있고 시험 모드(`meeting-followup.dry-run`)가 아니면 true다. 토큰에는 사용자만 있어 워크스페이스 허용 목록은 보지 않는다. web 확인 화면은 이 값이 true일 때만 「메일을 꺼도 중지된 회의는 일정대로 자동 종료됩니다.」를 보인다.
 - 메일 앱의 `mailto:` 항목은 받는 쪽 처리를 따로 만들어야 하므로 넣지 않는다.
 
 ## 노트 응답의 자동 종료 정보
@@ -142,6 +143,7 @@ sequenceDiagram
 
 - 값은 후속 행에서 읽는다. 행이 없는 옛 노트는 필드가 비어 있고 지금과 같다.
 - 구현 결과(APP-1317): 노트 응답(`NoteResponse`)에 nullable 객체 `autoEnd`(`scheduledAt`·`endedBy`(`USER`·`SYSTEM`)·`reason`(`PAUSE_TIMEOUT`)·`pausedAt`·`pausedBusinessDays`)와 최상위 `pausedAt`(중지 노트에서만, 목록 항목과 같은 정의)을 더했다. 예정 시각은 예고된 중지 노트에 지금 실행 조건(플래그·시험 모드 아님·허용 목록)이 맞을 때만 있다. 자동 종료된 노트는 `endedBy=SYSTEM` 이고 사람이 종료한 노트는 `autoEnd` 가 null 이다. 노트 상세 조회만 채우고 생성·수정·종료 응답은 `autoEnd` 가 null 이다.
+- 구현 결과(APP-1328): 자동 종료된 회의(가장 최근 중지의 후속 행이 `auto_end_status=ENDED`, 노트 응답 `autoEnd.endedBy=SYSTEM`과 같은 판정)에 녹음 시작·재개(`POST /v1/notes/{noteId}/transcription-sessions`)를 요청하면 409 `MEETING_AUTO_ENDED`「회의가 자동으로 종료되어 이어서 녹음할 수 없습니다.」(영문 "This meeting was ended automatically, so recording can't be resumed.")다. 사람이 종료한 회의는 그대로 409 `MEETING_ALREADY_ENDED`다. 실시간 연결의 부착 거절(`MEETING_ENDED`)은 나누지 않았다 — 자동 종료는 열린 세션이 없는 중지 회의만 대상이라 부착 중에 끝나는 경우가 없다.
 - 예정 시각은 사용자에게 약속하는 값이다. 기능이 꺼져 있거나 허용 목록 밖이거나 시험 모드이면 보이지 않는다(자동 종료를 끈 채 메일만 켜면 예정일이 거짓이 된다). 시험 모드의 계산은 운영자 로그에만 남는다. 값은 완충으로 **뒤로만** 움직이고, 메일이 말한 시각보다 일찍 종료되지 않는다.
 
 ## 경계 조건
