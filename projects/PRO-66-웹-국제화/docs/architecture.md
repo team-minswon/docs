@@ -47,7 +47,8 @@ flowchart LR
 - 제품 면 안의 사이트 페이지 링크(사용 가이드·도움말·개인정보, `SitePageLink`·`openSitePage`)도 전체 로드입니다. 브라우저에서는 전처럼 새 탭으로 열려 상관없습니다. 데스크톱 앱은 같은 사이트 주소의 새 창을 막고 외부 브라우저로도 넘기지 않으므로(`apps/desktop/src/security.ts`·`policy.ts`의 `externalUrl`) 같은 창에서 이동합니다. 분리 전에는 이 이동이 같은 루트 안의 클라이언트 이동이라 녹음이 이어졌습니다.
 - 그래서 녹음 중에는 앱 안에서 사이트 페이지로 이동하지 않습니다. 녹음은 `beforeunload`로 화면을 붙잡는데(`recording-provider.tsx`의 `holdTab`), Electron은 그 거부를 받으면 안내 없이 이동을 취소해 링크가 죽은 것처럼 보였습니다(APP-1279 후속 e2e로 재현). web은 이동 전에 같은 `beforeunload` 거부를 미리 물어보고, 거부되면 이동하지 않고 「녹음을 마친 뒤 다시 눌러 달라」는 토스트에 그 주소를 보여 줍니다. 앱의 새 창 정책을 넓히는 방법은 쓰지 않습니다. 설치된 구버전 앱에는 닿지 않고, 같은 사이트 팝업을 막는 보안 정책을 풀어야 하기 때문입니다.
 - 한국어 주소는 `next.config.ts`의 `afterFiles` rewrite로 `/ko/...`에 내부 연결합니다. `beforeFiles`는 `public/` 파일보다 먼저 돌아 `/help/**` 이미지·영상까지 페이지로 넘겼으므로 쓰지 않습니다(APP-1279 회귀 수정). `afterFiles`는 public 파일 다음, 동적 라우트 앞에서 돕니다. 대상은 **마케팅 경로 목록 하나**에서 만듭니다. 이 목록은 랜딩 크롬을 고르는 `lib/routes/app-route.ts`의 `isLandingChromeRoute`와 sitemap도 함께 씁니다. 지금 같은 목록이 이 함수와 `app/sitemap.ts`에 따로 있어 갈라질 수 있습니다.
-- `/ko`와 `/ko/...`로 직접 들어오면 `next.config.ts` redirect로 접두사 없는 주소로 영구 이동합니다. 같은 문서가 두 주소를 갖지 않게 합니다. 공유 이미지(`.../opengraph-image`)는 이 이동에서 뺍니다. Next가 한국어 페이지의 `og:image`를 rewrite 뒤 주소(`/ko/download/opengraph-image`)로 내므로, 옮기면 크롤러가 이미지마다 이동을 한 번 더 탑니다.
+- `/ko`와 `/ko/...`로 직접 들어오면 `next.config.ts` redirect로 접두사 없는 주소로 영구 이동합니다. 같은 문서가 두 주소를 갖지 않게 합니다. 공유 이미지(`.../opengraph-image`)는 이 이동에서 뺍니다. 파일 규칙(`opengraph-image.tsx`)이 내는 한국어 페이지의 `og:image`는 rewrite 뒤 주소(`/ko/...`)라, 옮기면 크롤러가 이미지마다 이동을 한 번 더 탑니다.
+- 공유 이미지 주소는 언어판마다 alt를 다르게 달면서 바뀌었습니다. 다운로드 페이지는 metadata의 `openGraph.images`에 주소를 직접 적어 `/download/opengraph-image`·`/en/download/opengraph-image`를 냅니다(`app/[lang]/download/page.tsx`). 가이드 공유 카드는 `generateImageMetadata`로 이미지 id `card`를 붙이므로(`lib/help/og.tsx`) 주소 끝에 `/card`가 붙고, 분리 전에 공유된 가이드 `og:image` 주소는 더 이상 맞지 않습니다.
 - 첫 세그먼트가 `ko`·`en`이 아니고 제품 경로도 아니면 전역 404가 됩니다. 루트 레이아웃에서 `notFound()`를 부르면 그 위에 경계가 없어 Next 기본 404가 뜨므로(16.3.8 실측), 마케팅 루트 레이아웃은 `generateStaticParams`로 `ko`·`en`만 내고 `dynamicParams = false`로 나머지를 라우팅 단계의 404로 돌립니다. 그 404를 `app/global-not-found.tsx`가 그립니다. 다만 랜딩(`/[lang]`)은 SSR 사용자 조회로 요청 때 그리는 페이지가 되어 `dynamicParams = false`가 걸리지 않으므로, `app/[lang]/page.tsx`가 `lang`이 언어가 아니면 `notFound()`를 직접 부릅니다(운영 빌드에서 `/nope`이 500이던 회귀). 이 경로의 404 HTML은 Next 오류 셸이라 서버 응답에 본문이 없고 클라이언트가 그립니다. 상태 코드는 404입니다.
 - `/en/w/...`처럼 영어 접두사 아래 제품 경로는 존재하지 않는 주소로 보고 영어 404를 냅니다. 제품 면에는 접두사가 없다는 PRD 결정을 따릅니다.
 - `Accept-Language`로 이동시키지 않습니다. 언어 감지 redirect를 두지 않으므로 검색 로봇과 사람이 같은 주소에서 같은 문서를 받습니다.
@@ -80,9 +81,10 @@ flowchart LR
 - 공식 가이드의 dictionary 방식을 택하지 않은 이유: 그 예시는 서버 컴포넌트 전용이고, 제품 면 문구 대부분은 클라이언트 컴포넌트에 있습니다. 클라이언트 전달, 영어 복수형, 문장 속 링크·강조, 키 타입 검사를 직접 만들어야 합니다.
 - `next/root-params`는 클라이언트 컴포넌트·Server Action·Route Handler에서 쓸 수 없습니다(`next-root-params.md`). 클라이언트는 `NextIntlClientProvider`로 받고, 가이드 검색 색인 같은 Route Handler는 `[lang]` 동적 세그먼트의 `params`로 언어를 받습니다.
 - 언어 파일은 `heymoa-web/messages/<ko|en>/<이름공간>.json`입니다. 한국어가 기준이고 키 타입도 한국어 파일에서 만듭니다. APP-1277(로그인 동의 체크박스)도 이 파일을 씁니다.
+- 이름공간은 공통 문구(`common`) 하나와 마케팅 면별 파일(랜딩, 다운로드, 약관, 가이드)로 나눕니다. 목록의 정본은 `i18n/messages.ts`이고, 이름공간을 더하면 한국어·영어 두 표에 같이 더합니다.
 - 영어 키가 빠지면 **한국어 원문**이 보이게 영어 메시지 아래에 한국어 메시지를 깔아 합칩니다. 빈칸이나 키 이름이 보이지 않게 합니다.
 - 단계마다 영어 키가 모두 있어야 하는 이름공간 목록을 테스트에 둡니다. 목록에 든 이름공간에서 영어 키가 빠지면 `pnpm test:run`이 실패합니다. 이슈가 진행될 때마다 목록에 이름공간을 더합니다.
-- 클라이언트로 보내는 메시지는 그 루트가 쓰는 이름공간으로 한정합니다. 마케팅 페이지가 대시보드 문구를 내려받지 않게 합니다.
+- 클라이언트로 보내는 메시지는 그 루트가 쓰는 이름공간으로 한정합니다. 마케팅 페이지가 대시보드 문구를 내려받지 않게 합니다. 두 루트가 같이 쓰는 `components/layout/app-shell.tsx`가 `clientNamespaces`로 받은 것만 `NextIntlClientProvider`에 넘기고, 넘길 목록은 마케팅 루트(`app/[lang]/layout.tsx`)가 정하고, 제품 루트(`app/(product)/layout.tsx`)는 `app-shell.tsx`의 기본값을 씁니다. 다운로드·약관처럼 서버 컴포넌트에서만 읽는 이름공간은 보내지 않습니다. 제품 루트 안에서 가이드 문구가 필요한 페이지(`help-samples`)는 그 페이지가 따로 Provider를 둡니다.
 
 ### 4. 404 두 벌
 
@@ -155,6 +157,15 @@ flowchart LR
 - 시간대와 날짜 경계는 지금처럼 `Asia/Seoul`입니다(`lib/format/date.ts`의 `APP_TIME_ZONE`). 오전·오후 치환은 ko에서만 합니다.
 - `formatAppDate`가 이미 `locale` 인자를 받으므로, 호출부가 현재 언어를 넘기게 바꿉니다. `"ko-KR"`을 직접 쓴 곳(`toLocaleString`, 회의 창 `toLocaleTimeString`)도 같은 규칙을 따릅니다.
 
+### 10. 가이드·약관 영어판
+
+- 영어 가이드 본문은 `content/help/en/<그룹>/<slug>.md`에 둡니다. 그룹·slug·섹션 id는 한국어판과 같아서, 접두사만 바꾸면 같은 주제의 같은 위치로 갑니다.
+- 검색 색인은 언어판마다 한 벌입니다. `app/[lang]/help/search-index.json/route.ts`가 `/help/search-index.json`과 `/en/help/search-index.json`을 빌드 때 만들고, 결과 주소도 그 언어판입니다. 클라이언트(`lib/help/use-help-index.ts`)는 언어를 캐시 키로 두어 다른 언어판 결과가 섞이지 않게 합니다.
+- 대시보드 영어판이 나오기 전이라 영어 가이드는 버튼과 화면 이름을 영어로 옮겨 적고, 가이드 허브 첫 화면에 "앱은 아직 한국어"라는 안내 한 줄(`help` 이름공간의 `hub.uiNote`)을 둡니다. 이미지와 영상은 한국어 화면을 그대로 씁니다. 대시보드 영어판이 나오면 이 안내와 본문 속 이름을 실제 화면에 맞춥니다.
+- PostHog 가이드 이벤트는 이름을 바꾸지 않고 `language` 속성(주소의 언어판)을 더합니다. 같은 주제는 언어판이 달라도 같은 slug·group으로 셉니다. 이벤트 모양의 정본은 `lib/analytics/track.ts`입니다.
+- 약관·개인정보처리방침 영어판은 참고용 번역입니다. 영어판 머리에 "한국어본이 우선한다"는 고지와 같은 주소의 한국어본 링크를 두고, 한국어본에는 두지 않습니다(`app/[lang]/legal-document.tsx`). 한국어 본문은 바꾸지 않았고, 영어 번역은 법률 검토를 받지 않았습니다.
+- 조 번호와 앵커(`#section-N`, 별도 id를 준 조)는 언어판이 같습니다. 계정 설정과 도움말이 거는 링크(`/privacy#section-5` 등)가 언어와 상관없이 같은 조를 가리키며, `app/[lang]/legal-pages.test.tsx`가 이것을 확인합니다.
+
 ## 문구 기준
 
 문구를 언어 파일로 옮길 때 한국어 원문을 아래 기준으로 다시 씁니다. 영어도 같은 원칙(한 화면 한 어조, 나열 대신 문장)을 따릅니다.
@@ -166,7 +177,7 @@ flowchart LR
 
 - 제품 면에서 해요체로 쓰인 줄은 대부분 요청("이메일을 입력해 주세요.")과 질문("연결을 끊을까요?")입니다. 요청·질문은 이 꼴을 그대로 허용하고, 평서문만 합니다체로 맞춥니다. 한 문장 안에서는 섞지 않습니다.
 - 가운뎃점(`·`)으로 명사를 잇는 나열과, 한두 줄 안내를 글머리표로 쪼갠 것은 문장으로 바꿉니다. 메뉴·표 제목처럼 원래 짧은 이름표는 예외입니다.
-- 영어판은 번역투를 피하고 화면에 맞는 짧은 문장으로 씁니다. 약관·개인정보처리방침 영어판에는 한국어본이 우선한다는 고지를 둡니다(열린 결정, README 참고).
+- 영어판은 번역투를 피하고 화면에 맞는 짧은 문장으로 씁니다. 약관·개인정보처리방침 영어판의 고지 방식은 10절에 있습니다.
 
 ## 전역 줄바꿈
 
@@ -200,7 +211,8 @@ flowchart LR
 
 ## 영향과 정본 반영
 
-- 영향받는 테스트: `proxy.test.ts`(변경 없음), `app/robots.test.ts`(sitemap 대조 방식), `app/(static)/legal-pages.test.tsx`·`help-pages.test.tsx`(경로 이동), e2e 전부(제품 루트 분리 후 회귀).
+- 영향받는 테스트: `proxy.test.ts`(변경 없음), `app/robots.test.ts`(sitemap 대조 방식), `app/[lang]/legal-pages.test.tsx`·`app/[lang]/help/help-pages.test.tsx`(경로 이동), e2e 전부(제품 루트 분리 후 회귀).
+- 운영 빌드 확인: e2e는 목 모드 dev 서버라 없는 주소도 200이고 랜딩의 렌더 방식도 운영과 다릅니다. 그래서 기존 sitemap 주소의 상태 코드, 없는 주소의 404, 가이드 정적 파일의 content-type은 `pnpm build` 뒤 `scripts/check-route-status.mjs`로 봅니다. 사용법과 확인 대상 주소는 그 파일 머리에 있습니다. API 주소(`NEXT_PUBLIC_API_BASE_URL`)를 넣고 빌드해야 운영과 같습니다.
 - 배포 단위: web(Vercel), desktop(새 빌드 배포), server. 순서는 [`rollout.md`](rollout.md).
 - [ ] 합의 뒤 `architecture/`에 web 다중 루트 구조와 언어 결정 순서를 반영합니다(정본 문서 위치는 I01 spec에서 확인).
 - [ ] `heymoa-web` 규칙 `error-loading.md`에 "서버 문구는 요청 언어로 온다"를 더합니다(I07).
