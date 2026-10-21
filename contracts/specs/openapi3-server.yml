@@ -10451,6 +10451,7 @@ paths:
                       meetingEndedAt: null
                       recordedDurationMs: 6500
                       activeSessionStartedAt: "2026-07-14T01:02:03Z"
+                      pausedAt: null
                       meetingStartedBy:
                         userId: "0HZX2K7M9Q4AC"
                         name: "홍길동"
@@ -10471,6 +10472,7 @@ paths:
                         image: null
                       contextTopic: "분기 로드맵 점검"
                       contextBackground: "3분기 출시 일정과 담당자를 정한다."
+                      autoEnd: null
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -10594,6 +10596,7 @@ paths:
                       meetingEndedAt: null
                       recordedDurationMs: 6500
                       activeSessionStartedAt: "2026-07-14T01:02:03Z"
+                      pausedAt: null
                       meetingStartedBy:
                         userId: "0HZX2K7M9Q4AC"
                         name: "홍길동"
@@ -10614,6 +10617,7 @@ paths:
                         image: null
                       contextTopic: "분기 로드맵 점검"
                       contextBackground: "3분기 출시 일정과 담당자를 정한다."
+                      autoEnd: null
                     error: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
@@ -12430,6 +12434,7 @@ paths:
                       meetingEndedAt: null
                       recordedDurationMs: 6500
                       activeSessionStartedAt: "2026-07-14T01:02:03Z"
+                      pausedAt: null
                       meetingStartedBy:
                         userId: "0HZX2K7M9Q4AC"
                         name: "홍길동"
@@ -12450,6 +12455,7 @@ paths:
                         image: null
                       contextTopic: "분기 로드맵 점검"
                       contextBackground: "3분기 출시 일정과 담당자를 정한다."
+                      autoEnd: null
                     error: null
         "409":
           description: "요청 상태 충돌"
@@ -12577,6 +12583,7 @@ paths:
                       meetingEndedAt: "2026-07-14T01:02:03Z"
                       recordedDurationMs: 6500
                       activeSessionStartedAt: null
+                      pausedAt: null
                       meetingStartedBy:
                         userId: "0HZX2K7M9Q4AC"
                         name: "홍길동"
@@ -12591,6 +12598,7 @@ paths:
                         image: "https://cdn.example.com/avatars/hong.png"
                       contextTopic: "분기 로드맵 점검"
                       contextBackground: "3분기 출시 일정과 담당자를 정한다."
+                      autoEnd: null
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -14042,6 +14050,7 @@ paths:
                       meetingEndedAt: null
                       recordedDurationMs: 0
                       activeSessionStartedAt: null
+                      pausedAt: null
                       meetingStartedBy: null
                       participants:
                       - participantId: "0HZX2K7M9Q4AP"
@@ -14058,6 +14067,7 @@ paths:
                         image: null
                       contextTopic: "분기 로드맵 점검"
                       contextBackground: "3분기 출시 일정과 담당자를 정한다."
+                      autoEnd: null
                     error: null
         "400":
           description: "잘못된 요청"
@@ -33167,6 +33177,7 @@ components:
         data:
           required:
           - "activeSessionStartedAt"
+          - "autoEnd"
           - "contextBackground"
           - "contextTopic"
           - "createdAt"
@@ -33176,6 +33187,7 @@ components:
           - "meetingStatus"
           - "noteId"
           - "participants"
+          - "pausedAt"
           - "projectId"
           - "projectName"
           - "recordedDurationMs"
@@ -33212,6 +33224,18 @@ components:
               nullable: false
               example: "주간 회의"
               maxLength: 200
+            activeSessionStartedAt:
+              type: "string"
+              description: "현재 ACTIVE 전사 세션의 시작 시각 (READY 또는 활성 세션이 없으면 null)"
+              nullable: true
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
+            meetingStartedAt:
+              type: "string"
+              description: "최초 ACTIVE 전사 세션의 시작 시각 (한 번도 ACTIVE가 아니면 null)"
+              nullable: true
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
             createdAt:
               type: "string"
               description: "노트 생성 시각"
@@ -33257,6 +33281,48 @@ components:
               example: 0
               format: "int64"
               minimum: 0
+            autoEnd:
+              type: "object"
+              properties:
+                pausedBusinessDays:
+                  type: "number"
+                  description: "중지부터 자동 종료까지 지난 영업일 수(KST 월~금)"
+                  nullable: true
+                  example: 3
+                reason:
+                  type: "string"
+                  description: "시스템이 종료한 사유. PAUSE_TIMEOUT = 마지막 중지 후 정한 영업일이 지남"
+                  nullable: true
+                  example: "PAUSE_TIMEOUT"
+                  enum:
+                  - "PAUSE_TIMEOUT"
+                pausedAt:
+                  type: "string"
+                  description: "자동 종료의 기준이 된 마지막 중지 시각"
+                  nullable: true
+                  format: "date-time"
+                endedBy:
+                  type: "string"
+                  description: "회의를 종료한 주체. 자동 종료면 SYSTEM"
+                  nullable: true
+                  example: "SYSTEM"
+                  enum:
+                  - "USER"
+                  - "SYSTEM"
+                scheduledAt:
+                  type: "string"
+                  description: "자동 종료 예정 시각. 중지 중이고 자동 종료가 예고된 회의만 있다(약속하는 값이라 뒤로만\
+                    \ 움직인다)"
+                  nullable: true
+                  format: "date-time"
+              description: "자동 종료 예정·결과. 후속 조치 행이 없거나 사람이 종료한 노트는 null"
+              nullable: true
+              required:
+              - "scheduledAt"
+              - "endedBy"
+              - "reason"
+              - "pausedAt"
+              - "pausedBusinessDays"
             contextTopic:
               type: "string"
               description: "회의 주제(한 줄). 전사 인식에 가장 크게 반영된다. 안 적었으면 null"
@@ -33336,21 +33402,16 @@ components:
               nullable: false
               example: "2026-07-14T01:02:03Z"
               format: "date-time"
-            meetingStartedAt:
-              type: "string"
-              description: "최초 ACTIVE 전사 세션의 시작 시각 (한 번도 ACTIVE가 아니면 null)"
-              nullable: true
-              example: "2026-07-14T01:02:03Z"
-              format: "date-time"
             meetingEndedAt:
               type: "string"
               description: "서버가 찍은 회의 종료 시각 (안 끝났으면 null)"
               nullable: true
               example: "2026-07-14T01:02:03Z"
               format: "date-time"
-            activeSessionStartedAt:
+            pausedAt:
               type: "string"
-              description: "현재 ACTIVE 전사 세션의 시작 시각 (READY 또는 활성 세션이 없으면 null)"
+              description: "중지 시각. 실제로 녹음이 시작된 마지막 전사 세션의 종료 시각이고, 녹음 없이 끝난 시도(READY\
+                \ 만료)는 세지 않는다. meetingStatus 가 PAUSED 가 아니면 null"
               nullable: true
               example: "2026-07-14T01:02:03Z"
               format: "date-time"
