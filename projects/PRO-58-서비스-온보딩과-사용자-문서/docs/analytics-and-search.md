@@ -134,7 +134,7 @@ GA에는 [탐색 「마케팅 전환 — 방문 · 로그인 · 가입 · 첫 �
 | `agent_disconnected` | 내 AI 앱(MCP) 연결을 회수함 (`revokeAgentDelegation`) | | — |
 | `integration_disconnected` | Linear · GitHub 연동을 끊음 (`disconnectWorkspaceIntegration`) | | `workspace_id`, `provider` |
 
-추가 행동은 `summary_copied`·`summary_exported`·`export_requested`·`minutes_emailed`, `recording_start_clicked`·`recording_stop_clicked`, `note_opened`·`note_tab_opened`, `review_confirmation_clicked`, `settings_tab_opened`, `agent_opened`, `feedback_opened`·`feedback_sent`다. 클릭·열람과 성공을 섞지 않는다. 예를 들어 녹음 버튼 클릭은 `recording_start_clicked`, 연결 성공은 `recording_started`, 서버 첫 세션은 GA `first_recording`이다.
+추가 행동은 `summary_copied`·`summary_exported`·`export_requested`·`minutes_emailed`, `recording_start_clicked`·`recording_stop_clicked`, `note_opened`·`note_tab_opened`, `review_confirmation_clicked`, `settings_tab_opened`, `agent_opened`, `feedback_opened`·`feedback_sent`·`feedback_dismissed`다. 회의 종료 직후 의견 창(APP-1275)은 띄울 때 `feedback_opened`(`from: meeting_end`), 닫을 때 `feedback_dismissed`(`from`, `forever`)를 보낸다. 클릭·열람과 성공을 섞지 않는다. 예를 들어 녹음 버튼 클릭은 `recording_start_clicked`, 연결 성공은 `recording_started`, 서버 첫 세션은 GA `first_recording`이다.
 
 도움말은 `help_page_viewed`·`help_search_opened`·`help_search_submitted`·`help_result_clicked`·`help_nav_clicked`·`help_clip_played`·`help_clip_zoomed`·`help_image_zoomed`·`help_cta_clicked`·`help_code_copied`·`help_faq_opened`를 보낸다. 검색어 원문 대신 길이·결과 수·선택 순위만 쓴다. 정확한 속성은 `WebEventProperties`가 정한다.
 
