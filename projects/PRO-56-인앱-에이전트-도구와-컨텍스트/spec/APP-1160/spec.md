@@ -175,3 +175,332 @@ v2 페이지 위치 누락·조건 변경·순서 소실·승인 판 충돌은 �
 - [ ] 알려진 ID 조회와 다중 홉이 실제 server 경로를 사용하며 관계 필터·경로·부분 여부·여러 continuation을 잃지 않는다.
 - [ ] 전체 전사 요청은 처음의 끝 순번까지 누락 없이 읽고, 일반 요약은 전사 전건 조회를 의무화하지 않는다.
 - [ ] 단순 조회는 직접 도구로 끝내고 복합 위임은 유지한다. 턴 안 순차 실행과 동일 성공 결과 재사용을 프롬프트 단계와 분리해 검증한다.
+
+---
+
+## Linear 원문 보존 (2026-10-22)
+
+갱신: 2026-10-22
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-1160/챗봇-조회-경로-개선-관계-기반-탐색순차-실행캐시완료-검증)
+
+삭제 전 조회한 기록이다. 본문·댓글의 완료 주장과 수치·설계가 현재에도 유효한지는 미확인이다. 사용자 정의 태그와 서식을 그대로 보존하기 위해 원문을 코드 블록에 넣었다. 첨부 파일 자체는 내려받지 않았고 첨부 링크·메타데이터를 보존했다.
+
+### Linear 이슈 본문 원문
+
+````markdown
+## 배경
+
+현재 단순한 내 할 일 조회도 오케스트레이터 → 탐색 Agent → 조회 → 탐색 보고 → 오케스트레이터를 거칩니다. 배포 정책을 쓰고 모델만 대본으로 바꾼 재현에서는 업무 API 1회에 모델 4회·핸드오프 1회가 발생했습니다. 초기 지도 조회는 별도이며, 운영 지연을 실측한 수치는 아닙니다.
+
+질문에 맞춰 조회 경로를 고르고, 이미 확인한 사실과 관계를 재사용해 다음 읽기를 줄입니다. 전체 전사 요약과 필요한 사실만 찾는 검색, 승인 지식 관계 탐색을 구분하고, 조회 제한과 종료 판단을 도구 실행에서 보장합니다.
+
+## 지식 그래프 구현 전 범위
+
+오케스트레이터·회의/승인 지식/워크스페이스 탐색·내부/외부 작업 모듈의 역할과 지시문을 먼저 정리합니다. 답변 가능성, 목표 충족, 새 단서 없음, 권한·도구 한계, 실패·부분 확인을 중간 종료점으로 두고 모든 도구를 순회하지 않습니다. 기존 보고·종료 경로를 재사용하며 도구 연결과 강제 순차 실행은 프롬프트 개선과 별도로 검증합니다. 새 연결 조회·다중 홉 server 계약 연동은 <issue id="b1f26d24-acd8-48f5-b8d7-ed2ea0600167" href="https://linear.app/minswon/issue/APP-1159/에이전트-연결-조회-개선-관계-조건정렬조회-한도근거-묶음">APP-1159</issue> 이후 범위입니다.
+
+## 하는 것
+
+- [ ] 컨텍스트·이미 확인한 같은 턴의 사실로 답할 질문, 직접 업무 조회, 회의 global search, 승인 지식 관계 조회, 전체 전사 요약, 자료로 판단할 수 없는 질문을 구분합니다. global search는 접근 가능한 범위의 검색이며 전수 읽기를 뜻하지 않습니다. 조회 조건으로 범위를 먼저 좁히고 범위 확대의 이유를 남깁니다.
+- [ ] 단건 조회에는 탐색 Agent 핸드오프를 생략합니다. 복합 비교와 추가 판단이 필요한 작업만 위임하며, 목표·기존 발견·근거·부족한 정보·완료/종료 조건을 넘깁니다. 의존 작업에는 선행 결과를 전달하고 같은 목표의 반복 위임을 막습니다.
+- [ ] server 선행 이슈의 연결 조회를 사용해 프로젝트·회의·안건·명제·전사·사용자를 필요한 경로만 읽습니다. 출발 항목을 알면 검색을 생략하고, 관계 종류·방향·현재/이력으로 판단할 질문에 유사도 검색을 먼저 강제하지 않습니다.
+- [ ] 홉 조회를 한 도구 호출에서 2홉 이상 처리하도록 연결합니다. 기존 GraphRetriever를 재사용하고 server가 지원하는 관계 필터를 전달합니다. 직접 관계로 충분하면 종료하며, 매 홉의 모델 판단·보고 왕복을 줄입니다.
+- [ ] 전사·명제·지식 검색은 조회 계층에서 정렬·제한합니다. 의미 검색·embedding·trigram·RRF/재정렬은 AI가 소유합니다. 12개는 초기 기본값이며 요청별 limit과 server 최대 한도, AI 후보 풀·graph 탐색 예산·근거/전사 페이지 예산을 구분합니다. server는 원본 조건을 검사하고 AI 후보의 상대순위를 보존합니다. 프로젝트 전체 점수를 읽고 이웃만 남기는 지식 조회를 제한된 후보 조회로 바꿉니다. 필수 연결 경로의 잘림은 부분 확인으로 다룹니다.
+- [ ] 턴 안의 도구와 내부 데이터 조회를 순차 실행합니다. 모델 옵션뿐 아니라 분기 fan-out, 도구 실행, 하위 검색 질의에도 적용하고, 다른 사용자의 턴은 독립적으로 처리합니다.
+- [ ] 같은 턴의 동일 조회는 이전 결과를 반환합니다. 새 턴 간 캐시·자료 fingerprint/sourceVersion·조회용 원장·추가 락·강제 격리·중복 검증 계층은 추가하지 않습니다. 승인 재개 전 참조표·조회 범위와 결과를 복원하며 토큰은 checkpoint에 넣지 않습니다. 고정 prompt·도구 정의·슬롯 순서의 캐시 가능성도 확인합니다.
+- [ ] 전체 회의 요약은 고정한 전사 경계까지 모든 구간을 읽고 통합합니다. 후보 12개 제한을 적용하지 않으며, 페이지마다 모델이 다음 읽기를 결정하지 않습니다. 읽지 못한 구간은 전체 요약 완료로 처리하지 않습니다.
+- [ ] 확인 불가능·조회 실패·일부 확인·부재를 구분합니다. 새 단서 없는 반복 조회를 종료하고 제한된 검색 실패를 전체 부재로 단정하지 않습니다. 승인 전 검토본 표시를 보존하며, 작업 실행 완료와 목표 충족을 구분합니다.
+- [ ] 완료 답변을 실제 조회·쓰기 결과와 대조합니다. 진행 문장만 있는 답변, 실행 없는 완료 보고, 전부 거절된 일괄 쓰기를 성공으로 처리하지 않습니다. 검토 화면의 수정 불가 안내와 실제 쓰기 도구 제공의 충돌을 정리합니다.
+
+## 바뀌는 흐름
+
+```mermaid
+flowchart TD
+    Q["질문 · 범위 · 필요한 답"] --> C["기존 사실 · 같은 턴 결과 확인"]
+    C --> R{"필요한 작업"}
+    R --> A["직접 답변 · 업무 조회"]
+    R --> S["회의 검색 · 후보 원문 확인"]
+    R --> G["관계 조건 · 다중 홉 순차 조회"]
+    R --> F["전체 전사 읽기 · 통합 요약"]
+    R --> U["접근 불가 · 판단 불가 설명"]
+    A --> V["근거 · 확인 범위 · 실제 실행 검증"]
+    S --> V
+    G --> V
+    F --> V
+    V --> E["답변 또는 한계 설명"]
+    U --> E
+```
+
+## 완료 기준
+
+- [ ] 같은 질문·자료로 기존 구조와 비교합니다. 단순 업무 조회는 핸드오프 0회·업무 조회 1회·모델 최대 2회를 초기 기준선으로 검증하고, 초기 컨텍스트 조회도 별도 누락 없이 계측합니다.
+- [ ] 도구와 내부 데이터 조회의 턴 내 동시 실행 수는 1이며, 동일 범위·인자·버전의 성공한 조회를 다시 실행하지 않습니다. 캐시 적중 시에는 안내 문구 대신 원래 결과를 사용합니다.
+- [ ] 직접 조회, 회의 검색, 관계만으로 답할 질문, 2홉 뒤 정답, 전체 요약, 기록으로 알 수 없는 질문을 평가합니다. 새 근거 없는 반복·전수 조회를 줄이고 정답 회수율·근거 정확도·요약 누락률을 비교합니다.
+- [ ] 관계 조회 도구는 필터·깊이·한도를 실제 요청으로 전달하고 경로·잘림·종료 사유를 보존합니다. 수천 후보를 가져온 뒤 12개만 출력하는 동작은 통과로 보지 않습니다.
+- [ ] 의존 작업 입력에 선행 발견이 들어가고, 승인 재개 직후 기존 참조 번호가 해석됩니다. 새 턴에서 현재 상태를 물으면 이전 턴의 원문을 현재값으로 재생하지 않습니다. 기존 권한·소속·턴·카드 가드와 approvalVersion/revision 의미를 재사용합니다.
+- [ ] 전사 마지막 구간의 결정·번복을 반영하고, 구간 누락·중간 실패는 부분 요약으로 표시합니다. 미승인 검토본·전부 거절된 쓰기·최종 답변 공백·도구 실행 없는 완료 보고의 재현 사례를 회귀 검사로 둡니다.
+- [ ] 모델·핸드오프·도구·실제 API/DB 조회·캐시 적중·실제 답변까지의 시간을 따로 비교합니다. 진행 문장으로 첫 토큰만 빨라진 결과를 개선으로 판정하지 않습니다. 검사 넷과 server pair 검사로 계약을 검증합니다.
+
+## 안 하는 것
+
+* server의 원본 조회·REST 계약 구현은 선행 이슈가 맡습니다. 기존 전사·명제 검색의 DB 정렬/limit와 순차 GraphRetriever를 새로 만들지 않습니다.
+* web의 대화 전환 스트림 문제와 변경 화면 갱신(<issue id="232bf114-7f02-4883-b72b-bddc2ba17bc5" href="https://linear.app/minswon/issue/APP-930/승인한-에이전트-변경의-화면-반영">APP-930</issue>·<issue id="d82400f7-6405-4422-8074-01e377eb3360" href="https://linear.app/minswon/issue/APP-607/ai-lane-고도화의-화면-반영-분석검토-진행-내부외부-근거">APP-607</issue>), URL 직접 읽기(<issue id="3adc6730-bfef-40df-ad40-f444fb073757" href="https://linear.app/minswon/issue/APP-1061/채팅-웹-검색이-사용자가-준-주소를-열지-못하고-다시-검색함">APP-1061</issue>), 기존 턴 컨텍스트 pull 전환(<issue id="080168a1-0336-4a78-9849-9c2a304535a0" href="https://linear.app/minswon/issue/APP-936/채팅-턴-컨텍스트를-server-읽기로-가져와-checkpoint에-고정">APP-936</issue>)은 별도 범위입니다.
+* 내부 쓰기의 기존 멱등성은 보존합니다. 새 승인으로 동일 작업을 재생성하는 문제와 GitHub의 생성 후 응답 유실은 이번 조회 구조와 분리해 설계합니다.
+
+## 코드 근거
+
+* [현재 홉 도구의 깊이 1·조회 후 이웃 정렬](<https://github.com/team-minswon/heymoa-ai/blob/7f55dfdd/src/heymoa/infrastructure/tools/knowledge_graph.py>), [관계 필터가 없는 확장 어댑터](<https://github.com/team-minswon/heymoa-ai/blob/7f55dfdd/src/heymoa/infrastructure/server/knowledge_graph.py>)
+* [기존 순차 탐색 엔진](<https://github.com/team-minswon/heymoa-ai/blob/7f55dfdd/src/heymoa/application/services/chat/search/graph_retriever.py>), [프로젝트 전체 점수 조회](<https://github.com/team-minswon/heymoa-ai/blob/7f55dfdd/src/heymoa/application/interfaces/project_knowledge_index.py>)
+
+---
+
+* 선행: [APP-1159](<https://linear.app/minswon/issue/APP-1159/%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8-%EC%97%B0%EA%B2%B0-%EC%A1%B0%ED%9A%8C-%EA%B0%9C%EC%84%A0-%EA%B4%80%EA%B3%84-%EC%A1%B0%EA%B1%B4%EC%A0%95%EB%A0%AC%EC%A1%B0%ED%9A%8C-%ED%95%9C%EB%8F%84%EA%B7%BC%EA%B1%B0-%EB%AC%B6%EC%9D%8C>) — server의 조건·관계 기반 연결 조회
+* 관련: [APP-764](<https://linear.app/minswon/issue/APP-764>), [APP-565](<https://linear.app/minswon/issue/APP-565>), [APP-365](<https://linear.app/minswon/issue/APP-365>), [APP-822](<https://linear.app/minswon/issue/APP-822>)
+* PRD: docs `projects/PRO-56-인앱-에이전트-도구와-컨텍스트/prd.md`
+* 우선순위: 조회 정확도와 반복 비용을 개선하는 작업으로 Medium을 지정합니다.
+````
+
+### Linear 댓글 원문
+
+#### 댓글 e2b746d4-2a45-41ea-a5c8-e3c9ca9f54a8
+
+```json
+{
+  "id": "e2b746d4-2a45-41ea-a5c8-e3c9ca9f54a8",
+  "attachments": [],
+  "createdAt": "2026-10-20T04:50:01.721Z",
+  "updatedAt": "2026-10-20T04:50:01.615Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "2180196e-15f1-4fb9-bad3-a6c546370cbe",
+    "name": "minswon"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+PR: https://github.com/team-minswon/heymoa-ai/pull/277 · Docs: https://github.com/team-minswon/docs/pull/233
+
+**된 것**
+- 사용자 승인으로 docs233→AI277 dev 병합을 마쳤습니다. 최종 전체 Codex 리뷰 f90/base414f는 P1=0·P2=0이며, 발견했던 동일 턴 보조 조회 재사용·성공한 원문 조회의 refs 누락을 수정하고 독립 tester로 확인했습니다.
+- 최신 제품 검증은 전체 5220 PASS+기존 xfail1, benchmark 단위347, 계약16, 실제 서버+fake-model pair103 PASS입니다. 배포 이미지와 테스트 이미지의 digest는 구분하며, 병합 tree가 검토 tree와 같음을 확인했습니다.
+- 승인된 server→AI 순서로 운영 배포를 마쳤습니다. [서버 Deploy39369372794](https://github.com/team-minswon/heymoa-server/actions/runs/39369372794)와 [AI Deploy39370269590](https://github.com/team-minswon/heymoa-ai/actions/runs/39370269590) 모두 SUCCESS입니다. swm 실제 ECS에서 server117/image1beccd2f, AI62/image27fa73e2 각각 2/2 RUNNING·HEALTHY, pending0·COMPLETED 및 두 태스크의 ECR digest 일치를 확인했습니다. AI 필수 설정·마이그레이션·27fa 프롬프트 활성화 일회성 태스크는 모두 exit0입니다.
+- [구현·실험 아티팩트](https://github.com/team-minswon/heymoa-ai/blob/27fa73e2516be0f8748bd6fdd76f82fa5ca3b5f9/docs/issues/APP-1160-retrieval-stopping/artifact.html)와 SHA별 근거를 남겼습니다. 최종 배포 영수증은 agreements/APP-1160-deployment.json 및 APP-1160-deployment-evidence/에 보존했습니다.
+
+**안 된 것**
+- 최종 통합본의 실제 LLM 전후 품질 평가는 NOT_RUN입니다. 기존 SC 감사의 한정 PASS1/PARTIAL9/FAIL1(missing 소실)/NOT_RUN1(의존 자유 Agent)을 유지하며, 이름 소실·뒤쪽 정답의 비용 증가 등 이전 관측을 해결됐다고 확대하지 않습니다. 운영 건강 상태가 답변 품질 증거를 대신하지 않습니다.
+- 운영 prompt DB를 별도 직접 조회하지 않았습니다. 같은 목표 commit의 활성화 명령·실제 일회성 태스크 exit0 및 새 서비스 건강 상태까지 확인했습니다. 새 유료 모델 실험·봉인/holdout 본문 열람은 없습니다.
+
+**설계와 달라진 것**
+- 새 락·원본 버전 지문·조회 원장·원본 재검증 I/O·턴 간 캐시는 추가하지 않았습니다. 기존 턴 Task 재사용과 최종 refs 경로를 재사용했습니다.
+- Claude quota429로 사용자께서 Codex 페어리뷰 대체를 명시 승인하셨습니다. 최종 리뷰는 독립 Codex 전체 검토이며 반대 provider 검토로 표기하지 않습니다.
+
+```
+
+#### 댓글 63d4891c-354f-42ce-85dc-66a102b745b9
+
+```json
+{
+  "id": "63d4891c-354f-42ce-85dc-66a102b745b9",
+  "attachments": [],
+  "createdAt": "2026-10-18T15:15:38.131Z",
+  "updatedAt": "2026-10-18T15:15:38.082Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "2180196e-15f1-4fb9-bad3-a6c546370cbe",
+    "name": "minswon"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+③ 설계 변경 — 목적별 조회와 v2 소비
+
+사용자께서 실험·데이터셋·계측을 별도 Codex 패인에 전담시키고 개발 진행을 지시하셨습니다. 기존 지시문·종료 전달 설계를 유지하면서 APP-1159 확정 v2 조회 계약 소비와 목적별 자료 선택·이어 읽기·실행 경계를 spec에 보완했습니다.
+
+먼저 기존 할 일 조회 도구에 제한 조회와 다음 위치 입력을 연결합니다. 이후 직접 ID·근거·전사 페이지, 다중 홉·여러 continuation, 단순 직접 조회·순차 실행·같은 턴 결과 재사용을 모듈별로 진행합니다. 지문·자료 버전·읽기 원장·추가 락·턴 간 캐시는 추가하지 않습니다.
+
+Spec: [목적별 조회와 탐색 종료](https://github.com/team-minswon/docs/blob/d5b5672/projects/PRO-56-인앱-에이전트-도구와-컨텍스트/spec/APP-1160/spec.md) · docs/app-1160/retrieval-stopping @ d5b5672
+Plan: [단계별 구현 계획](https://github.com/team-minswon/heymoa-ai/blob/188fe17c/docs/issues/APP-1160-retrieval-stopping/plan.md)
+
+server 원본 4e89df87 / docs 미러 ee5a8ca를 대조했습니다. APP-1159 PR466·docs PR224는 아직 미병합·미배포이므로 서버 선배포와 실제 pair 검증이 필요합니다. 한 모듈의 성공을 APP-1160 전체 완료로 확대하지 않으며 운영 활성화·병합·배포는 하지 않습니다.
+```
+
+#### 댓글 bb84b8bb-ec80-4798-9ea7-378c8bca1a47
+
+```json
+{
+  "id": "bb84b8bb-ec80-4798-9ea7-378c8bca1a47",
+  "attachments": [],
+  "createdAt": "2026-10-18T14:16:35.475Z",
+  "updatedAt": "2026-10-18T14:16:35.455Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "2180196e-15f1-4fb9-bad3-a6c546370cbe",
+    "name": "minswon"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+① 착수
+
+확정 spec `docs/app-1160/retrieval-stopping @ 09d5378`의 보고문·프롬프트·탐색 종료 회귀 범위를 구현합니다. 사용자 진행 지시에 따라 기존 공유 PRO ref를 바꾸지 않고 `dev` 기준 전용 worktree를 사용합니다.
+먼저 기존 exhausted 판단을 보고문에 전달하고 직접·계획 경로를 검사한 뒤 역할별 지시문을 반영합니다. 새 도구·락·자료 버전·조회 원장은 추가하지 않습니다.
+계획: https://github.com/team-minswon/heymoa-ai/blob/79250ae5/docs/issues/APP-1160-retrieval-stopping/plan.md
+별도 pane이 architecture patch 없는 동일 조건 비교를 준비하며, v2 소비·다중 홉·전건 처리는 이 범위의 완료로 처리하지 않습니다.
+```
+
+#### 댓글 73458f3c-0092-48ed-8627-f8ff4b74f9d3
+
+```json
+{
+  "id": "73458f3c-0092-48ed-8627-f8ff4b74f9d3",
+  "attachments": [],
+  "createdAt": "2026-10-18T08:35:24.321Z",
+  "updatedAt": "2026-10-18T08:35:24.279Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "2180196e-15f1-4fb9-bad3-a6c546370cbe",
+    "name": "minswon"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+② 설계 확정 — 답변 가능성 판단과 탐색 종료
+
+사용자께서 확인하신 첫 범위를 spec으로 확정했습니다. 기록·연결된 도구로 확인할 수 없는 질문은 탐색 전에 한계를 설명하고, 조회 후 새 단서가 있을 때만 다음 검색·위임을 잇습니다. 기존 exhausted 판단이 오케스트레이터용 보고문에 빠지는 경계를 보완하며, 확인 범위·못 찾은 질문·실패·부분 확인을 구분합니다.
+
+기존 동일 호출 방지·참조·승인 경로를 재사용하고 위임을 전역 비활성화하지 않습니다. 뒤쪽 정답·번복·새 관계·다음 페이지를 반례로 검증합니다. 선행 v5 실험은 지시문과 위임·실행 정책이 함께 바뀌었으므로 지시문만의 개선 근거로 사용하지 않습니다.
+
+이번 문서는 APP-1160의 프롬프트·종료 전달·반복 조회 회귀 범위입니다. v2 어댑터/다중 홉/리랭커, 강제 순차 실행/결과 재사용, 전체 전사 요약과 완료 검증은 미완료 범위로 남깁니다. 새 버전·지문·락·턴 간 캐시는 추가하지 않습니다.
+
+Spec: [챗봇 답변 가능성 판단과 탐색 종료](https://github.com/team-minswon/docs/blob/09d5378/projects/PRO-56-인앱-에이전트-도구와-컨텍스트/spec/APP-1160/spec.md)
+브랜치: docs/app-1160/retrieval-stopping · checkpoint: 09d5378 (push 확인)
+
+상대 링크·필수 절·공백 검사를 통과했습니다. Mermaid 파싱은 설치 모듈을 찾지 못해 미확인이며, 제품 코드·런타임 변경/제품 테스트/병합/배포는 하지 않았습니다. 다음 단계는 이 spec ref를 읽는 구현 plan 작성입니다. 이슈 상태는 Todo를 유지합니다.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-1160",
+  "uuid": "169d20f4-173c-4a0e-b88e-c7af54c62d35",
+  "title": "챗봇 조회 경로 개선 — 관계 기반 탐색·순차 실행·캐시·완료 검증",
+  "priority": {
+    "value": 3,
+    "name": "Medium"
+  },
+  "url": "https://linear.app/minswon/issue/APP-1160/챗봇-조회-경로-개선-관계-기반-탐색순차-실행캐시완료-검증",
+  "gitBranchName": "feature/app-1160-챗봇-조회-경로-개선-관계-기반-탐색순차",
+  "createdAt": "2026-10-16T19:15:16.828Z",
+  "updatedAt": "2026-10-20T04:50:01.615Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-20T04:23:02.510Z",
+  "startedAt": "2026-10-18T14:15:18.851Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-ai",
+    "Improvement"
+  ],
+  "attachments": [
+    {
+      "id": "3215240d-e360-4d2a-ad1c-9f03cc092c54",
+      "title": "[APP-1160] 챗봇 조회 경로 개선 — 관계 기반 탐색·순차 실행·캐시·완료 검증",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-ai/pull/277"
+    },
+    {
+      "id": "d5f6c75a-91d1-423a-b319-f80a02c024d1",
+      "title": "[APP-1160] 챗봇 조회 경로 개선 설계 반영",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/233"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "1a84957b-42f3-41b0-a825-cb56849ce7b3",
+        "name": "Backlog",
+        "type": "backlog"
+      },
+      "startedAt": "2026-10-16T19:15:16.828Z",
+      "endedAt": "2026-10-16T20:16:51.303Z"
+    },
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-16T20:16:51.303Z",
+      "endedAt": "2026-10-18T14:15:18.876Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-18T14:15:18.876Z",
+      "endedAt": "2026-10-20T04:23:02.538Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-20T04:23:02.538Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "김민수",
+  "createdById": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "assignee": "김민수",
+  "assigneeId": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "project": "[PRO-56] 인앱 에이전트 도구와 컨텍스트",
+  "projectId": "63a78939-3f66-4ad6-a11f-084c240ba211",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "41437c18-1da5-4b1c-8206-958bf0fc96c5",
+  "relations": {
+    "blocks": [],
+    "blockedBy": [
+      {
+        "id": "APP-1159",
+        "title": "에이전트 연결 조회 개선 — 관계 조건·정렬·조회 한도·근거 묶음"
+      }
+    ],
+    "relatedTo": [
+      {
+        "id": "APP-764",
+        "title": "에이전트 채팅 탐색 agent 위임 구조 — 얇은 오케스트레이터 · 회의·승인지식 탐색 agent"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```
