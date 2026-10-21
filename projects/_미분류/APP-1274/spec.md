@@ -53,10 +53,11 @@ tl;dv · Otter · Read AI · Fireflies 같은 회의록 서비스의 카드는 �
 
 - [x] 로컬 서버 첫 화면의 `og:image` · `twitter:image` 가 `/opengraph-image.png?…` 를 가리키고 1200×630 · 설명 문구가 함께 나온다
 - [x] 그 주소가 `200 image/png` 로 응답한다
+- [x] 운영 heymoa.app 에서도 같은 메타와 그림이 나온다
 - [ ] 배포 뒤 heymoa.app 링크의 카카오톡 미리보기에 새 그림이 뜬다(카카오 캐시는 공유 디버거로 초기화)
 
 ## 구현 기록
 
 - heymoa-web `dev` 커밋: [`a7252a3`](https://github.com/team-minswon/heymoa-web/commit/a7252a3) `[APP-1274] 사이트 공유 카드 이미지 교체`
 - 검증: `pnpm test:run`(2,877개) · `pnpm verify`(lint · typecheck · build) 통과. `pnpm test:e2e` 는 161 통과 · 3 실패였고, 실패한 셋(회의 검토 · 메일 공유 · 스켈레톤 기하, 공유 카드와 무관)은 다시 돌려 모두 통과했다. `codex exec review --base origin/dev` 지적 없음
-- `main` 승격 전이라 heymoa.app 에는 아직 옛 카드가 뜬다
+- `main` 승격: `dev` 를 fast-forward 로 올렸다. Vercel Production 배포 뒤 운영 heymoa.app 을 카카오 수집기 User-Agent 로 받아, `og:image` 가 새 그림을 가리키고 그 주소가 커밋한 파일과 같은 바이트를 주는 것을 확인했다
