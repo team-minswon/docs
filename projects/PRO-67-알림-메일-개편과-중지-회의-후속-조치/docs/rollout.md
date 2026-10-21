@@ -43,6 +43,24 @@
 
 설정 키 이름은 정리가 필요하다. `application.yml`에 최상위 `email:`이 이미 있고 의미가 「모든 메일 발송 on/off」(환경변수 `INVITATION_EMAIL_ENABLED`는 초대 하나이던 때의 이름)이다. 최상위 `mail:`을 따로 두면 헷갈리므로 키 이름은 spec에서 정리한다. 대기·간격·시한은 코드에 박지 않고 `@ConfigurationProperties`(`core`의 `shared/infra`)로 받는다.
 
+### 플래그를 바꾸는 절차 (APP-1307)
+
+**누가**: 그날 배포 담당 한 사람(경보 담당자와 같은 사람이어도 된다). **어디서**: 점검용 lab 경유로 운영 RDS에 붙는다(`heymoa-deploy-ops.md`의 RDS 접근 절차). **기록**: 바꾼 시각·이전 값·새 값·이유를 운영 채널(경보 채널과 같은 Slack 채널)에 한 줄로 남기고, 표의 `updated_at`이 DB 쪽 기록이다.
+
+```sql
+-- 켜기·끄기 (재시작 없음. 다음 틱(1분) 안에 반영된다)
+INSERT INTO followup_operational_flags (flag_key, enabled, updated_at)
+VALUES ('reminder_produce', true, now())
+ON CONFLICT (flag_key) DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = EXCLUDED.updated_at;
+
+-- 현재 값 확인
+SELECT flag_key, enabled, value_at, updated_at FROM followup_operational_flags ORDER BY flag_key;
+```
+
+- 키는 `reminder_produce`·`reminder_consume`·`auto_end_execute` 셋이다(CHECK가 다른 키를 막는다).
+- `eligible_since`는 **손으로 쓰지 않는다.** 서버가 시험 모드가 아닌 첫 틱에 한 번 넣고 바꾸지 않는다. 지우거나 고치면 그 사이의 정당한 중지분이 「오래됨」으로 빠지거나 오래된 중지분이 한꺼번에 후보가 된다.
+- 끄면 이미 만든 행은 그대로 남고(보류), 다시 켜면 이어서 처리한다.
+
 ## 구현 순서와 켜는 순서는 다르다
 
 코드는 여러 이슈로 먼저 나가되 켜는 순서는 게이트가 정한다. 코드가 나간 것과 사용자에게 열린 것을 섞지 않는다. 새 코드는 플래그가 꺼진 채 나간다.

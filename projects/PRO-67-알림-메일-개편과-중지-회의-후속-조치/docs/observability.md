@@ -29,6 +29,21 @@
 - 운영 지표는 `Metrics.globalRegistry`에 기록하고(주입받은 `MeterRegistry`는 OTel로 나가지 않는다), 라벨 조합마다 0을 먼저 더해 드문 사건이 `increase()`에서 사라지지 않게 한다. 기존 `MailMetrics`(`mail.send{kind,outcome}`)와 `NoteTopicMetrics`가 같은 방식이다. 메일 종류가 늘면 `MailKind`에 더한다.
 - 라벨은 enum 값만 쓴다. 노트 id·사용자 id를 라벨로 쓰지 않는다.
 
+### 서버 지표 이름 (APP-1307, 정본은 server `MeetingFollowupMetrics`)
+
+| 지표 | 뜻 |
+|---|---|
+| `meeting_followup.scan.since_success_seconds` | 스캔이 마지막으로 성공한 뒤 지난 초. 기동 시각에서 시작하므로 한 번도 안 돌아도 자란다. 경보: 예) 5분 초과 |
+| `meeting_followup.reminder.overdue.rows` | 기한(`reminder_next_attempt_at`)이 지났는데 접수(`reminder_queued_at`)되지 않은 열린 `PENDING` 행 수 |
+| `meeting_followup.reminder.pending.oldest_age_seconds` | 그중 가장 오래 기다린 행의 `reminder_due_at` 이후 나이 |
+| `meeting_followup.rows.created`, `meeting_followup.rows.closed{reason=superseded\|ended}` | 행 생성·닫힘 카운터 |
+| `meeting_followup.scan.excluded{reason=test_workspace\|outside_allowlist\|low_utterances\|before_eligible_since}` | 마지막 틱에서 후보 조건은 채웠지만 행을 만들지 않은 중지 수(게이지) |
+| `meeting_followup.dry_run.candidates`, `meeting_followup.dry_run.users` | 시험 모드 후보 수·대상 사용자 수 |
+
+시험 모드 로그 한 줄(요약이 바뀔 때만): `중지 회의 후속 시험 계산 완료: candidateCount=, userCount=, excluded=, elapsedBusinessDays=(경과 영업일:건수, 10은 10 이상), utterancesP50P90Max=, requesterNotMemberCount=(분석 요청자를 현재 멤버로 풀 수 없는 건수 — 자동 분석과 같은 해소기, APP-1306), mailsPerUserDay=(하루 n통:사용자·날짜 수), resumeAfterDeadlineRate=(1·2·3·5영업일 기한별, 최근 90일 중지 중 그 기한이 지난 뒤에야 재개된 비율)`.
+
+보류 사유별 건수는 보류가 일어나는 소비·실행 경로(I17·I18)에서 단다. 스캔에는 보류가 없다.
+
 ## 경보의 주인
 
 경보는 담당자 한 명과 Slack 채널 하나를 정해 보낸다(이름은 운영 문서에 적고, 이 문서에는 옮기지 않는다). 경보 규칙을 만든 뒤 **장애 주입으로 사람이 실제로 받았는지** 확인한다: 스케줄러를 멈춘다, DLQ에 시험 메시지를 넣는다, 시험 주소(SES 메일박스 시뮬레이터)로 반송을 일으킨다. 받지 못했으면 리마인더 활성화 게이트(`rollout.md`)를 통과하지 못한다.
@@ -45,6 +60,32 @@
 | 해악 | 잘못된 수신자, 재개·종료 뒤에 나간 발송, 불만·문의 |
 
 「중지 회의가 하루 1통에도 못 미친다」는 재고와 사건 수로 추론할 수 없다. 사용자별 하루 건수는 시험 모드에서 직접 센다. 읽기 전용 질의는 운영 DB에 점검용 lab 경유로만 돌린다.
+
+### 효과 판단 질의 (APP-1307)
+
+읽기 전용이고 운영 DB에 lab 경유로만 돌린다. `:since`는 켠 날, 분모는 리마인더 기한에 도달한 중지다.
+
+```sql
+SELECT
+  CASE
+    WHEN f.closed_reason = 'superseded' THEN 'resumed'
+    WHEN f.closed_reason = 'ended' THEN 'ended_by_person'
+    WHEN f.auto_end_status = 'ENDED' THEN 'auto_ended'
+    WHEN f.reminder_reason = 'not_member' THEN 'permission_changed'
+    WHEN n.meeting_status = 'PAUSED' THEN 'still_paused'
+    ELSE 'other'
+  END AS outcome,
+  f.reminder_status,
+  count(*) AS pauses
+FROM paused_meeting_followups f
+JOIN notes n ON n.id = f.note_id
+WHERE f.reminder_due_at >= :since AND f.reminder_due_at <= now()
+GROUP BY 1, 2
+ORDER BY 1, 2;
+```
+
+- 삭제된 노트의 행은 `CASCADE`로 사라져 이 질의에 안 나온다. 삭제 건수는 삭제 시점 지표가 필요하다(아직 없음 — 노트 삭제 경로에 걸 훅이 분석 요청 id 수집용 `NoteDeletionContributor`뿐이라 이 이슈에서 달지 않았다).
+- 리마인더 지연: `reminder_settled_at - reminder_due_at` 분포(`reminder_status = 'SENT'`).
 
 ## 제품 사건 (PostHog)
 
