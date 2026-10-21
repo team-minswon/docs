@@ -15,12 +15,12 @@
 
 | 호출 | 캐시 적중률 | 입력 비용 (캐시 없을 때 = 1) |
 |---|---|---|
-| `live/context` | 80% | 0.30 |
-| `agenda/settle` | 5% | 1.18 |
+| `live/context` | 80% | 0.34 |
+| `agenda/settle` | 5% | 1.19 |
 | `live/agenda_close` | 3.5% | 1.21 |
 | `live/relate_inline` | 0% | 1.25 |
 
-Grafana `heymoa · ai` 대시보드에서 `heymoa_model_tokens_total`의 `cache_read ÷ input`으로 쟀다. 기간은 이 이슈를 연 날까지의 7일이다. 입력 비용은 읽기를 입력 단가의 5%, 쓰기를 1.25배로 계산한 값이다. `agenda/settle`에는 회의 뒤 최종 확정 호출이 섞여 있다. 두 호출이 같은 prompt 이름을 쓰고, 지표에는 호출 지점을 가르는 라벨이 없기 때문이다.
+Grafana `heymoa · ai` 대시보드에서 `heymoa_model_tokens_total`의 `cache_read ÷ input`으로 쟀다. 기간은 이 이슈를 연 날까지의 7일이다. 입력 비용은 읽기를 입력 단가의 10%, 쓰기를 1.25배로 계산한 값이다(게이트웨이의 `gpt-6-luna` 가격). `agenda/settle`에는 회의 뒤 최종 확정 호출이 섞여 있다. 두 호출이 같은 prompt 이름을 쓰고, 지표에는 호출 지점을 가르는 라벨이 없기 때문이다.
 
 원인은 두 가지다.
 
