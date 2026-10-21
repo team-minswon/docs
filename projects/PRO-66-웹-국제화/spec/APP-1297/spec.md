@@ -3,7 +3,7 @@
 > 언어 값 하나만 바꾸면 생성 지시문, 판정 지시문, 데이터셋이 모두 영어로 바뀌게 한다. 실시간·최종 요약·채팅 세 축은 같은 네 단계(준비 → 번역 기준선 → 정확도 개선 → 축 파일 `prompts/en/<축>.yml` 확정)를 거쳐 영어 지시문을 만든다.
 
 - 이슈: [APP-1297](https://linear.app/minswon/issue/APP-1297)
-- 하위 spec: [실시간](live/spec.md) · [최종 요약](summary/spec.md) · [채팅](chat/spec.md)
+- 하위 spec: [실시간](APP-1300/spec.md) · [최종 요약](APP-1301/spec.md) · [채팅](APP-1302/spec.md)
 - 프로젝트: [PRO-66 웹 국제화](../../prd.md)
 - 영향받는 서비스: heymoa-ai
 - 계약 변경: 없음. 운영 요청에서 언어를 받는 계약은 APP-1298·APP-1299가 다룬다

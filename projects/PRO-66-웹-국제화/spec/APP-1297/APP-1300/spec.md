@@ -2,7 +2,7 @@
 
 > AMI 영어 회의에 gpt-6-sol과 Sonnet이 각각 뽑은 내용 단위를 정답으로 붙여 데이터셋으로 굳히고, 실시간 추출(`live/context`)·정밀 판정(`live/precision`) 영어 지시문을 번역하고 개선해 `prompts/en/live.yml`에 확정한다.
 
-- 이슈: APP-<실시간> — 부모 [APP-1297](https://linear.app/minswon/issue/APP-1297)
+- 이슈: [APP-1300](https://linear.app/minswon/issue/APP-1300) — 부모 [APP-1297](https://linear.app/minswon/issue/APP-1297)
 - 상위 spec: [영어 벤치마크 공통](../spec.md)
 - 프로젝트: [PRO-66 웹 국제화](../../../prd.md)
 - 영향받는 서비스: heymoa-ai

@@ -2,8 +2,8 @@
 
 > 실시간 정답 버전에서 두 계열이 일치한 내용 단위를 회의 입력으로 고정하고 AMI 사람 요약을 참조로 붙여 영어 요약 데이터셋을 만든다. 이 데이터셋으로 최종 요약 지시문을 번역하고 개선해 `prompts/en/summary.yml`에 확정한다.
 
-- 이슈: APP-<최종 요약> — 부모 [APP-1297](https://linear.app/minswon/issue/APP-1297)
-- 상위 spec: [영어 벤치마크 공통](../spec.md) · 선행: [실시간](../live/spec.md)의 정답 데이터셋
+- 이슈: [APP-1301](https://linear.app/minswon/issue/APP-1301) — 부모 [APP-1297](https://linear.app/minswon/issue/APP-1297)
+- 상위 spec: [영어 벤치마크 공통](../spec.md) · 선행: [실시간](../APP-1300/spec.md)의 정답 데이터셋
 - 프로젝트: [PRO-66 웹 국제화](../../../prd.md)
 - 영향받는 서비스: heymoa-ai
 - 계약 변경: 없음

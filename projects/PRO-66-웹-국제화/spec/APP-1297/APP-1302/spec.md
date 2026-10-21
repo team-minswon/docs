@@ -2,7 +2,7 @@
 
 > 지금 한국어 채팅 케이스의 커버리지를 따르는 영어 튜닝 셋과, 영어 회의로 새로 만든 보류 셋을 마련한다. 그 위에서 채팅 지시문과 모델이 읽는 도구·근거 문구를 번역하고 개선해 `prompts/en/chat.yml`로 확정한다.
 
-- 이슈: APP-<채팅> — 부모 [APP-1297](https://linear.app/minswon/issue/APP-1297)
+- 이슈: [APP-1302](https://linear.app/minswon/issue/APP-1302) — 부모 [APP-1297](https://linear.app/minswon/issue/APP-1297)
 - 상위 spec: [영어 벤치마크 공통](../spec.md)
 - 프로젝트: [PRO-66 웹 국제화](../../../prd.md)
 - 영향받는 서비스: heymoa-ai
