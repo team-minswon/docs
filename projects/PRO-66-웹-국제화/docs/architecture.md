@@ -28,7 +28,7 @@ flowchart LR
 flowchart LR
     REQ["브라우저 요청"] --> REDIR["next.config redirects<br/>/ko/** → /**"]
     REDIR --> PROXY["proxy.ts<br/>토큰 갱신만 (변경 없음)"]
-    PROXY --> RW["next.config rewrites (beforeFiles)<br/>마케팅 경로 → /ko/**"]
+    PROXY --> RW["next.config rewrites (afterFiles)<br/>마케팅 경로 → /ko/**"]
     RW --> LANG["app/[lang]/layout.tsx<br/>마케팅 루트 · lang=ko|en"]
     RW --> PROD["제품 루트 레이아웃<br/>w/** · settings/** · invite · oauth/** · auth/**"]
     LANG -->|"lang 이 ko·en 이 아님"| G404["global-not-found<br/>쿠키 언어"]
@@ -46,9 +46,9 @@ flowchart LR
 - 두 루트 사이 이동은 전체 페이지 로드가 됩니다(Next `layout.md`의 다중 루트 레이아웃 설명). 랜딩→대시보드, 로그아웃→랜딩이 여기에 해당하며, 지금도 로그아웃은 `window.location.replace`로 전체 로드합니다.
 - 제품 면 안의 사이트 페이지 링크(사용 가이드·도움말·개인정보, `SitePageLink`·`openSitePage`)도 전체 로드입니다. 브라우저에서는 전처럼 새 탭으로 열려 상관없습니다. 데스크톱 앱은 같은 사이트 주소의 새 창을 막고 외부 브라우저로도 넘기지 않으므로(`apps/desktop/src/security.ts`·`policy.ts`의 `externalUrl`) 같은 창에서 이동합니다. 분리 전에는 이 이동이 같은 루트 안의 클라이언트 이동이라 녹음이 이어졌습니다.
 - 그래서 녹음 중에는 앱 안에서 사이트 페이지로 이동하지 않습니다. 녹음은 `beforeunload`로 화면을 붙잡는데(`recording-provider.tsx`의 `holdTab`), Electron은 그 거부를 받으면 안내 없이 이동을 취소해 링크가 죽은 것처럼 보였습니다(APP-1279 후속 e2e로 재현). web은 이동 전에 같은 `beforeunload` 거부를 미리 물어보고, 거부되면 이동하지 않고 「녹음을 마친 뒤 다시 눌러 달라」는 토스트에 그 주소를 보여 줍니다. 앱의 새 창 정책을 넓히는 방법은 쓰지 않습니다. 설치된 구버전 앱에는 닿지 않고, 같은 사이트 팝업을 막는 보안 정책을 풀어야 하기 때문입니다.
-- 한국어 주소는 `next.config.ts`의 `beforeFiles` rewrite로 `/ko/...`에 내부 연결합니다. 대상은 **마케팅 경로 목록 하나**에서 만듭니다. 이 목록은 랜딩 크롬을 고르는 `lib/routes/app-route.ts`의 `isLandingChromeRoute`와 sitemap도 함께 씁니다. 지금 같은 목록이 이 함수와 `app/sitemap.ts`에 따로 있어 갈라질 수 있습니다.
+- 한국어 주소는 `next.config.ts`의 `afterFiles` rewrite로 `/ko/...`에 내부 연결합니다. `beforeFiles`는 `public/` 파일보다 먼저 돌아 `/help/**` 이미지·영상까지 페이지로 넘겼으므로 쓰지 않습니다(APP-1279 회귀 수정). `afterFiles`는 public 파일 다음, 동적 라우트 앞에서 돕니다. 대상은 **마케팅 경로 목록 하나**에서 만듭니다. 이 목록은 랜딩 크롬을 고르는 `lib/routes/app-route.ts`의 `isLandingChromeRoute`와 sitemap도 함께 씁니다. 지금 같은 목록이 이 함수와 `app/sitemap.ts`에 따로 있어 갈라질 수 있습니다.
 - `/ko`와 `/ko/...`로 직접 들어오면 `next.config.ts` redirect로 접두사 없는 주소로 영구 이동합니다. 같은 문서가 두 주소를 갖지 않게 합니다. 공유 이미지(`.../opengraph-image`)는 이 이동에서 뺍니다. Next가 한국어 페이지의 `og:image`를 rewrite 뒤 주소(`/ko/download/opengraph-image`)로 내므로, 옮기면 크롤러가 이미지마다 이동을 한 번 더 탑니다.
-- 첫 세그먼트가 `ko`·`en`이 아니고 제품 경로도 아니면 전역 404가 됩니다. 루트 레이아웃에서 `notFound()`를 부르면 그 위에 경계가 없어 Next 기본 404가 뜨므로(16.3.8 실측), 마케팅 루트 레이아웃은 `generateStaticParams`로 `ko`·`en`만 내고 `dynamicParams = false`로 나머지를 라우팅 단계의 404로 돌립니다. 그 404를 `app/global-not-found.tsx`가 그립니다.
+- 첫 세그먼트가 `ko`·`en`이 아니고 제품 경로도 아니면 전역 404가 됩니다. 루트 레이아웃에서 `notFound()`를 부르면 그 위에 경계가 없어 Next 기본 404가 뜨므로(16.3.8 실측), 마케팅 루트 레이아웃은 `generateStaticParams`로 `ko`·`en`만 내고 `dynamicParams = false`로 나머지를 라우팅 단계의 404로 돌립니다. 그 404를 `app/global-not-found.tsx`가 그립니다. 다만 랜딩(`/[lang]`)은 SSR 사용자 조회로 요청 때 그리는 페이지가 되어 `dynamicParams = false`가 걸리지 않으므로, `app/[lang]/page.tsx`가 `lang`이 언어가 아니면 `notFound()`를 직접 부릅니다(운영 빌드에서 `/nope`이 500이던 회귀). 이 경로의 404 HTML은 Next 오류 셸이라 서버 응답에 본문이 없고 클라이언트가 그립니다. 상태 코드는 404입니다.
 - `/en/w/...`처럼 영어 접두사 아래 제품 경로는 존재하지 않는 주소로 보고 영어 404를 냅니다. 제품 면에는 접두사가 없다는 PRD 결정을 따릅니다.
 - `Accept-Language`로 이동시키지 않습니다. 언어 감지 redirect를 두지 않으므로 검색 로봇과 사람이 같은 주소에서 같은 문서를 받습니다.
 - 기존 redirect(`/help/desktop` → `/help/start/desktop`)는 그대로 두고, 영어판에 같은 대응(`/en/help/desktop` → `/en/help/start/desktop`)을 더합니다.
@@ -62,7 +62,7 @@ flowchart LR
 | 언어 rewrite는 prefetch를 포함한 모든 요청에 같게 적용 | config rewrite는 proxy matcher와 무관하게 라우팅 단계에서 적용되고, 클라이언트 라우터에도 적용됩니다(`rewrites.md`). prefetch와 실제 이동이 같은 경로로 해석됩니다 |
 | 토큰 갱신과 쿠키 변경만 투기적 요청에서 제외 | 지금의 matcher `missing`이 그대로 이 일을 합니다. `next-router-prefetch` 같은 내부 헤더는 RSC 요청에서 `request.headers`에서 지워지므로(`proxy.md` "RSC requests and rewrites") 함수 안에서 헤더를 보고 가르는 방식은 쓰지 않습니다 |
 | 갱신한 쿠키를 SSR과 브라우저에 전달 | proxy가 새 응답을 만들지 않으므로 `NextResponse.next({ request })`와 원본 `Set-Cookie` 전달이 지금 그대로입니다 |
-| 실행 순서 | Next 실행 순서는 config redirects → proxy → `beforeFiles` rewrites → 파일 시스템입니다(`proxy.md` "Execution order"). proxy는 rewrite 전 주소(`/help/...`)를 보고, matcher도 그 주소로 판정합니다 |
+| 실행 순서 | Next 실행 순서는 config redirects → proxy → `beforeFiles` rewrites → 파일 시스템(public 포함) → `afterFiles` rewrites → 동적 라우트입니다(`proxy.md` "Execution order"). 마케팅 rewrite는 `afterFiles`라 public 파일을 가로채지 않습니다. proxy는 rewrite 전 주소(`/help/...`)를 보고, matcher도 그 주소로 판정합니다 |
 
 `proxy.test.ts`는 수정 없이 통과해야 합니다. 정상·만료·일시 실패·폐기 토큰·mock 다섯 경우를 일반 요청과 prefetch 요청으로 각각 여는 e2e를 I01에서 한 번 추가합니다.
 
