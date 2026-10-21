@@ -108,16 +108,16 @@ flowchart LR
 
 | 초안 | 제품 결과 | 대상 레포 | 트랙(마일스톤) | 선행 초안 | 성격 · 우선순위(제안) | Linear |
 |---|---|---|---|---|---|---|
-| [`PRO-67-I01`](issues/PRO-67-I01-server-user-event-stream.md) | 서버가 사용자 단위로 「무엇이 바뀌었는지」를 알리는 스트림을 열고, 권한 재확인·수명·조용한 실패 감지가 갖춰지며, 분석 흐름과 회의 상태의 원천이 채워진다 | heymoa-server | C | 없음 | Feature · High | 미발행 |
-| [`PRO-67-I02`](issues/PRO-67-I02-web-events-provider.md) | 로그인한 제품 화면에 연결이 하나 열리고 힌트가 오면 해당 쿼리만 다시 읽힌다. 끊기거나 degraded면 원래 간격으로 폴링한다 | heymoa-web | C | I01 | Feature · High | 미발행 |
-| [`PRO-67-I03`](issues/PRO-67-I03-web-analysis-flow-hints.md) | 분석 흐름과 최신 분석이 힌트로 갱신된다 | heymoa-web | C | I02 | Improvement · Medium | 미발행 |
-| [`PRO-67-I04`](issues/PRO-67-I04-web-chat-note-list-hints.md) | 채팅 목록, 노트 목록, 알림 개수가 힌트로 갱신된다(데스크톱 보고는 유지) | heymoa-web | C | I02, I29, I09 | Improvement · Medium | 미발행 |
-| [`PRO-67-I05`](issues/PRO-67-I05-server-notification-store-compat.md) | 알림 테이블이 새 종류를 담고 읽을 수 있다(사용자에게 보이는 변화 없음). 롤백 하한이 정해진다 | heymoa-server | B | 없음 | Improvement · High | 미발행 |
-| [`PRO-67-I06`](issues/PRO-67-I06-server-notification-read-model.md) | 알림이 원본과 무관하게 목록에 남고 필터·모두 읽음(기준 시각까지)·개수 조회를 쓸 수 있다 | heymoa-server | B | I05 | Improvement · High | 미발행 |
-| [`PRO-67-I07`](issues/PRO-67-I07-server-notification-dispatcher.md) | 알림 요청 하나가 설정에 따라 웹 알림 행과 메일 접수를 만든다. 초대가 이 길을 쓴다 | heymoa-server | B | I05, I08, I24 | Feature · High | 미발행 |
+| [`PRO-67-I01`](issues/PRO-67-I01-server-user-event-stream.md) | 서버가 사용자 단위로 「무엇이 바뀌었는지」를 알리는 스트림을 열고, 권한 재확인·수명·조용한 실패 감지가 갖춰지며, 분석 흐름과 회의 상태의 원천이 채워진다 | heymoa-server | C | 없음 | Feature · High | [APP-1331](https://linear.app/minswon/issue/APP-1331) |
+| [`PRO-67-I02`](issues/PRO-67-I02-web-events-provider.md) | 로그인한 제품 화면에 연결이 하나 열리고 힌트가 오면 해당 쿼리만 다시 읽힌다. 끊기거나 degraded면 원래 간격으로 폴링한다 | heymoa-web | C | I01 | Feature · High | [APP-1335](https://linear.app/minswon/issue/APP-1335) |
+| [`PRO-67-I03`](issues/PRO-67-I03-web-analysis-flow-hints.md) | 분석 흐름과 최신 분석이 힌트로 갱신된다 | heymoa-web | C | I02 | Improvement · Medium | [APP-1339](https://linear.app/minswon/issue/APP-1339) |
+| [`PRO-67-I04`](issues/PRO-67-I04-web-chat-note-list-hints.md) | 채팅 목록, 노트 목록, 알림 개수가 힌트로 갱신된다(데스크톱 보고는 유지) | heymoa-web | C | I02, I29, I09 | Improvement · Medium | [APP-1344](https://linear.app/minswon/issue/APP-1344) |
+| [`PRO-67-I05`](issues/PRO-67-I05-server-notification-store-compat.md) | 알림 테이블이 새 종류를 담고 읽을 수 있다(사용자에게 보이는 변화 없음). 롤백 하한이 정해진다 | heymoa-server | B | 없음 | Improvement · High | [APP-1332](https://linear.app/minswon/issue/APP-1332) |
+| [`PRO-67-I06`](issues/PRO-67-I06-server-notification-read-model.md) | 알림이 원본과 무관하게 목록에 남고 필터·모두 읽음(기준 시각까지)·개수 조회를 쓸 수 있다 | heymoa-server | B | I05 | Improvement · High | [APP-1337](https://linear.app/minswon/issue/APP-1337) |
+| [`PRO-67-I07`](issues/PRO-67-I07-server-notification-dispatcher.md) | 알림 요청 하나가 설정에 따라 웹 알림 행과 메일 접수를 만든다. 초대가 이 길을 쓴다 | heymoa-server | B | I05, I08, I24 | Feature · High | [APP-1338](https://linear.app/minswon/issue/APP-1338) |
 | [`PRO-67-I08`](issues/PRO-67-I08-server-notification-settings.md) | 사용자가 알림 종류·채널별 선택을 서버에 저장하고 발송 직전에 읽힌다(화면은 B) | heymoa-server | A-1 | 없음 | Feature · Medium | [APP-1303](https://linear.app/minswon/issue/APP-1303) |
-| [`PRO-67-I09`](issues/PRO-67-I09-web-notification-modal.md) | 사이드바 「알림」과 모달 목록이 초대를 처리하고 개수가 60초 폴링으로 갱신된다 | heymoa-web | B | I06, I21, I32 | Improvement · Medium | 미발행 |
-| [`PRO-67-I10`](issues/PRO-67-I10-web-notification-settings-tab.md) | 설정 > 계정 > 알림에서 종류·채널별로 고르고 전체를 끄고 되돌린다 | heymoa-web | B | I08, I32 | Feature · Medium | 미발행 |
+| [`PRO-67-I09`](issues/PRO-67-I09-web-notification-modal.md) | 사이드바 「알림」과 모달 목록이 초대를 처리하고 개수가 60초 폴링으로 갱신된다 | heymoa-web | B | I06, I21, I32 | Improvement · Medium | [APP-1340](https://linear.app/minswon/issue/APP-1340) |
+| [`PRO-67-I10`](issues/PRO-67-I10-web-notification-settings-tab.md) | 설정 > 계정 > 알림에서 종류·채널별로 고르고 전체를 끄고 되돌린다 | heymoa-web | B | I08, I32 | Feature · Medium | [APP-1341](https://linear.app/minswon/issue/APP-1341) |
 | [`PRO-67-I11`](issues/PRO-67-I11-server-mail-layout.md) | 초대 메일과 선택 메일이 공통 레이아웃·수신거부 푸터·제목 접두어·UTM을 쓴다 | heymoa-server | A-1 | 없음 | Improvement · Medium | [APP-1304](https://linear.app/minswon/issue/APP-1304) |
 | [`PRO-67-I12`](issues/PRO-67-I12-server-mail-delivery-signals.md) | SPF·DMARC가 확인되고 구성 세트의 전달·반송·컴플레인 이벤트가 운영자에게 도착한다 | heymoa-server | A-1 | 없음 | Improvement · High | [APP-1305](https://linear.app/minswon/issue/APP-1305) |
 | [`PRO-67-I13`](issues/PRO-67-I13-server-mail-unsubscribe.md) | 서명 링크로 중지된 회의 메일을 로그인 없이 끄고 메일 앱 원클릭 헤더가 붙는다 | heymoa-server | A-1 | I08, I24 | Improvement · Medium | [APP-1311](https://linear.app/minswon/issue/APP-1311) |
@@ -129,17 +129,17 @@ flowchart LR
 | [`PRO-67-I19`](issues/PRO-67-I19-server-note-auto-end-info.md) | 노트 응답이 예고된 자동 종료 예정 일시와 종료 주체·사유를 알려 준다 | heymoa-server | A-2 | I18 | Improvement · High | [APP-1317](https://linear.app/minswon/issue/APP-1317) |
 | [`PRO-67-I20`](issues/PRO-67-I20-web-note-pause-banner.md) | 중지 중 노트에 자동 종료 예정이, 자동 종료된 노트에 사유·시각·분석 상태가 보인다 | heymoa-web | A-2 | I19 | Improvement · High | [APP-1319](https://linear.app/minswon/issue/APP-1319) |
 | [`PRO-67-I21`](issues/PRO-67-I21-web-mail-landing.md) | 메일 링크로 연 노트가 현재 상태를 맞게 보이고 메일·알림으로 연 것이 계측된다 | heymoa-web | A-1 | I25 | Improvement · High | [APP-1312](https://linear.app/minswon/issue/APP-1312) |
-| [`PRO-67-I22`](issues/PRO-67-I22-server-analysis-ready-notification.md) | 분석이 검토 가능해지면 요청자에게 웹 알림이 노트당 한 번 생긴다(자동 종료분 구분 포함) | heymoa-server | B | I07, I16 | Feature · High | 미발행 |
-| [`PRO-67-I23`](issues/PRO-67-I23-web-analysis-ready-row.md) | 알림 목록이 검토 결과 준비를 그리고 결과를 보면 읽음 처리된다 | heymoa-web | B | I09, I22 | Improvement · Medium | 미발행 |
+| [`PRO-67-I22`](issues/PRO-67-I22-server-analysis-ready-notification.md) | 분석이 검토 가능해지면 요청자에게 웹 알림이 노트당 한 번 생긴다(자동 종료분 구분 포함) | heymoa-server | B | I07, I16 | Feature · High | [APP-1342](https://linear.app/minswon/issue/APP-1342) |
+| [`PRO-67-I23`](issues/PRO-67-I23-web-analysis-ready-row.md) | 알림 목록이 검토 결과 준비를 그리고 결과를 보면 읽음 처리된다 | heymoa-web | B | I09, I22 | Improvement · Medium | [APP-1345](https://linear.app/minswon/issue/APP-1345) |
 | [`PRO-67-I24`](issues/PRO-67-I24-server-product-events.md) | 서버 제품 사건 이름·속성이 등록되고 docs 사건 목록이 갱신된다 | heymoa-server | A-1 | 없음 | Improvement · Medium | [APP-1308](https://linear.app/minswon/issue/APP-1308) |
 | [`PRO-67-I25`](issues/PRO-67-I25-web-product-events.md) | 메일 유입이 web 사건으로 세어지고 처리방침 개정 항목이 확정된다 | heymoa-web | A-1 | 없음 | Improvement · Medium | [APP-1309](https://linear.app/minswon/issue/APP-1309) |
-| [`PRO-67-I26`](issues/PRO-67-I26-web-timeline-hint.md) | 첫 항목이 생기면 탭 아래 한 줄 말풍선이 한 번 뜬다 | heymoa-web | 독립 | 없음 | Improvement · Medium | 미발행 |
+| [`PRO-67-I26`](issues/PRO-67-I26-web-timeline-hint.md) | 첫 항목이 생기면 탭 아래 한 줄 말풍선이 한 번 뜬다 | heymoa-web | 독립 | 없음 | Improvement · Medium | [APP-1333](https://linear.app/minswon/issue/APP-1333) |
 | [`PRO-67-I27`](issues/PRO-67-I27-server-paused-filter.md) | 노트 목록을 중지된 회의만 서버에서 거를 수 있다(선택) | heymoa-server | A-1 | 없음 | Improvement · Low | [APP-1310](https://linear.app/minswon/issue/APP-1310) |
 | [`PRO-67-I28`](issues/PRO-67-I28-web-paused-filter.md) | 목록 「중지됨」 필터와 기간 안내(선택) | heymoa-web | A-1 | I27 | Improvement · Low | [APP-1313](https://linear.app/minswon/issue/APP-1313) |
-| [`PRO-67-I29`](issues/PRO-67-I29-server-hint-sources-lists.md) | 채팅·노트 목록·알림·멤버십이 바뀌면 서버가 힌트를 내고 열린 연결의 구독이 다시 계산된다 | heymoa-server | C | I01, I06, I07 | Feature · High | 미발행 |
+| [`PRO-67-I29`](issues/PRO-67-I29-server-hint-sources-lists.md) | 채팅·노트 목록·알림·멤버십이 바뀌면 서버가 힌트를 내고 열린 연결의 구독이 다시 계산된다 | heymoa-server | C | I01, I06, I07 | Feature · High | [APP-1343](https://linear.app/minswon/issue/APP-1343) |
 | [`PRO-67-I30`](issues/PRO-67-I30-server-auto-end-notice-mail.md) | 자동 종료한 날 리마인더와 같은 사람에게 안내 메일이 한 통 가고, 메일이 실패해도 종료는 그대로다 | heymoa-server | A-2 | I17, I18 | Feature · Medium | [APP-1318](https://linear.app/minswon/issue/APP-1318) |
-| [`PRO-67-I31`](issues/PRO-67-I31-server-mail-footer-settings-link.md) | 선택 메일 푸터에 알림 설정 링크가 더해진다 | heymoa-server | B | I10, I11 | Improvement · Low | 미발행 |
-| [`PRO-67-I32`](issues/PRO-67-I32-web-notification-events.md) | 알림 모달·설정의 web 사건이 등록된다 | heymoa-web | B | 없음 | Improvement · Low | 미발행 |
+| [`PRO-67-I31`](issues/PRO-67-I31-server-mail-footer-settings-link.md) | 선택 메일 푸터에 알림 설정 링크가 더해진다 | heymoa-server | B | I10, I11 | Improvement · Low | [APP-1346](https://linear.app/minswon/issue/APP-1346) |
+| [`PRO-67-I32`](issues/PRO-67-I32-web-notification-events.md) | 알림 모달·설정의 web 사건이 등록된다 | heymoa-web | B | 없음 | Improvement · Low | [APP-1334](https://linear.app/minswon/issue/APP-1334) |
 
 성격·우선순위는 발행 때 라벨과 우선순위로 쓸 제안값입니다. 초안 제목은 현상으로 썼습니다(사용자 지시). Linear 이슈 제목 규칙(`writing-an-issue`)은 기능·개선을 명사구로 쓰라고 하므로 발행 때 제목 형식을 사용자가 정합니다. 마일스톤 이름은 `A-1 · 중지 회의 리마인더`, `A-2 · 중지 회의 자동 종료`, `B · 알림 개편`, `C · 이벤트 스트림`, `독립 · 타임라인 안내`입니다.
 
