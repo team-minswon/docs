@@ -10278,6 +10278,106 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       security:
       - accessCookie: []
+  /v1/mail/unsubscribe:
+    get:
+      tags:
+      - "MailUnsubscribe"
+      summary: "수신거부 링크 확인"
+      description: "메일 수신거부 링크의 토큰을 확인하고 꺼질 설정 항목과 가린 이메일, 이미 꺼져 있는지를 돌려준다. **아무것도\
+        \ 바꾸지 않는다.** 로그인이 필요 없다."
+      operationId: "getMailUnsubscribe"
+      parameters:
+      - name: "t"
+        in: "query"
+        description: "메일 링크의 서명 토큰. 응답·로그에 다시 싣지 않는다"
+        required: true
+        schema:
+          type: "string"
+          description: "메일 링크의 서명 토큰. 응답·로그에 다시 싣지 않는다"
+          nullable: false
+        example: "1.dW5zdWJzY3JpYmU6TUVFVElOR19QQVVTRURfUkVNSU5ERVI6MEhaWEVDMU1LNlAyWjoxNzkyMDAwMDAwOjA.c2lnbmF0dXJl"
+      responses:
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                UNSUBSCRIBE_LINK_INVALID:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "UNSUBSCRIBE_LINK_INVALID"
+                      message: "유효하지 않은 수신거부 링크입니다. 알림 설정에서 메일을 끌 수 있습니다."
+                      details: null
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailUnsubscribeResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      kind: "MEETING_PAUSED_REMINDER"
+                      email: "al***@example.com"
+                      unsubscribed: false
+                    error: null
+      security: []
+    post:
+      tags:
+      - "MailUnsubscribe"
+      summary: "메일 수신거부"
+      description: "토큰의 설정 항목 메일을 끈다(중지된 회의 리마인더와 자동 종료 안내는 한 항목). 멱등이고 리다이렉트하지 않는\
+        다. 로그인·쿠키·CSRF 없이 토큰만으로 동작한다. 메일 앱의 원클릭 요청(RFC 8058)은 본문 `List-Unsubscribe=One-Click`(application/x-www-form-urlencoded)을\
+        \ 싣고, 확인 화면의 버튼은 본문 없이 부른다."
+      operationId: "unsubscribeMail"
+      parameters:
+      - name: "t"
+        in: "query"
+        description: "메일 링크의 서명 토큰. 응답·로그에 다시 싣지 않는다"
+        required: true
+        schema:
+          type: "string"
+          description: "메일 링크의 서명 토큰. 응답·로그에 다시 싣지 않는다"
+          nullable: false
+        example: "1.dW5zdWJzY3JpYmU6TUVFVElOR19QQVVTRURfUkVNSU5ERVI6MEhaWEVDMU1LNlAyWjoxNzkyMDAwMDAwOjA.c2lnbmF0dXJl"
+      responses:
+        "429":
+          description: "429"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                UNSUBSCRIBE_RATE_LIMITED:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "UNSUBSCRIBE_RATE_LIMITED"
+                      message: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."
+                      details: null
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailUnsubscribeResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      kind: "MEETING_PAUSED_REMINDER"
+                      email: "al***@example.com"
+                      unsubscribed: true
+                    error: null
+      security: []
   /v1/notes/{noteId}:
     get:
       tags:
@@ -30175,6 +30275,51 @@ components:
               description: "처리 결과 메시지"
               nullable: false
               example: "성공적으로 로그아웃했습니다."
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    MailUnsubscribeResponse:
+      title: "MailUnsubscribeResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "email"
+          - "kind"
+          - "unsubscribed"
+          type: "object"
+          properties:
+            unsubscribed:
+              type: "boolean"
+              description: "그 설정 항목의 메일이 꺼져 있는가. POST 응답은 늘 true 다"
+              nullable: false
+            kind:
+              type: "string"
+              description: "꺼지는 설정 항목. 자동 종료 안내 메일의 링크여도 리마인더 항목이다"
+              nullable: false
+              example: "MEETING_PAUSED_REMINDER"
+              enum:
+              - "WORKSPACE_INVITATION"
+              - "MEETING_PAUSED_REMINDER"
+              - "MEETING_AUTO_ENDED"
+            email:
+              type: "string"
+              description: "계정 이메일의 일부를 가린 값"
+              nullable: false
+              example: "al***@example.com"
           description: "성공 응답 데이터"
           nullable: false
         success:
