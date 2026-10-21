@@ -6,7 +6,7 @@
 
 | 문서 | 답하는 질문 |
 |---|---|
-| [`architecture.md`](architecture.md) | 라우팅·`proxy.ts`·문구 라이브러리·404·언어 결정 순서·오류 문구·검색 공개 플래그·가이드와 약관 영어판·문구 기준·줄바꿈을 어떻게 나누는가 |
+| [`architecture.md`](architecture.md) | 라우팅·`proxy.ts`·문구 라이브러리·404·언어 결정 순서·오류 문구·검색 공개·가이드와 약관 영어판·문구 기준·줄바꿈을 어떻게 나누는가 |
 | [`contract.md`](contract.md) | 언어 설정 API, `Accept-Language` 오류 문구, 데스크톱 로그인 시작·bridge의 약속이 어떻게 바뀌는가 |
 | [`rollout.md`](rollout.md) | 영어판을 언제 어떤 조건으로 검색에 공개하고 어떻게 되돌리는가 |
 | [`issue-map.md`](issue-map.md) | 어떤 이슈를 어떤 순서로 구현하는가 |
@@ -20,7 +20,7 @@ flowchart LR
     PRD["PRD · 제품 범위"] --> ARCH["architecture.md · 구조와 결정"]
     PRD --> CON["contract.md · API · bridge"]
     ARCH --> CON
-    ARCH --> ROLL["rollout.md · 단계 공개"]
+    ARCH --> ROLL["rollout.md · 공개와 되돌리기"]
     CON --> ISSUES["issue-map.md · 구현 순서"]
     ROLL --> ISSUES
 ```
