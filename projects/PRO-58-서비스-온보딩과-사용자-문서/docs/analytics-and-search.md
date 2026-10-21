@@ -136,6 +136,21 @@ GA에는 [탐색 「마케팅 전환 — 방문 · 로그인 · 가입 · 첫 �
 
 추가 행동은 `summary_copied`·`summary_exported`·`export_requested`·`minutes_emailed`, `recording_start_clicked`·`recording_stop_clicked`, `note_opened`·`note_tab_opened`, `review_confirmation_clicked`, `settings_tab_opened`, `agent_opened`, `feedback_opened`·`feedback_sent`·`feedback_dismissed`다. 회의 종료 직후 의견 창(APP-1275)은 띄울 때 `feedback_opened`(`from: meeting_end`), 닫을 때 `feedback_dismissed`(`from`, `forever`)를 보낸다. `note_opened`는 `workspace_id`·`view`(`side` · `full`)와 함께 어디서 노트에 들어왔는지를 `source`(`list` · `notification` · `mail`)로 보낸다(APP-1309). 지금은 노트 목록 행 클릭만 `source: list`로 보내고, 메일 링크와 알림 모달로 노트 주소를 직접 여는 진입은 PRO-67 I21·I09가 노트 라우트 진입에서 한 번만 보낸다. 노트 id·제목은 싣지 않는다. 클릭·열람과 성공을 섞지 않는다. 예를 들어 녹음 버튼 클릭은 `recording_start_clicked`, 연결 성공은 `recording_started`, 서버 첫 세션은 GA `first_recording`이다.
 
+알림·타임라인 안내(PRO-67)는 PostHog로만 보내고 속성은 종류·개수·`workspace_id`뿐이다. 알림 내용·노트 id·이메일·이름·제목은 싣지 않는다.
+
+| 이벤트 | 언제 | 속성 |
+|---|---|---|
+| `notifications_opened` | 알림 모달을 열었을 때 (발화 I09·APP-1340) | `workspace_id`, `unread_count` |
+| `notification_clicked` | 알림 행을 눌러 이동했을 때 (I09) | `workspace_id`, `type`(계약의 알림 종류), `was_unread` |
+| `notifications_all_read_clicked` | 「모두 읽음」을 눌렀을 때 (I09) | `workspace_id`, `count` |
+| `notification_setting_changed` | 알림 설정 스위치를 바꿨을 때 (발화 I10·APP-1341) | `workspace_id`, `scope`(`all` · `email` · `type`), `enabled`. `scope=type`일 때만 `type`(설정 종류)·`channel`(`WEB` · `EMAIL`) |
+| `notification_settings_reset` | 알림 설정을 기본값으로 되돌렸을 때 (I10) | `workspace_id` |
+| `timeline_hint_shown` | 타임라인 첫 항목 안내 말풍선을 띄웠을 때. 한 노트에서 한 번 센다 (APP-1333) | `workspace_id`, `role`(`recorder` · `viewer`) |
+| `timeline_hint_clicked` | 말풍선을 눌러 타임라인으로 옮겼을 때 | `workspace_id`, `role` |
+| `timeline_hint_dismissed` | 말풍선이 12초 뒤 저절로 닫히거나(`auto`) ×로 닫았을 때(`close`) | `workspace_id`, `reason` |
+
+`settings_tab_opened`의 `section`에 `notifications`를 더했고, 어디서 열었는지를 `from`(`modal` · `settings`)으로 보낸다. 설정 창 안의 탭 이동은 `settings`다(APP-1334). 등록은 APP-1334·1333이 했고, 알림 사건 다섯 개를 실제로 보내는 코드는 I09·I10에서 붙는다. 타임라인 안내의 효과는 `note_tab_opened`(`tab=context`) 비율로 본다.
+
 도움말은 `help_page_viewed`·`help_search_opened`·`help_search_submitted`·`help_result_clicked`·`help_nav_clicked`·`help_clip_played`·`help_clip_zoomed`·`help_image_zoomed`·`help_cta_clicked`·`help_code_copied`·`help_faq_opened`를 보낸다. 검색어 원문 대신 길이·결과 수·선택 순위만 쓴다. 정확한 속성은 `WebEventProperties`가 정한다.
 
 GA 전용 `sign_up`은 `method=google`만, `first_recording`은 추가 식별자 없이 보낸다. GA 스크립트 준비 전 전환은 최대 20개까지 대기하고 구성 후 보낸다. 수집 거부 시 대기열도 지운다.
