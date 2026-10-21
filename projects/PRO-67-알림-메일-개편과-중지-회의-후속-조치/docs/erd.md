@@ -112,7 +112,7 @@ erDiagram
 메일로 받음  = 필수 또는 (종류의 메일 선택 그리고 mute_all 아님 그리고 mute_email 아님)
 ```
 
-- 「선택 알림 모두 끄기」는 종류별 값을 지우지 않고 가려서, 풀면 이전 선택이 돌아온다. 「기본값으로 되돌리기」는 그 사용자의 `notification_preferences` 행을 지우고 `notification_settings`를 초기화한다. 두 번 해도 결과가 같다.
+- 「알림 모두 끄기」는 종류별 값을 지우지 않고 가려서, 풀면 이전 선택이 돌아온다. 「기본값으로 되돌리기」는 그 사용자의 `notification_preferences` 행을 지우고 `notification_settings`를 초기화한다. 두 번 해도 결과가 같다.
 - 쓰기는 `INSERT … ON CONFLICT … DO UPDATE` 한 문장이다. 메일 수신거부(서명 링크)도 같은 문장으로 `(사용자, 종류, EMAIL, enabled=false)`를 쓴다.
 - 서버의 다른 사용자 설정 선례는 `users.language`(조건부 네이티브 UPDATE 한 문장)와 `PATCH /v1/users/me`다. 알림 설정에는 쓸 수 있는 저장소가 아니고, 종류×채널이 늘어도 열이 늘지 않도록 별도 표를 쓴다.
 
