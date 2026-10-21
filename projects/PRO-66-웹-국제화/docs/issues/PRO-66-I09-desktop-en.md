@@ -1,12 +1,12 @@
 ---
-draftId: PRO-65-I09
+draftId: PRO-66-I09
 title: 데스크톱 앱 언어 선택과 앱 문구 영어판
 repository: heymoa-web
 milestone: "3 · 대시보드·데스크톱·서버"
-dependsOn: [PRO-65-I05, PRO-65-I07]
+dependsOn: [PRO-66-I05, PRO-66-I07]
 ---
 
-# PRO-65-I09 — 데스크톱 앱 언어 선택과 앱 문구 영어판
+# PRO-66-I09 — 데스크톱 앱 언어 선택과 앱 문구 영어판
 
 ## 배경
 
@@ -36,5 +36,5 @@ dependsOn: [PRO-65-I05, PRO-65-I07]
 
 ## 관련 문서
 
-- PRD: `projects/PRO-65-웹-국제화/prd.md`
+- PRD: `projects/PRO-66-웹-국제화/prd.md`
 - 프로젝트 문서: `docs/architecture.md`(6절), `docs/contract.md`, `docs/rollout.md`

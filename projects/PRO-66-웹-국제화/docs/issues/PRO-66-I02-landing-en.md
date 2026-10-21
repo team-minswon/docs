@@ -1,12 +1,12 @@
 ---
-draftId: PRO-65-I02
+draftId: PRO-66-I02
 title: 랜딩 영어판과 한국어 문구 정리
 repository: heymoa-web
 milestone: "1 · 국제화 기반과 랜딩"
-dependsOn: [PRO-65-I01]
+dependsOn: [PRO-66-I01]
 ---
 
-# PRO-65-I02 — 랜딩 영어판과 한국어 문구 정리
+# PRO-66-I02 — 랜딩 영어판과 한국어 문구 정리
 
 ## 배경
 
@@ -34,7 +34,7 @@ dependsOn: [PRO-65-I01]
 
 ## 관련 문서
 
-- PRD: `projects/PRO-65-웹-국제화/prd.md`
+- PRD: `projects/PRO-66-웹-국제화/prd.md`
 - 프로젝트 문서: `docs/architecture.md`(문구 기준), `docs/rollout.md`
 
 ## 위험과 열린 질문

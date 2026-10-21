@@ -1,12 +1,12 @@
 ---
-draftId: PRO-65-I03
+draftId: PRO-66-I03
 title: 다운로드·약관·개인정보처리방침 영어판
 repository: heymoa-web
 milestone: "2 · 다운로드·약관·가이드"
-dependsOn: [PRO-65-I02]
+dependsOn: [PRO-66-I02]
 ---
 
-# PRO-65-I03 — 다운로드·약관·개인정보처리방침 영어판
+# PRO-66-I03 — 다운로드·약관·개인정보처리방침 영어판
 
 ## 배경
 
@@ -33,7 +33,7 @@ dependsOn: [PRO-65-I02]
 
 ## 관련 문서
 
-- PRD: `projects/PRO-65-웹-국제화/prd.md`
+- PRD: `projects/PRO-66-웹-국제화/prd.md`
 - 프로젝트 문서: `docs/architecture.md`(문구 기준)
 
 ## 위험과 열린 질문

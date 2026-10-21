@@ -1,12 +1,12 @@
 ---
-draftId: PRO-65-I05
+draftId: PRO-66-I05
 title: 사용자 언어 설정과 데스크톱 인증 완료 화면 현지화
 repository: heymoa-server
 milestone: "3 · 대시보드·데스크톱·서버"
 dependsOn: []
 ---
 
-# PRO-65-I05 — 사용자 언어 설정과 데스크톱 인증 완료 화면 현지화
+# PRO-66-I05 — 사용자 언어 설정과 데스크톱 인증 완료 화면 현지화
 
 ## 배경
 
@@ -37,5 +37,5 @@ dependsOn: []
 
 ## 관련 문서
 
-- PRD: `projects/PRO-65-웹-국제화/prd.md`
+- PRD: `projects/PRO-66-웹-국제화/prd.md`
 - 프로젝트 문서: `docs/contract.md`, `docs/architecture.md`(5·6절)

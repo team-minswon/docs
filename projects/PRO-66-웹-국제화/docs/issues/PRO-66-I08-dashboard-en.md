@@ -1,12 +1,12 @@
 ---
-draftId: PRO-65-I08
+draftId: PRO-66-I08
 title: 대시보드 문구 영어판과 문구 정리
 repository: heymoa-web
 milestone: "3 · 대시보드·데스크톱·서버"
-dependsOn: [PRO-65-I07, PRO-65-I06]
+dependsOn: [PRO-66-I07, PRO-66-I06]
 ---
 
-# PRO-65-I08 — 대시보드 문구 영어판과 문구 정리
+# PRO-66-I08 — 대시보드 문구 영어판과 문구 정리
 
 ## 배경
 
@@ -34,7 +34,7 @@ dependsOn: [PRO-65-I07, PRO-65-I06]
 
 ## 관련 문서
 
-- PRD: `projects/PRO-65-웹-국제화/prd.md`
+- PRD: `projects/PRO-66-웹-국제화/prd.md`
 - 프로젝트 문서: `docs/architecture.md`(3·7절, 문구 기준)
 
 ## 위험과 열린 질문

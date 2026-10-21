@@ -1,12 +1,12 @@
 ---
-draftId: PRO-65-I01
+draftId: PRO-66-I01
 title: 웹 국제화 기반과 마케팅 루트 분리
 repository: heymoa-web
 milestone: "1 · 국제화 기반과 랜딩"
 dependsOn: []
 ---
 
-# PRO-65-I01 — 웹 국제화 기반과 마케팅 루트 분리
+# PRO-66-I01 — 웹 국제화 기반과 마케팅 루트 분리
 
 ## 배경
 
@@ -48,7 +48,7 @@ dependsOn: []
 
 ## 관련 문서
 
-- PRD: `projects/PRO-65-웹-국제화/prd.md`
+- PRD: `projects/PRO-66-웹-국제화/prd.md`
 - 프로젝트 문서: `docs/architecture.md`(1·2·3·4·8절, 전역 줄바꿈), `docs/rollout.md`
 
 ## 위험과 열린 질문

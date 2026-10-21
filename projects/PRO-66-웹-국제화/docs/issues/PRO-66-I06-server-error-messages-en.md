@@ -1,12 +1,12 @@
 ---
-draftId: PRO-65-I06
+draftId: PRO-66-I06
 title: 요청 언어에 맞춘 API 오류 문구
 repository: heymoa-server
 milestone: "3 · 대시보드·데스크톱·서버"
 dependsOn: []
 ---
 
-# PRO-65-I06 — 요청 언어에 맞춘 API 오류 문구
+# PRO-66-I06 — 요청 언어에 맞춘 API 오류 문구
 
 ## 배경
 
@@ -34,5 +34,5 @@ dependsOn: []
 
 ## 관련 문서
 
-- PRD: `projects/PRO-65-웹-국제화/prd.md`
+- PRD: `projects/PRO-66-웹-국제화/prd.md`
 - 프로젝트 문서: `docs/architecture.md`(7절), `docs/contract.md`

@@ -1,12 +1,12 @@
 ---
-draftId: PRO-65-I07
+draftId: PRO-66-I07
 title: 제품 면 언어 결정과 계정 언어 연동
 repository: heymoa-web
 milestone: "3 · 대시보드·데스크톱·서버"
-dependsOn: [PRO-65-I02, PRO-65-I05]
+dependsOn: [PRO-66-I02, PRO-66-I05]
 ---
 
-# PRO-65-I07 — 제품 면 언어 결정과 계정 언어 연동
+# PRO-66-I07 — 제품 면 언어 결정과 계정 언어 연동
 
 ## 배경
 
@@ -40,7 +40,7 @@ I01 뒤 제품 면은 별도 루트지만 언어를 정하는 규칙이 없습�
 
 ## 관련 문서
 
-- PRD: `projects/PRO-65-웹-국제화/prd.md`
+- PRD: `projects/PRO-66-웹-국제화/prd.md`
 - 프로젝트 문서: `docs/architecture.md`(5·7·9절), `docs/contract.md`
 
 ## 위험과 열린 질문
