@@ -54,7 +54,7 @@ flowchart LR
 | [`PRO-66-I09`](issues/PRO-66-I09-desktop-en.md) | 데스크톱 앱이 OS·계정 언어를 따른다 | heymoa-web | 3 | I05, I07 | [APP-1287](https://linear.app/minswon/issue/APP-1287) |
 
 - I08의 I06 선행은 구현 순서가 아니라 완료 확인(영어 서버 오류) 때문입니다.
-- 영어판 검색 공개는 이슈가 아니라 운영 환경 변수 전환입니다(`rollout.md`).
+- 영어판 검색 공개는 별도 설정이 없습니다. 영어판이 운영에 배포되면 바로 공개되고(APP-1291), 위 그림의 선행 관계는 배포 순서 권고입니다(`rollout.md`).
 
 ## 착수 조건
 

@@ -143,13 +143,13 @@ flowchart LR
 - 실시간(STOMP) 오류는 지금처럼 코드만 오고 web이 번역합니다.
 - MCP 도구가 외부 에이전트에 보내는 한국어 문구, 이메일, Slack 알림은 이번 범위가 아닙니다.
 
-### 8. 검색 공개 플래그
+### 8. 검색 공개
 
-- 언어판의 존재와 공개를 따로 관리합니다. 공개 여부는 web 서버 환경 변수 `PUBLISHED_LOCALES`(쉼표 목록, 없으면 `ko`)로 정합니다. 빌드 때 읽으며 바꾸면 재배포합니다.
-- 페이지 metadata는 한 함수에서 만듭니다. 공개 전 영어 페이지: `robots: noindex`, canonical은 자기 주소, hreflang 없음. 한국어 페이지: hreflang에 공개 언어만, `x-default`는 한국어 주소.
-- 공개 후 영어 페이지: noindex 해제, self-canonical, ko·en 상호 hreflang, `x-default`는 한국어 주소.
-- 운영이 아닌 배포는 지금처럼 전부 noindex입니다(`lib/site.ts`의 `isProductionSite`).
-- `app/sitemap.ts`는 마케팅 경로 목록과 가이드 주제 목록에서 공개 언어만 싣고, 항목마다 `alternates.languages`를 답니다. 목록에 있는데 sitemap에 없는 주소가 있으면 테스트가 실패합니다(`app/robots.test.ts`가 지금 sitemap 주소를 고정 목록으로 비교하는 방식을 목록 대조로 바꿈).
+- 영어판은 설정 없이 검색에 공개됩니다(2026-10-21 결정, APP-1291). 환경 변수나 플래그가 없고, `LOCALES`에 있는 언어판은 모두 색인 대상입니다. 언어판을 더하는 것이 곧 공개이므로, 번역이 덜 된 언어판은 `LOCALES`에 올리지 않습니다.
+- 페이지 metadata는 한 함수(`localizedMetadata`)에서 만듭니다. 모든 언어판: canonical은 자기 주소, hreflang에 `LOCALES` 전부(ko·en 상호), `x-default`는 한국어 주소. 페이지가 `robots`를 내지 않으므로 noindex가 없습니다.
+- 운영이 아닌 배포는 지금처럼 전부 noindex입니다(`lib/site.ts`의 `isProductionSite`). 루트 레이아웃이 걸며, 페이지 metadata가 덮지 않습니다.
+- `app/sitemap.ts`는 마케팅 경로 목록과 가이드 주제 목록을 `LOCALES` 전부에 대해 싣고, 항목마다 `alternates.languages`를 답니다. 목록에 있는데 sitemap에 없는 주소가 있으면 테스트가 실패합니다(`app/robots.test.ts`가 sitemap 주소를 고정 목록이 아니라 원본 목록 × `LOCALES`로 대조).
+- 마일스톤 1은 `PUBLISHED_LOCALES`(기본 `ko`)로 영어판을 noindex·sitemap 제외로 배포했고, APP-1291이 그 환경 변수를 걷어냈습니다.
 
 ### 9. 날짜·숫자
 
@@ -206,7 +206,7 @@ flowchart LR
 | 모든 라우트를 `app/[lang]` 아래 하나의 루트로 | 제품 주소에 접두사를 붙이지 않는다는 PRD 결정과 맞지 않습니다 |
 | 공식 가이드 dictionary 방식 | 3절 참고 |
 | web이 오류 코드로 번역 | 7절 참고. 일반 코드로 합쳐진 오류와 검증 오류 문구를 번역할 수 없습니다 |
-| 공개 플래그를 코드 상수로 | 공개 전환 하나에 PR과 CI 실행이 필요합니다. GitHub Actions·Vercel 한도가 거의 남지 않았습니다 |
+| 공개 플래그(환경 변수 `PUBLISHED_LOCALES` 또는 코드 상수) | 환경 변수는 전환마다 재배포가, 코드 상수는 PR과 CI 실행이 필요합니다(GitHub Actions·Vercel 한도가 거의 남지 않았습니다). 값을 켜지 않으면 번역해 둔 영어판이 조용히 noindex로 남습니다. 2026-10-21 사용자가 설정 없이 자동 공개로 결정했습니다(APP-1291) |
 | 해요체로 전부 통일 | 제품 면 다수가 합니다체라 바꿀 문장이 두 배 넘게 많아집니다 |
 
 ## 영향과 정본 반영
