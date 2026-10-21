@@ -118,7 +118,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    FOOTER["메일 푸터의 「이 종류의 메일 받지 않기」"] --> CONFIRM["확인 화면(로그인 불필요, 아무것도 바꾸지 않음)"]
+    FOOTER["메일 푸터의 「이 메일 받지 않기」"] --> CONFIRM["확인 화면(로그인 불필요, 아무것도 바꾸지 않음)"]
     CONFIRM -->|"메일 끄기"| DONE["완료 화면: 다시 켜기 · 알림 설정 열기(로그인)"]
     CLIENT["메일 앱의 수신거부 버튼<br/>(List-Unsubscribe 원클릭)"] -->|"POST"| SERVER["서버가 그 종류의 메일 설정을 끈다. 화면 없음"]
     CONFIRM -->|"만료·유효하지 않은 링크·이미 해제됨·실패"| ERR["각각 구분한 안내"]
