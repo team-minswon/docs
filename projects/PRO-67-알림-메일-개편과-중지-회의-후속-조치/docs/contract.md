@@ -128,6 +128,7 @@ sequenceDiagram
 - GET은 어떤 설정도 바꾸지 않는다. POST만 바꾸고, 같은 요청을 여러 번 보내도 결과가 같다. 로그에는 사용자 id와 종류만 남기고 이메일은 남기지 않는다. 요청에 속도 제한을 건다.
 - `List-Unsubscribe` 헤더의 URL은 POST를 받는 server(API 호스트 `api.heymoa.app`)를 가리킨다. web은 `/v1`을 프록시하지 않고, 비로그인 POST를 받는 선례가 없으며, 서버의 `permitAll` 경로 선례는 API 호스트에만 있다(그래서 이 경로를 `permitAll`에 새로 더해야 한다). 푸터의 사람용 링크는 web의 확인 화면(`/unsubscribe?t=…`)을 가리킨다. 운영 `NEXT_PUBLIC_API_BASE_URL` 값은 레포에 없어 확인하지 못했다(`미확인`).
 - 토큰 코덱은 새로 만든다. 기존 `InvitationTokenCodec`은 랜덤 토큰과 해시를 DB에 두는 상태 있는 방식이라 맞지 않고, `OAuthStateCodec`(HMAC-SHA256, 상수 시간 비교)이 가장 가까운 선례이나 키 번호와 무만료가 없다. 서명 키는 용도를 분리한 새 시크릿이며 Secrets Manager 등록, 태스크 정의 수정, 새 태스크 정의 배포가 한 묶음이다. 토큰 해석 실패는 `require`가 아니라 한·영 문구 쌍을 가진 `BaseException` + `AppErrorType`이어야 한다(`IllegalArgumentException`은 500이 된다).
+- 구현 결과(APP-1311): 응답 `data`는 `kind`(꺼지는 설정 항목, 자동 종료 안내 링크여도 `MEETING_PAUSED_REMINDER`)·`email`(가린 값, 예 `al***@example.com`)·`unsubscribed`(이미 꺼져 있으면 GET에서 true, POST는 늘 true)다. 오류는 `UNSUBSCRIBE_LINK_INVALID`(400, 서명·키 번호·용도·종류·무효화 번호·없는 사용자를 한 코드로 접는다)와 `UNSUBSCRIBE_RATE_LIMITED`(429, 사용자당 10분 20회) 둘이다. 원클릭은 본문 `List-Unsubscribe=One-Click`(폼)으로 가르고 사건 `via=one_click`, 본문이 없으면 `link`다. 원클릭 주소는 `app.api.base-url`(운영 `https://api.heymoa.app`)이다. 토큰 형식은 `{키 번호}.{base64url payload}.{HMAC}`로 URL에 그대로 실린다. 서명 키(`MAIL_UNSUBSCRIBE_SIGNING_KEY`)는 아직 운영에 등록되지 않았다.
 - 메일 앱의 `mailto:` 항목은 받는 쪽 처리를 따로 만들어야 하므로 넣지 않는다.
 
 ## 노트 응답의 자동 종료 정보
