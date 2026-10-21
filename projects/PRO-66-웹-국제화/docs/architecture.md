@@ -44,9 +44,11 @@ flowchart LR
 - 마케팅 면(랜딩, 다운로드, 사용 가이드와 검색 색인, 약관, 개인정보처리방침)을 `app/[lang]/` 아래로 옮깁니다. `app/[lang]/layout.tsx`가 마케팅 루트 레이아웃이고 `<html lang>`을 root param에서 정합니다.
 - 제품 면(`w/**`, `settings/**`, `invite`, `oauth/**`, `auth/callback`, 목 화면)은 별도 루트 레이아웃 아래에 둡니다. 주소는 지금 그대로이고 언어 접두사가 없습니다.
 - 두 루트 사이 이동은 전체 페이지 로드가 됩니다(Next `layout.md`의 다중 루트 레이아웃 설명). 랜딩→대시보드, 로그아웃→랜딩이 여기에 해당하며, 지금도 로그아웃은 `window.location.replace`로 전체 로드합니다.
+- 제품 면 안의 사이트 페이지 링크(사용 가이드·도움말·개인정보, `SitePageLink`·`openSitePage`)도 전체 로드입니다. 브라우저에서는 전처럼 새 탭으로 열려 상관없습니다. 데스크톱 앱은 같은 사이트 주소의 새 창을 막고 외부 브라우저로도 넘기지 않으므로(`apps/desktop/src/security.ts`·`policy.ts`의 `externalUrl`) 같은 창에서 이동합니다. 분리 전에는 이 이동이 같은 루트 안의 클라이언트 이동이라 녹음이 이어졌습니다.
+- 그래서 녹음 중에는 앱 안에서 사이트 페이지로 이동하지 않습니다. 녹음은 `beforeunload`로 화면을 붙잡는데(`recording-provider.tsx`의 `holdTab`), Electron은 그 거부를 받으면 안내 없이 이동을 취소해 링크가 죽은 것처럼 보였습니다(APP-1279 후속 e2e로 재현). web은 이동 전에 같은 `beforeunload` 거부를 미리 물어보고, 거부되면 이동하지 않고 「녹음을 마친 뒤 다시 눌러 달라」는 토스트에 그 주소를 보여 줍니다. 앱의 새 창 정책을 넓히는 방법은 쓰지 않습니다. 설치된 구버전 앱에는 닿지 않고, 같은 사이트 팝업을 막는 보안 정책을 풀어야 하기 때문입니다.
 - 한국어 주소는 `next.config.ts`의 `beforeFiles` rewrite로 `/ko/...`에 내부 연결합니다. 대상은 **마케팅 경로 목록 하나**에서 만듭니다. 이 목록은 랜딩 크롬을 고르는 `lib/routes/app-route.ts`의 `isLandingChromeRoute`와 sitemap도 함께 씁니다. 지금 같은 목록이 이 함수와 `app/sitemap.ts`에 따로 있어 갈라질 수 있습니다.
-- `/ko`와 `/ko/...`로 직접 들어오면 `next.config.ts` redirect로 접두사 없는 주소로 영구 이동합니다. 같은 문서가 두 주소를 갖지 않게 합니다.
-- 첫 세그먼트가 `ko`·`en`이 아니고 제품 경로도 아니면 마케팅 루트 레이아웃이 `notFound()`를 부르고 전역 404가 됩니다.
+- `/ko`와 `/ko/...`로 직접 들어오면 `next.config.ts` redirect로 접두사 없는 주소로 영구 이동합니다. 같은 문서가 두 주소를 갖지 않게 합니다. 공유 이미지(`.../opengraph-image`)는 이 이동에서 뺍니다. Next가 한국어 페이지의 `og:image`를 rewrite 뒤 주소(`/ko/download/opengraph-image`)로 내므로, 옮기면 크롤러가 이미지마다 이동을 한 번 더 탑니다.
+- 첫 세그먼트가 `ko`·`en`이 아니고 제품 경로도 아니면 전역 404가 됩니다. 루트 레이아웃에서 `notFound()`를 부르면 그 위에 경계가 없어 Next 기본 404가 뜨므로(16.3.8 실측), 마케팅 루트 레이아웃은 `generateStaticParams`로 `ko`·`en`만 내고 `dynamicParams = false`로 나머지를 라우팅 단계의 404로 돌립니다. 그 404를 `app/global-not-found.tsx`가 그립니다.
 - `/en/w/...`처럼 영어 접두사 아래 제품 경로는 존재하지 않는 주소로 보고 영어 404를 냅니다. 제품 면에는 접두사가 없다는 PRD 결정을 따릅니다.
 - `Accept-Language`로 이동시키지 않습니다. 언어 감지 redirect를 두지 않으므로 검색 로봇과 사람이 같은 주소에서 같은 문서를 받습니다.
 - 기존 redirect(`/help/desktop` → `/help/start/desktop`)는 그대로 두고, 영어판에 같은 대응(`/en/help/desktop` → `/en/help/start/desktop`)을 더합니다.
@@ -93,7 +95,9 @@ flowchart LR
 
 - `global-not-found`는 레이아웃과 `params`를 받지 못합니다(`not-found.md`). 대신 언어 쿠키만 읽습니다. 지금 이 파일이 피하고 있는 서버 API 호출(`getCurrentUserForSsr`)은 계속 하지 않습니다.
 - `/en` 아래의 없는 주소는 catch-all이 잡으므로 전역 404에 오지 않습니다. PRD의 "`/en` 아래는 영어 404"는 이 경로로 지켜집니다.
+- 세그먼트의 `notFound()`(위 표의 첫째·둘째 줄)는 운영 빌드에서 HTTP 404이지만, 404 본문은 서버 HTML이 아니라 스트리밍된 RSC 데이터로 와서 클라이언트에서 그려집니다. 목 모드 dev 서버는 SSR 사용자 조회가 응답을 먼저 흘려 200을 내므로 e2e는 이 경우의 상태 코드를 보지 않고, 운영 빌드에서 curl로 확인합니다.
 - 확인 기준: 직접 진입과 앱 안 이동 모두에서 본문 언어, `<html lang>`, 홈 링크 주소(`/` 또는 `/en`), HTTP 404.
+- 오류 화면도 같은 기준입니다. `app/[lang]/error.tsx`는 주소의 `[lang]`으로, 제품 루트의 `error.tsx`는 한국어로 그립니다. `app/global-error.tsx`는 레이아웃이 없어 브라우저에서 주소(`/en/...`)를 먼저 보고 없으면 `heymoa-lang` 쿠키를 봅니다(서버에서 그릴 때는 한국어). 문구는 `messages/<ko|en>/common.json`의 `error`·`globalError`에 있습니다.
 
 ### 5. 언어를 정하는 순서와 저장
 
