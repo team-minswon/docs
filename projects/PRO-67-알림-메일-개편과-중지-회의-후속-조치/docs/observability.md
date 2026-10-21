@@ -44,6 +44,43 @@
 
 보류 사유별 건수는 보류가 일어나는 소비·실행 경로(I17·I18)에서 단다. 스캔에는 보류가 없다.
 
+### 메일·자동 종료 지표 (APP-1315·1316·1318, 정본은 server `MeetingFollowupMetrics`)
+
+라벨 `kind` 는 `PAUSED_MEETING_REMINDER`·`MEETING_AUTO_END_NOTICE` 다. 모든 계열을 0 으로 미리 낸다.
+
+| 지표 | 뜻 |
+|---|---|
+| `mail.send{kind, outcome=sent\|failed}` | SES 접수·실패(기존 `MailMetrics`) |
+| `meeting_followup.mail.queued{kind}` | 아웃박스 접수 |
+| `meeting_followup.mail.skipped{kind, reason=no_recipient\|no_email\|not_member\|muted\|recipient_invalid\|delivery_failed}` | 건너뜀 마감 |
+| `meeting_followup.mail.deferred{kind, reason=outside_window\|daily_cap\|feature_off}` | 이월 횟수(제품 사건 없음) |
+| `meeting_followup.mail.held{kind, reason=open_session\|outside_allowlist}` | 보류 |
+| `meeting_followup.mail.rejected{kind, reason=recipient_invalid\|request_or_content_rejected}` | SES 거절. **`request_or_content_rejected` 는 1건부터 경보**(우리 쪽 결함) |
+| `meeting_followup.auto_end.ended` | 자동 종료 완료 |
+| `meeting_followup.auto_end.skipped{reason=not_announced\|no_analysis_requester}`, `meeting_followup.auto_end.held{reason}` | 종료하지 않은 이유 |
+| `meeting_followup.auto_end.unrequested.rows` | 자동 종료한 지 2시간(`auto-end-analysis-alert-after`)이 지났는데 `meeting_analysis_requests` 행이 없는 노트 수. **0 보다 크면 경보**. 해소 뒤 이탈로 거절된 접수는 기존 `analysis.request.requester_left` 로 센다 |
+
+로그(INFO): `중지 회의 메일 접수 완료`·`발송 완료`·`이월 완료`·`건너뜀`(`noteId`·`followupId`·`kind`·`reason`), `중지 회의 후속 행 닫기 완료`, `회의 자동 종료 완료`·`건너뜀`·`미룸`(`noteId`·`followupId`·`reason`). `userId`·이메일·회의 제목은 싣지 않는다.
+
+### 사람이 행을 마감하는 절차 (APP-1315)
+
+DLQ 로 간 메시지의 행은 접수 표식이 15분 지나면 접수 틱이 `SKIPPED(delivery_failed)` 로 마감한다. 틱이 멈춰 있거나(스케줄러 정지 경보) 플래그가 꺼진 채로 남은 행을 닫아야 할 때만 사람이 lab 경유로 다음을 한다(플래그 변경과 같은 기록 규칙).
+
+```sql
+-- 확인: 접수 표식이 오래 남은 리마인더
+SELECT id, note_id, reminder_queued_at FROM paused_meeting_followups
+WHERE closed_at IS NULL AND reminder_status = 'PENDING' AND reminder_queued_at < now() - interval '15 minutes';
+
+-- 마감(리마인더). 예고 판정이 없으므로 자동 종료도 함께 닫는다
+UPDATE paused_meeting_followups
+SET reminder_status = 'SKIPPED', reminder_reason = 'delivery_failed', reminder_queued_at = NULL,
+    reminder_settled_at = now(), auto_end_announced = false,
+    auto_end_status = 'SKIPPED', auto_end_reason = 'not_announced', updated_at = now()
+WHERE id = :id AND reminder_status = 'PENDING';
+```
+
+종료 후보 수(자동 종료를 켜기 전 확인): `SELECT count(*) FROM paused_meeting_followups WHERE closed_at IS NULL AND auto_end_status = 'PENDING' AND reminder_status <> 'PENDING' AND auto_end_announced`.
+
 ## 경보의 주인
 
 경보는 담당자 한 명과 Slack 채널 하나를 정해 보낸다(이름은 운영 문서에 적고, 이 문서에는 옮기지 않는다). 경보 규칙을 만든 뒤 **장애 주입으로 사람이 실제로 받았는지** 확인한다: 스케줄러를 멈춘다, DLQ에 시험 메시지를 넣는다, 시험 주소(SES 메일박스 시뮬레이터)로 반송을 일으킨다. 받지 못했으면 리마인더 활성화 게이트(`rollout.md`)를 통과하지 못한다.

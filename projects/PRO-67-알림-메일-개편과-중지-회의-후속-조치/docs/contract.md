@@ -141,6 +141,7 @@ sequenceDiagram
 | 종료됨 | 종료 주체(`USER`·`SYSTEM`)와 사유(`PAUSE_TIMEOUT` 등), 자동 종료면 중지한 시각과 영업일 수 |
 
 - 값은 후속 행에서 읽는다. 행이 없는 옛 노트는 필드가 비어 있고 지금과 같다.
+- 구현 결과(APP-1317): 노트 응답(`NoteResponse`)에 nullable 객체 `autoEnd`(`scheduledAt`·`endedBy`(`USER`·`SYSTEM`)·`reason`(`PAUSE_TIMEOUT`)·`pausedAt`·`pausedBusinessDays`)와 최상위 `pausedAt`(중지 노트에서만, 목록 항목과 같은 정의)을 더했다. 예정 시각은 예고된 중지 노트에 지금 실행 조건(플래그·시험 모드 아님·허용 목록)이 맞을 때만 있다. 자동 종료된 노트는 `endedBy=SYSTEM` 이고 사람이 종료한 노트는 `autoEnd` 가 null 이다. 노트 상세 조회만 채우고 생성·수정·종료 응답은 `autoEnd` 가 null 이다.
 - 예정 시각은 사용자에게 약속하는 값이다. 기능이 꺼져 있거나 허용 목록 밖이거나 시험 모드이면 보이지 않는다(자동 종료를 끈 채 메일만 켜면 예정일이 거짓이 된다). 시험 모드의 계산은 운영자 로그에만 남는다. 값은 완충으로 **뒤로만** 움직이고, 메일이 말한 시각보다 일찍 종료되지 않는다.
 
 ## 경계 조건

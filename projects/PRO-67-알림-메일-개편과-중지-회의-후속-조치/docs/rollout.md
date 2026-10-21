@@ -61,6 +61,14 @@ SELECT flag_key, enabled, value_at, updated_at FROM followup_operational_flags O
 - `eligible_since`는 **손으로 쓰지 않는다.** 서버가 시험 모드가 아닌 첫 틱에 한 번 넣고 바꾸지 않는다. 지우거나 고치면 그 사이의 정당한 중지분이 「오래됨」으로 빠지거나 오래된 중지분이 한꺼번에 후보가 된다.
 - 끄면 이미 만든 행은 그대로 남고(보류), 다시 켜면 이어서 처리한다.
 
+### 배포 점검표 (APP-1315·1316·1318)
+
+- [ ] 서버 배포(롤링)가 **모든 인스턴스에 끝난 뒤에** `reminder_produce` 를 켠다. 옛 인스턴스의 큐 리스너는 새 이벤트 종류(`PAUSED_MEETING_REMINDER_REQUESTED`·`MEETING_AUTO_END_NOTICE_REQUESTED`)를 모르고 던져 DLQ 로 보낸다
+- [ ] 수신거부 서명 키(`MAIL_UNSUBSCRIBE_SIGNING_KEY`)가 등록·연결돼 있다. 없으면 소비자가 링크를 못 만들어 던지고 메일이 DLQ 로 간다
+- [ ] 메일 미리보기(server `./gradlew test --tests '*MailPreviewExport*' --rerun` → `build/mail-preview/`)로 문구·푸터·헤더를 사람이 봤다
+- [ ] `meeting-followup.dry-run` 을 false 로 배포한 뒤에야 플래그가 효력을 갖는다(기본 참). 끌 때는 DB 플래그를 먼저 끈다
+- [ ] 위 A-1·A-2 활성화 게이트와 경보(`observability.md` 메일·자동 종료 지표)를 확인했다
+
 ## 구현 순서와 켜는 순서는 다르다
 
 코드는 여러 이슈로 먼저 나가되 켜는 순서는 게이트가 정한다. 코드가 나간 것과 사용자에게 열린 것을 섞지 않는다. 새 코드는 플래그가 꺼진 채 나간다.

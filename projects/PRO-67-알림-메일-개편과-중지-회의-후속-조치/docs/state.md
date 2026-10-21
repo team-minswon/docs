@@ -40,6 +40,18 @@
 - 설정 키: `meeting-followup.{dry-run, workspaces, min-utterances, reminder-business-days, auto-end-business-days, eligible-since-business-days, send-window-start, send-window-end, deferred-send-time, dry-run-lookback, flag-defaults.reminder-produce|reminder-consume|auto-end-execute, scan-interval}`. 틱당·하루 상한은 이 이슈에서 만들지 않았다(쓰는 곳이 I17·I18).
 - `min-utterances` 기본 10은 근거 없는 제안값이다. 시험 모드 로그의 `utterancesP50P90Max`를 보고 정한다.
 
+### 구현에서 정한 것 (APP-1315·1316·1317·1318)
+
+- **플래그**: 메일 접수 틱(리마인더·안내)은 `reminder_produce`, 소비자는 `reminder_consume`, 자동 종료 틱은 `auto_end_execute` 를 읽는다. 안내 메일은 따로 플래그를 두지 않고 리마인더 플래그를 같이 쓴다. 셋 다 `meeting-followup.dry-run`(기본 참)이면 돌지 않는다. 플래그 표에 행이 없으면 꺼짐이다 — 배포만으로는 접수·발송·종료가 일어나지 않는다(server `PausedMeetingFollowupFlowIT` 첫 시험).
+- **수신거부와 설정 끔은 가르지 않는다.** 둘 다 같은 설정 값(`MEETING_PAUSED_REMINDER` 메일)을 끄므로 건너뜀 사유는 `muted` 하나다(`opted_out` 은 쓰지 않는다).
+- **SES 거절**: `BadRequest`(형식이 틀린 주소)를 받는 주소 탓(`recipient_invalid`, 건너뜀으로 마감하고 예약을 돌린다), `MessageRejected`(내용 거부·발신 정보 등)를 요청·내용 탓(`request_or_content_rejected`, 지표를 올리고 던져 롤백 → 큐 재배달 → DLQ)으로 나눈다.
+- **재시도 기한**: 접수 표식이 15분(`meeting-followup.queue-retry-deadline`, 가시성 120초 × 3번 수신보다 넉넉히) 지나도 소비되지 않으면 접수 틱이 `SKIPPED(delivery_failed)` 로 마감한다. DLQ 로 간 행도 이 길로 마감되므로 사람이 손으로 마감할 일은 큐가 아예 멈춘 경우뿐이다(`observability.md`).
+- **기능 꺼짐 이월**: 소비 때 플래그가 꺼져 있거나 허용 목록 밖이면 1시간(`feature-off-retry`) 뒤로 이월한다. 다음 틱마다 접수·이월을 되풀이하지 않게 하려는 값이다.
+- **완충의 기준 세션**: 노트의 모든 세션(중지 세션 포함) 중 가장 최근 생성 시각이다. 중지 세션 자체의 생성 + 24시간은 3영업일 기한보다 늘 앞이라 결과를 바꾸지 않는다.
+- **자동 종료 실행의 시험 모드는 따로 없다.** 시험 모드에서는 후속 행이 생기지 않아 종료 후보도 없다. 종료 후보 수는 시험 모드를 끈 뒤 `auto_end_execute` 를 끈 채 마감된 행 수로 센다(`observability.md` 질의).
+- **노트 응답**: `autoEnd`(`scheduledAt`·`endedBy`·`reason`·`pausedAt`·`pausedBusinessDays`)와 최상위 `pausedAt`(목록과 같은 정의). 사람이 종료한 노트는 `autoEnd` 가 null 이라 `endedBy=USER` 는 지금 나가지 않는다.
+- 메일 본문 문구는 docs `98bd48cb` 합의안을 따른다(리마인더: 큰 제목 「회의가 N일째 중지 상태입니다」, 예고된 회의만 예정 줄, 정보 표, 「회의 열기」. 안내: 「마지막 중지 후 N영업일이 지나 아래 회의를 자동으로 종료하고 분석을 시작했습니다.」, 버튼 아래 「종료된 회의에는 이어서 녹음할 수 없습니다.」).
+
 ## 후속 행이 만들어지는 방법
 
 **스캔으로 만든다. 중지 트랜잭션에서 동기 리스너로 만들지 않는다.** 중지로 가는 네 트랜잭션은 녹음 정지·워치독 같은 핫패스이고, 동기 리스너가 던지면 그 트랜잭션이 롤백된다. PostgreSQL에서는 SQL 오류가 트랜잭션을 못 쓰게 만들어 try/catch로 격리할 수도 없다. 스캔은 이 경로를 건드리지 않고 노트와 세션을 함께 바꾸는 진입점 목록(`MEETING_LIFECYCLE_ENTRYPOINTS`)도 바꾸지 않는다. 이벤트 방식은 켜기 이전의 중지분을 위해 어차피 스캔이 필요해 이중이 된다. 지연은 스캔 주기(1분)다.
