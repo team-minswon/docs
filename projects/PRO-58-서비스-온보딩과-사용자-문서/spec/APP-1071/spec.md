@@ -40,6 +40,9 @@ PostHog는 브라우저가 보내는 이벤트만 받는다. 브라우저가 볼
 | `desktop_login_completed` | 데스크톱 로그인 교환이 성공했을 때 (`DesktopAuthHandler.exchange`) | 로그인한 사람 | — |
 | `agent_first_used` | 외부 AI 앱 위임으로 들어온 첫 요청 (`ResolveAgentDelegationHandler.markUsed`에서 touch 전 `lastUsedAt == null`) | 위임한 사람 | `workspace_id` |
 | `invitation_email_sent` | 초대 메일 발송 처리가 끝났을 때 (`InvitationEmailConsumer`) | 초대한 사람 | `workspace_id` |
+| `meeting_paused_reminder_sent` | (PRO-67, APP-1308 등록) 중지 회의 리마인더를 SES가 접수했을 때 | 수신자 | `workspace_id`, `idle_days`, `late` |
+| `notification_mail_skipped` | (PRO-67, APP-1308 등록) 알림 메일을 건너뛰었을 때 | 수신자 | `kind`, `reason` (`no_recipient` · `no_email` · `not_member` · `muted` · `opted_out` · `recipient_invalid` · `delivery_failed`) |
+| `email_unsubscribed` | (PRO-67, APP-1308 등록) 수신거부 토큰으로 설정이 바뀌었을 때 | 토큰의 사용자 | `kind`, `via` (`link` · `one_click`) |
 
 - `meeting_analysis_completed`는 분석 단계(`stage`)마다 한 번씩 난다. 요약 단계 · 항목 보강 · 관계 재시도가 따로 오기 때문이다. 「분석 결과가 생성된 회의」를 셀 때는 요약 단계(`SUMMARY_FIRST`)만 고른다. 중복 콜백은 지금 코드가 이미 걸러 한 번만 난다.
 - 화자 분리 실패 사유는 지금 한국어 자유문(`failureReason`)이라 그대로 보내지 않는다. 이벤트에는 실패 자리마다 정한 코드만 싣는다: `vendor_failed`(업체 상태 실패), `no_audio_plan`(합칠 오디오 계획 없음), `assembly_failed`(합본 실패), `stale`(오래 멈춘 잡 정리).
@@ -52,6 +55,8 @@ PostHog는 브라우저가 보내는 이벤트만 받는다. 브라우저가 볼
 ### 속성의 기준
 
 서버 로깅 규칙과 같다. 토큰 · 요청 본문 · 사용자가 쓴 글(전사 · 채팅 · 제목) · 이메일 · 이름은 싣지 않는다. id는 처리방침 7조가 적은 회원 · 워크스페이스 식별자만 쓰고, note_id 같은 새 식별자는 보내지 않는다. 나머지는 enum과 개수다.
+
+APP-1308부터 이 기준을 코드가 검사한다. `ProductEventName`이 사건별 허용 속성(키 → enum 문자열 · 개수 · boolean)을 들 수 있고, 든 사건은 키 집합과 값이 맞아야 `ProductEvent`가 만들어진다. 키 이름에 `noteid` · `email` · `name` · `title`이 들어가면 모든 사건이 거절된다(`require` — 프로그래밍 오류). APP-1071의 아홉 사건은 키 집합 규칙을 아직 들지 않고 금지 키 검사만 받는다.
 
 ### 구조
 

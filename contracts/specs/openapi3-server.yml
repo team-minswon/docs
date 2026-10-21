@@ -9606,6 +9606,184 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       security:
       - accessCookie: []
+  /v1/notification-settings:
+    get:
+      tags:
+      - "NotificationSettings"
+      summary: "알림 설정 조회"
+      description: "내 알림 설정을 종류·채널별로 조회한다. 모든 워크스페이스에 같이 적용된다. 고른 적이 없는 값은 기본값이다 —\
+        \ 선택 알림은 웹 켜짐·메일 꺼짐이고 중지된 회의 메일만 켜짐이다."
+      operationId: "getNotificationSettings"
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationSettingsResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      muteAll: false
+                      muteEmail: true
+                      items:
+                      - type: "WORKSPACE_INVITATION"
+                        required: true
+                        channels:
+                        - channel: "WEB"
+                          provided: true
+                          enabled: true
+                          effective: true
+                        - channel: "EMAIL"
+                          provided: true
+                          enabled: true
+                          effective: true
+                      - type: "MEETING_PAUSED_REMINDER"
+                        required: false
+                        channels:
+                        - channel: "WEB"
+                          provided: false
+                          enabled: false
+                          effective: false
+                        - channel: "EMAIL"
+                          provided: true
+                          enabled: false
+                          effective: false
+                    error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+    put:
+      tags:
+      - "NotificationSettings"
+      summary: "알림 전체 끄기 변경"
+      description: "선택 알림 모두 끄기·선택 메일 모두 끄기를 함께 바꾸고 바뀐 설정을 돌려준다. 종류별 선택은 지우지 않아 풀면\
+        \ 이전 선택이 돌아온다."
+      operationId: "updateNotificationMutes"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateNotificationMutesRequest"
+            examples:
+              updateNotificationMutes_Success:
+                value:
+                  muteAll: false
+                  muteEmail: true
+              updateNotificationMutes_BadRequest:
+                value:
+                  muteAll: true
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationSettingsResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      muteAll: false
+                      muteEmail: true
+                      items:
+                      - type: "WORKSPACE_INVITATION"
+                        required: true
+                        channels:
+                        - channel: "WEB"
+                          provided: true
+                          enabled: true
+                          effective: true
+                        - channel: "EMAIL"
+                          provided: true
+                          enabled: true
+                          effective: true
+                      - type: "MEETING_PAUSED_REMINDER"
+                        required: false
+                        channels:
+                        - channel: "WEB"
+                          provided: false
+                          enabled: false
+                          effective: false
+                        - channel: "EMAIL"
+                          provided: true
+                          enabled: false
+                          effective: false
+                    error: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details:
+                      - field: "muteEmail"
+                        message: "값이 필요합니다."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+    delete:
+      tags:
+      - "NotificationSettings"
+      summary: "알림 설정 기본값으로 되돌리기"
+      description: "종류별 선택을 지우고 두 전체 끄기를 풀어 기본값으로 되돌린 설정을 돌려준다. 멱등이고 필수 알림은 영향이 없다\
+        ."
+      operationId: "resetNotificationSettings"
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationSettingsResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      muteAll: false
+                      muteEmail: false
+                      items:
+                      - type: "WORKSPACE_INVITATION"
+                        required: true
+                        channels:
+                        - channel: "WEB"
+                          provided: true
+                          enabled: true
+                          effective: true
+                        - channel: "EMAIL"
+                          provided: true
+                          enabled: true
+                          effective: true
+                      - type: "MEETING_PAUSED_REMINDER"
+                        required: false
+                        channels:
+                        - channel: "WEB"
+                          provided: false
+                          enabled: false
+                          effective: false
+                        - channel: "EMAIL"
+                          provided: true
+                          enabled: true
+                          effective: true
+                    error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
   /v1/notifications:
     get:
       tags:
@@ -10385,6 +10563,88 @@ paths:
                       details:
                       - field: "title"
                         message: "비울 수 없습니다."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/notification-settings/items:
+    put:
+      tags:
+      - "NotificationSettings"
+      summary: "알림 하나 변경"
+      description: "(종류, 채널) 하나를 켜고 끄고 바뀐 설정을 돌려준다. 같은 값을 다시 보내도 결과가 같다. 필수 종류, 그\
+        \ 종류가 제공하지 않는 채널, 다른 종류의 설정을 따르는 종류는 400 BAD_REQUEST 로 거절한다. 중지된 회의 메일(MEETING_PAUSED_REMINDER)은\
+        \ 자동 종료 안내 메일도 함께 켜고 끈다."
+      operationId: "updateNotificationPreference"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateNotificationPreferenceRequest"
+            examples:
+              updateNotificationPreference_Success:
+                value:
+                  type: "MEETING_PAUSED_REMINDER"
+                  channel: "EMAIL"
+                  enabled: false
+              updateNotificationPreference_NotificationPreferenceNotChangeableException:
+                value:
+                  type: "WORKSPACE_INVITATION"
+                  channel: "EMAIL"
+                  enabled: false
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationSettingsResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      muteAll: false
+                      muteEmail: true
+                      items:
+                      - type: "WORKSPACE_INVITATION"
+                        required: true
+                        channels:
+                        - channel: "WEB"
+                          provided: true
+                          enabled: true
+                          effective: true
+                        - channel: "EMAIL"
+                          provided: true
+                          enabled: true
+                          effective: true
+                      - type: "MEETING_PAUSED_REMINDER"
+                        required: false
+                        channels:
+                        - channel: "WEB"
+                          provided: false
+                          enabled: false
+                          effective: false
+                        - channel: "EMAIL"
+                          provided: true
+                          enabled: false
+                          effective: false
+                    error: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
         "401":
           $ref: "#/components/responses/Unauthorized"
       security:
@@ -13533,6 +13793,22 @@ paths:
           nullable: false
           pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
         example: "0HZX2K7M9Q4AF"
+      - name: "meetingStatus"
+        in: "query"
+        description: "이 회의 상태의 노트만(예: PAUSED 로 중지된 회의만). 쪽을 자르기 전에 거르므로 커서로 끝까지 읽으\
+          면 빠짐이 없다. 보내지 않으면 모든 상태, 없는 값이면 400"
+        required: false
+        schema:
+          type: "string"
+          description: "이 회의 상태의 노트만(예: PAUSED 로 중지된 회의만). 쪽을 자르기 전에 거르므로 커서로 끝까지\
+            \ 읽으면 빠짐이 없다. 보내지 않으면 모든 상태, 없는 값이면 400"
+          nullable: false
+          enum:
+          - "NOT_STARTED"
+          - "IN_PROGRESS"
+          - "PAUSED"
+          - "ENDED"
+        example: "PAUSED"
       responses:
         "404":
           description: "요청한 리소스를 찾을 수 없음"
@@ -13580,6 +13856,7 @@ paths:
                         lastRecordedAt: "2026-07-14T01:02:03Z"
                         recordedDurationMs: 6500
                         activeSessionStartedAt: "2026-07-14T01:02:03Z"
+                        pausedAt: null
                         meetingStartedBy:
                           userId: "0HZX2K7M9Q4AC"
                           name: "홍길동"
@@ -14606,6 +14883,22 @@ paths:
           nullable: false
           pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
         example: "0HZX2K7M9Q4AF"
+      - name: "meetingStatus"
+        in: "query"
+        description: "이 회의 상태의 노트만(예: PAUSED 로 중지된 회의만). 쪽을 자르기 전에 거르므로 커서로 끝까지 읽으\
+          면 빠짐이 없다. 보내지 않으면 모든 상태, 없는 값이면 400"
+        required: false
+        schema:
+          type: "string"
+          description: "이 회의 상태의 노트만(예: PAUSED 로 중지된 회의만). 쪽을 자르기 전에 거르므로 커서로 끝까지\
+            \ 읽으면 빠짐이 없다. 보내지 않으면 모든 상태, 없는 값이면 400"
+          nullable: false
+          enum:
+          - "NOT_STARTED"
+          - "IN_PROGRESS"
+          - "PAUSED"
+          - "ENDED"
+        example: "PAUSED"
       responses:
         "200":
           description: "요청 성공"
@@ -14625,11 +14918,12 @@ paths:
                         title: "주간 회의"
                         createdAt: "2026-07-14T01:02:03Z"
                         updatedAt: "2026-07-14T01:02:03Z"
-                        meetingStatus: "IN_PROGRESS"
+                        meetingStatus: "PAUSED"
                         meetingStartedAt: "2026-07-14T01:02:03Z"
                         lastRecordedAt: "2026-07-14T01:02:03Z"
                         recordedDurationMs: 6500
-                        activeSessionStartedAt: "2026-07-14T01:02:03Z"
+                        activeSessionStartedAt: null
+                        pausedAt: "2026-07-14T01:02:03Z"
                         meetingStartedBy:
                           userId: "0HZX2K7M9Q4AC"
                           name: "홍길동"
@@ -32322,6 +32616,7 @@ components:
                 - "meetingStatus"
                 - "noteId"
                 - "participants"
+                - "pausedAt"
                 - "projectId"
                 - "projectName"
                 - "recordedDurationMs"
@@ -32479,6 +32774,13 @@ components:
                     type: "string"
                     description: "노트 수정 시각"
                     nullable: false
+                    example: "2026-07-14T01:02:03Z"
+                    format: "date-time"
+                  pausedAt:
+                    type: "string"
+                    description: "중지 시각. 실제로 녹음이 시작된 마지막 전사 세션의 종료 시각이고, 녹음 없이 끝난\
+                      \ 시도(READY 만료)는 세지 않는다. meetingStatus 가 PAUSED 가 아니면 null"
+                    nullable: true
                     example: "2026-07-14T01:02:03Z"
                     format: "date-time"
               nullable: false
@@ -33240,6 +33542,98 @@ components:
                     example: "WORKSPACE_INVITATION"
                     enum:
                     - "WORKSPACE_INVITATION"
+              nullable: false
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    NotificationSettingsResponse:
+      title: "NotificationSettingsResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "items"
+          - "muteAll"
+          - "muteEmail"
+          type: "object"
+          properties:
+            muteAll:
+              type: "boolean"
+              description: "선택 알림 모두 끄기. 켜져 있으면 선택 알림을 웹·메일 모두 받지 않는다"
+              nullable: false
+            muteEmail:
+              type: "boolean"
+              description: "선택 메일 모두 끄기. 켜져 있으면 선택 메일만 받지 않는다"
+              nullable: false
+            items:
+              type: "array"
+              description: "설정 화면의 종류별 줄. 설정을 공유하는 종류(자동 종료 안내)는 따로 나오지 않는다"
+              items:
+                required:
+                - "channels"
+                - "required"
+                - "type"
+                type: "object"
+                properties:
+                  channels:
+                    type: "array"
+                    description: "채널별 값. 늘 WEB·EMAIL 순서로 둘이다"
+                    items:
+                      required:
+                      - "channel"
+                      - "effective"
+                      - "enabled"
+                      - "provided"
+                      type: "object"
+                      properties:
+                        effective:
+                          type: "boolean"
+                          description: "전체 끄기까지 반영해 지금 실제로 받는가"
+                          nullable: false
+                        provided:
+                          type: "boolean"
+                          description: "이 종류를 이 채널로 보내는가. false 면 화면에 「—」"
+                          nullable: false
+                        channel:
+                          type: "string"
+                          description: "채널"
+                          nullable: false
+                          example: "EMAIL"
+                          enum:
+                          - "WEB"
+                          - "EMAIL"
+                        enabled:
+                          type: "boolean"
+                          description: "사용자의 선택. 고른 적이 없으면 기본값이다. 전체 끄기는 이 값을 지우지\
+                            \ 않고 가린다"
+                          nullable: false
+                    nullable: false
+                  type:
+                    type: "string"
+                    description: "알림 종류"
+                    nullable: false
+                    example: "MEETING_PAUSED_REMINDER"
+                    enum:
+                    - "WORKSPACE_INVITATION"
+                    - "MEETING_PAUSED_REMINDER"
+                    - "MEETING_AUTO_ENDED"
+                  required:
+                    type: "boolean"
+                    description: "필수 알림. 설정과 관계없이 항상 받고 바꿀 수 없다(잠금)"
+                    nullable: false
               nullable: false
           description: "성공 응답 데이터"
           nullable: false
@@ -38265,6 +38659,50 @@ components:
           nullable: false
           format: "int64"
           minimum: 1
+    UpdateNotificationMutesRequest:
+      title: "UpdateNotificationMutesRequest"
+      required:
+      - "muteAll"
+      - "muteEmail"
+      type: "object"
+      properties:
+        muteAll:
+          type: "boolean"
+          description: "선택 알림 모두 끄기"
+          nullable: false
+        muteEmail:
+          type: "boolean"
+          description: "선택 메일 모두 끄기"
+          nullable: false
+    UpdateNotificationPreferenceRequest:
+      title: "UpdateNotificationPreferenceRequest"
+      required:
+      - "channel"
+      - "enabled"
+      - "type"
+      type: "object"
+      properties:
+        channel:
+          type: "string"
+          description: "채널. 그 종류가 제공하지 않는 채널은 거절한다"
+          nullable: false
+          example: "EMAIL"
+          enum:
+          - "WEB"
+          - "EMAIL"
+        type:
+          type: "string"
+          description: "알림 종류. 필수 종류와 설정을 공유하는 종류는 거절한다"
+          nullable: false
+          example: "MEETING_PAUSED_REMINDER"
+          enum:
+          - "WORKSPACE_INVITATION"
+          - "MEETING_PAUSED_REMINDER"
+          - "MEETING_AUTO_ENDED"
+        enabled:
+          type: "boolean"
+          description: "받을지 여부"
+          nullable: false
     UpdateProjectTaskRequest:
       title: "UpdateProjectTaskRequest"
       required:

@@ -241,7 +241,7 @@ UTM은 우리가 직접 배포하는 링크에만 붙인다. 다른 서비스가
 
 ## 5. 이벤트 목록 (heymoa-server)
 
-브라우저가 볼 수 없는 순간이 있다. 회의 분석이 끝났는지, 화자 분리가 실패했는지, 브라우저를 닫은 뒤 녹음이 끊겼는지는 서버만 안다. 그런 사건 아홉 개를 heymoa-server `54c69353`(APP-1071)부터 PostHog로 보낸다.
+브라우저가 볼 수 없는 순간이 있다. 회의 분석이 끝났는지, 화자 분리가 실패했는지, 브라우저를 닫은 뒤 녹음이 끊겼는지는 서버만 안다. 그런 사건 아홉 개를 heymoa-server `54c69353`(APP-1071)부터 PostHog로 보낸다. 알림·메일 사건 세 개(PRO-67)는 APP-1308에서 이름과 속성 규칙만 등록했고, 보내는 자리는 각 기능 이슈가 만든다.
 
 정본: heymoa-server `core/.../shared/application/ProductEvent.kt`(이름 목록), 아래 「언제」 열의 클래스(보내는 자리), 설계는 [APP-1071 spec](../spec/APP-1071/spec.md).
 
@@ -256,12 +256,18 @@ UTM은 우리가 직접 배포하는 링크에만 붙인다. 다른 서비스가
 | `desktop_login_completed` | 데스크톱 앱 로그인 교환 성공 (`DesktopAuthHandler`) | 로그인한 사람 | — |
 | `agent_first_used` | 외부 AI 앱(MCP) 위임으로 처음 요청이 들어옴 (`ResolveAgentDelegationHandler.markUsed`). 위임 행을 잠근 채 `lastUsedAt`이 비어 있을 때 한 번만 | 위임한 사람 | `workspace_id` |
 | `invitation_email_sent` | 초대 메일 발송 성공 (`InvitationEmailConsumer`) | 초대한 사람 | `workspace_id` |
+| `meeting_paused_reminder_sent` | 중지 회의 리마인더 메일을 SES가 접수함(도착이 아니다). 등록만 됨, 보내는 자리는 PRO-67 리마인더 이슈 | 수신자 | `workspace_id`, `idle_days` (실제 중지 일수, 0 이상 정수), `late` (켜는 날 이미 지난 늦은 리마인더인가, boolean) |
+| `notification_mail_skipped` | 알림 메일을 건너뜀. 등록만 됨 | 수신자 | `kind` (메일 종류 enum의 소문자 이름), `reason` (`no_recipient` · `no_email` · `not_member` · `muted` · `opted_out` · `recipient_invalid` · `delivery_failed`) |
+| `email_unsubscribed` | 수신거부 토큰으로 설정이 바뀜. 등록만 됨 | 토큰의 사용자 | `kind` (메일 종류 enum의 소문자 이름), `via` (`link` · `one_click`) |
 
 - 지표와 잇는 법: [회의 결과 검토 완료율](../../../product/definition/metrics.md#제품-완성의-중심-지표)은 `meeting_analysis_completed`(`summary = true`)가 분모, 웹 `summary_confirmed`가 분자다. [초대 합류율](../../../product/definition/metrics.md#팀과-프로젝트-공간)의 분모는 `invitation_email_sent`다. 웹 `desktop_download_clicked` 다음 단계가 `desktop_login_completed`, 웹 `agent_connected`(동의) 다음 단계가 `agent_first_used`다.
 - `recording_interrupted`의 `reason = meeting_ended`는 녹음이 열린 채 「회의 종료」가 와서 서버가 닫은 것이다. 사고가 아니므로 끊김을 셀 때는 뺀다. 사유 값은 `TranscriptionSessionEndReason`을 소문자로 바꾼 것이다.
 - 분석 영역 일부만 실패한 것은 `meeting_analysis_failed`가 아니라 `meeting_analysis_completed`의 `failed_regions`로 본다.
 - 분석 · 화자 분리 · 녹음 사건에서 「누구로」의 사람이 없으면(요청자를 모르는 옛 요청 등) 회의를 시작한 사람으로 보내고, 그도 없으면 보내지 않는다.
 - 제안 단계와 달라진 것: `agent_first_tool_called`는 도구 호출 자리가 아니라 위임 사용 자리에서 세므로 `agent_first_used`로 이름을 바꿨고 `tool_name`은 뺐다. `note_id` · `delegation_id` · `default_workspace_id` · `elapsed_seconds` · `duration_ms`는 처리방침 7조가 적지 않은 식별자이거나 이번에 필요하지 않아 싣지 않는다.
+- **속성 검사(APP-1308).** 위 세 PRO-67 사건은 서버 코드가 속성 키 집합과 값 종류(enum 문자열 · 0 이상 개수 · boolean)를 정해 두고, 어긋나면 사건을 만들 때 실패한다. 키 이름에 `noteid` · `email` · `name` · `title`(밑줄·대소문자 무시)이 들어가면 모든 서버 사건에서 실패한다. `workspace_id`는 속성 맵이 아니라 사건의 워크스페이스 필드로 싣는다. `kind`의 값 목록은 정본에 없어 「소문자 snake_case 문자열」 규칙만 둔다.
+- `meeting_analysis_completed`의 `auto_ended` 속성은 아직 더하지 않았다. 자동 종료(APP-1316)가 없어 늘 `false`인 속성이 되므로, 자동 종료 이슈(PRO-67-I18)에서 더한다.
+- `notification_mail_skipped` · `email_unsubscribed`는 `workspace_id`가 없으면 시험 워크스페이스 거르기(`METRICS_TEST_WORKSPACE_IDS`)를 받지 못한다. 보내는 이슈가 워크스페이스를 아는 자리면 사건의 워크스페이스 필드를 채운다(PostHog에는 `workspace_id`로 나간다).
 
 웹과 겹쳐서 **서버에서 보내지 않는** 것: 요약 검토 완료(`summary_confirmed`), 초대 수락(`invite_accepted`), 웹에서 연결한 연동(`integration_connected`).
 
