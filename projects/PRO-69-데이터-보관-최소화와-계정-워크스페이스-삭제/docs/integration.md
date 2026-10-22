@@ -8,13 +8,13 @@
 |---|---|---|---|---|---|
 | Soniox(실시간 STT) | 실시간 음성, 회의 맥락 | 실시간은 저장 안 함 | 안 함 | 없음 | https://soniox.com/docs/security-and-privacy , https://soniox.com/policies/privacy-policy (2026-06-29) |
 | pyannote.ai | 합본 presigned URL | 입력 사본 없음, 결과 24시간 | 안 함 | 처리 지역 EU(사용자 확인) | https://docs.pyannote.ai/data-retention , https://www.pyannote.ai/privacy-policy |
-| OpenRouter | LLM 입력 전부 | 프롬프트 기본 저장 안 함, 메타데이터 기간 공개 안 됨 | 안 함 | 요청마다 `provider.zdr=true` | https://openrouter.ai/privacy (2026-08-31), https://openrouter.ai/docs/guides/features/zdr , https://openrouter.ai/docs/guides/privacy/data-collection |
+| OpenRouter | LLM 입력 전부 | 프롬프트 기본 저장 안 함, 메타데이터 기간 공개 안 됨 | 안 함 | 요청마다 `provider.zdr: true`·`provider.data_collection: "deny"`(계정 설정에 기대지 않음) | https://openrouter.ai/privacy (2026-08-31), https://openrouter.ai/docs/guides/features/zdr , https://openrouter.ai/docs/guides/privacy/data-collection |
 | └ OpenAI | 위와 같음 | 남용 감시 최대 30일, ZDR 목록에 없음 | 안 함 | `zdr=true`면 이 경로를 안 탄다 | https://openrouter.ai/api/v1/endpoints/zdr , https://developers.openai.com/api/docs/guides/your-data |
 | └ Azure | 위와 같음 | ZDR 목록에 있음 | 안 함 | — | https://openrouter.ai/provider/azure , https://learn.microsoft.com/en-us/azure/ai-foundry/responsible-ai/openai/data-privacy (2026-05-18) |
 | └ TypeSafe(Jev) | 전사 + 명제 판정 | ZDR 목록에 있음 | 안 함 | 처리방침 수탁 표에 추가 | https://openrouter.ai/provider/typesafe , https://typesafe.ai/legal/privacy-policy |
 | └ 웹 검색 | 모델이 만든 검색어 | 엔진 정책. Exa는 질의를 학습·개선에 사용 | 엔진별 | Exa로 가지 않게 엔진 고정 또는 웹 검색 끔. ZDR은 검색 도구에 적용되지 않는다 | https://openrouter.ai/docs/guides/features/server-tools/web-search , https://exa.ai/privacy-policy (2026-06-29) |
-| PostHog(US) | 화면 이벤트 | 1년, 줄일 수 없음 | **기본 사용** | 제품·모델 개발 옵트아웃 확인 | https://posthog.com/privacy , https://posthog.com/docs/data/events-retention.md |
-| GA4 | 페이지뷰·전환 | 2개월 또는 14개월 | 공유 설정에 따름 | 보존·공유 설정 확인 | https://support.google.com/analytics/answer/7667196 , https://support.google.com/analytics/answer/1011397 |
+| PostHog(US) | 화면 이벤트 | 1년, 줄일 수 없음 | **기본 사용** → AI 학습(데이터 사용) 옵션 끔(2026-10-22) | — | https://posthog.com/privacy , https://posthog.com/docs/data/events-retention.md |
+| GA4 | 페이지뷰·전환 | 2개월(2026-10-22 확인), 새 활동 시 재설정 끔 | 공유 설정에 따름 | — | https://support.google.com/analytics/answer/7667196 , https://support.google.com/analytics/answer/1011397 |
 
 ### 국외 이전 표용 법인 정보
 
@@ -70,3 +70,12 @@ sequenceDiagram
 | pyannote | dashboard.pyannote.ai processing-region | EU(확인 기록만) |
 
 결과는 1단계 이슈가 이 표 아래 「확인 결과」 절로 덧붙인다(값·확인일·확인자).
+
+### 확인 결과
+
+| 항목 | 값 | 확인일 · 확인자 |
+|---|---|---|
+| OpenRouter | 계정 설정을 확인 항목에서 뺐다. 요청 파라미터 `provider.zdr: true`·`provider.data_collection: "deny"`로 보장한다(I01) | 2026-10-22 · 사용자 결정 |
+| PostHog | AI 학습(데이터 사용) 옵션 끔 | 2026-10-22 · 사용자 |
+| GA4 | 이벤트·사용자 데이터 보관 2개월, 「새 활동 시 사용자 데이터 재설정」 끔 | 2026-10-22 · 사용자 |
+| pyannote | 처리 지역 EU | 2026-10-22 · 사용자 |

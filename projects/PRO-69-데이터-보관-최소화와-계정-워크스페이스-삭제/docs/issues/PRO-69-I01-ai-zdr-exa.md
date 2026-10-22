@@ -14,7 +14,7 @@ ai는 OpenRouter 요청에 공급자 허용 목록(`provider.only`)만 보내고
 
 ## 하는 것
 
-- [ ] 모든 추론·임베딩 요청에 `provider.zdr=true`를 싣는다(공통 요청 조립 한 곳)
+- [ ] 모든 추론·임베딩 요청에 `provider.zdr: true`와 `provider.data_collection: "deny"`를 싣는다(공통 요청 조립 한 곳). OpenRouter 계정 설정에 기대지 않고 요청 파라미터로 보장한다
 - [ ] Jev 판정 요청도 같은 조건을 싣거나, 실을 수 없으면 판정을 끄는 쪽을 spec에서 고른다
 - [ ] 웹 검색 엔진을 Exa로 가지 않게 고정한다. 고정할 수 없으면 웹 검색을 끈다
 - [ ] 켜기 전에 Azure·TypeSafe ZDR 경로의 용량과 지연을 확인한다(OpenAI 1차 경로가 빠진다)
@@ -29,7 +29,7 @@ ai는 OpenRouter 요청에 공급자 허용 목록(`provider.only`)만 보내고
 
 ## 완료 기준
 
-- [ ] 요청 조립 단위 테스트가 모든 경로(채팅·요약·임베딩·판정)에서 `zdr=true`를 확인한다
+- [ ] 요청 조립 단위 테스트가 모든 경로(채팅·요약·임베딩·판정)에서 `zdr: true`·`data_collection: "deny"`를 확인한다
 - [ ] 운영 OpenRouter 요청 로그에서 하루 동안 비 ZDR 엔드포인트와 Exa 검색이 0건이다
 - [ ] 배포 뒤 하루 LLM 오류율·지연이 평소 범위다(아니면 사람이 판단)
 - [ ] 실험 코드에서 운영 DB 연결 설정·워크스페이스 필터 없는 추출이 사라졌다(코드 검토)
