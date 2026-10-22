@@ -9733,6 +9733,17 @@ paths:
                           provided: true
                           enabled: false
                           effective: false
+                      - type: "INQUIRY_ANSWERED"
+                        required: false
+                        channels:
+                        - channel: "WEB"
+                          provided: true
+                          enabled: true
+                          effective: true
+                        - channel: "EMAIL"
+                          provided: true
+                          enabled: true
+                          effective: false
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -9805,6 +9816,17 @@ paths:
                         - channel: "EMAIL"
                           provided: true
                           enabled: false
+                          effective: false
+                      - type: "INQUIRY_ANSWERED"
+                        required: false
+                        channels:
+                        - channel: "WEB"
+                          provided: true
+                          enabled: true
+                          effective: true
+                        - channel: "EMAIL"
+                          provided: true
+                          enabled: true
                           effective: false
                     error: null
         "400":
@@ -9879,6 +9901,17 @@ paths:
                           provided: false
                           enabled: false
                           effective: false
+                        - channel: "EMAIL"
+                          provided: true
+                          enabled: true
+                          effective: true
+                      - type: "INQUIRY_ANSWERED"
+                        required: false
+                        channels:
+                        - channel: "WEB"
+                          provided: true
+                          enabled: true
+                          effective: true
                         - channel: "EMAIL"
                           provided: true
                           enabled: true
@@ -9983,6 +10016,7 @@ paths:
                           noteTitle: null
                           autoEnded: null
                           pausedBusinessDays: null
+                          feedbackId: null
                       unreadCount: 0
                       hasMore: false
                       nextCreatedAt: null
@@ -10896,6 +10930,17 @@ paths:
                         - channel: "EMAIL"
                           provided: true
                           enabled: false
+                          effective: false
+                      - type: "INQUIRY_ANSWERED"
+                        required: false
+                        channels:
+                        - channel: "WEB"
+                          provided: true
+                          enabled: true
+                          effective: true
+                        - channel: "EMAIL"
+                          provided: true
+                          enabled: true
                           effective: false
                     error: null
         "400":
@@ -15742,6 +15787,56 @@ paths:
                     data:
                       termId: "0K9GVJT2C4Q22"
                       term: "HeyMoa"
+                    error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/admin/feedbacks/{feedbackId}/answer:
+    put:
+      tags:
+      - "Feedbacks"
+      summary: "문의 답변 등록(운영자)"
+      description: "운영자가 문의에 답변을 등록한다. 다시 부르면 답변을 고치고 답변 시각을 새로 적는다. 처음 등록하면 사용자에게\
+        \ 알리고(인앱 알림·메일, 각각 사용자 알림 설정을 따른다), 고칠 때는 renotify 가 true 일 때만 다시 알린다. 로그인\
+        \ 사용자의 이메일이 운영자 목록에 없으면 문의가 없을 때와 같은 404 다."
+      operationId: "registerFeedbackAnswer"
+      parameters:
+      - name: "feedbackId"
+        in: "path"
+        description: "답변할 문의 식별자"
+        required: true
+        schema:
+          type: "string"
+          description: "답변할 문의 식별자"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AJ"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterFeedbackAnswerRequest"
+            examples:
+              registerFeedbackAnswer_Success:
+                value:
+                  answer: "왼쪽 위 녹음 버튼을 누르면 됩니다."
+                  renotify: false
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeedbackAnswerResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      feedbackId: "0HZX2K7M9Q4AJ"
+                      answeredAt: "2026-07-14T01:02:03Z"
+                      notified: true
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -29687,6 +29782,50 @@ components:
           type: "object"
           description: "실패 시 null인 응답 데이터"
           nullable: true
+    FeedbackAnswerResponse:
+      title: "FeedbackAnswerResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "answeredAt"
+          - "feedbackId"
+          - "notified"
+          type: "object"
+          properties:
+            notified:
+              type: "boolean"
+              description: "이번 등록이 알림을 냈는가. 실제 수신 여부는 사용자 알림 설정이 정한다"
+              nullable: false
+              example: true
+            answeredAt:
+              type: "string"
+              description: "답변 시각(DB 시계)"
+              nullable: false
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
+            feedbackId:
+              type: "string"
+              description: "문의 식별자"
+              nullable: false
+              example: "0HZX2K7M9Q4AJ"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
     FeedbackListResponse:
       title: "FeedbackListResponse"
       required:
@@ -30569,6 +30708,7 @@ components:
               - "ANALYSIS_READY"
               - "MEETING_PAUSED_REMINDER"
               - "MEETING_AUTO_ENDED"
+              - "INQUIRY_ANSWERED"
             autoEndActive:
               type: "boolean"
               description: "중지된 회의 자동 종료가 실제로 실행 중인가(실행 플래그 켜짐이고 시험 모드 아님). true 면\
@@ -33516,18 +33656,6 @@ components:
               nullable: false
               example: "주간 회의"
               maxLength: 200
-            activeSessionStartedAt:
-              type: "string"
-              description: "현재 ACTIVE 전사 세션의 시작 시각 (READY 또는 활성 세션이 없으면 null)"
-              nullable: true
-              example: "2026-07-14T01:02:03Z"
-              format: "date-time"
-            meetingStartedAt:
-              type: "string"
-              description: "최초 ACTIVE 전사 세션의 시작 시각 (한 번도 ACTIVE가 아니면 null)"
-              nullable: true
-              example: "2026-07-14T01:02:03Z"
-              format: "date-time"
             createdAt:
               type: "string"
               description: "노트 생성 시각"
@@ -33694,9 +33822,21 @@ components:
               nullable: false
               example: "2026-07-14T01:02:03Z"
               format: "date-time"
+            meetingStartedAt:
+              type: "string"
+              description: "최초 ACTIVE 전사 세션의 시작 시각 (한 번도 ACTIVE가 아니면 null)"
+              nullable: true
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
             meetingEndedAt:
               type: "string"
               description: "서버가 찍은 회의 종료 시각 (안 끝났으면 null)"
+              nullable: true
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
+            activeSessionStartedAt:
+              type: "string"
+              description: "현재 ACTIVE 전사 세션의 시작 시각 (READY 또는 활성 세션이 없으면 null)"
               nullable: true
               example: "2026-07-14T01:02:03Z"
               format: "date-time"
@@ -33986,6 +34126,10 @@ components:
                         description: "초대한 사용자 식별자(초대 알림). 이름은 싣지 않는다"
                         nullable: true
                         example: "0HZX2K7M9Q4AC"
+                      feedbackId:
+                        type: "string"
+                        description: "답변이 등록된 문의 식별자(문의 답변 알림)"
+                        nullable: true
                       noteId:
                         type: "string"
                         description: "노트 식별자(검토 결과 준비 알림)"
@@ -34021,6 +34165,7 @@ components:
                     - "noteTitle"
                     - "autoEnded"
                     - "pausedBusinessDays"
+                    - "feedbackId"
                   invitation:
                     required:
                     - "expiresAt"
@@ -34102,6 +34247,7 @@ components:
                     enum:
                     - "WORKSPACE_INVITATION"
                     - "ANALYSIS_READY"
+                    - "INQUIRY_ANSWERED"
               nullable: false
           description: "성공 응답 데이터"
           nullable: false
@@ -34192,6 +34338,7 @@ components:
                     - "ANALYSIS_READY"
                     - "MEETING_PAUSED_REMINDER"
                     - "MEETING_AUTO_ENDED"
+                    - "INQUIRY_ANSWERED"
                   required:
                     type: "boolean"
                     description: "필수 알림. 설정과 관계없이 항상 받고 바꿀 수 없다(잠금)"
@@ -37605,6 +37752,24 @@ components:
           enum:
           - null
           description: "성공 시 null인 오류 정보"
+    RegisterFeedbackAnswerRequest:
+      title: "RegisterFeedbackAnswerRequest"
+      required:
+      - "answer"
+      type: "object"
+      properties:
+        answer:
+          type: "string"
+          description: "답변. 앞뒤 공백을 뺀 길이가 1~3000자"
+          nullable: false
+          example: "왼쪽 위 녹음 버튼을 누르면 됩니다."
+          minLength: 1
+          maxLength: 3000
+        renotify:
+          type: "boolean"
+          description: "이미 답한 문의를 고칠 때 다시 알릴지. 기본 false. 처음 등록은 이 값과 관계없이 알린다"
+          nullable: false
+          example: false
     RelationAppendResultsResponse:
       title: "RelationAppendResultsResponse"
       required:
@@ -39293,6 +39458,7 @@ components:
           - "ANALYSIS_READY"
           - "MEETING_PAUSED_REMINDER"
           - "MEETING_AUTO_ENDED"
+          - "INQUIRY_ANSWERED"
         enabled:
           type: "boolean"
           description: "받을지 여부"
