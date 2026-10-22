@@ -17,6 +17,7 @@
 | [`integration.md`](integration.md) | 외부 사업자의 보관·학습 정책(출처·확인일), 무보관 강제, 사람이 확인할 계정 설정 |
 | [`rollout.md`](rollout.md) | 단계 1→4와 후속 운영 보안을 어떤 조건으로 켜고 무엇을 되돌릴 수 없는가 |
 | [`risks.md`](risks.md) | 위험과 열린 결정 |
+| [`policy-diff.md`](policy-diff.md) | 처리방침·약관이 무엇을 어떻게 바꿨는가(변경 전후 대조표, 시행 전에 채울 값) |
 | [`customer-reply.md`](customer-reply.md) | 차다인 님 문의 답변 초안(2단계 뒤 발송) |
 | [`issue-map.md`](issue-map.md) | 이슈가 어느 단계에 속하고 어떤 선행 관계를 갖는가 |
 
