@@ -43,6 +43,7 @@ PostHog는 브라우저가 보내는 이벤트만 받는다. 브라우저가 볼
 | `meeting_paused_reminder_sent` | (PRO-67, APP-1308 등록) 중지 회의 리마인더를 SES가 접수했을 때 | 수신자 | `workspace_id`, `idle_days`, `late` |
 | `notification_mail_skipped` | (PRO-67, APP-1308 등록) 알림 메일을 건너뛰었을 때 | 수신자 | `kind`, `reason` (`no_recipient` · `no_email` · `not_member` · `muted` · `opted_out` · `recipient_invalid` · `delivery_failed`) |
 | `email_unsubscribed` | (PRO-67, APP-1308 등록) 수신거부 토큰으로 설정이 바뀌었을 때 | 토큰의 사용자 | `kind`, `via` (`link` · `one_click`) |
+| `notification_created` | (PRO-67, APP-1338 등록) 웹 알림 행을 만들었을 때 (`NotificationDispatcher`) | 수신자 | `workspace_id`, `type` (`workspace_invitation` · `analysis_ready`) |
 
 - `meeting_analysis_completed`는 분석 단계(`stage`)마다 한 번씩 난다. 요약 단계 · 항목 보강 · 관계 재시도가 따로 오기 때문이다. 「분석 결과가 생성된 회의」를 셀 때는 요약 단계(`SUMMARY_FIRST`)만 고른다. 중복 콜백은 지금 코드가 이미 걸러 한 번만 난다.
 - 화자 분리 실패 사유는 지금 한국어 자유문(`failureReason`)이라 그대로 보내지 않는다. 이벤트에는 실패 자리마다 정한 코드만 싣는다: `vendor_failed`(업체 상태 실패), `no_audio_plan`(합칠 오디오 계획 없음), `assembly_failed`(합본 실패), `stale`(오래 멈춘 잡 정리).
