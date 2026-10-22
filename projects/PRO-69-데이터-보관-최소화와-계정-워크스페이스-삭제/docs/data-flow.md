@@ -12,7 +12,7 @@
 | 프로젝트 단위 지식 | ai | ai DB | — | 워크스페이스 단위 삭제 메시지(신규) |
 | 개인 채팅 | server·ai | server DB + ai 체크포인트 | — | 탈퇴(`USER_DELETED`) → 채팅 삭제 메시지(신규) |
 | 사용자 개인 데이터 | 로그인·설정 | server DB | PostHog(distinct_id = userId) | `USER_DELETED`. PostHog는 지우지 않는다 |
-| 팀 기록 속 탈퇴자 | — | `workspace_members`(LEFT) 표시 이름 | — | 워크스페이스 삭제 때 |
+| 팀 기록 속 나간·탈퇴한 사람 | — | 기록 행은 그대로, 이름은 `users.name`(멤버 행은 지움) | — | 워크스페이스 삭제 때 |
 | 재삭제 목록(후속) | 삭제 완료 시 | S3 별도 접두어(RDS 밖) | — | 백업 보존 기간이 지나면 지운다(기간은 spec) |
 
 ## 흐름
@@ -32,12 +32,13 @@ flowchart LR
 
 ## 탈퇴 때 사용자 데이터 처리
 
-`users` 행은 남기고(FK 보존) 개인 데이터를 지우는 가명화다. 문서·고지에서 「익명화」라고 쓰지 않는다.
+`users` 행은 남기고(FK 보존) 이름 외 개인 데이터를 지우는 가명화다. 문서·고지에서 「익명화」라고 쓰지 않는다.
 
 | 데이터 | 처리 |
 |---|---|
 | `users` 이메일 | 고유한 자리표시 주소로 바꾼다(`uk_users_email_lower` 때문) |
-| `users` 이름·사진 | 지운다. 팀 기록은 멤버 행의 표시 이름을 쓴다 |
+| `users` 이름 | 남긴다. 팀 기록의 이름은 이것으로 보인다 |
+| `users` 사진 | 지운다 |
 | `accounts`·`sessions`·`desktop_auth_flows` | 지운다 |
 | 개인 채팅·채팅 승인 | 지우고 ai에 채팅 삭제를 보낸다 |
 | 알림·알림 설정·선호 | 그 사용자의 것을 지운다(노트 삭제 때는 알림을 지우지 않는다, PRO-67) |
@@ -47,7 +48,7 @@ flowchart LR
 | 피드백·문의 | 남긴다(문의 처리 기록, 탈퇴 뒤 1년 제안, 처리방침 고지) |
 | 로그인 기록(사용자 ID·일시) | 3개월까지 남긴다 |
 | 혼자 쓰던 워크스페이스 | 워크스페이스 삭제 상태 기계로 넘긴다 |
-| 팀 워크스페이스 멤버 행 | `LEFT` + 표시 이름 고정 |
+| 팀 워크스페이스 멤버 행 | 지운다(워크스페이스 표시 이름도 함께 사라진다) |
 
 FK 없이 사용자 id를 든 열은 지울지 남길지 spec에서 표로 확정한다. 백엔드 검토가 찾은 목록: `paused_meeting_followups.recipient_user_id`, `desktop_auth_flows.user_id`, `note_result_mails.user_id·requested_by`, `note_share_mails.requested_by`, 회의·프로젝트 분석 요청의 `requested_by`, `project_tasks`·`revisions`·`review_items.assignee_id`, `meeting_reviews.authored_by_user_id`, `note_agendas.created_by`, context `actor_id`, ai `chat_turn_fences`.
 

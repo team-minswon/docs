@@ -17,7 +17,6 @@
 | server → PostHog | `account_deleted` | 속성: 사유 코드(고르지 않으면 없음), 가입 후 경과 일수. 자유 입력은 보내지 않는다 | 신규 제품 이벤트 |
 | web → server | 재로그인 시작·증명 발급 | Google `prompt=login` + `max_age`, ID 토큰 `auth_time` 검사 뒤 짧은 수명의 증명. 방식은 spec | 신규 |
 | web → server | 노트 삭제 | ADMIN 아니면 403 | **동작 변경**. web 화면이 먼저 버튼을 숨겨야 한다 |
-| web ← server | 멤버·화자·참석자 응답 | 멤버 상태(`ACTIVE`/`LEFT`)와 표시 이름 | 필드 추가, 호환 |
 | web ← server | 모든 인증 API | 삭제된 사용자의 토큰은 401 | 기존 코드, 호환 |
 | server 내부 | `USER_DELETED`, `WORKSPACE_DELETED`, 녹음 전용 삭제 이벤트(이름 제안: `NOTE_RECORDING_PURGE`) | 아웃박스 이벤트 | 내부 |
 | server → ai | 워크스페이스 단위 삭제(프로젝트 포함) | ai가 `project_knowledge_*`, `project_analysis_runs`, `relation_events`, `agenda_index` 등 프로젝트·워크스페이스 단위 행을 지운다 | 신규 메시지. ai 소비자 먼저 배포 |
