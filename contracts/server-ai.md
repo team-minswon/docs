@@ -1,6 +1,6 @@
 # server ↔ ai 인터페이스
 
-> 갱신일 **2026-10-19** · 기준: [openapi3-ai.yml](specs/openapi3-ai.yml) · [asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) · [openapi3-server.yml](specs/openapi3-server.yml)
+> 갱신일 **2026-10-23** · 기준: [openapi3-ai.yml](specs/openapi3-ai.yml) · [asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) · [openapi3-server.yml](specs/openapi3-server.yml)
 > 공통 규칙(인증·오류·식별자·시간)은 [common-conventions.md](common-conventions.md)에 있다.
 > 흐름의 시퀀스 원문은 [agent-chat-flow.md](agent-chat-flow.md)가 정본이다. 여기서는 **경계 규칙만** 적는다.
 
@@ -21,13 +21,14 @@ flowchart LR
     S -->|"① POST /internal/v1/analyses<br/>전사 push · 인증 없음"| A
     S -->|"② POST .../agent-chats/{chatId}/messages<br/>SSE 응답 · 인증 없음"| A
     S -->|"③ POST .../approvals/{approvalId}<br/>interrupt 재개 · 인증 없음"| A
+    S -->|"⑦ POST .../{대상}/search<br/>외부 에이전트 검색 · X-Internal-Token"| A
     A -->|"④ 분석 결과 callback<br/>X-Internal-Token"| F
     A -->|"⑤ 컨텍스트 pull (매 턴)<br/>X-Internal-Token"| F
     A -->|"⑥ 실시간 분류 — 전사 pull·apply·피드<br/>X-Internal-Token"| F
     F --> S
 ```
 
-**server → ai 3경로는 인증이 없고, ai → server(callback·컨텍스트 pull·실시간 분류)는 전부 인증이 있다.** 이 비대칭이 §4다.
+**server → ai 는 경로마다 다르다.** 검색 경로(⑦)는 처음부터 토큰을 요구하고, 기존 경로(①~③)는 ai 설정을 켤 때만 요구한다. ai → server(callback·컨텍스트 pull·실시간 분류)는 전부 인증이 있다. §4.
 
 ### 1. 분석 — 202 + callback
 
@@ -107,16 +108,17 @@ APP-1159의 준비 브랜치는 기존 v1 pull과 Graph 계약을 보존하고 `
 
 옛 content·createdBy 기반 사전 안건 채팅 CRUD는 제거하고 정본 GET/PUT는 보존한다. 배포 전 실제 AI 이미지에서 옛 도구 제거 여부를 확인한다. 기존 SHA의 pair/HTTP 결과는 새 준비 SHA의 소비 검증을 대신하지 않는다.
 
-### 4. 인증 비대칭
+### 4. 인증 — 검색은 필수, 기존 경로는 켤 때부터
 
 | 방향 | 인증 | 확인된 사실 |
 |---|---|---|
 | ai → server `/internal/**` | `X-Internal-Token` 공유 시크릿 | 필터가 **경로 단위·기본 차단**이라 새 internal 경로가 자동 보호된다 (APP-122) |
-| server → ai | **없음** | server의 세 클라이언트(채팅 SSE·승인 재개·분석 디스패치) 어디에도 헤더를 붙이는 코드가 없다. 네트워크 격리가 유일한 경계다 |
+| server → ai 검색 경로 넷 | 같은 헤더·같은 시크릿, **항상** | 없거나 틀리면 401 `UNAUTHORIZED`. ai 에 시크릿이 설정되지 않아도 401 (APP-1367) |
+| server → ai 기존 경로(채팅·승인 재개·프롬프트) | 같은 헤더, ai 의 `INTERNAL_AUTH_ENFORCED` 를 켤 때만 | 기본 꺼짐. 꺼져 있는 동안 헤더 없는 호출을 `heymoa.internal_auth.rejected{blocked=false}` 로 센다. server 의 클라이언트는 아직 헤더를 싣지 않는다 |
 
-**코드와 계약은 일치한다** — 양쪽 다 "헤더 없음"이다. 다만 계약 파일이 스스로 이를 **미결로 등재**했다 ([openapi3-ai.yml](specs/openapi3-ai.yml) `info.description`).
-
-**대칭으로 바꾼다면 양쪽을 같은 변경으로 맞춰야 한다.** server의 세 클라이언트가 헤더를 실기 전에 ai에서 검증을 켜면 **모든 호출이 401이 되고 분석과 채팅이 전부 죽는다.**
+**켜는 순서가 계약이다.** server(와 lab)가 헤더를 싣고 위 지표가 0 이 된 뒤에 ai 에서 켠다. 먼저 켜면
+**채팅과 승인 재개가 전부 401 이 된다.** 기존 경로의 응답 목록에 401 은 켤 때 계약에 함께 적는다.
+이 비대칭은 [APP-500](https://linear.app/minswon/issue/APP-500) 이 구멍으로 등재했던 것이다.
 
 ### 5. 스트림 종료 — 이 구간에서는 계약 위반이다
 
