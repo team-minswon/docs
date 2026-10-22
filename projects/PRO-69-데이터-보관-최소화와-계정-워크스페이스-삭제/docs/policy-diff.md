@@ -3,20 +3,24 @@
 > 이슈: [APP-1385](https://linear.app/minswon/issue/APP-1385) · 근거: [`baseline.md`](baseline.md), [`integration.md`](integration.md), [`legal-reference.md`](legal-reference.md), PRD 「보관 결정」
 
 - 변경 전: 2026-10-22 시행본(heymoa-web `content/legal/{privacy,terms}/2026-10-22.json`, 고정 주소 `/privacy/2026-10-22`·`/terms/2026-10-22`).
-- 변경 후: heymoa-web `messages/ko/legal.json`(영어 참고 번역 `messages/en/legal.json`), 로컬 `dev` `dc03f00b`(push 전).
+- 변경 후: heymoa-web `messages/ko/legal.json`(영어 참고 번역 `messages/en/legal.json`), 로컬 `dev` `dc03f00b`·`4769c2b2`(push 전).
 - 공고일·시행일: **미정.** 탈퇴·워크스페이스 삭제·음성 자동 삭제가 운영에 나가는 날 시행한다. 날짜는 `lib/page-dates.ts`의 `LEGAL_CURRENT` 한 곳에서 정하고, server 동의 버전(`CONSENT_PRIVACY_VERSION`·`CONSENT_TERMS_VERSION`)을 시행일과 같은 문자열로 올린다. 약관은 공고일과 시행일 사이를 7일 이상(불리한 변경이 있으므로 30일 권장) 둔다.
 - 이 표는 처리방침 제12조가 약속한 「중요한 변경의 변경 전후 대조표」로 공지에 그대로 쓸 수 있게 썼다.
 
-## 시행 전에 채울 값
+## 채운 값 (2026-10-23)
 
-| 자리표시 | 위치 | 누가 |
+| 칸 | 값 | 근거 |
 |---|---|---|
-| `{보호책임자 성명}`·`{보호책임자 직책}`·`{보호책임자 연락처}` | 처리방침 제10조 | 사용자 |
-| `{동의 기록 보관 기간}` | 처리방침 제6조 표 | 사용자 결정(탈퇴 후 몇 년) |
-| OpenRouter 연락처·처리 기록 보관 기간, OpenAI 연락처, Google 연락처 | 처리방침 제7조 카드 | 공식 페이지 재확인 |
-| Vercel 접속·성능 지표 보관 기간, Slack 보관 기간 | 처리방침 제7조 카드 | 계정 설정 확인 |
+| 보호책임자(제10조) | 김민수 · 대표 · team.minswon@gmail.com (영어판 Minsu Kim · CEO) | 사용자 |
+| 동의 기록 보관(제6조) | 탈퇴 후 1년 | 사용자 결정 |
+| OpenRouter 연락처 | privacy@openrouter.ai | openrouter.ai/privacy 의 메일 링크(화면 문자는 난독화, 링크 주소를 읽음) |
+| OpenRouter 처리 기록 보관 | **기간 비공개 → 「OpenRouter 처리방침에 따름」** | 같은 문서 「reasonably necessary」 |
+| OpenAI 연락처 | dsar@openai.com | OpenAI 도움말·캘리포니아 보고 페이지(처리방침 본문은 403으로 직접 확인 못 함) |
+| Google 연락처 | 문의 양식(support.google.com/policies) | policies.google.com/privacy 「contact us」 링크 |
+| Vercel 접속 지표 | **최소 1개월, 그 뒤 「Vercel 처리방침에 따름」** | Web Analytics Hobby 보고 기간 1개월(보장 기간, 더 길게 둘 수 있음) |
+| Slack 보관 | **「무료 요금제 보관 설정(90일 또는 1년)에 따름」** | Slack 도움말. 우리 워크스페이스가 어느 쪽인지는 미확인 |
 
-영어판은 같은 자리에 `{privacy officer name}`·`{to be confirmed}` 등이 있다.
+굵게 쓴 칸은 숫자를 찾지 못해 안전한 문구로 둔 곳이다. 본문에 `{…}` 자리표시가 남으면 web 테스트가 실패한다.
 
 ## 개인정보 처리방침
 
