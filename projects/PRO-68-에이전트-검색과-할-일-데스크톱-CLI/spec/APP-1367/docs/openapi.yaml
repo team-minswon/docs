@@ -1,0 +1,190 @@
+# 검토용 제안이다. 정본은 contracts/specs/openapi3-ai.yml 이고, 구현이 끝나면 그쪽으로 옮긴다.
+# 이번 변경을 검토하는 데 필요한 경로와 스키마만 담는다.
+openapi: "3.1.0"
+info:
+  title: "Heymoa AI Internal API — APP-1367 제안"
+  version: "3.6.0-proposal"
+components:
+  securitySchemes:
+    InternalToken:
+      type: "apiKey"
+      in: "header"
+      name: "X-Internal-Token"
+      description: |
+        ai → server 와 같은 공유 시크릿이다. 검색 경로는 항상 요구한다.
+        기존 경로는 ai 설정으로 켤 때만 요구하고, 기본값은 꺼짐이다. `/health` 는 요구하지 않는다.
+  schemas:
+    Query:
+      type: "string"
+      minLength: 1
+    Limit:
+      type: "integer"
+      minimum: 1
+      description: "최대 개수. 생략하면 ai 정책의 기본값, 정책 상한을 넘으면 400이다."
+    Rank:
+      type: "integer"
+      minimum: 1
+      description: "이 경로 결과 안의 순위. 다른 대상의 순위와 비교하지 않는다."
+    NoteScopedSearchRequest:
+      type: "object"
+      required: ["query", "noteIds"]
+      properties:
+        query: { $ref: "#/components/schemas/Query" }
+        noteIds:
+          type: "array"
+          minItems: 1
+          items: { type: "string" }
+          description: "이 노트들 안에서만 찾는다. ai 는 넓히지 않는다."
+        limit: { $ref: "#/components/schemas/Limit" }
+    KnowledgeSearchRequest:
+      type: "object"
+      required: ["query", "projectIds"]
+      properties:
+        query: { $ref: "#/components/schemas/Query" }
+        projectIds:
+          type: "array"
+          minItems: 1
+          items: { type: "string" }
+          description: "이 프로젝트들의 승인된 지식 안에서만 찾는다."
+        limit: { $ref: "#/components/schemas/Limit" }
+    TranscriptSearchResponse:
+      type: "object"
+      required: ["items"]
+      properties:
+        items:
+          type: "array"
+          items:
+            type: "object"
+            required: ["rank", "noteId", "startMs", "text"]
+            properties:
+              rank: { $ref: "#/components/schemas/Rank" }
+              noteId: { type: "string" }
+              startMs: { type: "integer", minimum: 0 }
+              text: { type: "string", description: "ai 가 색인한 전사 조각" }
+    ProposalSearchResponse:
+      type: "object"
+      required: ["items"]
+      properties:
+        items:
+          type: "array"
+          items:
+            type: "object"
+            required: ["rank", "noteId", "proposalId", "revision"]
+            properties:
+              rank: { $ref: "#/components/schemas/Rank" }
+              noteId: { type: "string" }
+              proposalId: { type: "string" }
+              revision: { type: "integer", minimum: 1 }
+    AgendaSearchResponse:
+      type: "object"
+      required: ["items"]
+      properties:
+        items:
+          type: "array"
+          items:
+            type: "object"
+            required: ["rank", "noteId", "agendaId"]
+            properties:
+              rank: { $ref: "#/components/schemas/Rank" }
+              noteId: { type: "string" }
+              agendaId: { type: "string" }
+    KnowledgeSearchResponse:
+      type: "object"
+      required: ["items"]
+      properties:
+        items:
+          type: "array"
+          items:
+            type: "object"
+            required: ["rank", "projectId", "itemId", "revision"]
+            properties:
+              rank: { $ref: "#/components/schemas/Rank" }
+              projectId: { type: "string" }
+              itemId: { type: "string" }
+              revision: { type: "integer", minimum: 1 }
+  responses:
+    BadRequest:
+      description: "범위가 비었거나 limit 이 상한을 넘음"
+    Unauthorized:
+      description: "토큰이 없거나 틀림. ai 에 시크릿이 설정되지 않아도 401이다"
+    Unavailable:
+      description: "이 대상의 검색을 지금 쓸 수 없음. 빈 결과로 바꾸지 않는다"
+security:
+  - InternalToken: []
+paths:
+  /internal/v1/transcripts/search:
+    post:
+      tags: ["Searches"]
+      summary: "노트 범위 안의 전사 검색 (의미·키워드 하이브리드)"
+      operationId: "searchTranscripts"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NoteScopedSearchRequest" }
+      responses:
+        "200":
+          description: "순위순 전사 조각"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TranscriptSearchResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /internal/v1/proposals/search:
+    post:
+      tags: ["Searches"]
+      summary: "노트 범위 안의 명제 검색"
+      operationId: "searchProposals"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NoteScopedSearchRequest" }
+      responses:
+        "200":
+          description: "순위순 명제 ID와 판"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProposalSearchResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /internal/v1/agendas/search:
+    post:
+      tags: ["Searches"]
+      summary: "노트 범위 안의 안건 검색"
+      operationId: "searchAgendas"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NoteScopedSearchRequest" }
+      responses:
+        "200":
+          description: "순위순 안건 ID"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgendaSearchResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /internal/v1/knowledge/search:
+    post:
+      tags: ["Searches"]
+      summary: "프로젝트 범위 안의 승인된 지식 검색 (surface·semantic 순위 합치기)"
+      operationId: "searchKnowledge"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/KnowledgeSearchRequest" }
+      responses:
+        "200":
+          description: "순위순 지식 항목 ID와 판"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeSearchResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "503": { $ref: "#/components/responses/Unavailable" }
