@@ -28,14 +28,14 @@ flowchart LR
         I05["I05 · 문의 답변 발송 (docs·사람)"]
     end
     subgraph G3["3 · 삭제 기능"]
-        I06["I06 · 활성 멤버 필터·노트 삭제 관리자 전용 (server)"]
+        I06["I06 · 노트 삭제 관리자 전용·탈퇴자 메일 제외 (server)"]
         I07["I07 · 즉시 접근 차단·재로그인 (server)"]
         I08["I08 · ai 삭제 계약 (ai)"]
         I09["I09 · 워크스페이스 삭제 (server)"]
         I10["I10 · 계정 탈퇴 API (server)"]
         I11["I11 · 탈퇴 개인 데이터 정리·로그인 기록 (server)"]
         I12["I12 · 탈퇴·워크스페이스 삭제 화면 (web)"]
-        I13["I13 · 관리자 전용 표시·탈퇴함 (web)"]
+        I13["I13 · 노트 삭제 관리자 전용 표시 (web)"]
     end
     subgraph G4["4 · 처리방침"]
         I14["I14 · 처리방침·약관·도움말·이용 통계 제거 (web)"]
@@ -57,7 +57,6 @@ flowchart LR
     I10 --> I11
     I09 --> I12
     I10 --> I12
-    I06 --> I13
     I01 --> I14
     I02 --> I14
     I03 --> I14
@@ -75,20 +74,20 @@ flowchart LR
 | [`PRO-69-I03`](issues/PRO-69-I03-server-audio-purge.md) | 2 · 음성 남기지 않기 | 회의 음성 삭제 — 화자 분리 종결 뒤 녹음 전용 삭제 · 기존 음성 일괄 삭제 | heymoa-server | 없음 | [APP-1374](https://linear.app/minswon/issue/APP-1374) |
 | [`PRO-69-I04`](issues/PRO-69-I04-ops-audio-lifecycle-policy.md) | 2 · 음성 남기지 않기 | heymoa-audio 음성 30일 수명주기와 버킷 정책 강화 | 운영 설정 · 에이전트(사람 승인 뒤 AWS CLI 적용) | 없음 | [APP-1375](https://linear.app/minswon/issue/APP-1375) |
 | [`PRO-69-I05`](issues/PRO-69-I05-docs-customer-reply.md) | 2 · 음성 남기지 않기 | 차다인 님 문의 답변 발송 | docs · 사람(발송) | I01, I02, I03, I04 | [APP-1376](https://linear.app/minswon/issue/APP-1376) |
-| [`PRO-69-I06`](issues/PRO-69-I06-server-member-status-admin-delete.md) | 3 · 삭제 기능 | 활성 멤버 공용 필터와 노트 삭제 관리자 전용 | heymoa-server | 없음 | [APP-1377](https://linear.app/minswon/issue/APP-1377) |
+| [`PRO-69-I06`](issues/PRO-69-I06-server-admin-note-delete.md) | 3 · 삭제 기능 | 노트 삭제 관리자 전용과 탈퇴자 메일 수신 제외 | heymoa-server | 없음 | [APP-1377](https://linear.app/minswon/issue/APP-1377) |
 | [`PRO-69-I07`](issues/PRO-69-I07-server-access-revocation.md) | 3 · 삭제 기능 | 탈퇴·삭제 즉시 접근 차단 — 토큰·세션 무효화 한 곳 · 실시간 연결 종료 · Google 재로그인 확인 | heymoa-server | 없음 | [APP-1378](https://linear.app/minswon/issue/APP-1378) |
 | [`PRO-69-I08`](issues/PRO-69-I08-ai-deletion-consumers.md) | 3 · 삭제 기능 | ai 데이터 삭제 계약 — 워크스페이스 · 프로젝트 · 채팅 단위 삭제 소비 | heymoa-ai | 없음 | [APP-1379](https://linear.app/minswon/issue/APP-1379) |
 | [`PRO-69-I09`](issues/PRO-69-I09-server-workspace-deletion.md) | 3 · 삭제 기능 | 워크스페이스 삭제 — 삭제 상태 기계 · 비동기 삭제 · 삭제 API · 초대 수락 락 | heymoa-server | I06, I07, I08 | [APP-1380](https://linear.app/minswon/issue/APP-1380) |
 | [`PRO-69-I10`](issues/PRO-69-I10-server-account-withdrawal-api.md) | 3 · 삭제 기능 | 계정 탈퇴 API — 워크스페이스별 나가기 · 관리자 넘기기 · 삭제 | heymoa-server | I06, I07, I09 | [APP-1381](https://linear.app/minswon/issue/APP-1381) |
 | [`PRO-69-I11`](issues/PRO-69-I11-server-user-deleted-cleanup.md) | 3 · 삭제 기능 | 탈퇴 사용자 개인 데이터 정리와 남길 기록 — USER_DELETED 처리 · 로그인 기록 3개월 | heymoa-server | I08, I10 | [APP-1382](https://linear.app/minswon/issue/APP-1382) |
 | [`PRO-69-I12`](issues/PRO-69-I12-web-deletion-screens.md) | 3 · 삭제 기능 | 계정 탈퇴 · 워크스페이스 삭제 화면과 삭제 뒤 착지 | heymoa-web | I09, I10 | [APP-1383](https://linear.app/minswon/issue/APP-1383) |
-| [`PRO-69-I13`](issues/PRO-69-I13-web-admin-note-delete-left-member.md) | 3 · 삭제 기능 | 노트 삭제 관리자 전용 표시와 「탈퇴함」 멤버 표시 | heymoa-web | I06 | [APP-1384](https://linear.app/minswon/issue/APP-1384) |
+| [`PRO-69-I13`](issues/PRO-69-I13-web-admin-note-delete.md) | 3 · 삭제 기능 | 노트 삭제 관리자 전용 표시 | heymoa-web | 없음 | [APP-1384](https://linear.app/minswon/issue/APP-1384) |
 | [`PRO-69-I14`](issues/PRO-69-I14-web-privacy-policy-rewrite.md) | 4 · 처리방침 | 처리방침 · 약관 · 도움말 다시 쓰기와 「이용 통계 보내기」 제거 | heymoa-web | I01, I02, I03, I04, I09, I11 | [APP-1385](https://linear.app/minswon/issue/APP-1385) |
 | [`PRO-69-I15`](issues/PRO-69-I15-ops-security-followups.md) | 후속 | 후속 운영 보안 — CloudTrail · GuardDuty · RDS 비밀 회전·삭제 보호 · /internal ALB 차단 | 운영 설정 · 에이전트(사람 승인 뒤 AWS CLI 적용) | 없음 | [APP-1386](https://linear.app/minswon/issue/APP-1386) |
 
 ## 배포 순서 메모
 
-- I06의 노트 삭제 403은 I13(web 숨김)이 배포된 뒤 켠다. 관계로 걸지 않는다(I13이 I06의 멤버 상태 응답을 먼저 쓴다).
+- I06의 노트 삭제 403은 I13(web 숨김)이 배포된 뒤 켠다. 관계로 걸지 않는다(I13이 먼저 나가야 하는 배포 순서라서).
 - I08(ai 소비)은 I09·I11의 server 발행보다 먼저 운영에 나간다.
 - I03의 기존 음성 일괄 삭제는 직후 삭제가 운영에 나간 뒤 한 번 돌린다.
 
