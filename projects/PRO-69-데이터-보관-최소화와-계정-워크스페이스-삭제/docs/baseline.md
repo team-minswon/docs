@@ -41,9 +41,9 @@
 | S3 `heymoa-audio` 수명주기 | `share-mails/` 30일 규칙 하나. 음성·미완료 멀티파트 규칙 없음 | `get-bucket-lifecycle-configuration` | 실측 |
 | 화자 분리 전달 | pyannote에 1시간짜리 presigned URL | 코드 | 코드 |
 | S3 `heymoa-prod-benchmarks` | 버전 관리 + 버전 삭제 거부 정책, SSO 역할만. 내용은 런칭 전 팀 회의(사용자 확인) | `get-bucket-policy` | 실측·문서 |
-| CloudWatch 앱 로그 | `/ecs/heymoa-server`·`/ecs/heymoa-ai` 30일 | `logs describe-log-groups` | 실측 |
-| RDS 로그 | `/aws/rds/instance/heymoa-postgres/postgresql` 90일, 바인드 값 안 남김 | 같음 | 실측 |
-| Valkey 로그 | 90일로 전달받음 | 조사 자료에 없음 | 미확인 |
+| CloudWatch 앱 로그 | `/ecs/heymoa-server`·`/ecs/heymoa-ai` 30일, Container Insights 30일 | `logs describe-log-groups`(2026-10-22) | 실측 |
+| RDS 로그 | `/aws/rds/instance/heymoa-postgres/postgresql` 90일, 바인드 값 안 남김 | 같음(2026-10-22) | 실측 |
+| Valkey 로그 | engine-log·slow-log 90일 | `logs describe-log-groups`(2026-10-22) | 실측 |
 | Valkey `heymoa-valkey` | 저장·전송 암호화 켬, AUTH 토큰 하나, 스냅샷 0 | `elasticache describe-*` | 실측 |
 | Grafana Cloud | 약 14일, 일본 리전 | 이전 기록 | 문서 |
 | CloudTrail | trail 없음(기본 90일 이벤트 기록만) | `cloudtrail describe-trails` = [] | 실측 |

@@ -23,7 +23,7 @@ stateDiagram-v2
     ACTIVE --> DELETING: 삭제 요청(락 안, 녹음 중 아님, 대기 초대 만료)
     ACTIVE --> ACTIVE: 녹음 중 → 거절
     DELETING --> DELETING: 노트별 삭제(노트당 트랜잭션, 재시작 가능)
-    DELETING --> [*]: 프로젝트·워크스페이스 행 삭제 + ai 워크스페이스 이벤트 + 재삭제 목록 기록
+    DELETING --> [*]: 프로젝트·워크스페이스 행 삭제 + ai 워크스페이스 이벤트 
 ```
 
 탈퇴 요청 한 트랜잭션에서 하는 일(순서는 spec이 정한다):

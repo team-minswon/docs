@@ -24,7 +24,7 @@ dependsOn: []
 ## 안 하는 것
 
 - 코드 변경: I01
-- Vercel·Slack·Grafana 설정: 처리방침에 필요하면 I28에서 확인
+- Vercel·Slack·Grafana 설정: 처리방침에 필요하면 I14에서 확인
 
 ## 완료 기준
 

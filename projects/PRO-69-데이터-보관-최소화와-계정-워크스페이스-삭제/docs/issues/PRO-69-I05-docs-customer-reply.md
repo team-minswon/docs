@@ -1,13 +1,13 @@
 ---
-draftId: PRO-69-I09
+draftId: PRO-69-I05
 title: 차다인 님 문의 답변 발송
 repository: docs
 milestone: "2 · 음성 남기지 않기"
 owner: 사람(발송)
-dependsOn: [PRO-69-I01, PRO-69-I02, PRO-69-I03, PRO-69-I04, PRO-69-I05]
+dependsOn: [PRO-69-I01, PRO-69-I02, PRO-69-I03, PRO-69-I04]
 ---
 
-# PRO-69-I09 — 차다인 님 문의 답변 발송
+# PRO-69-I05 — 차다인 님 문의 답변 발송
 
 ## 배경
 
@@ -21,7 +21,7 @@ dependsOn: [PRO-69-I01, PRO-69-I02, PRO-69-I03, PRO-69-I04, PRO-69-I05]
 
 ## 안 하는 것
 
-- 처리방침 개정: I28. 답변이 처리방침보다 앞서는 숫자를 약속하지 않는다
+- 처리방침 개정: I14. 답변이 처리방침보다 앞서는 숫자를 약속하지 않는다
 
 ## 완료 기준
 
@@ -30,4 +30,4 @@ dependsOn: [PRO-69-I01, PRO-69-I02, PRO-69-I03, PRO-69-I04, PRO-69-I05]
 ## 관련 문서
 
 - PRD: `projects/PRO-69-데이터-보관-최소화와-계정-워크스페이스-삭제/prd.md`
-- 프로젝트 문서: `docs/customer-reply.md`, `docs/legal-reference.md`
+- 프로젝트 문서: `docs/customer-reply.md`
