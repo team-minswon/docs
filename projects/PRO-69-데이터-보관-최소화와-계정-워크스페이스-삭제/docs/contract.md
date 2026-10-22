@@ -19,8 +19,8 @@
 | web → server | 노트 삭제 | ADMIN 아니면 403 | **동작 변경**. web 화면이 먼저 버튼을 숨겨야 한다 |
 | web ← server | 모든 인증 API | 삭제된 사용자의 토큰은 401 | 기존 코드, 호환 |
 | server 내부 | `USER_DELETED`, `WORKSPACE_DELETED`, 녹음 전용 삭제 이벤트(이름 제안: `NOTE_RECORDING_PURGE`) | 아웃박스 이벤트 | 내부 |
-| server → ai | 워크스페이스 단위 삭제(프로젝트 포함) | ai가 `project_knowledge_*`, `project_analysis_runs`, `relation_events`, `agenda_index` 등 프로젝트·워크스페이스 단위 행을 지운다 | 신규 메시지. ai 소비자 먼저 배포 |
-| server → ai | 채팅 단위 삭제 | ai가 채팅 체크포인트(`thread_id=chat_id`)와 턴 펜스를 지운다 | 신규 메시지. ai 소비자 먼저 배포 |
+| server → ai | `PROJECT_DELETED` `{projectId, deletedAt}` (프로젝트마다) | ai가 `project_knowledge_index` 를 지우고 색인 쓰기를 영구히 막는다. 회의 단위 행(`relation_events`·`agenda_index` 등)은 앞선 `NOTE_DELETED` 가 지운다. ai에는 워크스페이스 단위 행이 없다 | 신규 메시지. ai 소비자 먼저 배포. 정본 `contracts/server-ai.md` |
+| server → ai | `CHAT_DELETED` `{chatId, deletedAt}` (채팅마다) | ai가 채팅 체크포인트(`thread_id=chat_id`)를 지우고 턴 펜스를 삭제 표식으로 바꿔 늦은 쓰기를 막는다 | 신규 메시지. ai 소비자 먼저 배포. 정본 `contracts/server-ai.md` |
 | ai → OpenRouter | 모든 추론·임베딩·판정 요청 | `provider.zdr=true`. 웹 검색 엔진은 Exa로 가지 않게 고정하거나 끈다 | 외부 요청 변경 |
 
 ## 정상·실패 순서
@@ -58,4 +58,4 @@ sequenceDiagram
 - 나가기 이름 검사도 web(이름 입력·본문 전송) 먼저 → server(검사). 반대로 하면 기존 화면의 나가기가 모두 400이 된다.
 - 되돌림: server를 되돌려도 ai 소비자는 메시지가 안 올 뿐이라 안전하다.
 - [ ] server 각 이슈가 `contracts/specs/openapi3-server.yml` 미러를 갱신한다(`./gradlew clean openapi3`)
-- [ ] server↔ai 메시지 계약의 정본 위치를 spec에서 확인해 갱신한다(미확인)
+- [x] server↔ai 메시지 계약의 정본은 `contracts/server-ai.md` 의 큐 이벤트 표다(APP-1379)
