@@ -26,17 +26,17 @@ info:
     **프레임은 이 응답으로 오지 않는다.** ai 가 Valkey Stream `heymoa:turn:{turnId}` 에 쓰고 server 가
     읽는다 — asyncapi-server-ai.yml 참조. 승인 재개도 같은 스트림에 이어 쓴다.
 
-    ## 인증 — 이 방향은 비어 있다
+    ## 인증 — server → ai 는 경로마다 다르다
 
-    server → ai 요청에는 **인증 헤더가 없다.** 네트워크 격리가 유일한 경계다.
-    반대 방향(ai → server의 `/internal/**`, 아래 분석 callback과 컨텍스트 조회)은
-    `X-Internal-Token` 공유 시크릿을 요구한다(APP-122).
+    ai → server 의 `/internal/**` 는 `X-Internal-Token` 공유 시크릿을 요구한다(APP-122).
+    server → ai 는 같은 헤더·같은 시크릿을 쓴다(APP-1367).
 
-    **비대칭이 의도된 것이 아니라 구멍이라고 판정했다** — APP-500 이 그것을 받는다.
-    대칭으로 가려면 server 의 ai 호출 둘(`AgentChatSseClient`, `analysis` 클라이언트)이 헤더를
-    실어야 하므로, **먼저 정한 뒤 양쪽을 같은 변경으로 맞춘다** — 여기만 고치면 모든 호출이
-    401이 된다. (server 의 채팅 클라이언트는 PRO-44 에서 `AgentChatAiClient` 가 됐다.)
-  version: "3.5.0"
+    - 검색 경로 넷(`Searches`)은 처음부터 요구한다. 없거나 틀리면 401 `UNAUTHORIZED`.
+    - 기존 경로(`AgentChats`·`Prompts`)는 ai 의 `INTERNAL_AUTH_ENFORCED` 를 켤 때만 요구하고 기본은 꺼짐이다.
+      꺼져 있는 동안 ai 는 헤더 없는 호출을 `heymoa.internal_auth.rejected` 로 센다. server·lab 이 헤더를 싣고
+      그 수가 0 이 된 뒤에 켠다 — 먼저 켜면 채팅과 승인 재개가 전부 401 이 된다. 기존 경로의 응답 목록에
+      401 은 켤 때 함께 적는다.
+  version: "3.6.0"
 servers:
   - url: "/"
     description: "내부 네트워크의 heymoa-ai 인스턴스"
@@ -45,6 +45,8 @@ tags:
     description: "agent 채팅 (202 + Valkey Stream)"
   - name: "Prompts"
     description: "프롬프트 버전 조회와 lab 후보 등록 (APP-1082)"
+  - name: "Searches"
+    description: "외부 에이전트 대신 server 가 부르는 대상별 검색 (APP-1367)"
   - name: "MeetingAnalyses"
     description: "회의 요약·프로젝트 대비·회의 간 연결·할 일 담당"
 paths:
@@ -270,8 +272,324 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /internal/v1/transcripts/search:
+    post:
+      tags:
+      - Searches
+      summary: 노트 범위 안의 전사 검색 (의미·키워드 하이브리드)
+      operationId: searchTranscripts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteScopedSearchRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TranscriptSearchResponse'
+        '400':
+          description: 범위가 비었거나 limit 이 상한을 넘음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 토큰이 없거나 틀림
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '424':
+          description: 이 대상의 검색을 지금 쓸 수 없음(`SEARCH_UNAVAILABLE`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - InternalToken: []
+  /internal/v1/proposals/search:
+    post:
+      tags:
+      - Searches
+      summary: 노트 범위 안의 명제 검색
+      operationId: searchProposals
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteScopedSearchRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalSearchResponse'
+        '400':
+          description: 범위가 비었거나 limit 이 상한을 넘음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 토큰이 없거나 틀림
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '424':
+          description: 이 대상의 검색을 지금 쓸 수 없음(`SEARCH_UNAVAILABLE`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - InternalToken: []
+  /internal/v1/agendas/search:
+    post:
+      tags:
+      - Searches
+      summary: 노트 범위 안의 안건 검색
+      operationId: searchAgendas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteScopedSearchRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgendaSearchResponse'
+        '400':
+          description: 범위가 비었거나 limit 이 상한을 넘음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 토큰이 없거나 틀림
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '424':
+          description: 이 대상의 검색을 지금 쓸 수 없음(`SEARCH_UNAVAILABLE`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - InternalToken: []
+  /internal/v1/knowledge/search:
+    post:
+      tags:
+      - Searches
+      summary: 프로젝트 범위 안의 승인된 지식 검색 (표면형·의미 순위 합치기)
+      operationId: searchKnowledge
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnowledgeSearchRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgeSearchResponse'
+        '400':
+          description: 범위가 비었거나 limit 이 상한을 넘음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 토큰이 없거나 틀림
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '424':
+          description: 이 대상의 검색을 지금 쓸 수 없음(`SEARCH_UNAVAILABLE`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      security:
+      - InternalToken: []
 components:
+  securitySchemes:
+    InternalToken:
+      type: apiKey
+      in: header
+      name: X-Internal-Token
+      description: ai → server 와 같은 공유 시크릿이다. 검색 경로는 항상 요구한다. 기존 경로는 ai 의 INTERNAL_AUTH_ENFORCED 를 켤 때만 요구하고 기본은 꺼짐이다. /health 는 요구하지 않는다.
   schemas:
+    AgendaSearchItem:
+      properties:
+        rank:
+          $ref: '#/components/schemas/SearchRank'
+        noteId:
+          type: string
+        agendaId:
+          type: string
+      additionalProperties: false
+      type: object
+      required:
+      - rank
+      - noteId
+      - agendaId
+    AgendaSearchResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/AgendaSearchItem'
+          type: array
+      additionalProperties: false
+      type: object
+      required:
+      - items
+    KnowledgeSearchItem:
+      properties:
+        rank:
+          $ref: '#/components/schemas/SearchRank'
+        projectId:
+          type: string
+        itemId:
+          type: string
+        revision:
+          type: integer
+          minimum: 1.0
+      additionalProperties: false
+      type: object
+      required:
+      - rank
+      - projectId
+      - itemId
+      - revision
+    KnowledgeSearchRequest:
+      properties:
+        query:
+          $ref: '#/components/schemas/SearchQuery'
+        projectIds:
+          items:
+            $ref: '#/components/schemas/SearchProjectId'
+          type: array
+          minItems: 1
+        limit:
+          $ref: '#/components/schemas/SearchLimit'
+      additionalProperties: false
+      type: object
+      required:
+      - query
+      - projectIds
+    KnowledgeSearchResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/KnowledgeSearchItem'
+          type: array
+      additionalProperties: false
+      type: object
+      required:
+      - items
+    NoteScopedSearchRequest:
+      properties:
+        query:
+          $ref: '#/components/schemas/SearchQuery'
+        noteIds:
+          items:
+            type: string
+          type: array
+          minItems: 1
+        limit:
+          $ref: '#/components/schemas/SearchLimit'
+      additionalProperties: false
+      type: object
+      required:
+      - query
+      - noteIds
+    ProposalSearchItem:
+      properties:
+        rank:
+          $ref: '#/components/schemas/SearchRank'
+        noteId:
+          type: string
+        proposalId:
+          type: string
+        revision:
+          type: integer
+          minimum: 1.0
+      additionalProperties: false
+      type: object
+      required:
+      - rank
+      - noteId
+      - proposalId
+      - revision
+    ProposalSearchResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ProposalSearchItem'
+          type: array
+      additionalProperties: false
+      type: object
+      required:
+      - items
+    TranscriptSearchItem:
+      properties:
+        rank:
+          $ref: '#/components/schemas/SearchRank'
+        noteId:
+          type: string
+        startMs:
+          type: integer
+          minimum: 0.0
+        text:
+          type: string
+      additionalProperties: false
+      type: object
+      required:
+      - rank
+      - noteId
+      - startMs
+      - text
+    TranscriptSearchResponse:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/TranscriptSearchItem'
+          type: array
+      additionalProperties: false
+      type: object
+      required:
+      - items
+    SearchLimit:
+      anyOf:
+      - type: integer
+        minimum: 1.0
+      - type: 'null'
+    SearchProjectId:
+      type: string
+      pattern: ^[0-9A-HJKMNP-TV-Z]{13}$
+    SearchQuery:
+      type: string
+      minLength: 1
+    SearchRank:
+      type: integer
+      minimum: 1.0
     AgentChatAccepted:
       type: object
       description: |
