@@ -19,10 +19,10 @@ flowchart LR
 
 | 초안 | 제품 결과 | 대상 레포 | 선행 초안 | Linear |
 |---|---|---|---|---|
-| [`PRO-68-I01`](issues/PRO-68-I01-ai-internal-search.md) | server가 멤버의 허용 범위 안에서 챗봇과 같은 검색을 부르고, ai 내부 경로가 인증을 요구합니다 | heymoa-ai | 없음 | 미발행 |
-| [`PRO-68-I02`](issues/PRO-68-I02-server-mcp-search-tasks.md) | 외부 에이전트가 MCP로 검색하고 회의 요약·안건을 읽으며, 상태 변경을 허용한 위임에서 할 일을 바로 바꿉니다 | heymoa-server | PRO-68-I01 | 미발행 |
-| [`PRO-68-I03`](issues/PRO-68-I03-web-delegation-scope-agent-tasks.md) | 사용자가 연결할 때 할 일 변경 허용을 고르고, 에이전트가 바꾼 할 일을 화면에서 알아보고 되돌립니다 | heymoa-web | PRO-68-I02 | 미발행 |
-| [`PRO-68-I04`](issues/PRO-68-I04-desktop-cli-navigation.md) | Desktop과 함께 설치된 `heymoa` 명령으로 검색·할 일 변경을 하고 Desktop 창을 필요한 화면으로 엽니다 | heymoa-web | PRO-68-I02 | 미발행 |
+| [`PRO-68-I01`](issues/PRO-68-I01-ai-internal-search.md) | server가 멤버의 허용 범위 안에서 챗봇과 같은 검색을 부르고, ai 내부 경로가 인증을 요구합니다 | heymoa-ai | 없음 | [APP-1367](https://linear.app/minswon/issue/APP-1367) |
+| [`PRO-68-I02`](issues/PRO-68-I02-server-mcp-search-tasks.md) | 외부 에이전트가 MCP로 검색하고 회의 요약·안건을 읽으며, 상태 변경을 허용한 위임에서 할 일을 바로 바꿉니다 | heymoa-server | PRO-68-I01 | [APP-1368](https://linear.app/minswon/issue/APP-1368) |
+| [`PRO-68-I03`](issues/PRO-68-I03-web-delegation-scope-agent-tasks.md) | 사용자가 연결할 때 할 일 변경 허용을 고르고, 에이전트가 바꾼 할 일을 화면에서 알아보고 되돌립니다 | heymoa-web | PRO-68-I02 | [APP-1369](https://linear.app/minswon/issue/APP-1369) |
+| [`PRO-68-I04`](issues/PRO-68-I04-desktop-cli-navigation.md) | Desktop과 함께 설치된 `heymoa` 명령으로 검색·할 일 변경을 하고 Desktop 창을 필요한 화면으로 엽니다 | heymoa-web | PRO-68-I02 | [APP-1370](https://linear.app/minswon/issue/APP-1370) |
 
 ## 착수 조건
 
