@@ -274,6 +274,7 @@ UTM은 우리가 직접 배포하는 링크에만 붙인다. 다른 서비스가
 | `meeting_paused_reminder_sent` | 중지 회의 리마인더 메일을 SES가 접수함(도착이 아니다). 등록만 됨, 보내는 자리는 PRO-67 리마인더 이슈 | 수신자 | `workspace_id`, `idle_days` (실제 중지 일수, 0 이상 정수), `late` (켜는 날 이미 지난 늦은 리마인더인가, boolean) |
 | `notification_mail_skipped` | 알림 메일을 건너뜀. 등록만 됨 | 수신자 | `kind` (메일 종류 enum의 소문자 이름), `reason` (`no_recipient` · `no_email` · `not_member` · `muted` · `opted_out` · `recipient_invalid` · `delivery_failed`) |
 | `email_unsubscribed` | 수신거부 토큰으로 설정이 바뀜. 등록만 됨 | 토큰의 사용자 | `kind` (메일 종류 enum의 소문자 이름), `via` (`link` · `one_click`) |
+| `notification_created` | 웹 알림 행을 만듦 (`NotificationDispatcher`, PRO-67 APP-1338). 같은 사건의 두 번째 요청·웹 알림을 끈 사람에게는 나지 않는다 | 수신자 | `workspace_id`, `type` (알림 종류의 소문자 이름: `workspace_invitation` · `analysis_ready`) |
 
 - 지표와 잇는 법: [회의 결과 검토 완료율](../../../product/definition/metrics.md#제품-완성의-중심-지표)은 `meeting_analysis_completed`(`summary = true`)가 분모, 웹 `summary_confirmed`가 분자다. [초대 합류율](../../../product/definition/metrics.md#팀과-프로젝트-공간)의 분모는 `invitation_email_sent`다. 웹 `desktop_download_clicked` 다음 단계가 `desktop_login_completed`, 웹 `agent_connected`(동의) 다음 단계가 `agent_first_used`다.
 - `recording_interrupted`의 `reason = meeting_ended`는 녹음이 열린 채 「회의 종료」가 와서 서버가 닫은 것이다. 사고가 아니므로 끊김을 셀 때는 뺀다. 사유 값은 `TranscriptionSessionEndReason`을 소문자로 바꾼 것이다.
