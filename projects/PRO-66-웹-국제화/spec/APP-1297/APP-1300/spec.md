@@ -101,7 +101,7 @@ flowchart LR
 
 주 지표는 핵심 회수율과 틀린 명제 비율이고, 루브릭 등급(`live-batch` 영어판)은 보조로 남긴다. 두 계열의 단위를 서로 대조한 회수율이 이 자의 천장이므로, 학생 회수율은 천장 대비 값으로도 낸다.
 
-정답 대조는 판정자를 부르므로 `grade --paid`에 들어간다. 판정 카세트가 남아 `--replay`로 다시 계산할 수 있다. `paired`에는 실시간 지표인 핵심 회수율과 틀린 명제 비율을 더한다. 케이스는 회의이고, 회의별 값의 회차 중앙값으로 양측 부호 검정을 한다. 비교 틀은 채팅이 쓰는 `benchmarks/report/comparison/paired.py`를 그대로 쓴다.
+정답 대조의 판정자(gpt-6-sol, Sonnet)는 구독 경로라 과금되지 않고 카세트에도 남지 않는다. 지금 `grade --replay`는 Codex 판정자를 거절한다. 그래서 상위 spec 4처럼 판정을 지시문 지문과 입력 지문을 키로 캐시하고(`benchmarks/meeting_links/cache.py`와 같은 방식), 다시 채점하면 캐시에서 같은 판정을 읽는다. 정답 대조는 `grade`에서 데이터셋에 정답이 있는 실시간 실행에만 돈다. `paired`에는 실시간 지표인 핵심 회수율과 틀린 명제 비율을 더한다. 케이스는 회의이고, 회의별 값의 회차 중앙값으로 양측 부호 검정을 한다. 비교 틀은 채팅이 쓰는 `benchmarks/report/comparison/paired.py`를 그대로 쓴다.
 
 #### 0-5. 끝까지 도는지 확인
 
@@ -115,7 +115,7 @@ gpt-6-sol이 번역 초안을 쓴다. Claude가 한국어 원문과 문장 단�
 
 실험 정의는 `kind: baseline`, `workflow: live`, `language: en`, `dataset: ami-en-live-gold-<N>`, `max_usd`를 두고, 조건 하나에 번역본 두 키를 `prompts:`로 주입한다.
 
-기준선을 채점하기 전에 판정기를 검증한다. `verify-judge`와 앵커(정답 회수의 맞는 예와 틀린 예)로 영어 정답 대조 판정을 확인하고, `judge-agreement`로 두 판정자(gpt-6-sol, Sonnet)의 일치를 본다. 산출은 `docs/reports/live/<UTC>-en-live-baseline/`에 둔다.
+기준선을 채점하기 전에 판정기를 검증한다. 앵커(정답 회수의 맞는 예, 표현만 다른 맞는 예, 틀린 예)를 정답 대조 층에 그대로 넣어 기대한 판정이 나오는지 확인한다. 두 판정자(gpt-6-sol, Sonnet)의 일치는 정답 대조 층이 교차 판정에서 함께 낸다. `verify-judge`와 `judge-agreement`는 등급 판정자를 보는 명령이라 보조 지표인 루브릭 등급에만 쓴다. 산출은 `docs/reports/live/<UTC>-en-live-baseline/`에 둔다.
 
 ### 2단계. 정확도 개선
 
