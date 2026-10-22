@@ -108,7 +108,7 @@ components:
     Unauthorized:
       description: "토큰이 없거나 틀림. ai 에 시크릿이 설정되지 않아도 401이다"
     Unavailable:
-      description: "이 대상의 검색을 지금 쓸 수 없음. 빈 결과로 바꾸지 않는다"
+      description: "이 대상의 검색을 지금 쓸 수 없음(code SEARCH_UNAVAILABLE). 빈 결과로 바꾸지 않는다. 5xx 는 Service Connect 가 태스크를 빼서 쓰지 않는다"
 security:
   - InternalToken: []
 paths:
@@ -130,7 +130,7 @@ paths:
               schema: { $ref: "#/components/schemas/TranscriptSearchResponse" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "503": { $ref: "#/components/responses/Unavailable" }
+        "424": { $ref: "#/components/responses/Unavailable" }
   /internal/v1/proposals/search:
     post:
       tags: ["Searches"]
@@ -149,7 +149,7 @@ paths:
               schema: { $ref: "#/components/schemas/ProposalSearchResponse" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "503": { $ref: "#/components/responses/Unavailable" }
+        "424": { $ref: "#/components/responses/Unavailable" }
   /internal/v1/agendas/search:
     post:
       tags: ["Searches"]
@@ -168,7 +168,7 @@ paths:
               schema: { $ref: "#/components/schemas/AgendaSearchResponse" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "503": { $ref: "#/components/responses/Unavailable" }
+        "424": { $ref: "#/components/responses/Unavailable" }
   /internal/v1/knowledge/search:
     post:
       tags: ["Searches"]
@@ -187,4 +187,4 @@ paths:
               schema: { $ref: "#/components/schemas/KnowledgeSearchResponse" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "503": { $ref: "#/components/responses/Unavailable" }
+        "424": { $ref: "#/components/responses/Unavailable" }
