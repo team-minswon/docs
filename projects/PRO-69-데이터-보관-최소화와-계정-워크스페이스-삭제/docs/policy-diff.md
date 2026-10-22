@@ -3,7 +3,7 @@
 > 이슈: [APP-1385](https://linear.app/minswon/issue/APP-1385) · 근거: [`baseline.md`](baseline.md), [`integration.md`](integration.md), [`legal-reference.md`](legal-reference.md), PRD 「보관 결정」
 
 - 변경 전: 2026-10-22 시행본(heymoa-web `content/legal/{privacy,terms}/2026-10-22.json`, 고정 주소 `/privacy/2026-10-22`·`/terms/2026-10-22`).
-- 변경 후: heymoa-web `messages/ko/legal.json`(영어 참고 번역 `messages/en/legal.json`), 로컬 `dev` `dc03f00b`·`4769c2b2`(push 전).
+- 변경 후: heymoa-web `messages/ko/legal.json`(영어 참고 번역 `messages/en/legal.json`), 로컬 `dev` `dc03f00b`·`4769c2b2`·`53216ede`(push 전).
 - 공고일·시행일: **미정.** 탈퇴·워크스페이스 삭제·음성 자동 삭제가 운영에 나가는 날 시행한다. 날짜는 `lib/page-dates.ts`의 `LEGAL_CURRENT` 한 곳에서 정하고, server 동의 버전(`CONSENT_PRIVACY_VERSION`·`CONSENT_TERMS_VERSION`)을 시행일과 같은 문자열로 올린다. 약관은 공고일과 시행일 사이를 7일 이상(불리한 변경이 있으므로 30일 권장) 둔다.
 - 이 표는 처리방침 제12조가 약속한 「중요한 변경의 변경 전후 대조표」로 공지에 그대로 쓸 수 있게 썼다.
 
@@ -11,7 +11,7 @@
 
 | 칸 | 값 | 근거 |
 |---|---|---|
-| 보호책임자(제10조) | 김민수 · 대표 · team.minswon@gmail.com (영어판 Minsu Kim · CEO) | 사용자 |
+| 보호책임자(제10조) | 김민수 · 서비스 운영자 · team.minswon@gmail.com (영어판 Minsu Kim · Service operator) | 사용자. 사업자 등록이 없어 「대표」를 쓰지 않는다. 다른 조항의 「사업자」는 외부 위탁 사업자, 「회사나 단체」는 이용 고객을 가리켜 그대로 둠 |
 | 동의 기록 보관(제6조) | 탈퇴 후 1년 | 사용자 결정 |
 | OpenRouter 연락처 | privacy@openrouter.ai | openrouter.ai/privacy 의 메일 링크(화면 문자는 난독화, 링크 주소를 읽음) |
 | OpenRouter 처리 기록 보관 | **기간 비공개 → 「OpenRouter 처리방침에 따름」** | 같은 문서 「reasonably necessary」 |
