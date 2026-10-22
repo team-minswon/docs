@@ -18,7 +18,7 @@
 | web → server | `PUT /v1/notifications/read` | 신규. 요청이 싣는 서버 기준 시각(`upTo`)까지 만든 내 알림을 읽음으로. 그 뒤에 도착한 알림은 읽음이 되지 않는다. 멱등 | 호환(추가) |
 | web → server | `PUT /v1/notifications/{notificationId}/read` | 변경 없음 | — |
 | web → server | `GET /v1/notification-settings` | 신규. 유효 설정(종류·채널별 값, 잠금, 제공 여부, 전체 끄기 두 개) | 호환(추가) |
-| web → server | `PUT /v1/notification-settings` | 신규. 알림 모두 끄기·메일 모두 끄기 | 호환(추가) |
+| web → server | `PUT /v1/notification-settings` | 신규. 인앱 알림 모두 끄기(`muteAll`, 인앱만)·메일 모두 끄기(`muteEmail`, 메일만). 둘은 서로 독립(APP-1353, 필드 이름 유지) | 호환(추가) |
 | web → server | `PUT /v1/notification-settings/items` | 신규. (종류, 채널) 하나의 값 | 호환(추가) |
 | web → server | `DELETE /v1/notification-settings` | 신규. 기본값으로 되돌리기. 멱등 | 호환(추가) |
 | 메일 앱·브라우저 → server | `GET /v1/mail/unsubscribe?t=` | 신규. 토큰을 검증하고 종류·이미 해제 여부를 돌려준다. 아무것도 바꾸지 않는다. 로그인 불필요 | 호환(추가) |
