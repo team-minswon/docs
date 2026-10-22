@@ -180,6 +180,8 @@ server 가 업무 행과 **같은 트랜잭션**에 `outbox_events` 행을 쓰�
 | `NOTE_DELETION_RECONNECTION_REQUESTED` | 기존 `analysis` 큐 | `requestId` | `{requestId, projectId, requestedAt}` | 삭제 재연결 전용 입력을 조회하고 생존 그룹 연결만 판정한다 |
 | `PROJECT_ANALYSIS_REQUESTED` | `project-analysis` → `heymoa-project-analysis` (ai `PROJECT_QUEUE_NAME`) | `requestId` | `{requestId, projectId, requestedAt}` | 프로젝트 전용 자리가 날 때 받아 server 내부 `GET /internal/v1/project-analyses/{requestId}` 로 본문을 되받아 개념 요약을 만들고, 결과 callback 이 성공한 뒤 지운다 |
 | `NOTE_DELETED` | `ai` → `heymoa-ai` (ai `SQS_QUEUE_NAME`) | `noteId` | `{noteId, deletedAt, analysisRequestIds, analysisRequestIdsTruncated, projectId?, projectApprovalVersion?}` | 소유 데이터와 삭제 회의를 복사한 실행·색인·참조 파생물을 정리한다 |
+| `PROJECT_DELETED` | `ai` → `heymoa-ai` (ai `SQS_QUEUE_NAME`) | `projectId` | `{projectId, deletedAt}` | 프로젝트 지식 색인을 지우고 그 프로젝트 색인 쓰기를 영구히 막는다 |
+| `CHAT_DELETED` | `ai` → `heymoa-ai` (ai `SQS_QUEUE_NAME`) | `chatId` | `{chatId, deletedAt}` | 채팅 체크포인트를 지우고 그 채팅의 새 턴·늦은 체크포인트 쓰기를 막는다 |
 
 #### `MEETING_ANALYSIS_REQUESTED`
 
@@ -222,6 +224,16 @@ server 가 업무 행과 **같은 트랜잭션**에 `outbox_events` 행을 쓰�
 - `analysisRequestIds`는 문자열 목록이다. payload 한도와 프로젝트 메타데이터를 고려한 예산은 Server `DeleteNoteService.REQUEST_IDS_BUDGET`가 정한다. 넘으면 **빈 목록 + `analysisRequestIdsTruncated: true`**를 보낸다. 이때도 AI는 소유/참조 snapshot에서 삭제 회의를 찾아 정리한다.
 - ai 는 `deleted_notes` 표식을 남긴다. 메시지 뒤에 늦게 되살아난 행은 24시간 안전망(`DeletedNoteSweep`)이 줍는다.
 - 같은 트랜잭션의 `NOTE_AUDIO_PURGE` 는 큐로 나가지 않는다(server 디스패처가 S3 를 직접 비운다).
+
+#### `PROJECT_DELETED` · `CHAT_DELETED` (PRO-69, APP-1379)
+
+- 워크스페이스 삭제(APP-1380)는 노트마다 `NOTE_DELETED` 를 낸 뒤, 프로젝트 행을 지우는 트랜잭션에서 프로젝트마다 `PROJECT_DELETED` 를, 채팅 행을 지우는 트랜잭션에서 채팅마다 `CHAT_DELETED` 를 아웃박스에 넣는다. 탈퇴(APP-1382)는 지우는 개인 채팅마다 `CHAT_DELETED` 를 낸다. ai 에는 워크스페이스 단위 데이터가 없어 `WORKSPACE_DELETED` 는 ai 로 보내지 않는다.
+- `deletedAt` 은 `NOTE_DELETED` 와 같은 오프셋 있는 instant 이고, ai 는 시간대가 없거나 id 가 TSID 가 아니면 메시지를 남긴다(DLQ 행).
+- 둘 다 멱등이다. 같은 메시지를 다시 받아도 성공이고 지운 행 수만 0 이다.
+- `PROJECT_DELETED`: `project_knowledge_index` 를 지우고 `project_knowledge_versions` 에 그 프로젝트를 삭제 표식(쓰기 판 최댓값)으로 남긴다. 삭제 도중 늦게 끝난 색인 따라잡기·회의 분석의 프로젝트 대비는 그 표식 때문에 아무것도 쓰지 못한다. 회의 단위 행(`relation_events`·`agenda_index`·분석 실행 보관본 등)은 앞선 `NOTE_DELETED` 가 지운다.
+- `CHAT_DELETED`: `checkpoints`·`checkpoint_blobs`·`checkpoint_writes`(`thread_id = chatId`)를 지우고 `chat_turn_fences` 행을 삭제 표식으로 바꾼다(남는 것은 채팅 id 뿐). 돌던 턴은 다음 체크포인트 쓰기에서, 늦게 도착한 새 턴은 펜스 획득에서 거절된다. 턴 프레임 Stream 은 TTL(`TURN_STREAM_TTL_SECONDS`)로 사라진다.
+- 표식이 쓰기와 같은 행 잠금으로 늦은 쓰기를 막으므로 노트 삭제의 24시간 sweep 은 두지 않는다.
+- 처리기가 없는 ai 는 모르는 eventType 을 지운다. **ai 소비자를 먼저 배포한 뒤 server 발행을 켠다.**
 
 #### `NOTE_DELETION_RECONNECTION_REQUESTED`
 
