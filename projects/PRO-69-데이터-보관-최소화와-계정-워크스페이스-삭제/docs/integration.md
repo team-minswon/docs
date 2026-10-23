@@ -7,7 +7,7 @@
 | 시스템 | 주고받는 것 | 보관(공개 정책) | 학습(API 기본) | 우리 쪽 조치 | 출처 |
 |---|---|---|---|---|---|
 | Soniox(실시간 STT) | 실시간 음성, 회의 맥락 | 실시간은 저장 안 함 | 안 함 | 없음 | https://soniox.com/docs/security-and-privacy , https://soniox.com/policies/privacy-policy (2026-06-29) |
-| pyannote.ai | 합본 presigned URL | 입력 사본 없음, 결과 24시간 | 안 함 | 처리 지역 EU(사용자 확인) | https://docs.pyannote.ai/data-retention , https://www.pyannote.ai/privacy-policy |
+| pyannote.ai | 합본 presigned URL(1시간), webhook 주소, 모델·화자 수 설정. 이름·전사는 안 보냄(server `DiarizeApiRequest`) | 음성 사본은 처리 후 없음, 결과 24시간. 작업 입력(요청 본문·설정)·메타데이터(job ID·모델·시각)는 계약 기간 + 종료 후 18개월(rolling) 보관 뒤 집계·익명화(2026-10-22 약관 DPA Appendix A) | 안 함 | 처리 지역 EU(사용자 확인) | https://docs.pyannote.ai/data-retention , https://www.pyannote.ai/terms-of-use (2026-10-22), https://www.pyannote.ai/privacy-policy |
 | OpenRouter | LLM 입력 전부 | 프롬프트 기본 저장 안 함, 메타데이터 기간 공개 안 됨 | 안 함 | 요청마다 `provider.zdr: true`·`provider.data_collection: "deny"`(계정 설정에 기대지 않음) | https://openrouter.ai/privacy (2026-08-31), https://openrouter.ai/docs/guides/features/zdr , https://openrouter.ai/docs/guides/privacy/data-collection |
 | └ OpenAI | 위와 같음 | 남용 감시 최대 30일, ZDR 목록에 없음 | 안 함 | `zdr=true`면 이 경로를 안 탄다 | https://openrouter.ai/api/v1/endpoints/zdr , https://developers.openai.com/api/docs/guides/your-data |
 | └ Azure | 위와 같음 | ZDR 목록에 있음 | 안 함 | — | https://openrouter.ai/provider/azure , https://learn.microsoft.com/en-us/azure/ai-foundry/responsible-ai/openai/data-privacy (2026-05-18) |
