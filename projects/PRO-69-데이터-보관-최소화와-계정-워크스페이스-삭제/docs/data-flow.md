@@ -40,7 +40,7 @@ flowchart LR
 | `users` 이름 | 남긴다. 팀 기록의 이름은 이것으로 보인다 |
 | `users` 사진 | 지운다 |
 | `accounts`·`sessions`·`desktop_auth_flows` | 지운다 |
-| 개인 채팅·채팅 승인 | 지우고 ai에 채팅 삭제를 보낸다 |
+| 개인 채팅·채팅 승인 | 지우고 ai에 채팅 삭제를 보낸다. 나간 워크스페이스의 것은 탈퇴 요청 트랜잭션이 바로 지운다(APP-1415) |
 | 알림·알림 설정·선호 | 그 사용자의 것을 지운다(노트 삭제 때는 알림을 지우지 않는다, PRO-67) |
 | 외부 도구 연동 | 행을 지운다(제공자 토큰 회수는 후속) |
 | 에이전트 위임 | 회수한다(MCP OAuth refresh도 막힌다) |
@@ -49,6 +49,8 @@ flowchart LR
 | 로그인 기록(사용자 ID·일시) | 3개월까지 남긴다 |
 | 혼자 쓰던 워크스페이스 | 워크스페이스 삭제 상태 기계로 넘긴다 |
 | 팀 워크스페이스 멤버 행 | 지운다(워크스페이스 표시 이름도 함께 사라진다) |
+
+**채팅 삭제는 한 길이다(APP-1415).** 직접 삭제·노트 삭제·나가기·추방·탈퇴·워크스페이스 삭제가 모두 server `AgentChatDeletionHandler` 를 지나 하위 행·도는 턴 취소·`CHAT_DELETED`·`chats.changed` 를 같게 처리한다. 나가기·추방되면 그 워크스페이스의 그 사람 대화를 같은 트랜잭션에서 지운다. 팀 기록(할 일·검토·지식·외부 도구로 보낸 것)은 대화를 가리키지 않아 남는다.
 
 FK 없이 사용자 id를 든 열은 지울지 남길지 spec에서 표로 확정한다. 백엔드 검토가 찾은 목록: `paused_meeting_followups.recipient_user_id`, `desktop_auth_flows.user_id`, `note_result_mails.user_id·requested_by`, `note_share_mails.requested_by`, 회의·프로젝트 분석 요청의 `requested_by`, `project_tasks`·`revisions`·`review_items.assignee_id`, `meeting_reviews.authored_by_user_id`, `note_agendas.created_by`, context `actor_id`, ai `chat_turn_fences`.
 

@@ -77,7 +77,7 @@
 | 2조 알림 | 알림·메일에 회의 제목만 | 회의 내용·스크립트·요약·참석자 이름을 넣지 않음 | 알림에 워크스페이스 이름도 저장(6조) |
 | 4조 웹 검색 | OpenRouter 거쳐 검색 엔진 | OpenRouter 거쳐 모델 사업자의 내장 검색(「학습에 쓰는 검색 엔진으로는 안 보냄」 약속은 뺌 — OpenRouter ZDR 은 검색 도구에 적용되지 않음) | ai `profiles.yml` `engine: native`(APP-1372) |
 | 5조 서버 기록 | 종류·개수만 | 종류·개수·일수 같은 값만 | `ProductEventName`(가입 후 일수 등) |
-| 6조 표 에이전트 대화 | 탈퇴해도 팀 워크스페이스 기록은 남음 | 본인 에이전트 대화는 모든 워크스페이스에서 삭제 | `UserDataPurgeStore` `DELETE FROM agent_chats WHERE user_id` |
+| 6조 표 에이전트 대화 | 탈퇴해도 팀 워크스페이스 기록은 남음 | 본인 에이전트 대화는 모든 워크스페이스에서 삭제. 워크스페이스에서 나가면 그 워크스페이스의 본인 대화도 삭제(APP-1415·1417) | `AgentChatDeletionHandler`(대상 `AllOf`·`OwnedIn`), `DeleteAgentChatsOnMembershipEnded` |
 | 6조 표 연동 토큰 | 해제할 때까지 | 연결한 사람이 나가거나 탈퇴할 때, 워크스페이스 삭제 때도 삭제 | `RevokeToolConnectionsOnMembershipEnded`, `UserDataPurgeStore`, `WorkspaceDeletionStore` |
 | 7조 TypeSafe 이전 시기 | OpenRouter와 같음 | 회의 중 실시간 정리를 할 때 | ai `live.yml`만 `typesafe/jev` |
 | 7조 거부 방법 | 분석 도구는 5조 방법으로 거부 | 서버에서 PostHog로 보내는 기록은 제외 | 5조 「브라우저 설정으로 거부할 수 없음」과 맞춤 |
