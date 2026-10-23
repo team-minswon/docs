@@ -19,7 +19,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    WEB["heymoa-web"] -->|"탈퇴 / 워크스페이스 삭제<br/>(재로그인 증명)"| API["server api"]
+    WEB["heymoa-web"] -->|"탈퇴 / 워크스페이스 삭제<br/>(문구·이름 확인)"| API["server api"]
     API -->|"한 트랜잭션: 차단 표시·무효화 시각·상태 전이·아웃박스"| CORE["server core"]
     CORE --> OB[("outbox")]
     OB -->|"USER_DELETED"| UDEL["개인 데이터 삭제"]
