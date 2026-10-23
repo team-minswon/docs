@@ -92,7 +92,7 @@ flowchart LR
 | 상태 | 이슈 |
 |---|---|
 | 완료 | APP-1372 · 1373 · 1374 · 1375 · 1377 · 1378 · 1379 · 1380 · 1381 · 1382 · 1383 · 1384 · 1385 |
-| 진행 중 | APP-1386(운영 보안 — CloudTrail·GuardDuty를 켜는 중, 적용 확인 전. Linear 상태는 Backlog) |
+| 진행 중 | APP-1386(운영 보안 — CloudTrail·GuardDuty는 2026-10-23 켰다, [클라우드 아키텍처](../../../architecture/cloud-architecture/README.md#감사-기록과-위협-탐지--cloudtrailguardduty). RDS 비밀 회전·삭제 보호, `/internal` ALB 차단은 남았다) |
 | 대기 | APP-1376(차다인 님 답변 발송, 사람) |
 
 발행 뒤 이 프로젝트에 더한 이슈:
