@@ -68,8 +68,8 @@ flowchart LR
 - 테스트: 탈퇴자 메일 제외 테스트, 삭제 경합 통합 테스트, lab 끝까지 시나리오([`data-flow.md`](data-flow.md) 삭제 검증 표).
 - [x] `product/definition/domains/팀-프로젝트-공간/팀-참여와-접근-권한.md`: 회의 기록 삭제 = ADMIN, 마지막 ADMIN 승계 규칙, 탈퇴 규칙
 - [x] `product/definition/domains/팀-프로젝트-공간/프로젝트-공간-수명주기.md`: 워크스페이스 삭제, 보관 기간
-- [x] `product/definition/open-questions.md`: 마지막 ADMIN 승계·오디오 보관 질문에 결정 초안 표시(초안 확정 뒤 질문 제거)
+- [x] `product/definition/open-questions.md`: 마지막 ADMIN 승계·오디오 보관 질문 닫음(2026-10-23 결정 확정)
 - [x] `product/definition/model.md`: 자산별 수명주기
 - [x] 삭제 이벤트 흐름: `flows/data-deletion/`(architecture 대신 flows에 뒀다), 회의 처리 흐름에 음성 삭제 단계
 - [x] `contracts/specs/openapi3-server.yml`·`contracts/server-ai.md`: server·ai 이슈의 계약 미러로 반영(2026-10-23 다시 확인)
-- [ ] `product/ledger/decisions.md`: 데이터 보관 최소화·즉시 삭제·탈퇴 후 이름 보존·삭제 관리자 전용은 **초안**으로 넣었다. 사람이 확정한다
+- [x] `product/ledger/decisions.md`: 데이터 보관 최소화·즉시 삭제·탈퇴 후 이름 보존·삭제 관리자 전용·「일시정지」 용어를 2026-10-23 사용자가 확정했다
