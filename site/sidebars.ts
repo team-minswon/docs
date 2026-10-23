@@ -91,6 +91,7 @@ const sidebars: SidebarsConfig = {
   flows: [
     { type: 'doc', id: 'flows/index', label: '개요' },
     sectionDoc('flows', 'meeting-lifecycle', '회의 처리 흐름', '목표'),
+    sectionDoc('flows', 'data-deletion', '데이터 삭제', '코드 기준'),
     sectionDoc('flows', 'ai-agent', 'AI 실행 구조', '코드 기준'),
     sectionDoc('flows', 'ai-live', '회의 중 실시간 처리', '코드 기준'),
     sectionDoc('flows', 'ai-chat', '에이전트 채팅', '코드 기준'),
