@@ -12,7 +12,7 @@
 | └ OpenAI | 위와 같음 | 남용 감시 최대 30일, ZDR 목록에 없음 | 안 함 | `zdr=true`면 이 경로를 안 탄다 | https://openrouter.ai/api/v1/endpoints/zdr , https://developers.openai.com/api/docs/guides/your-data |
 | └ Azure | 위와 같음 | ZDR 목록에 있음 | 안 함 | — | https://openrouter.ai/provider/azure , https://learn.microsoft.com/en-us/azure/ai-foundry/responsible-ai/openai/data-privacy (2026-05-18) |
 | └ TypeSafe(Jev) | 전사 + 명제 판정 | ZDR 목록에 있음 | 안 함 | 처리방침 수탁 표에 추가 | https://openrouter.ai/provider/typesafe , https://typesafe.ai/legal/privacy-policy |
-| └ 웹 검색 | 모델이 만든 검색어 | 엔진 정책. Exa는 질의를 학습·개선에 사용 | 엔진별 | Exa로 가지 않게 엔진 고정 또는 웹 검색 끔. ZDR은 검색 도구에 적용되지 않는다 | https://openrouter.ai/docs/guides/features/server-tools/web-search , https://exa.ai/privacy-policy (2026-06-29) |
+| └ 웹 검색 | 모델이 만든 검색어 | 엔진 정책. Exa는 질의를 학습·개선에 사용 | 엔진별 | 엔진을 `native`(모델 사업자 내장 검색)로 고정했다(APP-1372). ZDR은 검색 도구에 적용되지 않는다 | https://openrouter.ai/docs/guides/features/server-tools/web-search , https://exa.ai/privacy-policy (2026-06-29) |
 | PostHog(US) | 화면 이벤트 | 1년, 줄일 수 없음 | **기본 사용** → AI 학습(데이터 사용) 옵션 끔(2026-10-22) | — | https://posthog.com/privacy , https://posthog.com/docs/data/events-retention.md |
 | GA4 | 페이지뷰·전환 | 2개월(2026-10-22 확인), 새 활동 시 재설정 끔 | 공유 설정에 따름 | — | https://support.google.com/analytics/answer/7667196 , https://support.google.com/analytics/answer/1011397 |
 
@@ -35,7 +35,7 @@
 | Slack | Slack Technologies Limited | 아일랜드 | privacy@slack.com | |
 | AWS | Amazon Web Services Korea LLC | 한국 | | 서울 리전, 국외 이전 아님 |
 
-Exa는 웹 검색을 Exa로 보내지 않게 한 뒤에는 표에서 뺀다.
+웹 검색 엔진을 `native`로 고정했으므로 Exa는 사업자 표에 넣지 않는다.
 
 ## 호출과 복구
 
@@ -57,7 +57,7 @@ sequenceDiagram
 | 실패 | 감지 | 재시도 | 최종 처리 |
 |---|---|---|---|
 | ZDR 경로 용량 부족(OpenAI 1차 경로가 빠짐) | LLM 오류율·지연 지표 | 기존 정책 | 사용자 오류로 끝난다. 무보관을 끄지 않는다. 켜기 전에 Azure 경로 용량을 확인한다 |
-| 웹 검색이 Exa로 감 | OpenRouter 요청 로그 | — | 엔진 고정을 다시 확인 |
+| 웹 검색이 `native` 밖 엔진으로 감 | OpenRouter 요청 로그 | — | 엔진 고정을 다시 확인 |
 | 연동 제공자 토큰 회수 실패(후속) | 실패 지표·WARN 로그 | 아웃박스 재시도 범위는 spec | 행은 지운다 |
 
 ## 운영 준비(사람이 확인할 계정 설정)

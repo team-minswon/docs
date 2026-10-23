@@ -29,7 +29,7 @@ flowchart LR
     end
     subgraph G3["3 · 삭제 기능"]
         I06["I06 · 노트 삭제 관리자 전용·탈퇴자 메일 제외 (server)"]
-        I07["I07 · 즉시 접근 차단·재로그인 (server)"]
+        I07["I07 · 즉시 접근 차단 (server)"]
         I08["I08 · ai 삭제 계약 (ai)"]
         I09["I09 · 워크스페이스 삭제 (server)"]
         I10["I10 · 계정 탈퇴 API (server)"]
@@ -84,6 +84,26 @@ flowchart LR
 | [`PRO-69-I13`](issues/PRO-69-I13-web-admin-note-delete.md) | 3 · 삭제 기능 | 노트 삭제 관리자 전용 표시 | heymoa-web | 없음 | [APP-1384](https://linear.app/minswon/issue/APP-1384) |
 | [`PRO-69-I14`](issues/PRO-69-I14-web-privacy-policy-rewrite.md) | 4 · 처리방침 | 처리방침 · 약관 · 도움말 다시 쓰기와 「이용 통계 보내기」 제거 | heymoa-web | I01, I02, I03, I04, I09, I11 | [APP-1385](https://linear.app/minswon/issue/APP-1385) |
 | [`PRO-69-I15`](issues/PRO-69-I15-ops-security-followups.md) | 후속 | 후속 운영 보안 — CloudTrail · GuardDuty · RDS 비밀 회전·삭제 보호 · /internal ALB 차단 | 운영 설정 · 에이전트(사람 승인 뒤 AWS CLI 적용) | 없음 | [APP-1386](https://linear.app/minswon/issue/APP-1386) |
+
+## 2026-10-23 상태 스냅샷
+
+상태의 정본은 Linear다. 아래는 2026-10-23 Linear 조회 결과를 옮긴 것이고 다시 고치지 않는다.
+
+| 상태 | 이슈 |
+|---|---|
+| 완료 | APP-1372 · 1373 · 1374 · 1375 · 1377 · 1378 · 1379 · 1380 · 1381 · 1382 · 1383 · 1384 · 1385 |
+| 진행 중 | APP-1386(운영 보안 — CloudTrail·GuardDuty를 켜는 중, 적용 확인 전. Linear 상태는 Backlog) |
+| 대기 | APP-1376(차다인 님 답변 발송, 사람) |
+
+발행 뒤 이 프로젝트에 더한 이슈:
+
+| 이슈 | 내용 | 상태 |
+|---|---|---|
+| APP-1388 | 노트·멤버·프로젝트 삭제 경합 정합성 통합 테스트 | 완료 |
+| APP-1389 · 1390 · 1393 · 1394 · 1395 · 1396 · 1397 | 삭제와 겹치는 쓰기(노트 생성·분석 접수·화자 분리 제출·중지 회의 후속·전사 공백 기록·분석 만료)를 한 잠금 규칙으로 직렬화 | 완료 |
+| APP-1405 | 회원 탈퇴 완료를 운영 Slack 알림으로 | 진행 중(server 로그 문구는 server #525에서 바뀌었다) |
+
+달라진 결정: I07·I09·I10·I12의 Google 재로그인 증명은 2026-10-23 사용자 결정으로 운영 전에 뺐다. I01의 웹 검색은 내장 엔진(`native`)으로 고정했다.
 
 ## 배포 순서 메모
 

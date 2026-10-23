@@ -20,7 +20,7 @@
 | server 내부 | `USER_DELETED`(개인 데이터 정리), `WORKSPACE_DELETED`(삭제 한 걸음 — 노트 하나 또는 마지막 트랜잭션), `WORKSPACE_DELETED_MAIL_REQUESTED`·`WORKSPACE_ADMIN_TRANSFERRED_MAIL_REQUESTED`(필수 메일), 녹음 전용 삭제 `NOTE_RECORDING_PURGE`(APP-1374) | 아웃박스 이벤트. 앞의 둘은 큐로 안 나가고 발행 자리에서 처리한다 | 내부 |
 | server → ai | `PROJECT_DELETED` `{projectId, deletedAt}` (프로젝트마다) | ai가 `project_knowledge_index` 를 지우고 색인 쓰기를 영구히 막는다. 회의 단위 행(`relation_events`·`agenda_index` 등)은 앞선 `NOTE_DELETED` 가 지운다. ai에는 워크스페이스 단위 행이 없다 | 신규 메시지. ai 소비자 먼저 배포. 정본 `contracts/server-ai.md` |
 | server → ai | `CHAT_DELETED` `{chatId, deletedAt}` (채팅마다) | ai가 채팅 체크포인트(`thread_id=chat_id`)를 지우고 턴 펜스를 삭제 표식으로 바꿔 늦은 쓰기를 막는다 | 신규 메시지. ai 소비자 먼저 배포. 정본 `contracts/server-ai.md` |
-| ai → OpenRouter | 모든 추론·임베딩·판정 요청 | `provider.zdr=true`. 웹 검색 엔진은 Exa로 가지 않게 고정하거나 끈다 | 외부 요청 변경 |
+| ai → OpenRouter | 모든 추론·임베딩·판정 요청 | `provider.zdr=true`. 웹 검색 엔진은 `native`(모델 사업자 내장 검색)로 고정한다(APP-1372) | 외부 요청 변경 |
 
 ## 구현에서 정한 것 (server)
 
