@@ -92,7 +92,7 @@ sequenceDiagram
 - 한 턴의 상한은 280초다. 취소 키는 1초마다 확인한다.
 - 화면에 나가는 이벤트는 `message_start`, `token`, `thinking_delta`, `tool_call_start`, `tool_call_result`, `tool_approval_request`, `tool_approval_resolved`, `message_end`, `error`다.
 - 답의 첫 80자는 잠시 붙잡아 둔다. 그 안에 tool call이 오면 계획 문장으로 보고 진행 문단으로 돌린다. 80자를 넘으면 답으로 흘려보낸다.
-- 진행 문장은 답 본문이 아니라 생각 과정으로 보낸다([에이전트의 진행 문장은 답이 아니라 생각 과정으로 보낸다](../../product/ledger/decisions.md#진행-문장-생각-과정)). 구현 반영 전이며, 지금은 진행 문장이 `token`으로 나간다.
+- 진행 문장은 답 본문이 아니라 생각 과정으로 보낸다([에이전트의 진행 문장은 답이 아니라 생각 과정으로 보낸다](../../product/ledger/decisions.md#진행-문장-생각-과정)). 반영됨(2026-10-25, APP-1435).
 - 인용 표식 `[N3]`는 스트림에서 걷어내고 화면 이름으로 바꾼다. 저장하는 답은 실제로 흘려보낸 글과 같다.
 
 ## 화면에 따라 달라지는 것
