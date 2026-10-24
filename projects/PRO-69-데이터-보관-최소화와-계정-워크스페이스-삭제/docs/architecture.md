@@ -1,5 +1,7 @@
 # 아키텍처 변경 제안
 
+갱신: 2026-10-24
+
 - 관련 정본: `architecture/`(이 PR은 고치지 않는다), [`product/definition/domains/팀-프로젝트-공간/프로젝트-공간-수명주기.md`](../../../product/definition/domains/팀-프로젝트-공간/프로젝트-공간-수명주기.md)
 - 영향받는 서비스: `heymoa-server`(api·core·realtime), `heymoa-ai`, `heymoa-web`(데스크톱 포함)
 
@@ -70,6 +72,6 @@ flowchart LR
 - [x] `product/definition/domains/팀-프로젝트-공간/프로젝트-공간-수명주기.md`: 워크스페이스 삭제, 보관 기간
 - [x] `product/definition/open-questions.md`: 마지막 ADMIN 승계·오디오 보관 질문 닫음(2026-10-23 결정 확정)
 - [x] `product/definition/model.md`: 자산별 수명주기
-- [x] 삭제 이벤트 흐름: `flows/data-deletion/`(architecture 대신 flows에 뒀다), 회의 처리 흐름에 음성 삭제 단계
+- [x] 데이터별 보존·삭제 처리: [데이터 흐름](data-flow.md), 회의 처리 흐름에 음성 삭제 단계
 - [x] `contracts/specs/openapi3-server.yml`·`contracts/server-ai.md`: server·ai 이슈의 계약 미러로 반영(2026-10-23 다시 확인)
 - [x] `product/ledger/decisions.md`: 데이터 보관 최소화·즉시 삭제·탈퇴 후 이름 보존·삭제 관리자 전용·「일시정지」 용어를 2026-10-23 사용자가 확정했다

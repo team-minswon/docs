@@ -114,7 +114,7 @@ flowchart LR
 | APP-1420 | 탈퇴 정리 실패 격리·중복 탈퇴 멱등·탈퇴 사유 날짜화·탈퇴자 초대 주소 자리표시·문의 로그 PII 제거·위임 해제 시 자격 삭제·녹음 중 나가기 409·프로젝트 삭제 시 대화 삭제 | server #533 `8540cf7f9` | server td:143 |
 | APP-1422 | 테스트 정리, 관리자 승계 메일은 현재 ADMIN에게만, 도구 토큰 갱신 provider 4xx → 409 `OAUTH_REAUTH_REQUIRED` | server #534 `26ad6ed60` | server td:143 |
 | APP-1421 | 프로젝트 삭제 메뉴 ADMIN만·오류 코드별 안내, 확인창에 대화 삭제·외부 도구로 보낸 내용이 남음, 접근 불가 중립 문구, 탈퇴 뒤 브라우저 정리 | web main `98c62e03` | web main `98c62e03` |
-| APP-1425 | ai 옛 표 `analysis_results`·`project_analysis_runs` 삭제(마이그레이션 0032). 지우기 전 운영 행 102·131(2026-10-24 일회성 태스크 읽기 전용 count) | ai #286 `bc507e1bc` | ai: 감독자 확인 뒤 기록 |
+| APP-1425 | ai 옛 표 `analysis_results`·`project_analysis_runs` 삭제(마이그레이션 0032). 지우기 전 운영 행 102·131(2026-10-24 일회성 태스크 읽기 전용 count) | ai #286 `bc507e1bc` | ai td:71, 2026-10-24 0032 적용 확인 |
 
 ## 배포 순서 메모
 
