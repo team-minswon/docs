@@ -227,7 +227,7 @@ server 가 업무 행과 **같은 트랜잭션**에 `outbox_events` 행을 쓰�
 
 #### `PROJECT_DELETED` · `CHAT_DELETED` (PRO-69, APP-1379)
 
-- 워크스페이스 삭제(APP-1380)는 노트마다 `NOTE_DELETED` 를 낸 뒤, 프로젝트 행을 지우는 트랜잭션에서 프로젝트마다 `PROJECT_DELETED` 를, 채팅 행을 지우는 트랜잭션에서 채팅마다 `CHAT_DELETED` 를 아웃박스에 넣는다. 탈퇴(APP-1382)는 지우는 개인 채팅마다 `CHAT_DELETED` 를 낸다. 이용자가 대화를 직접 지울 때(`DELETE /v1/agent-chats/{chatId}`)와 노트를 지울 때(그 노트에 딸린 대화 — 질문이 하나 이상이고 모든 질문의 범위가 정확히 그 노트 하나인 대화)도 대화 행을 지우는 같은 트랜잭션에서 대화마다 `CHAT_DELETED` 를 낸다(APP-1409). 노트 삭제 때는 같은 트랜잭션의 `NOTE_DELETED` 와 함께 나간다. 도는 턴이 있으면 server 가 커밋 뒤 취소 키도 건다. ai 에는 워크스페이스 단위 데이터가 없어 `WORKSPACE_DELETED` 는 ai 로 보내지 않는다.
+- 워크스페이스 삭제(APP-1380)는 노트마다 `NOTE_DELETED` 를 낸 뒤, 프로젝트 행을 지우는 트랜잭션에서 프로젝트마다 `PROJECT_DELETED` 를, 채팅 행을 지우는 트랜잭션에서 채팅마다 `CHAT_DELETED` 를 아웃박스에 넣는다. 탈퇴(APP-1382)는 지우는 개인 채팅마다 `CHAT_DELETED` 를 낸다. 이용자가 대화를 직접 지울 때(`DELETE /v1/agent-chats/{chatId}`)와 노트를 지울 때(그 노트에 딸린 대화 — 질문이 하나 이상이고 모든 질문의 범위가 정확히 그 노트 하나인 대화)도 대화 행을 지우는 같은 트랜잭션에서 대화마다 `CHAT_DELETED` 를 낸다(APP-1409). 노트 삭제 때는 같은 트랜잭션의 `NOTE_DELETED` 와 함께 나간다. 프로젝트를 지울 때도 모든 질문의 범위가 정확히 그 프로젝트 하나인 대화마다 같게 낸다(APP-1420). 도는 턴이 있으면 server 가 커밋 뒤 취소 키도 건다. ai 에는 워크스페이스 단위 데이터가 없어 `WORKSPACE_DELETED` 는 ai 로 보내지 않는다.
 - `deletedAt` 은 `NOTE_DELETED` 와 같은 오프셋 있는 instant 이고, ai 는 시간대가 없거나 id 가 TSID 가 아니면 메시지를 남긴다(DLQ 행).
 - 둘 다 멱등이다. 같은 메시지를 다시 받아도 성공이고 지운 행 수만 0 이다.
 - `PROJECT_DELETED`: `project_knowledge_index` 를 지우고 `project_knowledge_versions` 에 그 프로젝트를 삭제 표식(쓰기 판 최댓값)으로 남긴다. 삭제 도중 늦게 끝난 색인 따라잡기·회의 분석의 프로젝트 대비는 그 표식 때문에 아무것도 쓰지 못한다. 회의 단위 행(`relation_events`·`agenda_index`·분석 실행 보관본 등)은 앞선 `NOTE_DELETED` 가 지운다.
