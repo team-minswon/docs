@@ -1,6 +1,6 @@
 # AI 실행 구조
 
-갱신: 2026-10-16
+갱신: 2026-10-24
 
 HeyMoa의 AI는 세 흐름으로 일한다.
 
@@ -149,6 +149,7 @@ flowchart LR
 | 실시간 | 안건 확정 `agenda/settle`, 회의 끝 안건 `live/agenda_close`, 이유 `live/relate` | none |
 | 채팅 | 오케스트레이터, 탐색 agent 3종, provider agent 3종 | medium |
 | 채팅 | 웹 검색 | low |
+| 채팅 | 대화 제목 `chat/title` | none |
 | 분석 | 회의 뒤 안건 확정 | medium |
 | 분석 | 안건 해석, 결정 종합, 조각 대조, 담당, 프로젝트 대비 | low |
 | 분석 | 연결 가설, 연결 검증, 안건 이어짐 | medium |
@@ -210,7 +211,7 @@ sequenceDiagram
 
 | 흐름 | 키 |
 | --- | --- |
-| 채팅 | `chat/base`, `chat/scoped`, `chat/guide/{meeting,review,note,project,workspace}`, `explorers/{meetings,knowledge,workspace,retry}`, `providers/{linear,github,heymoa,rejection}`, `chat/{refusal,duplicate,repair}`, `web/search` |
+| 채팅 | `chat/base`, `chat/scoped`, `chat/guide/{meeting,review,note,project,workspace}`, `explorers/{meetings,knowledge,workspace,retry}`, `providers/{linear,github,heymoa,rejection}`, `chat/{refusal,duplicate,repair,title}`, `web/search` |
 | 실시간 | `live/context`, `live/precision`, `agenda/settle`, `live/agenda_close`, `live/relate` |
 | 분석 | `agenda/settle`, `meeting/{agenda-reading,decision-synthesis,agenda-reconciliation,assignments,project-relations,link-candidate,link-verify,agenda-link}` |
 

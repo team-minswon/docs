@@ -1,6 +1,6 @@
 # 에이전트 채팅 (Agent)
 
-갱신: 2026-10-16
+갱신: 2026-10-24
 
 사용자가 채팅으로 물으면 **오케스트레이터** 하나가 대화를 맡는다. 오케스트레이터는 직접 답하거나, 회의·지식·워크스페이스를 찾는 **탐색 agent**에 조사를 맡기거나, Linear·GitHub·HeyMoa에 쓰는 **provider agent**에 작업을 넘긴다. 어느 갈래로 나가든 결과는 오케스트레이터로 돌아오고, 최종 답은 오케스트레이터만 쓴다.
 
@@ -280,6 +280,7 @@ flowchart TD
 
 - checkpoint는 자체 `PgCheckpointSaver`(LangGraph 공식 표 형식)를 쓰고, thread id는 `chat_id`다. 인증 정보가 DB에 남지 않도록 configurable에는 thread id만 넣는다.
 - 새 턴은 `chat_turn_fences`로 직렬화한다.
+- 대화 제목은 그래프 밖이다. server가 처음 정상 완료된 턴 뒤 한 번 `POST /internal/v1/agent-chats/titles`로 질문·답 앞부분만 보내고, ai는 `chat/title`로 제목 하나를 동기로 돌려준다. 짓지 못하면 422이고 server는 임시 제목을 둔다. 규칙은 [채팅 제목은 한 번 정하고 사용자 이름을 따른다](../../product/ledger/decisions.md#채팅-제목)에 있다.
 
 | 상한 | 값 |
 | --- | --- |

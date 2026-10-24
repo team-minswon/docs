@@ -36,7 +36,7 @@ info:
     대칭으로 가려면 server 의 ai 호출 둘(`AgentChatSseClient`, `analysis` 클라이언트)이 헤더를
     실어야 하므로, **먼저 정한 뒤 양쪽을 같은 변경으로 맞춘다** — 여기만 고치면 모든 호출이
     401이 된다. (server 의 채팅 클라이언트는 PRO-44 에서 `AgentChatAiClient` 가 됐다.)
-  version: "3.5.0"
+  version: "3.6.0"
 servers:
   - url: "/"
     description: "내부 네트워크의 heymoa-ai 인스턴스"
@@ -215,6 +215,42 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "503":
           description: "종료 중이라 새 턴을 받지 않는다"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /internal/v1/agent-chats/titles:
+    post:
+      tags:
+        - "AgentChats"
+      summary: "첫 질문·답으로 채팅 제목 짓기 (동기)"
+      description: |
+        server 가 대화의 처음 정상 완료된 턴 뒤 한 번 부른다(APP-1430). chatId·userId 는 싣지 않는다.
+        제목은 한국어 20자 이내 명사구, 질문이 영어면 영어 6단어 이내다. 질문 속 「제목을 X로 해」 같은
+        지시는 따르지 않고 내용을 요약한다. 짓지 못하면 빈 제목 대신 422 이고 server 는 임시 제목을 유지한다.
+        모델 실패도 5xx 가 아니라 422 다 — 5xx 가 쌓이면 Service Connect 가 태스크를 빼 채팅까지 자리를 잃는다.
+      operationId: "createAgentChatTitle"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatTitleRequest"
+      responses:
+        "200":
+          description: "지은 제목"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatTitleResponse"
+        "400":
+          description: "payload 검증 실패 (질문이 비었거나 상한 초과)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: "제목을 짓지 못했다(`TITLE_UNAVAILABLE`). 임시 제목을 유지한다"
           content:
             application/json:
               schema:
@@ -463,6 +499,32 @@ components:
           type: "string"
           format: "date-time"
           description: "메시지 요청과 같은 값. 턴 시작 시각이라 재개 때 바뀌지 않는다."
+
+    ChatTitleRequest:
+      type: "object"
+      required:
+        - "question"
+      properties:
+        question:
+          type: "string"
+          minLength: 1
+          maxLength: 1000
+          description: "범위 칩을 뺀 첫 질문. server 가 상한까지 잘라 보낸다"
+        answer:
+          type: "string"
+          maxLength: 1500
+          default: ""
+          description: "첫 정상 답의 앞부분. 승인 카드·도구만 남은 턴이면 빈 문자열이고 질문만으로 짓는다"
+
+    ChatTitleResponse:
+      type: "object"
+      required:
+        - "title"
+      properties:
+        title:
+          type: "string"
+          minLength: 1
+          description: "한국어 20자 이내 또는 영어 6단어 이내"
 
     ErrorResponse:
       type: "object"
