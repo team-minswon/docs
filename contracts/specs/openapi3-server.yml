@@ -17571,7 +17571,8 @@ paths:
       - "Workspace Members"
       summary: "워크스페이스 나가기"
       description: "본인이 워크스페이스에서 나간다. 마지막 ADMIN은 나갈 수 없다. 확인으로 입력한 워크스페이스 이름을 본문으로\
-        \ 받아 지금 이름과 다르면 400 WORKSPACE_NAME_MISMATCH 다."
+        \ 받아 지금 이름과 다르면 400 WORKSPACE_NAME_MISMATCH 다. 본인이 이 워크스페이스에서 연 녹음이 열려 있으면 409 RECORDING_IN_PROGRESS\
+        \ 다(탈퇴와 같다)."
       operationId: "leaveWorkspace"
       parameters:
       - name: "workspaceId"
@@ -17659,6 +17660,14 @@ paths:
                     error:
                       code: "LAST_WORKSPACE_ADMIN"
                       message: "워크스페이스에는 관리자가 최소 한 명 있어야 합니다."
+                      details: null
+                RECORDING_IN_PROGRESS:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "RECORDING_IN_PROGRESS"
+                      message: "녹음 중인 회의가 있습니다. 녹음을 끝낸 뒤 다시 시도해 주세요."
                       details: null
         "204":
           description: "처리 성공"

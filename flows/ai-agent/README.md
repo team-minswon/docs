@@ -239,7 +239,7 @@ ai DB(`heymoa_ai`)는 업무 서버 DB와 분리되어 있으며 파생 데이�
 | 실시간 | `live_context_progress`, `live_context_attempts`, `transcript_units` · `transcript_unit_segments`, `candidate_index`, `agenda_index`, `agenda_settle_progress`, LangGraph checkpoint(회의당 thread 둘) |
 | 채팅 | LangGraph checkpoint(`chat_id` thread), `chat_turn_fences` |
 | 분석 | `meeting_analysis_runs`, `project_knowledge_index`, `project_knowledge_versions`, `transcript_units`(채팅 검색용 chunk) |
-| 남은 표 | `analysis_results`, `transcript_embeddings`, `relation_events`(쓰지 않음), `project_analysis_runs`(쓰임 미확인) |
+| 남은 표 | `transcript_embeddings`, `relation_events`(쓰지 않음). `analysis_results`·`project_analysis_runs`는 ai #286(마이그레이션 0032)이 지웠다 |
 
 LangGraph checkpoint는 자체 `PgCheckpointSaver`로 저장한다. LangGraph 공식 표 형식과 직렬화를 쓰되, 동기 DB 경계를 지킨다. DB 연결은 동기 엔진 하나(풀 5 + 10)를 모든 흐름이 함께 쓴다.
 
