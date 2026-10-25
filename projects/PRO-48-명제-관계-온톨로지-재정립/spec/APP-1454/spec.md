@@ -6,7 +6,7 @@
 - 프로젝트: [PRO-48](../../prd.md)
 - 영향받는 서비스: heymoa-ai
 - 계약 변경: 없음
-- 근거 계약·ADR: docs `contracts/README.md`의 소유 경계, heymoa-ai `docs/design/observability.md`
+- 근거 계약·ADR: docs `contracts/README.md`의 소유 경계. 관측 구현은 heymoa-ai `harness/current/rules/observability.md`를 따른다.
 - 읽은 문서: docs `origin/main @ 239e8820`, PRO-48 PRD
 
 ## 문제
