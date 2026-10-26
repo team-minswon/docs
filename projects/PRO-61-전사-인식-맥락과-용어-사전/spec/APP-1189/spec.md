@@ -48,3 +48,228 @@
 ## 완료 기준
 
 - 사전을 화면에서 만들고 고칠 수 있고, 중복 알림과 남은 개수가 보인다.
+
+
+---
+
+## Linear 원문 보존 (2026-10-26)
+
+
+출처: [APP-1189](https://linear.app/minswon/issue/APP-1189/용어-사전을-설정과-프로젝트-정보에서-볼-화면이-없습니다). 조회 당시 상태는 Done다. 아래 원문은 과거 기록이며 현재 구현을 검증한 사실이 아니다. 코드 블록 안의 상대 경로와 링크는 원문 그대로 보존했다.
+
+
+### 이슈 본문
+
+
+```markdown
+## 할 일
+
+* 설정의 워크스페이스 그룹에 「용어 사전」 탭(임시 참여자 탭 다음)
+* 프로젝트 메뉴의 「용어 사전」 창. 워크스페이스에 있는 용어는 **입력하는 동안** 입력란 아래에 「워크스페이스 용어 사전에 이미 있어요」가 뜨고 추가 버튼이 비활성(추가를 누른 뒤에 알리지 않음). 칩마다 「워크스페이스에도 있음」 배지는 붙이지 않고, 겹치는 칩은 점선으로 옅게 + 목록 아래 한 줄
+* 남은 개수 표시(워크스페이스 200, 프로젝트 100, 용어 40자). 설명은 제목 옆 ? 툴팁(공용 `HelpTip`)
+* **낙관적 갱신**: 추가·삭제는 응답을 캐시에 직접 쓰고 `invalidateQueries` 로 다시 받지 않습니다. 실패하면 되돌림, 같은 사전의 요청은 mutation scope 로 한 줄, 창이 열린 동안 포커스·재연결 재조회 끔
+* 계약 미러·orval·목, 시험
+
+선행: server 용어 사전 이슈(<issue id="b686ee38-126b-49db-a38c-ea09978ef871" href="https://linear.app/minswon/issue/APP-1187/워크스페이스와-프로젝트에-전사-용어-사전을-둘-곳이-없습니다">APP-1187</issue>) · 설계: docs `…/spec/APP-1189/spec.md`
+```
+
+
+### 조회 당시 메타데이터와 관계
+
+
+```json
+{
+  "id": "APP-1189",
+  "uuid": "11822f90-b65b-456d-a8b3-ff99bc84cb4f",
+  "title": "용어 사전을 설정과 프로젝트 정보에서 볼 화면이 없습니다",
+  "priority": {
+    "value": 3,
+    "name": "Medium"
+  },
+  "url": "https://linear.app/minswon/issue/APP-1189/용어-사전을-설정과-프로젝트-정보에서-볼-화면이-없습니다",
+  "gitBranchName": "feature/app-1189-용어-사전을-설정과-프로젝트-정보에서-볼-화면이",
+  "createdAt": "2026-10-18T07:40:11.979Z",
+  "updatedAt": "2026-10-18T10:42:11.560Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-18T09:39:57.821Z",
+  "startedAt": "2026-10-18T09:05:35.031Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-web",
+    "Feature"
+  ],
+  "attachments": [],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "1a84957b-42f3-41b0-a825-cb56849ce7b3",
+        "name": "Backlog",
+        "type": "backlog"
+      },
+      "startedAt": "2026-10-18T07:40:11.979Z",
+      "endedAt": "2026-10-18T09:05:35.042Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-18T09:05:35.042Z",
+      "endedAt": "2026-10-18T09:39:57.840Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-18T09:39:57.840Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "김민수",
+  "createdById": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "assignee": "김민수",
+  "assigneeId": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "project": "[PRO-61] 전사 인식 맥락과 용어 사전",
+  "projectId": "eac85311-3cd6-43df-8342-117cf425c9ae",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "f09e9835-8f5f-4b1f-8fce-05bfd7f1139c",
+  "relations": {
+    "blocks": [],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-1187",
+        "title": "워크스페이스와 프로젝트에 전사 용어 사전을 둘 곳이 없습니다"
+      },
+      {
+        "id": "APP-1190",
+        "title": "회의 정보 탭에서 주제와 배경을 입력할 수 없습니다"
+      }
+    ],
+    "duplicateOf": null
+  },
+  "projectSnapshot": {
+    "id": "P-APP-69",
+    "uuid": "eac85311-3cd6-43df-8342-117cf425c9ae",
+    "name": "[PRO-61] 전사 인식 맥락과 용어 사전",
+    "status": {
+      "id": "cc05a1f2-ffbc-4963-ab6d-6ed84107ae61",
+      "name": "Completed",
+      "type": "completed"
+    },
+    "completedAt": "2026-10-23T09:50:04.977Z",
+    "url": "https://linear.app/minswon/project/pro-61-전사-인식-맥락과-용어-사전-2c37c46d4c87"
+  }
+}
+```
+
+
+### 댓글
+
+
+
+#### 6ada2a8c-c3f7-47a9-af97-374b984f7016
+
+
+```json
+{
+  "id": "6ada2a8c-c3f7-47a9-af97-374b984f7016",
+  "attachments": [],
+  "createdAt": "2026-10-18T10:42:11.611Z",
+  "updatedAt": "2026-10-18T10:42:11.560Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+dev·main 반영 (로컬 pro-61 브랜치를 최신 dev 위로 rebase → fast-forward, 커밋 0e5b7a61). server 배포(ccc6281c)가 먼저 나간 뒤에 올렸습니다. rebase 중 사이드바(APP-1219 Collapse)와 계약 미러(openapi3.yml, 계약 시험의 경로 수 84)가 충돌해 푼 뒤 vitest 2621건·lint·typecheck·build 통과.
+```
+
+
+#### 76857ab7-ca13-4527-b62c-338848a4f299
+
+
+```json
+{
+  "id": "76857ab7-ca13-4527-b62c-338848a4f299",
+  "attachments": [],
+  "createdAt": "2026-10-18T09:39:46.002Z",
+  "updatedAt": "2026-10-18T09:39:45.981Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+로컬 `pro-61/전사-인식-맥락과-용어-사전` 브랜치에 squash 커밋 `5852974a`으로 쌓았습니다. **dev 반영은 server 배포 뒤**에 감독이 pro-61 을 올릴 때 함께 합니다(원격 push 없음).
+
+**된 것**
+- 설정 › 워크스페이스 › 「용어 사전」 탭(임시 참여자 다음), 사이드바 프로젝트 메뉴 › 「용어 사전」 창. 창 위쪽에 「워크스페이스 용어 n개도 함께 쓰여요 · 워크스페이스 사전 보기」
+- 입력하는 동안 같은 사전 중복 「이미 있어요」, 프로젝트 쪽은 「워크스페이스 용어 사전에 이미 있어요」 + 추가 비활성(캐시만 봄). 안내 줄은 늘 자리를 잡고 투명도만 바뀌어 아래 칩이 밀리지 않습니다. 남은 개수 「n / 한도」는 같은 줄 오른쪽
+- 여러 줄 붙여넣기(중복·40자 초과·한도 넘은 줄을 빼고 결과 한 줄 안내), 한도에 닿으면 입력 잠금
+- 낙관적 갱신: 임시 id 칩 → 응답 id, 200(이미 있음)은 합침, 응답 전 삭제는 실제 id로, 실패는 되돌리고 입력란에 용어를 돌려놓음, 같은 사전은 scope 직렬화, 409 때만 줄이 빈 뒤 한 번 재조회(TERM_IN_WORKSPACE 면 워크스페이스 사전도), 진행 중엔 창을 다시 열어도 재조회 안 함, 포커스·재연결 재조회 끔
+- 겹치는 프로젝트 칩은 점선으로 옅게 + 목록 아래 「n개는 워크스페이스 사전에도 있어요」
+- 공용 `components/ui/help-tip.tsx`(기존 Tooltip 위, hover·포커스·누르기, Esc, 「도움말: …」, 설명은 aria-describedby)
+- 칩 등장·퇴장 160ms fade+scale(0.96), reduced-motion 이면 끔
+- 계약 미러(docs 6e5b3182)·orval·MSW 목(`lib/mocks/terms.ts`, 250ms 지연, 「오류재현」은 500)
+- 검증: vitest 전체·lint·typecheck·build 통과, e2e `term-dictionary`(새로)·`skeleton-geometry` 통과, Playwright 캡처 1440·1024·390, codex 3회(마지막 「남은 P1/P2 없음」)
+
+**안 된 것**
+- 운영 server 미배포라 실제 서버와는 맞춰 보지 않았습니다(목·계약 기준)
+- 붙여넣기 결과 안내가 아주 길면 390px에서 두 줄이 되어 칩이 한 줄 밀릴 수 있습니다(입력 직후 한 번)
+
+**설계와 달라진 것**
+- 없습니다. 「워크스페이스에도 있음」 판단은 서버 `inWorkspace` 와 받아 둔 워크스페이스 캐시를 함께 봅니다
+```
+
+
+#### 21dcdeb2-0d6d-42f5-80ae-f434525f5b3b
+
+
+```json
+{
+  "id": "21dcdeb2-0d6d-42f5-80ae-f434525f5b3b",
+  "attachments": [],
+  "createdAt": "2026-10-18T09:05:43.049Z",
+  "updatedAt": "2026-10-18T09:05:43.027Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+착수합니다. 로컬 `pro-61/전사-인식-맥락과-용어-사전` 브랜치에서 딴 `.worktrees/app-1189` 에서 작업하고, 끝나면 pro-61 브랜치에 squash 로 쌓습니다. **dev 반영은 server 배포 뒤**에 합니다(서버가 운영에 없어서 먼저 올리면 기능이 깨집니다).
+
+순서: 계약 미러(docs 6e5b3182)·orval·MSW 목 → 공용 `HelpTip`(기존 Tooltip 위) → 낙관적 갱신 훅(scope 직렬화·임시 id·롤백·409 때만 한 번 재조회) → 설정 탭·프로젝트 메뉴 창 → Playwright 캡처(1440·1024·390)로 확인.
+```

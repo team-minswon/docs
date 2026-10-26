@@ -48,3 +48,191 @@
 ## 완료 기준
 
 - 설정 탭 하나에서 쉼표로 나눈 여러 용어를 미리 보고 한 번에 등록하며, 서버 배포 전에도 같은 화면이 동작한다.
+
+
+---
+
+## Linear 원문 보존 (2026-10-26)
+
+
+출처: [APP-1227](https://linear.app/minswon/issue/APP-1227/용어-사전에-한-번에-여러-개를-등록할-수-없고-프로젝트-용어-사전-창이-따로-있습니다-web). 조회 당시 상태는 Done다. 아래 원문은 과거 기록이며 현재 구현을 검증한 사실이 아니다. 코드 블록 안의 상대 경로와 링크는 원문 그대로 보존했다.
+
+
+### 이슈 본문
+
+
+```markdown
+## 현상
+
+* 사용자 결정(2026-10-18): 용어 사전은 워크스페이스 하나만 둔다. 사이드바 프로젝트 메뉴의 별도 「용어 사전」 창은 없앤다.
+* 입력이 한 줄이라 한 번에 한 개씩만 등록할 수 있다.
+
+## 할 일
+
+* 설정 › 용어 사전 탭 = 워크스페이스 사전 하나. 프로젝트 메뉴 항목·`ProjectTermsDialog`·프로젝트용 훅·목·시험·e2e 삭제.
+* 입력을 처음부터 여러 줄 입력 카드로: 쉼표(기본)·줄바꿈·세미콜론·탭으로 구분, 입력하는 동안 칩 미리보기와 요약(새·이미 있음·넣을 수 없음), 「n개 추가」 한 번의 동작.
+* server batch(<issue id="9c099f99-1ca1-4ea2-9422-5b020c90a5d6" href="https://linear.app/minswon/issue/APP-1226/용어-사전이-프로젝트와-워크스페이스로-나뉘어-있고-한-번에-여러-개-등록할-수-없습니다-server">APP-1226</issue>)가 배포되기 전에는 항목 POST 직렬 대체 경로(진행 「12 / 40 추가 중」, 실패한 것만 남겨 재시도).
+```
+
+
+### 조회 당시 메타데이터와 관계
+
+
+```json
+{
+  "id": "APP-1227",
+  "uuid": "b2098e01-7c9f-461e-ae51-1927150640d9",
+  "title": "용어 사전에 한 번에 여러 개를 등록할 수 없고 프로젝트 용어 사전 창이 따로 있습니다 (web)",
+  "priority": {
+    "value": 2,
+    "name": "High"
+  },
+  "url": "https://linear.app/minswon/issue/APP-1227/용어-사전에-한-번에-여러-개를-등록할-수-없고-프로젝트-용어-사전-창이-따로-있습니다-web",
+  "gitBranchName": "feature/app-1227-용어-사전에-한-번에-여러-개를-등록할-수-없고",
+  "createdAt": "2026-10-18T10:53:16.616Z",
+  "updatedAt": "2026-10-18T11:28:01.868Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-18T11:28:01.800Z",
+  "startedAt": "2026-10-18T10:53:22.794Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-web",
+    "Improvement"
+  ],
+  "attachments": [],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "1a84957b-42f3-41b0-a825-cb56849ce7b3",
+        "name": "Backlog",
+        "type": "backlog"
+      },
+      "startedAt": "2026-10-18T10:53:16.616Z",
+      "endedAt": "2026-10-18T10:53:22.809Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-18T10:53:22.809Z",
+      "endedAt": "2026-10-18T11:28:01.832Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-18T11:28:01.832Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "김민수",
+  "createdById": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "assignee": "김민수",
+  "assigneeId": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "project": "[PRO-61] 전사 인식 맥락과 용어 사전",
+  "projectId": "eac85311-3cd6-43df-8342-117cf425c9ae",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "f09e9835-8f5f-4b1f-8fce-05bfd7f1139c",
+  "relations": {
+    "blocks": [],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-1226",
+        "title": "용어 사전이 프로젝트와 워크스페이스로 나뉘어 있고 한 번에 여러 개 등록할 수 없습니다 (server)"
+      }
+    ],
+    "duplicateOf": null
+  },
+  "projectSnapshot": {
+    "id": "P-APP-69",
+    "uuid": "eac85311-3cd6-43df-8342-117cf425c9ae",
+    "name": "[PRO-61] 전사 인식 맥락과 용어 사전",
+    "status": {
+      "id": "cc05a1f2-ffbc-4963-ab6d-6ed84107ae61",
+      "name": "Completed",
+      "type": "completed"
+    },
+    "completedAt": "2026-10-23T09:50:04.977Z",
+    "url": "https://linear.app/minswon/project/pro-61-전사-인식-맥락과-용어-사전-2c37c46d4c87"
+  }
+}
+```
+
+
+### 댓글
+
+
+
+#### 04434e79-41e1-4621-bab7-5de6a780c94f
+
+
+```json
+{
+  "id": "04434e79-41e1-4621-bab7-5de6a780c94f",
+  "attachments": [],
+  "createdAt": "2026-10-18T11:27:56.805Z",
+  "updatedAt": "2026-10-18T11:27:56.721Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+머지: heymoa-web dev/main 854b0f97 (로컬 squash)
+
+**된 것**
+- 설정 › 용어 사전 = 워크스페이스 하나. 입력은 처음부터 여러 줄 카드(쉼표 기본 + 줄바꿈·세미콜론·탭), 입력하는 동안 칩 미리보기·요약(새·이미 있음·제외·한도)·「n개 추가」
+- 낙관적 일괄 추가(칩 한꺼번에, rejected 는 빠지고 사유 표시, 실패 시 입력란 복구), 서버 batch 미배포 시 항목 POST 직렬 대체(「12 / 40 추가 중」)
+- 프로젝트 용어 사전 창·메뉴·훅·목·겹침 표시 삭제. test:run 2650·lint·typecheck·build 통과, e2e term-dictionary·workspace-navigation·settings-url 통과(1440/1024/640 캡처로 레이아웃 점프 0 확인)
+
+**안 된 것**
+- 「모두 지우기」는 위험 동작이라 넣지 않았습니다. e2e smoke 2건은 기존 실패(회원 지정 1건 + 에이전트 안내 배너가 노트 메뉴를 가리는 1건)이고 이 변경과 무관합니다.
+
+**설계와 달라진 것**
+- 범위 선택·상속 영역 설계는 사용자 결정(프로젝트 사전 폐지)으로 버렸습니다.
+```
+
+
+#### 5c72b934-5413-4c4d-82cc-e10026ce5a74
+
+
+```json
+{
+  "id": "5c72b934-5413-4c4d-82cc-e10026ce5a74",
+  "attachments": [],
+  "createdAt": "2026-10-18T10:53:24.919Z",
+  "updatedAt": "2026-10-18T10:53:24.889Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+착수합니다. 설정 탭 하나에서 범위(워크스페이스/프로젝트)를 골라 같은 편집기를 쓰고, 입력은 처음부터 여러 줄(쉼표·줄바꿈 구분) 미리보기 방식으로 바꿉니다. server batch(APP-1226)가 배포되기 전에는 항목 POST 직렬 대체 경로로 동작하게 합니다. 순서는 순수 파싱 함수 → 훅 → 편집기 → 설정 탭·사이드바 진입 → 캡처 검증입니다.
+```

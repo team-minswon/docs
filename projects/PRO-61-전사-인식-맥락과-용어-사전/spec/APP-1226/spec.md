@@ -44,3 +44,197 @@
 ## 완료 기준
 
 - 프로젝트 용어 API·표가 없고, 일괄 추가가 한 요청으로 들어갈 만큼 넣고 나머지를 사유와 함께 돌려준다.
+
+
+---
+
+## Linear 원문 보존 (2026-10-26)
+
+
+출처: [APP-1226](https://linear.app/minswon/issue/APP-1226/용어-사전이-프로젝트와-워크스페이스로-나뉘어-있고-한-번에-여러-개-등록할-수-없습니다-server). 조회 당시 상태는 Done다. 아래 원문은 과거 기록이며 현재 구현을 검증한 사실이 아니다. 코드 블록 안의 상대 경로와 링크는 원문 그대로 보존했다.
+
+
+### 이슈 본문
+
+
+```markdown
+## 현상
+
+* 사용자 결정(2026-10-18): 용어 사전은 워크스페이스 하나만 둔다. 프로젝트 용어 사전은 하지 않는다.
+* 워크스페이스 사전은 항목 POST 한 번에 용어 하나만 넣을 수 있어 수십\~수백 개를 등록하려면 요청을 직렬로 보내야 한다.
+
+## 할 일
+
+* 프로젝트 용어 사전 API(`GET/POST/DELETE /v1/workspaces/{w}/projects/{p}/terms`)·서비스·엔티티·`TERM_IN_WORKSPACE` 제거, 연결 맥락 terms 를 참석자 이름 → 워크스페이스 용어로, `project_terms` 표 DROP 마이그레이션.
+* `POST /v1/workspaces/{w}/terms/batch` 추가: `{terms: string[]}` 최대 100개, 한 트랜잭션에서 워크스페이스 행을 잠그고 한도까지 넣고 나머지는 `rejected`(LIMIT/TOO_LONG/BLANK). 한도 초과를 409 로 막지 않는다.
+```
+
+
+### 조회 당시 메타데이터와 관계
+
+
+```json
+{
+  "id": "APP-1226",
+  "uuid": "9c099f99-1ca1-4ea2-9422-5b020c90a5d6",
+  "title": "용어 사전이 프로젝트와 워크스페이스로 나뉘어 있고 한 번에 여러 개 등록할 수 없습니다 (server)",
+  "priority": {
+    "value": 2,
+    "name": "High"
+  },
+  "url": "https://linear.app/minswon/issue/APP-1226/용어-사전이-프로젝트와-워크스페이스로-나뉘어-있고-한-번에-여러-개-등록할-수-없습니다-server",
+  "gitBranchName": "feature/app-1226-용어-사전이-프로젝트와-워크스페이스로-나뉘어-있고-한",
+  "createdAt": "2026-10-18T10:53:14.058Z",
+  "updatedAt": "2026-10-18T11:27:55.404Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-18T11:21:13.143Z",
+  "startedAt": "2026-10-18T10:53:21.259Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-server",
+    "Improvement"
+  ],
+  "attachments": [
+    {
+      "id": "eb3b4612-dd12-4a86-98b2-253c514cb3bf",
+      "title": "[APP-1226] 프로젝트 용어 사전을 없애고 워크스페이스 용어 일괄 추가 API를 더한다",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-server/pull/485"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "1a84957b-42f3-41b0-a825-cb56849ce7b3",
+        "name": "Backlog",
+        "type": "backlog"
+      },
+      "startedAt": "2026-10-18T10:53:14.058Z",
+      "endedAt": "2026-10-18T10:53:21.275Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-18T10:53:21.275Z",
+      "endedAt": "2026-10-18T11:21:13.161Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-18T11:21:13.161Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "김민수",
+  "createdById": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "assignee": "김민수",
+  "assigneeId": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "project": "[PRO-61] 전사 인식 맥락과 용어 사전",
+  "projectId": "eac85311-3cd6-43df-8342-117cf425c9ae",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "f09e9835-8f5f-4b1f-8fce-05bfd7f1139c",
+  "relations": {
+    "blocks": [],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-1227",
+        "title": "용어 사전에 한 번에 여러 개를 등록할 수 없고 프로젝트 용어 사전 창이 따로 있습니다 (web)"
+      }
+    ],
+    "duplicateOf": null
+  },
+  "projectSnapshot": {
+    "id": "P-APP-69",
+    "uuid": "eac85311-3cd6-43df-8342-117cf425c9ae",
+    "name": "[PRO-61] 전사 인식 맥락과 용어 사전",
+    "status": {
+      "id": "cc05a1f2-ffbc-4963-ab6d-6ed84107ae61",
+      "name": "Completed",
+      "type": "completed"
+    },
+    "completedAt": "2026-10-23T09:50:04.977Z",
+    "url": "https://linear.app/minswon/project/pro-61-전사-인식-맥락과-용어-사전-2c37c46d4c87"
+  }
+}
+```
+
+
+### 댓글
+
+
+
+#### 3ba857fa-08d6-4ed1-b9e3-75033c5d726c
+
+
+```json
+{
+  "id": "3ba857fa-08d6-4ed1-b9e3-75033c5d726c",
+  "attachments": [],
+  "createdAt": "2026-10-18T11:27:55.441Z",
+  "updatedAt": "2026-10-18T11:27:55.404Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+머지: https://github.com/team-minswon/heymoa-server/pull/485 (dev e37183b0d)
+
+**된 것**
+- 프로젝트 용어 사전 API 3개·서비스·엔티티·`TERM_IN_WORKSPACE`·`inWorkspace` 제거, `V20261018_2030__drop_project_terms.sql`(되돌릴 수 없음을 SQL 주석에 적음), 연결 맥락 terms = 참석자 이름 → 워크스페이스 용어
+- `POST /v1/workspaces/{w}/terms/batch` 부분 성공(최대 100개, LIMIT/TOO_LONG/BLANK). `spotlessCheck build` 통과(IT: 건너뛰기 혼합·한도 직전 동시 일괄·멤버 아님)
+- 계약 미러: docs `fef8e199`(로컬, push 전). 경로 132 → 131
+
+**안 된 것**
+- 배포는 하지 않았습니다(감독이 배포). web 은 batch 404/405 면 항목 POST 직렬로 대체 동작합니다.
+
+**설계와 달라진 것**
+- 사용자 결정으로 범위가 바뀌어 프로젝트 일괄 추가는 만들지 않았고 프로젝트 사전을 제거했습니다.
+```
+
+
+#### a66e4fe4-b775-4a74-9198-0cdad3ed61d7
+
+
+```json
+{
+  "id": "a66e4fe4-b775-4a74-9198-0cdad3ed61d7",
+  "attachments": [],
+  "createdAt": "2026-10-18T10:53:23.831Z",
+  "updatedAt": "2026-10-18T10:53:23.813Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+착수합니다. 항목 POST 와 같은 규칙(멱등·대소문자 무시·워크스페이스 겹침)을 목록 하나에 적용하는 batch 서비스를 만듭니다. 한도 초과는 409 로 전체를 막지 않고 가능한 만큼 넣고 나머지를 `rejected` 로 돌려줍니다(일괄 입력의 부분 성공). 순서는 서비스 → 컨트롤러 → 단위·통합·문서화 시험 → docs 계약 반영입니다.
+```
