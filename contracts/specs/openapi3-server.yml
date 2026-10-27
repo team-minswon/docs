@@ -4814,6 +4814,128 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       security:
       - internalToken: []
+  /internal/v1/projects/{projectId}/meeting-records/changes:
+    get:
+      tags:
+      - "ProjectKnowledge"
+      summary: "승인 판 뒤 승인된 회의록 전용 결정·할 일 조회"
+      description: "회의록에 포함했지만 프로젝트에 반영하지 않은 결정·할 일을 승인 판으로 따라잡습니다. 반영된 항목은 지식 변경분\
+        에 있습니다. 권한·이어 읽기·409 는 지식 변경분과 같고 끝난 항목 목록은 없습니다(노트 삭제로만 사라짐)."
+      operationId: "getMeetingRecordChanges"
+      parameters:
+      - name: "projectId"
+        in: "path"
+        description: "선택 프로젝트"
+        required: true
+        schema:
+          type: "string"
+          description: "선택 프로젝트"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AE"
+      - name: "workspaceId"
+        in: "query"
+        description: "runtime workspace. 실제 소속을 서버에서 대조합니다"
+        required: true
+        schema:
+          type: "string"
+          description: "runtime workspace. 실제 소속을 서버에서 대조합니다"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AD"
+      - name: "requestedBy"
+        in: "query"
+        description: "runtime 요청자. 현재 멤버 권한을 서버에서 대조합니다"
+        required: true
+        schema:
+          type: "string"
+          description: "runtime 요청자. 현재 멤버 권한을 서버에서 대조합니다"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AC"
+      - name: "since"
+        in: "query"
+        description: "이 승인 판 뒤에 승인된 항목. 첫 따라잡기는 0"
+        required: true
+        schema:
+          type: "integer"
+          description: "이 승인 판 뒤에 승인된 항목. 첫 따라잡기는 0"
+          nullable: false
+          format: "int64"
+          minimum: 0
+        example: 2
+      - name: "cursor"
+        in: "query"
+        description: "앞 쪽의 nextCursor 그대로. 첫 쪽은 생략"
+        required: false
+        schema:
+          type: "string"
+          description: "앞 쪽의 nextCursor 그대로. 첫 쪽은 생략"
+          nullable: false
+          pattern: "^[0-9]{1,18}:[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "4:0HZX2K7M9Q4AN"
+      - name: "limit"
+        in: "query"
+        description: "쪽 크기. 1..500, 기본 100"
+        required: false
+        schema:
+          type: "integer"
+          description: "쪽 크기. 1..500, 기본 100"
+          nullable: false
+          format: "int32"
+          minimum: 1
+          maximum: 500
+        example: 100
+      responses:
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                PROJECT_KNOWLEDGE_CONFLICT:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "PROJECT_KNOWLEDGE_CONFLICT"
+                      message: "프로젝트 승인 기준이 변경되었습니다. 다시 조회해 주세요."
+                      details: null
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeetingRecordChangesResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      approvalVersion: 4
+                      items:
+                      - itemId: "0HZX2K7M9Q4AN"
+                        revision: 2
+                        noteId: "0HZX2K7M9Q4AF"
+                        approvalVersion: 3
+                        kind: "ACTION_ITEM"
+                        content: "결제 재시도 정책 문서를 정리한다"
+                        assignee:
+                          type: "USER"
+                          id: "0HZX2K7M9Q4AC"
+                          name: "한지원"
+                          image: "https://cdn.example.com/avatars/hong.png"
+                        due: "2026-11-01"
+                        evidence:
+                        - "0HZX2K7M9Q4AH"
+                      hasMore: true
+                      nextCursor: "4:0HZX2K7M9Q4AN"
+                    error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - internalToken: []
   /internal/v1/workspaces/{workspaceId}/projects/{projectId}:
     get:
       tags:
@@ -9370,6 +9492,7 @@ paths:
                         due: "2026-09-18"
                         approvalId: null
                         changedBy: "0HZX2K7M9Q4AC"
+                        changeSource: "EXTERNAL_AGENT"
                         changedAt: "2026-07-14T01:02:03Z"
                     error: null
         "401":
@@ -9402,6 +9525,7 @@ paths:
                         workspaceId: "0HZX2K7M9Q4AD"
                         workspaceName: "제품 팀"
                         credentialKind: "PERSONAL_TOKEN"
+                        allowTaskChanges: true
                         tokenHint: "hm_4f9Qz8L"
                         status: "REVOKED"
                         createdAt: "2026-10-01T09:00:00Z"
@@ -9431,6 +9555,7 @@ paths:
                 value:
                   workspaceId: "0HZX2K7M9Q4AD"
                   name: "노트북 Claude Code"
+                  allowTaskChanges: true
               createAgentDelegation_WorkspaceNotFoundException:
                 value:
                   workspaceId: "0HZX2K7M9Q4AD"
@@ -9461,6 +9586,7 @@ paths:
                         workspaceId: "0HZX2K7M9Q4AD"
                         workspaceName: "제품 팀"
                         credentialKind: "PERSONAL_TOKEN"
+                        allowTaskChanges: true
                         tokenHint: "hm_4f9Qz8L"
                         status: "ACTIVE"
                         createdAt: "2026-10-01T09:00:00Z"
@@ -10345,6 +10471,7 @@ paths:
                       redirectHost: "localhost"
                       scopes:
                       - "mcp:read"
+                      - "mcp:write"
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -12288,6 +12415,12 @@ paths:
                 value:
                   state: "hT3k9QxV2bLmZ8rN1cYwP5sD7fG0jA4eUoK6iEqR-tw="
                   workspaceId: "0HZX2K7M9Q4AD"
+                  allowTaskChanges: true
+              approveAgentOAuthConsent_AgentOAuthWriteScopeNotRequestedException:
+                value:
+                  state: "hT3k9QxV2bLmZ8rN1cYwP5sD7fG0jA4eUoK6iEqR-tw="
+                  workspaceId: "0HZX2K7M9Q4AD"
+                  allowTaskChanges: true
               approveAgentOAuthConsent_AgentAccessDisabledException:
                 value:
                   state: "hT3k9QxV2bLmZ8rN1cYwP5sD7fG0jA4eUoK6iEqR-tw="
@@ -12307,9 +12440,7 @@ paths:
                     error:
                       code: "BAD_REQUEST"
                       message: "잘못된 요청입니다."
-                      details:
-                      - field: "workspaceId"
-                        message: "비울 수 없습니다."
+                      details: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
           content:
@@ -15282,6 +15413,7 @@ paths:
                       - delegationId: "0HZX2K7M9Q4BD"
                         name: "Claude Code"
                         credentialKind: "OAUTH"
+                        allowTaskChanges: false
                         userId: "0HZX2K7M9Q4AM"
                         userName: "김팀원"
                         createdAt: "2026-10-01T09:00:00Z"
@@ -20215,6 +20347,7 @@ paths:
                         due: "2026-09-18"
                         approvalId: null
                         changedBy: "0HZX2K7M9Q4AC"
+                        changeSource: "EXTERNAL_AGENT"
                         changedAt: "2026-07-14T01:02:03Z"
                     error: null
         "404":
@@ -22700,6 +22833,7 @@ components:
               description: "내 연결 목록"
               items:
                 required:
+                - "allowTaskChanges"
                 - "createdAt"
                 - "credentialKind"
                 - "delegationId"
@@ -22714,6 +22848,18 @@ components:
                 - "workspaceName"
                 type: "object"
                 properties:
+                  tokenHint:
+                    type: "string"
+                    description: "개인 토큰 앞자리. 어느 토큰인지 알아보는 용도이고 원문을 다시 만들 수 없다. OAuth\
+                      \ 연결은 null"
+                    nullable: true
+                    example: "hm_4f9Qz8L"
+                  expiresAt:
+                    type: "string"
+                    description: "이 시각부터 만료다. 쓸 때마다 90일 뒤로 밀린다"
+                    nullable: false
+                    example: "2026-07-14T01:02:03Z"
+                    format: "date-time"
                   revokeReason:
                     type: "string"
                     description: "회수 사유 — USER 는 본인 회수, MEMBERSHIP_ENDED 는 워크스페이스를\
@@ -22753,12 +22899,6 @@ components:
                     description: "연결 이름"
                     nullable: false
                     example: "노트북 Claude Code"
-                  tokenHint:
-                    type: "string"
-                    description: "개인 토큰 앞자리. 어느 토큰인지 알아보는 용도이고 원문을 다시 만들 수 없다. OAuth\
-                      \ 연결은 null"
-                    nullable: true
-                    example: "hm_4f9Qz8L"
                   workspaceName:
                     type: "string"
                     description: "맡긴 워크스페이스 이름"
@@ -22770,18 +22910,17 @@ components:
                     nullable: true
                     example: "2026-10-02T09:00:00Z"
                     format: "date-time"
+                  allowTaskChanges:
+                    type: "boolean"
+                    description: "에이전트가 할 일을 만들고 고쳐도 되는가. 연결할 때 정하고 바뀌지 않는다"
+                    nullable: false
+                    example: true
                   delegationId:
                     type: "string"
                     description: "연결의 13자리 TSID"
                     nullable: false
                     example: "0HZX2K7M9Q4BD"
                     pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                  expiresAt:
-                    type: "string"
-                    description: "이 시각부터 만료다. 쓸 때마다 90일 뒤로 밀린다"
-                    nullable: false
-                    example: "2026-07-14T01:02:03Z"
-                    format: "date-time"
                   status:
                     type: "string"
                     description: "조회 시각 기준 상태. 회수가 만료보다 앞선다"
@@ -24702,7 +24841,8 @@ components:
               example: "Claude Code (heymoa)"
             scopes:
               type: "array"
-              description: "요청한 범위. 지금은 읽기 하나다"
+              description: "요청한 범위. mcp:read 는 읽기이고 늘 있다(없이 요청해도 서버가 더한다). mcp:write\
+                \ 는 할 일 만들기·고치기이고, 있을 때만 허락하며 할 일 변경 허용(allowTaskChanges)을 고르게 한다"
               items:
                 oneOf:
                 - type: "object"
@@ -24712,6 +24852,7 @@ components:
               nullable: false
               example:
               - "mcp:read"
+              - "mcp:write"
             redirectHost:
               type: "string"
               description: "허락하면 브라우저가 돌아갈 곳의 호스트(에이전트의 콜백)"
@@ -29651,6 +29792,12 @@ components:
           nullable: false
           example: "hT3k9QxV2bLmZ8rN1cYwP5sD7fG0jA4eUoK6iEqR-tw="
           minLength: 1
+        allowTaskChanges:
+          type: "boolean"
+          description: "에이전트가 내 이름으로 할 일을 만들고 고쳐도 되는가. 안 보내면 거짓이고 읽기만 허락한다. 참이면 쓰기\
+            \ 범위(`mcp:write`)도 허락한다 — 에이전트가 그 범위를 요청하지 않았으면 400 이다"
+          nullable: false
+          example: true
         workspaceId:
           type: "string"
           description: "맡길 워크스페이스의 13자리 TSID"
@@ -29872,6 +30019,11 @@ components:
           example: "노트북 Claude Code"
           minLength: 1
           maxLength: 50
+        allowTaskChanges:
+          type: "boolean"
+          description: "에이전트가 내 이름으로 할 일을 만들고 고쳐도 되는가. 안 보내면 거짓이고, 만든 뒤에는 바꿀 수 없다"
+          nullable: false
+          example: true
         workspaceId:
           type: "string"
           description: "맡길 워크스페이스의 13자리 TSID"
@@ -30064,6 +30216,7 @@ components:
           properties:
             delegation:
               required:
+              - "allowTaskChanges"
               - "createdAt"
               - "credentialKind"
               - "delegationId"
@@ -30078,6 +30231,18 @@ components:
               - "workspaceName"
               type: "object"
               properties:
+                tokenHint:
+                  type: "string"
+                  description: "개인 토큰 앞자리. 어느 토큰인지 알아보는 용도이고 원문을 다시 만들 수 없다. OAuth\
+                    \ 연결은 null"
+                  nullable: true
+                  example: "hm_4f9Qz8L"
+                expiresAt:
+                  type: "string"
+                  description: "이 시각부터 만료다. 쓸 때마다 90일 뒤로 밀린다"
+                  nullable: false
+                  example: "2026-07-14T01:02:03Z"
+                  format: "date-time"
                 createdAt:
                   type: "string"
                   description: "연결을 만든 시각"
@@ -30097,29 +30262,22 @@ components:
                   description: "연결 이름"
                   nullable: false
                   example: "노트북 Claude Code"
-                tokenHint:
-                  type: "string"
-                  description: "개인 토큰 앞자리. 어느 토큰인지 알아보는 용도이고 원문을 다시 만들 수 없다. OAuth\
-                    \ 연결은 null"
-                  nullable: true
-                  example: "hm_4f9Qz8L"
                 workspaceName:
                   type: "string"
                   description: "맡긴 워크스페이스 이름"
                   nullable: false
                   example: "제품 팀"
+                allowTaskChanges:
+                  type: "boolean"
+                  description: "에이전트가 할 일을 만들고 고쳐도 되는가. 연결할 때 정하고 바뀌지 않는다"
+                  nullable: false
+                  example: true
                 delegationId:
                   type: "string"
                   description: "연결의 13자리 TSID"
                   nullable: false
                   example: "0HZX2K7M9Q4BD"
                   pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
-                expiresAt:
-                  type: "string"
-                  description: "이 시각부터 만료다. 쓸 때마다 90일 뒤로 밀린다"
-                  nullable: false
-                  example: "2026-07-14T01:02:03Z"
-                  format: "date-time"
                 status:
                   type: "string"
                   description: "조회 시각 기준 상태. 회수가 만료보다 앞선다"
@@ -32026,6 +32184,158 @@ components:
               nullable: false
               format: "int64"
               minimum: 1
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    MeetingRecordChangesResponse:
+      title: "MeetingRecordChangesResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "approvalVersion"
+          - "hasMore"
+          - "items"
+          - "nextCursor"
+          type: "object"
+          properties:
+            nextCursor:
+              type: "string"
+              description: "다음 쪽 커서. 마지막 쪽이면 null"
+              nullable: true
+              example: "4:0HZX2K7M9Q4AN"
+              pattern: "^[0-9]{1,18}:[0-9A-HJKMNP-TV-Z]{13}$"
+            hasMore:
+              type: "boolean"
+              description: "다음 쪽이 있으면 true"
+            items:
+              type: "array"
+              description: "승인된 회의록 전용 결정·할 일. 항목 ID 오름차순"
+              items:
+                required:
+                - "approvalVersion"
+                - "content"
+                - "evidence"
+                - "itemId"
+                - "kind"
+                - "noteId"
+                - "revision"
+                - "assignee"
+                - "due"
+                type: "object"
+                properties:
+                  itemId:
+                    type: "string"
+                    description: "검토 항목 ID"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AN"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  evidence:
+                    type: "array"
+                    description: "인용 발화 ID. 원문은 싣지 않는다"
+                    items:
+                      type: "string"
+                      pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                      example: "0HZX2K7M9Q4AH"
+                    nullable: false
+                  due:
+                    type: "string"
+                    description: "할 일 기한. 결정이거나 기한이 없으면 null"
+                    nullable: true
+                    example: "2026-09-18"
+                    format: "date"
+                  kind:
+                    type: "string"
+                    description: "결정 또는 할 일"
+                    nullable: false
+                    enum:
+                    - "DECISION"
+                    - "ACTION_ITEM"
+                  noteId:
+                    type: "string"
+                    description: "항목이 나온 회의"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AF"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  assignee:
+                    type: "object"
+                    properties:
+                      image:
+                        type: "string"
+                        description: "사람 담당의 프로필 이미지 URL. 사진이 없거나 임시 참여자면 키가 빠진다"
+                        nullable: false
+                        example: "https://cdn.example.com/avatars/hong.png"
+                      name:
+                        type: "string"
+                        description: "사람 담당의 현재 이름"
+                        nullable: false
+                        minLength: 1
+                      noteId:
+                        type: "string"
+                        description: "회의 라벨 담당의 회의 ID"
+                        nullable: false
+                        example: "0HZX2K7M9Q4AF"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                      label:
+                        type: "string"
+                        description: "회의 라벨 담당의 화자 라벨"
+                        nullable: false
+                        minLength: 1
+                        maxLength: 8
+                      id:
+                        type: "string"
+                        description: "사람 담당의 계정·임시 참여자 ID"
+                        nullable: false
+                        example: "0HZX2K7M9Q4AC"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                      type:
+                        type: "string"
+                        description: "담당 종류"
+                        nullable: false
+                        enum:
+                        - "USER"
+                        - "GUEST"
+                        - "SPEAKER_LABEL"
+                    description: "할 일 담당. 회의 라벨은 조회 시점 화자 지정으로 풉니다. 결정이거나 담당이 없으면\
+                      \ null"
+                    nullable: true
+                    required:
+                    - "type"
+                  approvalVersion:
+                    type: "integer"
+                    description: "이 항목을 승인한 판"
+                    nullable: false
+                    format: "int64"
+                    minimum: 1
+                  content:
+                    type: "string"
+                    description: "항목 내용"
+                    nullable: false
+                  revision:
+                    type: "integer"
+                    description: "검토 항목 판"
+                    nullable: false
+                    format: "int64"
+                    minimum: 1
+            approvalVersion:
+              type: "integer"
+              description: "이 응답이 본 프로젝트 승인 판. 마지막 쪽의 값이 다음 since"
+              nullable: false
+              format: "int64"
+              minimum: 0
           description: "성공 응답 데이터"
           nullable: false
         success:
@@ -37894,8 +38204,20 @@ components:
                 - "due"
                 - "approvalId"
                 - "changedBy"
+                - "changeSource"
                 type: "object"
                 properties:
+                  changeSource:
+                    type: "string"
+                    description: "이 판을 누가 바꿨나. MEMBER 는 멤버가 화면에서, AGENT_CHAT 은 앱 안\
+                      \ 에이전트가 멤버의 승인을 받아, EXTERNAL_AGENT 는 외부 에이전트 연결이 changedBy 의\
+                      \ 이름으로. 회의 확정이 만든 판이면 null"
+                    nullable: true
+                    example: "EXTERNAL_AGENT"
+                    enum:
+                    - "MEMBER"
+                    - "AGENT_CHAT"
+                    - "EXTERNAL_AGENT"
                   due:
                     type: "string"
                     description: "기한 날짜. 없으면 null"
@@ -40518,6 +40840,7 @@ components:
               description: "살아 있는 연결 목록. 연결 시각 최근 것부터"
               items:
                 required:
+                - "allowTaskChanges"
                 - "createdAt"
                 - "credentialKind"
                 - "delegationId"
@@ -40564,6 +40887,11 @@ components:
                     nullable: false
                     example: "0HZX2K7M9Q4AM"
                     pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  allowTaskChanges:
+                    type: "boolean"
+                    description: "에이전트가 할 일을 만들고 고쳐도 되는가. 연결할 때 맡긴 사람이 정했다"
+                    nullable: false
+                    example: false
                   delegationId:
                     type: "string"
                     description: "연결의 13자리 TSID"

@@ -1,6 +1,6 @@
 # server ↔ ai 인터페이스
 
-> 갱신일 **2026-10-19** · 기준: [openapi3-ai.yml](specs/openapi3-ai.yml) · [asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) · [openapi3-server.yml](specs/openapi3-server.yml)
+> 갱신일 **2026-10-28** (PRO-68 — 검색 경로 인증·회의 승인 사건) · 기준: [openapi3-ai.yml](specs/openapi3-ai.yml) · [asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) · [openapi3-server.yml](specs/openapi3-server.yml)
 > 공통 규칙(인증·오류·식별자·시간)은 [common-conventions.md](common-conventions.md)에 있다.
 > 흐름의 시퀀스 원문은 [agent-chat-flow.md](agent-chat-flow.md)가 정본이다. 여기서는 **경계 규칙만** 적는다.
 
@@ -24,10 +24,11 @@ flowchart LR
     A -->|"④ 분석 결과 callback<br/>X-Internal-Token"| F
     A -->|"⑤ 컨텍스트 pull (매 턴)<br/>X-Internal-Token"| F
     A -->|"⑥ 실시간 분류 — 전사 pull·apply·피드<br/>X-Internal-Token"| F
+    S -->|"⑦ POST /internal/v1/{대상}/search<br/>외부 에이전트 검색 · X-Internal-Token"| A
     F --> S
 ```
 
-**server → ai 3경로는 인증이 없고, ai → server(callback·컨텍스트 pull·실시간 분류)는 전부 인증이 있다.** 이 비대칭이 §4다.
+**server → ai 경로는 검색(⑦)만 인증이 있고, ai → server(callback·컨텍스트 pull·실시간 분류)는 전부 인증이 있다.** 남은 비대칭이 §4다.
 
 ### 1. 분석 — 202 + callback
 
@@ -112,11 +113,14 @@ APP-1159의 준비 브랜치는 기존 v1 pull과 Graph 계약을 보존하고 `
 | 방향 | 인증 | 확인된 사실 |
 |---|---|---|
 | ai → server `/internal/**` | `X-Internal-Token` 공유 시크릿 | 필터가 **경로 단위·기본 차단**이라 새 internal 경로가 자동 보호된다 (APP-122) |
-| server → ai | **없음** | server의 세 클라이언트(채팅 SSE·승인 재개·분석 디스패치) 어디에도 헤더를 붙이는 코드가 없다. 네트워크 격리가 유일한 경계다 |
+| server → ai 검색 경로 `POST /internal/v1/{transcripts,proposals,agendas,knowledge,meeting-records}/search` | `X-Internal-Token` (같은 공유 시크릿, server `internal-api.token`) | ai 가 처음부터 요구하고(APP-1367·1462) server 의 검색 클라이언트(`AgentSearchAiClient`)가 이 경로에만 싣는다(APP-1463). 없거나 틀리면 401 |
+| server → ai 그 밖(채팅·승인 재개·제목) | **없음** | server 의 채팅·제목 클라이언트 어디에도 헤더를 붙이는 코드가 없다. 네트워크 격리가 유일한 경계다 |
 
-**코드와 계약은 일치한다** — 양쪽 다 "헤더 없음"이다. 다만 계약 파일이 스스로 이를 **미결로 등재**했다 ([openapi3-ai.yml](specs/openapi3-ai.yml) `info.description`).
+**코드와 계약은 일치한다** — 검색만 헤더가 있고 나머지는 없다. 남은 비대칭은 계약 파일이 **미결로 등재**했다 ([openapi3-ai.yml](specs/openapi3-ai.yml) `info.description`).
 
-**대칭으로 바꾼다면 양쪽을 같은 변경으로 맞춰야 한다.** server의 세 클라이언트가 헤더를 실기 전에 ai에서 검증을 켜면 **모든 호출이 401이 되고 분석과 채팅이 전부 죽는다.**
+**검색 401 은 설정 문제다.** server 는 검색 401·400 을 ERROR(`에이전트 검색 거절`)로 남기고 그 대상만 `UNAVAILABLE` 로 낸다 — 두 서비스의 시크릿이 다르면 외부 에이전트 검색이 전부 비고 읽기 도구는 그대로다.
+
+**나머지를 대칭으로 바꾼다면 양쪽을 같은 변경으로 맞춰야 한다.** server의 채팅·제목 클라이언트가 헤더를 싣기 전에 ai에서 그 경로의 검증을 켜면 **모든 호출이 401이 되고 채팅이 전부 죽는다.** ai 는 그 경로의 검사를 설정으로 켤 수 있게 두었고, 꺼진 동안 통과하지 못했을 요청 수를 보고한다 — 그 수가 0 이 된 것을 보고 켠다.
 
 ### 5. 스트림 종료 — 이 구간에서는 계약 위반이다
 
@@ -182,6 +186,7 @@ server 가 업무 행과 **같은 트랜잭션**에 `outbox_events` 행을 쓰�
 | `NOTE_DELETED` | `ai` → `heymoa-ai` (ai `SQS_QUEUE_NAME`) | `noteId` | `{noteId, deletedAt, analysisRequestIds, analysisRequestIdsTruncated, projectId?, projectApprovalVersion?}` | 소유 데이터와 삭제 회의를 복사한 실행·색인·참조 파생물을 정리한다 |
 | `PROJECT_DELETED` | `ai` → `heymoa-ai` (ai `SQS_QUEUE_NAME`) | `projectId` | `{projectId, deletedAt}` | 프로젝트 지식 색인을 지우고 그 프로젝트 색인 쓰기를 영구히 막는다 |
 | `CHAT_DELETED` | `ai` → `heymoa-ai` (ai `SQS_QUEUE_NAME`) | `chatId` | `{chatId, deletedAt}` | 채팅 체크포인트를 지우고 그 채팅의 새 턴·늦은 체크포인트 쓰기를 막는다 |
+| `MEETING_REVIEW_APPROVED` | `ai` → `heymoa-ai` (ai `SQS_QUEUE_NAME`) | `projectId` | `{projectId, workspaceId, noteId, approvalVersion, approvedBy, approvedAt}` | 그 프로젝트의 지식 색인과 회의록 색인을 둘 다 그 판까지 따라잡는다(아래) |
 
 #### `MEETING_ANALYSIS_REQUESTED`
 
@@ -235,6 +240,17 @@ server 가 업무 행과 **같은 트랜잭션**에 `outbox_events` 행을 쓰�
 - 표식이 쓰기와 같은 행 잠금으로 늦은 쓰기를 막으므로 노트 삭제의 24시간 sweep 은 두지 않는다.
 - 처리기가 없는 ai 는 모르는 eventType 을 지운다. **ai 소비자를 먼저 배포한 뒤 server 발행을 켠다.**
 
+#### `MEETING_REVIEW_APPROVED` (PRO-68, APP-1459·1462)
+
+- server 가 회의 검토본을 승인하는 트랜잭션 안에서 승인 기록을 남긴 뒤 쓴다. 승인이 롤백되면 사건도 없고, 같은 승인 요청의 재생은 사건을 다시 쓰지 않는다. 발행기는 `NOTE_DELETED` 와 같은 `ai` 큐다.
+- 페이로드는 식별자와 판·시각뿐이다. `approvalVersion` 은 승인 뒤 프로젝트 승인 판(0 이상 정수), `approvedAt` 은 오프셋 있는 instant, `approvedBy` 는 승인한 사람이고 ai 가 따라잡기 경로의 `requestedBy` 로 쓴다.
+- ai 는 페이로드를 엄격히 읽는다 — id 가 TSID 가 아니거나 판이 정수가 아니거나 시각에 시간대가 없으면 메시지를 남긴다(DLQ 행).
+- **두 축을 다 따라잡는다.** 지식 축은 `GET /internal/v1/projects/{projectId}/knowledge/changes`, 회의록 축은 `GET /internal/v1/projects/{projectId}/meeting-records/changes` 로 사건의 판까지 읽는다. 둘 다 `workspaceId`·`requestedBy`·`since`·`cursor`·`limit` 같은 모양이고 판이 바뀌면 409 로 처음부터 다시 읽는다. 회의록 축은 회의록에 포함했지만 프로젝트에 반영하지 않은 결정·할 일만이고(반영된 것은 지식 축), 끝난 항목 목록이 없다 — 사라지는 길은 노트 삭제뿐이라 `NOTE_DELETED` 가 지운다. 스키마는 [openapi3-server.yml](specs/openapi3-server.yml) 이 정본이다.
+- 한 축이 실패해도 다른 축은 시도한다. 둘 다 끝났거나 이미 그 판이면 메시지를 지운다. server 가 「프로젝트 없음」(INFO)이나 「승인자가 멤버 아님·워크스페이스 없음」(WARN)으로 답하면 그 축은 끝난 것으로 보고 지운다 — 다음 승인 사건이 그 프로젝트를 메운다. 그 밖(판 충돌 재시도 소진·server 응답 불가·401·임베딩 실패)은 메시지를 남겨 다시 받는다. 두 축은 판 비교로 멱등이다.
+- **이미 승인된 회의는 server 마이그레이션이 채운다.** 노트가 남은 승인 기록이 있는 프로젝트마다 이 사건을 한 번 넣는다(그 프로젝트의 가장 높은 판, `approvedBy` 는 지금도 멤버인 승인자 또는 가장 먼저 들어온 ADMIN). ai 는 `since=0` 부터 읽어 지난 승인을 한 번에 채운다.
+- **ai 처리기를 먼저 배포한 뒤 server 를 배포한다.** 처리기가 없는 ai 는 이 사건을 지우고 넘어가 채우기가 조용히 사라진다.
+- 검색은 `POST /internal/v1/meeting-records/search`([openapi3-ai.yml](specs/openapi3-ai.yml))이 이 색인을 읽는다.
+
 #### `NOTE_DELETION_RECONNECTION_REQUESTED`
 
 - `requestedAt`은 기존 요청 이벤트와 같은 오프셋 있는 instant이다. 새 큐를 만들지 않고 기존 analysis 라우터에 전용 handler를 등록한다. AI 소비자 준비 이후 Server 발행 코드를 배포한다.
@@ -251,8 +267,8 @@ server 가 업무 행과 **같은 트랜잭션**에 `outbox_events` 행을 쓰�
 
 ## 미결
 
-1. **인증 비대칭의 의도 여부가 정해지지 않았다** (§4). 계약이 미결로 등재한 상태이고 결정
-   주체가 지정돼 있지 않다.
+1. **검색 밖 server → ai 경로의 인증을 언제 켤지 정해지지 않았다** (§4). 검색 경로는 처음부터
+   막았고(APP-1367·1463), 나머지는 ai 가 꺼진 동안의 거절 수를 보고하는 단계다(APP-500).
 2. **계약에만 있고 server가 보내지 않는 필드가 둘이다.** `CreateAnalysisRequest`의
    `language`·`participants`. 둘 다 optional이라 실패 신호가 없다. heymoa-ai 확인 결과
    `participants`는 그쪽에서도 선언만 되고 아무도 안 쓰는 죽은 필드다.
