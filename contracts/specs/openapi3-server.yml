@@ -3147,6 +3147,7 @@ paths:
                           name: "민수"
                           image: "https://cdn.example.com/avatars/hong.png"
                         due: "2026-09-18"
+                        externalAgentChange: null
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -5275,6 +5276,7 @@ paths:
                                 name: "민수"
                                 image: "https://cdn.example.com/avatars/hong.png"
                               due: "2026-09-18"
+                              externalAgentChange: null
                             target:
                               kind: "TASK"
                               id: "0K9GVJT2C4Q21"
@@ -5404,6 +5406,7 @@ paths:
                                 name: "민수"
                                 image: "https://cdn.example.com/avatars/hong.png"
                               due: "2026-09-18"
+                              externalAgentChange: null
                             target:
                               kind: "TASK"
                               id: "0K9GVJT2C4Q21"
@@ -5549,6 +5552,7 @@ paths:
                           name: "민수"
                           image: "https://cdn.example.com/avatars/hong.png"
                         due: "2026-09-18"
+                        externalAgentChange: null
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -7315,6 +7319,7 @@ paths:
                         taskStatus: "OPEN"
                         assignee: null
                         due: null
+                        externalAgentChange: null
                       nextCandidateIndex: null
                       examinedThroughCandidateIndex: 1
                       batchExhausted: true
@@ -7481,6 +7486,7 @@ paths:
                         taskStatus: "OPEN"
                         assignee: null
                         due: null
+                        externalAgentChange: null
                       totalCount: 2
                       counts:
                         open: 2
@@ -8395,6 +8401,7 @@ paths:
                           name: "민수"
                           image: "https://cdn.example.com/avatars/hong.png"
                         due: "2026-09-18"
+                        externalAgentChange: null
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -8497,6 +8504,7 @@ paths:
                           name: "민수"
                           image: "https://cdn.example.com/avatars/hong.png"
                         due: "2026-09-18"
+                        externalAgentChange: null
                       target:
                         kind: "TASK"
                         id: "0K9GVJT2C4Q21"
@@ -9139,6 +9147,7 @@ paths:
                           name: "민수"
                           image: "https://cdn.example.com/avatars/hong.png"
                         due: "2026-09-18"
+                        externalAgentChange: null
                       target:
                         kind: "TASK"
                         id: "0K9GVJT2C4Q21"
@@ -9494,6 +9503,7 @@ paths:
                         changedBy: "0HZX2K7M9Q4AC"
                         changeSource: "EXTERNAL_AGENT"
                         changedAt: "2026-07-14T01:02:03Z"
+                        connection: null
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -16334,6 +16344,9 @@ paths:
                           name: "민수"
                           image: "https://cdn.example.com/avatars/hong.png"
                         due: "2026-09-18"
+                        externalAgentChange:
+                          connectionName: "노트북의 Claude Code"
+                          changedAt: "2026-07-14T01:02:03Z"
                       totalCount: 57
                       counts:
                         open: 57
@@ -20032,6 +20045,7 @@ paths:
                           name: "민수"
                           image: "https://cdn.example.com/avatars/hong.png"
                         due: "2026-09-18"
+                        externalAgentChange: null
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -20123,6 +20137,7 @@ paths:
                         name: "민수"
                         image: "https://cdn.example.com/avatars/hong.png"
                       due: "2026-09-18"
+                      externalAgentChange: null
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -20248,6 +20263,7 @@ paths:
                         name: "민수"
                         image: "https://cdn.example.com/avatars/hong.png"
                       due: "2026-09-18"
+                      externalAgentChange: null
                     error: null
         "400":
           description: "잘못된 요청"
@@ -20349,6 +20365,9 @@ paths:
                         changedBy: "0HZX2K7M9Q4AC"
                         changeSource: "EXTERNAL_AGENT"
                         changedAt: "2026-07-14T01:02:03Z"
+                        connection:
+                          delegationId: "0HZX2K7M9Q4BD"
+                          name: "노트북의 Claude Code"
                     error: null
         "404":
           description: "요청한 리소스를 찾을 수 없음"
@@ -26024,6 +26043,7 @@ components:
               - "taskStatus"
               - "assignee"
               - "due"
+              - "externalAgentChange"
               type: "object"
               properties:
                 due:
@@ -26075,6 +26095,26 @@ components:
                   nullable: true
                   required:
                   - "type"
+                externalAgentChange:
+                  type: "object"
+                  properties:
+                    changedAt:
+                      type: "string"
+                      description: "그 판을 저장한 시각"
+                      nullable: false
+                      example: "2026-07-14T01:02:03Z"
+                      format: "date-time"
+                    connectionName:
+                      type: "string"
+                      description: "그 판을 쓴 연결의 이름(연결을 만든 사람이 붙인 이름). 연결 행이 없으면 null"
+                      nullable: true
+                      maxLength: 50
+                  description: "지금 판을 외부 에이전트 연결이 썼으면 그 표시. 사람이 이어서 고치거나 다른 쪽이 쓴 판\
+                    이면 null"
+                  nullable: true
+                  required:
+                  - "connectionName"
+                  - "changedAt"
                 projectName:
                   type: "string"
                   description: "그 프로젝트의 이름. 워크스페이스 단위 조회에서 할 일마다 다르다"
@@ -27151,6 +27191,7 @@ components:
                 - "taskStatus"
                 - "assignee"
                 - "due"
+                - "externalAgentChange"
                 type: "object"
                 properties:
                   due:
@@ -27202,6 +27243,26 @@ components:
                     nullable: true
                     required:
                     - "type"
+                  externalAgentChange:
+                    type: "object"
+                    properties:
+                      changedAt:
+                        type: "string"
+                        description: "그 판을 저장한 시각"
+                        nullable: false
+                        example: "2026-07-14T01:02:03Z"
+                        format: "date-time"
+                      connectionName:
+                        type: "string"
+                        description: "그 판을 쓴 연결의 이름(연결을 만든 사람이 붙인 이름). 연결 행이 없으면 null"
+                        nullable: true
+                        maxLength: 50
+                    description: "지금 판을 외부 에이전트 연결이 썼으면 그 표시. 사람이 이어서 고치거나 다른 쪽이 쓴\
+                      \ 판이면 null"
+                    nullable: true
+                    required:
+                    - "connectionName"
+                    - "changedAt"
                   projectName:
                     type: "string"
                     description: "프로젝트 이름"
@@ -28751,6 +28812,7 @@ components:
               - "taskStatus"
               - "assignee"
               - "due"
+              - "externalAgentChange"
               type: "object"
               properties:
                 due:
@@ -28802,6 +28864,26 @@ components:
                   nullable: true
                   required:
                   - "type"
+                externalAgentChange:
+                  type: "object"
+                  properties:
+                    changedAt:
+                      type: "string"
+                      description: "그 판을 저장한 시각"
+                      nullable: false
+                      example: "2026-07-14T01:02:03Z"
+                      format: "date-time"
+                    connectionName:
+                      type: "string"
+                      description: "그 판을 쓴 연결의 이름(연결을 만든 사람이 붙인 이름). 연결 행이 없으면 null"
+                      nullable: true
+                      maxLength: 50
+                  description: "지금 판을 외부 에이전트 연결이 썼으면 그 표시. 사람이 이어서 고치거나 다른 쪽이 쓴 판\
+                    이면 null"
+                  nullable: true
+                  required:
+                  - "connectionName"
+                  - "changedAt"
                 projectName:
                   type: "string"
                   description: "그 프로젝트의 이름. 워크스페이스 단위 조회에서 할 일마다 다르다"
@@ -37953,6 +38035,7 @@ components:
                 - "taskStatus"
                 - "assignee"
                 - "due"
+                - "externalAgentChange"
                 type: "object"
                 properties:
                   due:
@@ -38004,6 +38087,26 @@ components:
                     nullable: true
                     required:
                     - "type"
+                  externalAgentChange:
+                    type: "object"
+                    properties:
+                      changedAt:
+                        type: "string"
+                        description: "그 판을 저장한 시각"
+                        nullable: false
+                        example: "2026-07-14T01:02:03Z"
+                        format: "date-time"
+                      connectionName:
+                        type: "string"
+                        description: "그 판을 쓴 연결의 이름(연결을 만든 사람이 붙인 이름). 연결 행이 없으면 null"
+                        nullable: true
+                        maxLength: 50
+                    description: "지금 판을 외부 에이전트 연결이 썼으면 그 표시. 사람이 이어서 고치거나 다른 쪽이 쓴\
+                      \ 판이면 null"
+                    nullable: true
+                    required:
+                    - "connectionName"
+                    - "changedAt"
                   projectName:
                     type: "string"
                     description: "그 프로젝트의 이름. 워크스페이스 단위 조회에서 할 일마다 다르다"
@@ -38075,6 +38178,7 @@ components:
           - "taskStatus"
           - "assignee"
           - "due"
+          - "externalAgentChange"
           type: "object"
           properties:
             due:
@@ -38126,6 +38230,25 @@ components:
               nullable: true
               required:
               - "type"
+            externalAgentChange:
+              type: "object"
+              properties:
+                changedAt:
+                  type: "string"
+                  description: "그 판을 저장한 시각"
+                  nullable: false
+                  example: "2026-07-14T01:02:03Z"
+                  format: "date-time"
+                connectionName:
+                  type: "string"
+                  description: "그 판을 쓴 연결의 이름(연결을 만든 사람이 붙인 이름). 연결 행이 없으면 null"
+                  nullable: true
+                  maxLength: 50
+              description: "지금 판을 외부 에이전트 연결이 썼으면 그 표시. 사람이 이어서 고치거나 다른 쪽이 쓴 판이면 null"
+              nullable: true
+              required:
+              - "connectionName"
+              - "changedAt"
             projectName:
               type: "string"
               description: "그 프로젝트의 이름. 워크스페이스 단위 조회에서 할 일마다 다르다"
@@ -38205,6 +38328,7 @@ components:
                 - "approvalId"
                 - "changedBy"
                 - "changeSource"
+                - "connection"
                 type: "object"
                 properties:
                   changeSource:
@@ -38230,6 +38354,28 @@ components:
                     nullable: true
                     example: "0HZX2K7M9Q4AC"
                     pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  connection:
+                    type: "object"
+                    properties:
+                      name:
+                        type: "string"
+                        description: "연결을 만든 사람이 붙인 이름. 회수된 연결도 나온다"
+                        nullable: false
+                        example: "노트북의 Claude Code"
+                        minLength: 1
+                        maxLength: 50
+                      delegationId:
+                        type: "string"
+                        description: "연결의 13자리 TSID"
+                        nullable: false
+                        example: "0HZX2K7M9Q4BD"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    description: "외부 에이전트(EXTERNAL_AGENT)가 바꾼 판이면 그 연결. 그 밖의 판이거나\
+                      \ 연결 행이 없으면 null"
+                    nullable: true
+                    required:
+                    - "delegationId"
+                    - "name"
                   changedAt:
                     type: "string"
                     description: "이 판을 저장한 시각"
@@ -41594,6 +41740,7 @@ components:
                 - "taskStatus"
                 - "assignee"
                 - "due"
+                - "externalAgentChange"
                 type: "object"
                 properties:
                   due:
@@ -41645,6 +41792,26 @@ components:
                     nullable: true
                     required:
                     - "type"
+                  externalAgentChange:
+                    type: "object"
+                    properties:
+                      changedAt:
+                        type: "string"
+                        description: "그 판을 저장한 시각"
+                        nullable: false
+                        example: "2026-07-14T01:02:03Z"
+                        format: "date-time"
+                      connectionName:
+                        type: "string"
+                        description: "그 판을 쓴 연결의 이름(연결을 만든 사람이 붙인 이름). 연결 행이 없으면 null"
+                        nullable: true
+                        maxLength: 50
+                    description: "지금 판을 외부 에이전트 연결이 썼으면 그 표시. 사람이 이어서 고치거나 다른 쪽이 쓴\
+                      \ 판이면 null"
+                    nullable: true
+                    required:
+                    - "connectionName"
+                    - "changedAt"
                   projectName:
                     type: "string"
                     description: "그 프로젝트의 이름. 워크스페이스 단위 조회에서 할 일마다 다르다"
