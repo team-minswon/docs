@@ -1,6 +1,6 @@
 # 사용자 언어 전달과 회의 언어 고정
 
-> 채팅에는 질문한 사람의 언어를 보내고, 회의에는 시작한 사람의 언어를 한 번 저장해 실시간 처리와 회의 뒤 분석에 함께 보낸다.
+> 채팅에는 첫 메시지 때 고정한 대화 언어를 보내고, 회의에는 시작한 사람의 언어를 한 번 저장해 실시간 처리와 회의 뒤 분석에 함께 보낸다.
 
 - 이슈: [APP-1299](https://linear.app/minswon/issue/APP-1299)
 - 프로젝트: [PRO-66 웹 국제화](../../prd.md)
@@ -25,7 +25,7 @@ AI의 수신 제약과 언어별 처리 구성은 [APP-1298](../APP-1298/spec.md
 
 ```mermaid
 flowchart TD
-    U["질문한 사람의 계정 설정<br/>`users.language`"] --> C["채팅 요청 작성<br/>`start`·`resume`"]
+    U["첫 메시지의 계정 설정<br/>`users.language`"] --> C["대화 언어 고정 후 요청 작성<br/>`start`·`resume`"]
     C --> CB["요청 본문 전달<br/>`language`"]
     M["처음 회의를 시작한 사람<br/>`users.language`"] --> T["회의 시작과 함께 한 번 기록<br/>`MeetingStarterHandler`"]
     T --> N["회의에 저장한 언어<br/>`notes.language`"]
@@ -45,12 +45,12 @@ flowchart TD
 
 | 전달 대상 | 값의 출처와 변경 위치 | 유지할 경계 |
 |---|---|---|
-| 채팅 시작 | `core/src/main/kotlin/com/heymoa/agentchat/application/DispatchAgentChatHandler.kt`의 `start`에서 질문한 사람의 계정 언어를 읽어 `AgentChatMessageApiRequest`에 싣는다 | 언어는 대화 전체가 아니라 요청마다 전달한다. 표시 이름인 `requestedBy`로 계정을 찾지 않는다 |
-| 승인 재개 | 같은 Handler의 `resume`에서 `ResumeApprovalApiRequest`에도 언어를 싣는다 | AI가 시작 요청의 구성을 붙잡고 있다고 가정하지 않는다. 설정 변경 시점의 적용 문제는 열린 질문에 둔다 |
+| 채팅 시작 | `AgentChatTurnCreationHandler.create`가 첫 메시지와 같은 트랜잭션에서 대화 언어를 고정하고 `DispatchAgentChatHandler.start`가 저장된 언어를 보낸다 | 첫 메시지 시점의 계정 언어다. 미설정은 한국어로 확정하며 설정 변경은 새 대화부터 적용한다 |
+| 승인 재개 | `DispatchAgentChatHandler.resume`이 저장된 대화 언어를 `ResumeApprovalApiRequest`에 싣는다 | AI가 시작 요청의 구성을 붙잡고 있다고 가정하지 않는다. 현재 계정 언어를 다시 읽지 않는다 |
 | 회의 뒤 분석 | `core/src/main/kotlin/com/heymoa/analysis/application/dto/MeetingAnalysisSource.kt`까지 저장된 노트 언어를 읽어 `api/src/main/kotlin/com/heymoa/analysis/infra/ai/MeetingAnalysisPayloadFactory.kt`의 `create`에 전달한다 | 언어는 `CreateMeetingAnalysisRequest` 본문에 두고 캡처 때 고정한다. 조회할 때 현재 설정을 덧붙이지 않는다 |
 | 실시간 snapshot | `core/src/main/kotlin/com/heymoa/proposal/application/dto/NoteTranscriptStateProjection.kt`에서 저장된 언어를 읽어 `GetTranscriptAnalysisSnapshotService`와 `TranscriptAnalysisSnapshot`를 거쳐 `api/src/main/kotlin/com/heymoa/proposal/presentation/api/dto/TranscriptAnalysisSnapshotResponse.kt`로 전달한다 | 회의 뒤 분석과 같은 `notes.language`를 사용한다. 별도 사용자·워크스페이스 조회로 다시 결정하지 않는다 |
 
-채팅의 미설정 언어는 필드를 생략하거나 한국어로 전달한다. 회의 언어가 NULL인 경우도 AI의 한국어 기본 동작을 사용한다. 구체적인 직렬화 선택은 plan에서 정하며, 선택 필드의 형식과 수신 규칙은 [APP-1298의 계약 변경](../APP-1298/spec.md#설계)과 [AI REST 계약](../../../../contracts/specs/openapi3-ai.yml)을 따른다. 계약 스키마와 정규식을 이 문서에 다시 적지 않는다.
+채팅 언어는 첫 메시지 때 `agent_chats.language`에 저장하며 미설정이면 한국어로 확정한다. 기존 대화의 새 언어 열은 한국어 기본값으로 추가하고, 새로 생성하는 대화는 첫 메시지 전까지 NULL로 저장한다. 첫 메시지와 같은 트랜잭션의 조건부 갱신은 NULL일 때만 언어를 기록한다. 이후 메시지와 승인 재개는 현재 계정 언어를 읽지 않고 저장된 값을 보낸다. 회의 언어가 NULL인 경우도 AI의 한국어 기본 동작을 사용한다. 구체적인 직렬화 선택은 plan에서 정하며, 선택 필드의 형식과 수신 규칙은 [APP-1298의 계약 변경](../APP-1298/spec.md#설계)과 [AI REST 계약](../../../../contracts/specs/openapi3-ai.yml)을 따른다. 계약 스키마와 정규식을 이 문서에 다시 적지 않는다.
 
 회의 분석의 큐 메시지는 본문을 운반하지 않는다. `core/src/main/kotlin/com/heymoa/analysis/application/CaptureMeetingAnalysisRequestHandler.kt`의 저장 본문에 언어를 포함하고, 기존처럼 요청 ID로 제공한다. 캡처 뒤 재전달·조회가 같은 언어를 유지하는지 확인한다. `core/src/testFixtures/resources/contracts/meeting-analysis/`의 `*.request.json` 골든 픽스처는 본문 생성 변경과 함께 검토한다. 기존 무언어 요청의 호환성을 보존하고, 언어가 있는 본문을 재생성·교환해 검증한다. 과거 교환 기록인 callback·receipt를 검증 없이 새 결과로 취급하지 않는다.
 
@@ -100,8 +100,8 @@ AI를 먼저 되돌리면 server가 보낸 필드를 `extra="forbid"`로 거부�
 
 없습니다. spec 작성 뒤 사용자가 아래를 정했다.
 
-- 승인 재개 요청에는 재개 시점의 계정 언어를 싣는다. `DispatchAgentChatHandler.resume`이 그때 다시 읽고, 턴 시작 언어를 저장하지 않는다
-- 언어가 미설정(NULL)이면 채팅·회의 분석·snapshot 모두 `language` 필드를 뺀다. 옛 server와 같은 모양이라 호환 검사가 하나로 끝난다
+- 채팅은 첫 메시지에서 `agent_chats.language`에 언어를 고정한다. 기존 대화는 한국어를 유지하고 새 대화의 미설정 사용자도 한국어로 확정한다. 이후 메시지와 승인 재개에는 저장한 대화 언어를 보내며 설정 변경은 새 대화부터 적용한다(2026-10-27 사용자 확정)
+- 회의 언어가 NULL이면 회의 분석·snapshot의 `language` 필드를 뺀다. 채팅은 미설정 사용자를 한국어로 확정하므로 `ko`를 보낸다
 
 ## 성공 기준
 
@@ -109,6 +109,6 @@ AI를 먼저 되돌리면 server가 보낸 필드를 `extra="forbid"`로 거부�
 - [ ] 회의 시작 뒤 사용자 설정을 바꾸거나 다른 사람이 회의를 재개해도 저장한 언어는 바뀌지 않는다. 처음 기록한 값이 NULL인 경우도 같다.
 - [ ] 영어 회의의 캡처된 분석 본문과 실시간 snapshot에 `language: en`이 실린다. 설정 변경·분석 요청자 대체 후에도 같은 값을 사용한다.
 - [ ] 같은 분석 요청 ID의 저장 본문을 다시 조회하거나 재전달해도 캡처한 언어가 유지된다. `core/src/testFixtures/resources/contracts/meeting-analysis/*.request.json`의 기존 무언어 경우와 영어 본문 경우를 검증한다.
-- [ ] 영어 사용자의 채팅 시작·승인 재개 요청 본문에 `language: en`이 실린다. 미설정 사용자는 필드가 없거나 한국어로 전달되며 한국어로 처리된다.
-- [ ] server의 오류 문구용 `Accept-Language`와 계정 언어가 다른 경우에도 AI 본문은 계정 언어를 사용한다. 채팅 제목 요청에는 언어를 추가하지 않는다.
+- [ ] 영어 사용자의 채팅 시작·승인 재개 요청 본문에 `language: en`이 실린다. 미설정 사용자는 첫 메시지에서 한국어로 확정된다. 기존 대화는 한국어를 유지한다. 계정 설정을 바꿔도 같은 대화의 메시지·승인 재개 언어는 유지되며 새 대화부터 새 설정을 적용한다.
+- [ ] server의 오류 문구용 `Accept-Language`와 계정 언어가 다른 경우에도 AI 본문은 저장된 대화 언어를 사용한다. 채팅 제목 요청에는 언어를 추가하지 않는다.
 - [ ] 수신 호환성을 갖춘 AI와 server의 `pair` 검사에서 영어 회의의 분석·실시간 결과가 왕복하고, 기존 무언어 한국어 요청도 성공한다.
