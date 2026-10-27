@@ -26,17 +26,22 @@ info:
     **프레임은 이 응답으로 오지 않는다.** ai 가 Valkey Stream `heymoa:turn:{turnId}` 에 쓰고 server 가
     읽는다 — asyncapi-server-ai.yml 참조. 승인 재개도 같은 스트림에 이어 쓴다.
 
-    ## 인증 — 이 방향은 비어 있다
+    ## 인증 — 검색 경로만 막는다
 
-    server → ai 요청에는 **인증 헤더가 없다.** 네트워크 격리가 유일한 경계다.
-    반대 방향(ai → server의 `/internal/**`, 아래 분석 callback과 컨텍스트 조회)은
-    `X-Internal-Token` 공유 시크릿을 요구한다(APP-122).
+    **검색 경로(`Searches`)는 처음부터 `X-Internal-Token` 을 요구한다**(APP-1367). 값은 ai → server 와 같은
+    공유 시크릿(server `internal-api.token`)이고, 없거나 틀리면 401 이다. server 는 검색 경로에만 이 헤더를
+    싣는다(APP-1463).
+
+    그 밖의 server → ai 요청(채팅·제목·프롬프트)에는 **아직 인증 헤더가 없다.** 네트워크 격리가 유일한 경계다.
+    ai 는 그 경로의 검사를 설정(`enforced`)으로 켤 수 있게 두었고, 꺼진 동안에도 통과하지 못했을 요청 수를
+    보고한다 — 그 수가 0 이 된 것을 보고 켠다. 반대 방향(ai → server의 `/internal/**`, 아래 분석 callback과
+    컨텍스트 조회)은 `X-Internal-Token` 공유 시크릿을 요구한다(APP-122).
 
     **비대칭이 의도된 것이 아니라 구멍이라고 판정했다** — APP-500 이 그것을 받는다.
     대칭으로 가려면 server 의 ai 호출 둘(`AgentChatSseClient`, `analysis` 클라이언트)이 헤더를
     실어야 하므로, **먼저 정한 뒤 양쪽을 같은 변경으로 맞춘다** — 여기만 고치면 모든 호출이
     401이 된다. (server 의 채팅 클라이언트는 PRO-44 에서 `AgentChatAiClient` 가 됐다.)
-  version: "3.6.0"
+  version: "3.7.0"
 servers:
   - url: "/"
     description: "내부 네트워크의 heymoa-ai 인스턴스"
@@ -47,6 +52,8 @@ tags:
     description: "프롬프트 버전 조회와 lab 후보 등록 (APP-1082)"
   - name: "MeetingAnalyses"
     description: "회의 요약·프로젝트 대비·회의 간 연결·할 일 담당"
+  - name: "Searches"
+    description: "외부 에이전트 검색(MCP `search`)이 부르는 대상별 검색 — 받은 범위 안에서만 찾는다 (APP-1367·1462)"
 paths:
   /internal/v1/agent-chats/{chatId}/messages:
     post:
@@ -255,6 +262,149 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /internal/v1/transcripts/search:
+    post:
+      tags:
+        - "Searches"
+      summary: "노트 범위 안의 전사 검색 (의미·키워드 하이브리드)"
+      description: |
+        `noteIds` 안에서만 찾고 넓히지 않는다. 결과는 ai 가 색인한 전사 조각(발화를 시작·끝 순으로 빈칸으로 이은 것)이고,
+        `startMs` 는 조각 첫 발화의 시작, `text` 는 조각 본문이다. server 가 같은 조각을 되찾을 수 없어 본문을 싣는다 —
+        server 는 그 시각에 시작하며 본문이 조각의 앞머리인 발화를 찾아 `segmentId` 로 잇는다(APP-1463).
+      operationId: "searchTranscripts"
+      security:
+        - InternalToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NoteScopedSearchRequest"
+      responses:
+        "200":
+          description: "순위순 조각"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranscriptSearchResponse"
+        "400":
+          $ref: "#/components/responses/SearchRejected"
+        "401":
+          $ref: "#/components/responses/SearchUnauthorized"
+        "424":
+          $ref: "#/components/responses/SearchUnavailable"
+  /internal/v1/proposals/search:
+    post:
+      tags:
+        - "Searches"
+      summary: "노트 범위 안의 명제 검색"
+      description: "명제 ID·판만 준다. server 가 정본에서 지금 판을 다시 읽어 철회된 명제를 거른다."
+      operationId: "searchProposals"
+      security:
+        - InternalToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NoteScopedSearchRequest"
+      responses:
+        "200":
+          description: "순위순 명제"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProposalSearchResponse"
+        "400":
+          $ref: "#/components/responses/SearchRejected"
+        "401":
+          $ref: "#/components/responses/SearchUnauthorized"
+        "424":
+          $ref: "#/components/responses/SearchUnavailable"
+  /internal/v1/agendas/search:
+    post:
+      tags:
+        - "Searches"
+      summary: "노트 범위 안의 안건 검색"
+      operationId: "searchAgendas"
+      security:
+        - InternalToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NoteScopedSearchRequest"
+      responses:
+        "200":
+          description: "순위순 안건"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgendaSearchResponse"
+        "400":
+          $ref: "#/components/responses/SearchRejected"
+        "401":
+          $ref: "#/components/responses/SearchUnauthorized"
+        "424":
+          $ref: "#/components/responses/SearchUnavailable"
+  /internal/v1/knowledge/search:
+    post:
+      tags:
+        - "Searches"
+      summary: "프로젝트 범위 안의 승인된 지식 검색 (표면형·의미 순위 합치기)"
+      operationId: "searchKnowledge"
+      security:
+        - InternalToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KnowledgeSearchRequest"
+      responses:
+        "200":
+          description: "순위순 지식 항목"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeSearchResponse"
+        "400":
+          $ref: "#/components/responses/SearchRejected"
+        "401":
+          $ref: "#/components/responses/SearchUnauthorized"
+        "424":
+          $ref: "#/components/responses/SearchUnavailable"
+  /internal/v1/meeting-records/search:
+    post:
+      tags:
+        - "Searches"
+      summary: "노트 범위 안의 회의록 전용 항목 검색 (표면형·의미 순위 합치기)"
+      description: |
+        승인한 검토본의 회의록 항목 가운데 프로젝트에 반영하지 않은 결정·할 일이다(APP-1462). 색인은 server 의
+        `MEETING_REVIEW_APPROVED` 사건과 `GET /internal/v1/projects/{projectId}/meeting-records/changes` 따라잡기로 채운다.
+      operationId: "searchMeetingRecords"
+      security:
+        - InternalToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NoteScopedSearchRequest"
+      responses:
+        "200":
+          description: "순위순 회의록 항목"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeetingRecordSearchResponse"
+        "400":
+          $ref: "#/components/responses/SearchRejected"
+        "401":
+          $ref: "#/components/responses/SearchUnauthorized"
+        "424":
+          $ref: "#/components/responses/SearchUnavailable"
   /internal/v1/prompts:
     get:
       tags:
@@ -308,6 +458,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 components:
+  securitySchemes:
+    InternalToken:
+      type: "apiKey"
+      in: "header"
+      name: "X-Internal-Token"
+      description: "ai → server 와 같은 공유 시크릿. 지금은 검색 경로만 요구한다"
+  responses:
+    SearchRejected:
+      description: "범위(`noteIds`·`projectIds`)가 비었거나 `limit` 이 상한(30)을 넘음. server 가 계약을 어긴 요청이다"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    SearchUnauthorized:
+      description: "`X-Internal-Token` 이 없거나 틀림"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    SearchUnavailable:
+      description: "이 대상의 검색을 지금 쓸 수 없음(`SEARCH_UNAVAILABLE`). 빈 결과와 다르다"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
   schemas:
     AgentChatAccepted:
       type: object
@@ -536,6 +711,191 @@ components:
           type: "string"
           minLength: 1
           description: "한국어 20자 이내 또는 영어 6단어 이내"
+
+    SearchQuery:
+      type: "string"
+      minLength: 1
+      description: "찾을 말. 로그에 남기지 않는다"
+
+    SearchLimit:
+      type: "integer"
+      minimum: 1
+      description: "대상마다 결과 수. 비우면 기본 10, 상한 30(ai 정책 `InternalSearchPolicy`). 넘으면 400"
+
+    SearchRank:
+      type: "integer"
+      minimum: 1
+      description: "대상 안의 순위. 1 이 가장 관련 있다. 대상끼리 비교하지 않는다"
+
+    NoteScopedSearchRequest:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "query"
+        - "noteIds"
+      properties:
+        query:
+          $ref: "#/components/schemas/SearchQuery"
+        noteIds:
+          type: "array"
+          minItems: 1
+          items:
+            type: "string"
+          description: "이 노트들 안에서만 찾는다. 범위는 server 가 정한다"
+        limit:
+          $ref: "#/components/schemas/SearchLimit"
+
+    KnowledgeSearchRequest:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "query"
+        - "projectIds"
+      properties:
+        query:
+          $ref: "#/components/schemas/SearchQuery"
+        projectIds:
+          type: "array"
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/MeetingTsid"
+          description: "이 프로젝트들 안에서만 찾는다"
+        limit:
+          $ref: "#/components/schemas/SearchLimit"
+
+    TranscriptSearchResponse:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "items"
+      properties:
+        items:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            required:
+              - "rank"
+              - "noteId"
+              - "startMs"
+              - "text"
+            properties:
+              rank:
+                $ref: "#/components/schemas/SearchRank"
+              noteId:
+                type: "string"
+              startMs:
+                type: "integer"
+                minimum: 0
+                description: "조각 첫 발화의 시작(회의 시작 기준 ms)"
+              text:
+                type: "string"
+                description: "조각 본문. 회의 참석자가 한 말이다"
+
+    ProposalSearchResponse:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "items"
+      properties:
+        items:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            required:
+              - "rank"
+              - "noteId"
+              - "proposalId"
+              - "revision"
+            properties:
+              rank:
+                $ref: "#/components/schemas/SearchRank"
+              noteId:
+                type: "string"
+              proposalId:
+                type: "string"
+              revision:
+                type: "integer"
+                minimum: 1
+
+    AgendaSearchResponse:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "items"
+      properties:
+        items:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            required:
+              - "rank"
+              - "noteId"
+              - "agendaId"
+            properties:
+              rank:
+                $ref: "#/components/schemas/SearchRank"
+              noteId:
+                type: "string"
+              agendaId:
+                type: "string"
+
+    KnowledgeSearchResponse:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "items"
+      properties:
+        items:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            required:
+              - "rank"
+              - "projectId"
+              - "itemId"
+              - "revision"
+            properties:
+              rank:
+                $ref: "#/components/schemas/SearchRank"
+              projectId:
+                type: "string"
+              itemId:
+                type: "string"
+              revision:
+                type: "integer"
+                minimum: 1
+
+    MeetingRecordSearchResponse:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "items"
+      properties:
+        items:
+          type: "array"
+          items:
+            type: "object"
+            additionalProperties: false
+            required:
+              - "rank"
+              - "noteId"
+              - "itemId"
+              - "revision"
+            properties:
+              rank:
+                $ref: "#/components/schemas/SearchRank"
+              noteId:
+                type: "string"
+              itemId:
+                type: "string"
+                description: "승인한 검토본의 회의록 전용 항목(프로젝트에 반영하지 않은 결정·할 일)"
+              revision:
+                type: "integer"
+                minimum: 1
 
     ErrorResponse:
       type: "object"
