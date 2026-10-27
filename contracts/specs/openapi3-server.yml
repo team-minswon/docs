@@ -2491,6 +2491,7 @@ paths:
                         createdSequence: 1
                         lastEvidenceSequence: 1
                         aiSemanticRevisionCount: 0
+                      language: "en"
                     error: null
         "422":
           description: "422"
@@ -39598,6 +39599,14 @@ components:
           properties:
             noteId:
               $ref: "#/components/schemas/Tsid"
+            language:
+              type: "string"
+              description: "최초 회의 시작 때 고정한 결과물 언어. 미설정과 옛 회의는 생략"
+              nullable: false
+              example: "en"
+              enum:
+              - "ko"
+              - "en"
             batch:
               $ref: "#/components/schemas/SnapshotBatch"
             beforeSequence:
