@@ -48,7 +48,7 @@ contracts/
 | [specs/openapi3-server.yml](specs/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟡 server `fix/recording-lifecycle` `7300fe88e` 생성물(`dev` 병합 전). `dev` `a105bf0ad` 생성물과 다른 곳은 분석 흐름 응답의 `retryable` 과 분석 재요청·흐름 조회 설명뿐이다. 운영 배포 여부는 git 으로 판정할 수 없다 | 159경로 (public 94 / internal 65 — v1 50·v2 15) · 192 operation · 202 schema · OpenAPI 3.0.1 |
 | [specs/asyncapi-web-server.yml](specs/asyncapi-web-server.yml) | web ↔ server 비동기 (전사·노트 토픽 STOMP + 채팅 SSE) | **합본 — 구간마다 다름** | 전사·노트 토픽 STOMP = `heymoa-server/asyncapi.yml` 미러 / **채팅 SSE = 이 파일이 원본** | 🟢 STOMP 구간이 server `dev` `asyncapi.yml`(`info.version 3.3.1`)과 같다 | 7채널 · 7 operation (STOMP 6 / SSE 1) · 전사 이벤트 9 · noteTopic 메시지 11 · 채팅 메시지 11 · 2서버 · AsyncAPI 3.0.0 · `info.version 5.0.0` |
 | [specs/asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) | ai → server 채팅 프레임 (**Valkey Stream** `heymoa:turn:{turnId}`) | heymoa-ai | **수기 원본** — 이벤트 스키마는 web-server 파일을 `$ref` | 🟢 구현 반영됨 | 1채널 · 2 operation (send/receive) · 이벤트 9종 전부 `$ref` · AsyncAPI 3.0.0 · `info.version 3.0.0` |
-| [specs/openapi3-ai.yml](specs/openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | heymoa-ai | **수기 기록 — 원본은 ai 코드** (2.1절) | 🟢 ai `dev` `6c2b697a2` 의 `create_app(..., lab_routes=True).openapi()` 와 경로·응답 코드·필드·enum 이 같다. 코드에만 있는 `GET /health` 는 운영 헬스체크라 계약에 넣지 않는다 | 9경로 · 10 operation · OpenAPI 3.1.0 · `info.version 3.7.0` |
+| [specs/openapi3-ai.yml](specs/openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | heymoa-ai | **수기 기록 — 원본은 ai 코드** (2.1절) | 🟢 ai `dev` `6c2b697a2` 의 `create_app(..., lab_routes=True).openapi()` 와 경로·응답 코드가 같다. 필드에는 차이가 남아 있다(미결 6). 코드에만 있는 `GET /health` 는 운영 헬스체크라 계약에 넣지 않는다 | 9경로 · 10 operation · OpenAPI 3.1.0 · `info.version 3.7.0` |
 | [server-agent.md](server-agent.md) | 외부 에이전트 → server `/mcp` (MCP 도구) · OAuth 2.1 인가 서버(늘 켜짐) | heymoa-server | **server 코드의 도구 정의가 원본** — 에이전트는 `tools/list` 를 읽고, 이 문서는 요약이다([ADR-0024](../adr/0024-mcp-stateless-servlet.md)). OAuth 는 [ADR-0025](../adr/0025-agent-oauth-spring-authorization-server.md) | 🟢 server `dev` 도구 정의와 대조함 | 도구 17 · 쓰기 2(할 일만, 연결이 허용할 때) |
 | [agent-chat-flow.md](agent-chat-flow.md) | web → server → ai 채팅 루프 | 공동 | **수기 서술** — 계약이 아니라 흐름·경계 규칙 요약 | 🟢 구현 반영됨 | 시퀀스 3종 + 경계 규칙 표 |
 | `examples/approval-cards.json` | 채팅 `tool_approval_request.card` 예시 | heymoa-ai (카드 빌더) | **수기 예시** — `asyncapi-web-server.yml` 이 본문에서 가리킨다 | 🟢 ai 시험(`tests/unit/infrastructure/tools/test_approval_card_examples.py`)이 docs 에서 읽어 빌더 출력과 비교한다. server 사본 `core/src/testFixtures/resources/contracts/approval-cards.json` 은 바이트 동일. web 사본 `lib/chat/approval-cards.example.json` 은 낡음(미결 8) | 카드 20장 |
@@ -219,7 +219,9 @@ server의 「같은 operation의 모든 테스트에서 tag·summary·descriptio
    문장에만 있다. web 은 수기 목으로 맞춘다. server `asyncapi.yml` 에 채널을 더한 뒤 미러해야 한다.
 6. **`openapi3-ai.yml` 이 손으로 쓰인다.** ai 는 앱을 띄우지 않고 `create_app(..., lab_routes=True).openapi()`
    로 openapi 를 낼 수 있다. 생성·대조 스크립트를 ai 에 두면 방향이 server 와 같아진다. 그 전까지
-   남는 흔적 하나: 3.1.0 문서인데 `heartbeatToken` 에 3.0 키워드 `nullable: true` 를 쓴다.
+   남는 필드 차이: 채팅 접수 응답 `heartbeatSupported` 는 ai 에서 필수인데 계약에서는 선택이고(구 AI 의 빈 202 를
+   읽으려는 server 쪽 선택), ai 는 검색 `limit`·채팅 `requestedAt` 에 명시적 `null` 을 받지만 계약은 허용하지 않는다.
+   또 3.1.0 문서인데 `heartbeatToken` 에 3.0 키워드 `nullable: true` 를 쓴다.
 7. **server CI 의 시험이 `CI_TESTS` 변수에 달려 있다**(§4). 값은 확인 필요. 꺼져 있으면
    `ExposedEnumContractTest`·`*WebSocketDocsTest`·Normalizer 가드가 PR 에서 돌지 않는다.
 8. **web 소비자 사본 둘이 낡았다.** `heymoa-web/asyncapi.yml` 의 `recordedDurationMs` 설명 4곳이

@@ -99,7 +99,7 @@ flowchart LR
 | 도구 승인 | `PENDING → RESOLVING` **원자적 claim**. 이 전이에 성공한 요청만 ai를 호출한다 (더블 클릭·중계 중 만료 배제). 확정은 스트림의 `tool_approval_resolved`가 한다 | server |
 | 승인 재개 | 이미 확정된 `approvalId` 재호출은 새 실행을 만들지 않는다. 대기 중이 아니면 404 | ai |
 
-**"접수했다"와 "확정됐다"를 섞지 않는다.** 채팅 메시지·승인 API의 `202 {turnId}`는 *중계했다*는 뜻이다. 확정의 단일 출처는 각각 callback과 스트림 이벤트다.
+**"접수했다"와 "확정됐다"를 섞지 않는다.** 채팅 메시지·승인 API의 `202 {turnId}`는 *중계했다*는 뜻이다. 채팅의 확정은 server 가 ai 프레임(Valkey Stream)을 읽어 하는 턴 정산이고, 승인 확정은 스트림의 `tool_approval_resolved`다. 분석 결과의 확정은 별개로 ai 의 callback이다.
 
 ### 7. 비밀정보
 

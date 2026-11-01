@@ -43,7 +43,10 @@ flowchart LR
 - 본문의 `callbackUrl` 은 ai 가 본문을 읽을 때 신뢰 목록(`TRUSTED_CALLBACK_ORIGINS`)과 대조하고, 목록 밖이면
   거절한다 — 결과가 임의 주소로 나가지 않는다.
 - **재발송 워치독은 없다.** server 는 1분마다 `analysis.request-timeout`(12분)을 넘긴 요청에 만료 시각만 적는다.
-  만료된 요청의 되받기는 404 `MEETING_ANALYSIS_REQUEST_NOT_FOUND` 다.
+  시간 초과 자체가 본문 제공을 끊지는 않는다. 되받기가 404 `MEETING_ANALYSIS_REQUEST_NOT_FOUND` 인 것은 요청·노트가 없거나,
+  더 새 주 요청보다 오래됐거나, 요청한 영역이 모두 새 요청에 밀렸거나, 흐름 판정이 `ANALYSIS_FAILED` 일 때다
+  (`GetMeetingAnalysisRequestBodyService`). 그래서 중간 callback 으로 SUMMARY 가 성공한 요청은 12분을 넘겨도 `REVIEWABLE` 이라
+  본문을 계속 준다.
 - 요약은 구조화된 본문(`MeetingSummaryBody` — headline·abstract·sections)으로 온다 → [openapi3-ai.yml](specs/openapi3-ai.yml).
 
 ### 2. 채팅 — 명령은 HTTP, 프레임은 Valkey Stream
@@ -169,7 +172,7 @@ server 가 업무 행과 **같은 트랜잭션**에 `outbox_events` 행을 쓰�
 | 응답 | ai |
 |---|---|
 | 200 본문(봉투 없이, 예전 POST 본문 그대로) | 실행 → callback → 메시지 삭제 |
-| 404 `error.code == MEETING_ANALYSIS_REQUEST_NOT_FOUND` | **이때만** INFO 후 메시지를 지운다. 요청·노트가 지워졌거나, 같은 노트의 새 요청에 밀렸거나, 상한(`analysis.request-timeout`)을 넘긴 요청이다 |
+| 404 `error.code == MEETING_ANALYSIS_REQUEST_NOT_FOUND` | 본문 제공이 끊긴 요청이다(조건은 §1). ai 에 그 요청의 종결 결과가 보관돼 있으면 **callback 을 다시 보낸 뒤** 지우고, 재전송이 실패하면 메시지를 남겨 다시 받는다. 보관 결과가 없거나 callback 주소를 못 읽으면 INFO·ERROR 후 지운다. 첫 callback 실패 → 기한 초과 → 큐 재수신에서 결과를 되살리는 경로다. server 는 같은 결과를 다시 받아도 같은 답을 준다 |
 | 그 밖의 404(다른 코드·HTML·빈 본문 — 롤링 배포 중 경로 없는 옛 server) | status·code 만 WARN, 메시지를 남긴다 → 다시 받는다 |
 
 - 결과는 큐가 아니라 HTTP callback `POST /internal/v1/callbacks/meeting-analyses/{requestId}` 로 간다. 본문 스키마는 [openapi3-server.yml](specs/openapi3-server.yml) 의 GET 이 정본이다.
