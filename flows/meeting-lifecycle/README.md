@@ -33,13 +33,19 @@ stateDiagram-v2
 
 **시작·재개.** 둘 다 같은 동작이다.
 
-1. web 이 `POST /v1/notes/{noteId}/transcription-sessions` 를 보낸다(응답 시한 20초). server 는 세션 `READY` 를 만들고
-   회의를 `IN_PROGRESS` 로 바꾼다 — **마이크도 STT 도 아직 없다.** 같은 사람의 만료 전 `READY` 가 있으면 그것을 200 으로
-   돌려주므로 시한 뒤 다시 눌러도 세션이 둘 생기지 않는다.
-2. web 이 STOMP `connect` 를 보낸다. server 가 부착(`ACTIVE`, epoch·리스)을 커밋하고 `connected` 를 보낸다.
-3. web 은 `connected` 를 받은 뒤에야 소리 수집을 시작한다.
+1. **마이크 확보.** web 이 먼저 `getUserMedia` 로 마이크 스트림을 얻는다(단계 `requesting-permission`, 시한 없음).
+   서버에는 아직 아무것도 없다.
+2. **세션 생성.** web 이 `POST /v1/notes/{noteId}/transcription-sessions` 를 보낸다(단계 `connecting`, 응답 시한 20초).
+   server 는 세션 `READY` 를 만들고 회의를 `IN_PROGRESS` 로 바꾼다 — STT 는 아직 없다. 같은 사람의 만료 전 `READY` 가 있으면
+   그것을 200 으로 돌려주므로 시한 뒤 다시 눌러도 세션이 둘 생기지 않는다.
+3. **연결.** web 이 STOMP `connect` 를 보낸다. server 가 부착(`ACTIVE`, epoch·리스)을 커밋하고 `connected` 를 보낸다.
+   web 의 연결 대기는 `connected` 로 풀리는 것이 보통이지만, 세션 조회가 `ACTIVE` 를 먼저 보면 그것으로도 풀린다.
+   그때는 어디까지 저장됐는지 모르므로 곧바로 다시 붙는다(재부착).
+4. **PCM 캡처·전송 시작.** 연결 대기가 풀리면 web 이 PCM 캡처와 전송 펌프를 시작한다 — 3의 대체 경로에서는 `connected`
+   없이 캡처가 시작되고, 전송은 재부착이 붙은 뒤 이어진다. server 는 첫 조각이 오면 그때 STT 에 붙는다.
 
-화면의 「녹음 중」은 web 로컬 단계 `recording` 이고, `connected` 수신과 소리 수집 시작이 근거다. 회의 칩(「기록 중」·
+화면의 「녹음 중」은 web 로컬 단계 `recording` 이다. 근거는 연결 대기가 풀리고(`connected` 또는 세션 조회 `ACTIVE`) PCM 캡처가
+시작된 것이라, `connected` 수신을 보장하지 않는다. 회의 칩(「기록 중」·
 「일시정지됨」·「종료됨」)은 노트의 `meetingStatus` 를, 녹음 시계는 `recordedDurationMs` 위에 `activeSessionStartedAt` 부터
 잰 값을 쓴다 — 둘 다 server 값이다.
 
@@ -64,7 +70,7 @@ web 은 `ack` 받은 것만 재전송 버퍼에서 지운다. **저장 확인 �
 | 녹음 세션 워치독 | 30초 | 리스가 식고 60초 재개 창이 지난 `ACTIVE` | `INTERRUPTED(HEARTBEAT_TIMEOUT)`, 봉인 `TRUNCATED`, 회의 `PAUSED` |
 | 〃 | 〃 | 만료(`readyExpiresAt`)가 지난 `READY` | `INTERRUPTED(READY_TIMEOUT)`, 회의 `PAUSED`, 회의 누적 길이를 실은 `recording.stopped`. 회의가 이미 `ENDED` 면 건너뛴다 |
 | 미봉인 정산 | 1분 | 종료로 닫혔는데 2분 넘게 봉인되지 않은 세션 | 남은 것으로 `TRUNCATED` 봉인 → 분석 자동 요청 계기 |
-| 실시간 반영 run 워치독 | 1분 | 접수 뒤 `analysis.request-timeout`(12분)이 지나도 종결되지 않은 반영 run | `RUN_ABANDONED` 로 거절. server 코드 설명에 따르면 heymoa-ai 가 복구 조회에서 거절을 받아 같은 구간을 새 run 으로 낸다(ai 쪽은 확인 필요) |
+| 실시간 반영 run 워치독 | 1분 | 접수 뒤 `analysis.request-timeout`(12분)이 지나도 종결되지 않은 반영 run | `RUN_ABANDONED` 로 거절. heymoa-ai 는 복구 조회에서 거절을 받아 그 시도를 실패로 기록하고 같은 구간을 다시 든다(재시도 상한을 넘기면 대기 뒤 재처리) |
 | 분석 요청 만료 기록 | 1분 | 접수 뒤 12분을 넘긴 분석 요청 | 만료 시각만 적는다. 다시 보내지 않는다. 화면 판정은 조회 때 계산 |
 | 화자 분리 복구 | 1분 | 제출 뒤 10분 webhook 없음 / 임대가 끝난 `SUBMITTING` / 생성 뒤 24시간 넘은 `READY`·`ASSEMBLING` | 업체 조회로 주워 옴 / 실패 / `FAILED(assembly_expired)`. 24시간 마감은 기능이 꺼져 있어도 돈다 |
 | 일시정지 회의 자동 종료 | 스케줄 | `PAUSED` 로 오래 남은 회의 | `ENDED` |
@@ -111,7 +117,7 @@ flowchart TB
 |---|---|---|
 | 옛 방식 결과가 있다 | `NOT_APPLICABLE` | 흐름 밖 |
 | 확정 기록이 있다 | `CONFIRMED` | 확정됨. 폴링 멈춤 |
-| 최신 요청이 있다 | 요청의 상태 — 끝났으면 요약·관계가 모두 실패일 때만 `ANALYSIS_FAILED`, 아니면 `REVIEWABLE`. 12분 안에 안 끝났으면 `ANALYZING`, 넘겼으면 요약이 성공했을 때만 `REVIEWABLE` | 진행 표시 / 검토 화면 / 실패 안내 |
+| SUMMARY 를 포함한 최신 주 요청이 있다 | 그 요청의 상태 — 끝났으면 요청한 핵심 영역(SUMMARY·RELATIONS 중 요청한 것)이 모두 실패일 때만 `ANALYSIS_FAILED`(지금 요청 A 는 SUMMARY 만 요청하므로 SUMMARY 실패면 실패), 아니면 `REVIEWABLE`. 12분 안에 안 끝났으면 `ANALYZING`, 넘겼으면 요약이 성공했을 때만 `REVIEWABLE`. 뒤에 보낸 요청 B·관계 재요청이 실패해도 이 값은 바뀌지 않는다 | 진행 표시 / 검토 화면 / 실패 안내 |
 | 회의가 아직 종료 전 | `DIARIZING`(이름만 옛 것) | — |
 | 종료 뒤 입력 준비 전, 12분 안 | `DIARIZING` | 진행 표시, 요청 버튼 없음 |
 | 종료 뒤 입력 준비 전, 12분 넘음 | `ANALYSIS_FAILED` + `retryable=false` | 「회의 기록 준비가 늦어지고 있습니다」, 요청 버튼 없음 |
