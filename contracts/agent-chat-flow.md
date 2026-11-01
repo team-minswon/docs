@@ -1,9 +1,9 @@
 # Agent 채팅 흐름 (heymoa-web → heymoa-server → heymoa-ai)
 
-갱신: 2026-10-06
+갱신: 2026-11-01
 
 계약: [openapi3-server.yml](specs/openapi3-server.yml) · [asyncapi-web-server.yml](specs/asyncapi-web-server.yml) · [asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) · [openapi3-ai.yml](specs/openapi3-ai.yml)
-기획: pm/2-product/feature-specs/04-chatbots.md · 설계: [PRO-44 아키텍처](../projects/PRO-44-AgentChat-기능-Redis-Streams-로-개선/docs/아키텍처.md)
+설계: [PRO-44 아키텍처](../projects/PRO-44-AgentChat-기능-Redis-Streams-로-개선/docs/아키텍처.md)
 
 핵심 구조: **server는 유일한 public edge**이고, **프레임은 ai 가 Valkey Stream 에 쓰고 server 가 읽어 브라우저 SSE 로
 흘린다** (PRO-44). 명령(요청·승인·거절·중지)은 HTTP 다.
@@ -43,7 +43,7 @@ sequenceDiagram
     S->>S: 인증(cookie)·소유권·범위·도는 턴(409) 확인
     S->>SDB: 턴 행 IN_PROGRESS + 유저 메시지 (한 트랜잭션)
     S->>SDB: 워크스페이스 연동 refresh token 조회 → 단기 access token
-    S->>A: POST /internal/v1/agent-chats/{chatId}/messages<br/>{turnId, message, workspaceId, noteIds, projectIds, requestedBy, toolCredentials}
+    S->>A: POST /internal/v1/agent-chats/{chatId}/messages<br/>{turnId, message, workspaceId, noteIds, projectIds, requestedBy(표시 이름), requestedByUserId, toolCredentials, language}
     A-->>S: 202
     S-->>W: 202 {turnId}
     W->>S: GET /v1/agent-chats/{chatId}/turns/{turnId}/events
@@ -53,7 +53,7 @@ sequenceDiagram
     A->>V: XADD message_start + EXPIRE
     loop LLM 토큰
         A->>V: XADD token {delta}
-        S->>V: XRANGE (after +  (200ms)
+        S->>V: XREAD after (200ms 폴링)
         S-->>W: id:{entryId} event:token
         W-->>U: 실시간 렌더
     end
@@ -162,7 +162,7 @@ sequenceDiagram
 | 규칙 | 내용 |
 |---|---|
 | 유일한 public edge | 브라우저는 heymoa-ai에 절대 직접 연결하지 않는다 |
-| 프레임의 길 | ai → Valkey Stream `heymoa:turn:{turnId}` → server `XRANGE` → 브라우저 SSE. `data` 는 변환 없음. 양 구간 스키마 동일 |
+| 프레임의 길 | ai → Valkey Stream `heymoa:turn:{turnId}` → server `XREAD`(200ms 폴링) → 브라우저 SSE. 정산은 `XRANGE`, 워치독은 `XREVRANGE` 로 읽는다. `data` 는 변환 없음. 양 구간 스키마 동일 |
 | 명령의 길 | 요청·승인·거절·중지는 HTTP. server → ai 도 HTTP(`202`). ai → server HTTP 는 내부 경로(`/internal/v1/…`, `X-Internal-Token`)뿐이다 — 컨텍스트·읽기와, **사용자가 승인한 쓰기**에 한한다 |
 | 에이전트 읽기 (APP-927) | 새 내부 읽기 경로는 `requestedBy`(userId)·`turnId`를 싣는다. server 는 그 턴이 살아 있고 대화 소유자 == `requestedBy`이며 지금도 멤버인지 본다. 응답에는 이메일 주소가 없다 |
 | 에이전트 쓰기 (APP-927) | 쓰기는 `approvalId`·`requestedBy` 필수. 판정은 화면과 같은 서비스가 한다. 승인 하나 = 요청 하나(처음 실행한 요청의 해시에 묶임, 다르면 `AGENT_APPROVAL_INVALID`). 같은 요청 재시도는 실행 기록에서 첫 응답을 돌려준다. 승인 뒤 충돌은 바꾼 필드만 덮어쓰고 `overwritten`으로 알린다. 검토 확정·녹음·회의 종료·삭제·관리 기능은 열지 않는다 |
@@ -177,7 +177,7 @@ sequenceDiagram
 | heartbeat | server→web SSE comment는 연결 유지용이다. 지원 AI의 실행 생존은 [선택 202 capability](specs/openapi3-ai.yml)의 별도 Valkey key/token으로 확인하며 내용 프레임·커서를 늘리지 않는다 |
 | 스트림 수명 | 스트림 TTL·SSE 절대 상한은 기존 계약을 유지한다. 구 AI 또는 새 감시 비활성 상태는 기존 침묵 창을 유지하고, 활성화한 지원 실행만 생존과 내용 진전을 별도로 판정한다 |
 | 스트림 소멸 | 턴이 끝났고 키가 없으면 `GET …/events` 가 `410`. web 은 히스토리를 다시 읽는다 |
-| 회의 상태 동기화 | 기존 노트 토픽의 `recording.started`·`recording.stopped`는 **invalidate-only 신호**다 |
+| 회의 상태 동기화 | 노트 토픽의 회의·녹음 이벤트가 상태·시간 네 필드를 싣는다 → [server-web.md](server-web.md) §3 |
 | 컨텍스트 전달 | 전사·요약은 요청 payload에 싣지 않는다 — AI가 server 내부 조회 API(`/internal/v1/notes/{noteId}/context`, `/internal/v1/workspaces/{workspaceId}/notes`)로 당겨간다. **두 경로 모두 `X-Internal-Token` 필요** |
 | 컨텍스트 갱신 | AI가 **매 턴 다시 당겨간다.** 전사는 대화 히스토리에 안 쌓인다 — checkpoint에는 메시지만 남는다 |
 | ai 종료 | SIGTERM 에 새 턴을 안 받고(503) 도는 턴을 마친 뒤 내려간다. Fargate `stopTimeout` 이 상한 |
