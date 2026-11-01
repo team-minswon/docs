@@ -1,6 +1,6 @@
 # 외부 에이전트 ↔ server 인터페이스 (MCP)
 
-> 갱신일 **2026-10-28** (PRO-68 — 읽기 도구 확장 APP-1460 · 할 일 쓰기 APP-1461 · 검색 APP-1463) · 원본: **heymoa-server 코드의 도구 정의** (`agentdelegation/presentation/mcp/`)·**인가 서버 설정** (`agentdelegation/presentation/oauth/`)
+> 갱신일 **2026-11-01** · 원본: **heymoa-server 코드의 도구 정의** (`agentdelegation/presentation/mcp/`)·**인가 서버 설정** (`agentdelegation/presentation/oauth/`)
 > 결정: [ADR-0024](../adr/0024-mcp-stateless-servlet.md) · [ADR-0025](../adr/0025-agent-oauth-spring-authorization-server.md) · 제품: [PRO-54 PRD](../projects/PRO-54-외부-에이전트-연결/prd.md)
 
 팀원이 위임한 외부 에이전트(Claude Code·Codex CLI)가 server 의 `/mcp` 에 붙어 위임한 워크스페이스의 회의와 프로젝트 기억을
@@ -15,7 +15,7 @@
 - **전송**: MCP Streamable HTTP 의 세션 없는 형태. `POST /mcp` 에 JSON-RPC 하나, 응답 하나. 프로토콜 `2025-11-25`
 - **인증**: `Authorization: Bearer <토큰>`. 쿠키는 보지 않는다. 토큰은 둘이고 둘 다 위임(APP-801)에 묶인다
   - 개인 토큰 `hm_…` (1단계) — 연결 화면에서 발급
-  - OAuth access 토큰 `hmo_…` (2단계, [§1.1](#11-oauth-21-2단계-설정으로-켬)) — 동의 화면에서 허락하면 발급
+  - OAuth access 토큰 `hmo_…` (2단계, [§1.1](#11-oauth-21-2단계-늘-켜짐)) — 동의 화면에서 허락하면 발급
   - 찾는 길만 다르고 그 뒤 판정(회수·유휴 만료·멤버십·상한·사용 내역)은 같다
 - **할 일 변경 허용**(`allowTaskChanges`, APP-1461): 연결을 만들 때 사람이 고르고 바뀌지 않는다. 개인 토큰은 연결 만들기
   `POST /v1/agent-delegations` 의 `allowTaskChanges`(안 보내면 거짓), OAuth 는 동의의 `allowTaskChanges` 와 토큰의 `mcp:write`
@@ -25,7 +25,7 @@
 | 상황 | 응답 | 사용으로 세나 |
 |---|---|---|
 | 요청에 `Origin` 헤더가 있음(브라우저) | 403 | 아니오 |
-| 토큰 없음·틀림·회수(재사용 감지 회수·워크스페이스에서 끔·관리자 회수 포함)·만료·맡긴 사람이 멤버 아님, OAuth 토큰이 만료(1시간)·무효(코드 재사용)·갱신으로 바뀜 | 모두 같은 401 + `WWW-Authenticate: Bearer`. OAuth 가 켜져 있으면 `Bearer resource_metadata="{api}/.well-known/oauth-protected-resource/mcp"` | 아니오 |
+| 토큰 없음·틀림·회수(재사용 감지 회수·워크스페이스에서 끔·관리자 회수 포함)·만료·맡긴 사람이 멤버 아님, OAuth 토큰이 만료(1시간)·무효(코드 재사용)·갱신으로 바뀜 | 모두 같은 401 + `WWW-Authenticate: Bearer resource_metadata="{api}/.well-known/oauth-protected-resource/mcp"` | 아니오 |
 | 위임당 분당 150회 초과(직전 1분, 받아들인 요청 전부를 센다) | 429 + `Retry-After` | 아니오 |
 
 워크스페이스 ADMIN 이 그 워크스페이스의 외부 에이전트 연결을 끄면(web↔server REST `PUT /v1/workspaces/{id}/agent-access`,
@@ -38,10 +38,9 @@ ADMIN 은 그 워크스페이스에 살아 있는 연결을 사용 내역 없이
 결과 본문은 남기지 않는다. 맡긴 사람은 그중 도구 호출을 연결 화면에서 본다(APP-825, REST
 `GET /v1/agent-delegations/{delegationId}/usages`).
 
-### 1.1 OAuth 2.1 (2단계, 설정으로 켬)
+### 1.1 OAuth 2.1 (2단계, 늘 켜짐)
 
-`agent-oauth.enabled` 로 켠다. **기본은 꺼짐**이고 운영은 동의 화면·토큰 발급·갱신(APP-886·887·888)이 나간 뒤 켠다.
-꺼져 있으면 아래 경로가 없고 `/mcp` 401 은 `Bearer` 만이다. 구현 선택은 [ADR-0025](../adr/0025-agent-oauth-spring-authorization-server.md).
+켜고 끄는 설정은 없다 — 인가 서버 체인은 늘 뜬다. 구현 선택은 [ADR-0025](../adr/0025-agent-oauth-spring-authorization-server.md).
 `{api}` 는 `app.api.base-url`(운영 `https://api.heymoa.app`), `{web}` 은 `app.web.base-url` 이다 — 메타데이터 주소는 요청이
 아니라 이 설정에서 만든다.
 
@@ -119,7 +118,7 @@ ADMIN 은 그 워크스페이스에 살아 있는 연결을 사용 내역 없이
 - 같은 refresh 를 동시에 두 번 보내면 하나만 새 토큰을 받는다
 - refresh 도 server 에 digest 로만 남는다
 
-**아직 닫혀 있음**: 동의 제출(`POST /oauth2/authorize`)·토큰 조회·철회는 403
+**닫힘**: 동의 제출(`POST /oauth2/authorize`)·토큰 조회(`/oauth2/introspect`)·철회(`/oauth2/revoke`)·device 엔드포인트(`/oauth2/device_authorization`·`/oauth2/device_verification`)는 403
 
 ## 2. 도구
 
@@ -219,7 +218,7 @@ ADMIN 은 그 워크스페이스에 살아 있는 연결을 사용 내역 없이
 
 ### 할 일 조건 — `list_open_tasks` (APP-1460)
 
-- 조건이 없으면 지금처럼 미완료 할 일을 할 일 ID 순으로 낸다(커서도 그대로)
+- 조건이 없으면 미완료 할 일을 할 일 ID 순으로 낸다(커서도 그대로)
 - 조건이 하나라도 있으면 조건 조회다. `status`(`OPEN`·`COMPLETED`·`CANCELLED`, 비우면 `OPEN`) · `assignee`(`me`·`none`·계정 ID) ·
   `dueBefore`(그 날짜 전 기한) · `overdue`(기한이 지난 미완료) · `dueMissing`(기한 없음). 불리언은 참일 때만 조건이다
 - 조건 조회는 화면 할 일 목록과 같은 정렬(기한, 할 일 ID)이다
@@ -243,8 +242,8 @@ ADMIN 은 그 워크스페이스에 살아 있는 연결을 사용 내역 없이
 
 ### 회의 목록 — `list_meetings`
 
-- `recordedDurationMs` — 실제로 녹음한 길이(ms). 화면 노트 목록(`GET /v1/projects/{id}/notes`)의 같은 이름 값과 같다. 끝난 녹음 구간만
-  더해, 진행 중인 회의는 지금 녹음 중인 구간이 빠진다. 녹음하지 않은 회의는 0 이다
+- `recordedDurationMs` — 회의 축 길이(ms). 화면 노트 목록(`GET /v1/projects/{id}/notes`)의 같은 이름 값과 같다. 진행 중이면
+  끝난 구간까지만 센다. 녹음하지 않은 회의는 0 이다
 - **회의 길이는 이 값으로 본다.** `endedAt` 은 종료를 누른 시각이라 늦게 누르면 길어 보인다
 - `segmentCount` — 저장된(확정) 발화 수. `get_meeting_transcript` 가 300개씩이라 몇 쪽인지 알 수 있다
 
@@ -261,7 +260,7 @@ ADMIN 은 그 워크스페이스에 살아 있는 연결을 사용 내역 없이
   `speaker` 가 빠진다(회의록 복사와 같다). 참석자 이름은 멤버 이름 또는 게스트 표시 이름이다
 - `segmentId` 는 `open_screen` 의 `EVIDENCE` `evidenceId` 로 그대로 쓴다
 - 큰 응답: Claude Code 는 25,000 토큰을 넘는 도구 결과를 잘라내지 않고 파일로 저장해 읽는다. 한 쪽을 300발화로 작게 둔 것은
-  클라이언트와 무관하게 안전하려는 것이고, 실측으로 조정한다(spec 「열린 질문」)
+  클라이언트와 무관하게 안전하려는 것이다
 
 ### 화면 열기 — `open_screen`
 
@@ -277,8 +276,6 @@ ADMIN 은 그 워크스페이스에 살아 있는 연결을 사용 내역 없이
 
 - 대상은 **위임한 워크스페이스 안**이어야 한다. 같은 사람이 속한 다른 워크스페이스의 회의, 그 회의의 발화가 아닌 ID 는 없는 대상과
   같은 「찾을 수 없습니다」다
-- `NEW_MEETING`·`EVIDENCE` 주소는 web 이 APP-802(web `dev` `c2523aa`)부터 받는다. 운영에서는 web 이 이 커밋을 내보낸 뒤라야
-  링크가 목적 화면에 닿는다
 
 ## 3. 결과의 공통 모양 (읽기 도구)
 
