@@ -44,9 +44,9 @@ flowchart LR
   거절한다 — 결과가 임의 주소로 나가지 않는다.
 - **재발송 워치독은 없다.** server 는 1분마다 `analysis.request-timeout`(12분)을 넘긴 요청에 만료 시각만 적는다.
   시간 초과 자체가 본문 제공을 끊지는 않는다. 되받기가 404 `MEETING_ANALYSIS_REQUEST_NOT_FOUND` 인 것은 요청·노트가 없거나,
-  더 새 주 요청보다 오래됐거나, 요청한 영역이 모두 새 요청에 밀렸거나, 흐름 판정이 `ANALYSIS_FAILED` 일 때다
-  (`GetMeetingAnalysisRequestBodyService`). 그래서 중간 callback 으로 SUMMARY 가 성공한 요청은 12분을 넘겨도 `REVIEWABLE` 이라
-  본문을 계속 준다.
+  입력이 무효화됐거나(입력에 포함된 다른 회의 삭제 등), 더 새 주 요청보다 오래됐거나, 요청한 영역이 모두 새 요청에 밀렸거나,
+  흐름 판정이 `ANALYSIS_FAILED` 일 때다(`GetMeetingAnalysisRequestBodyService`). 그래서 입력이 유효하고 이 차단 조건이 없으면,
+  중간 callback 으로 SUMMARY 가 성공한 요청은 12분을 넘겨도 `REVIEWABLE` 이라 본문을 계속 준다.
 - 요약은 구조화된 본문(`MeetingSummaryBody` — headline·abstract·sections)으로 온다 → [openapi3-ai.yml](specs/openapi3-ai.yml).
 
 ### 2. 채팅 — 명령은 HTTP, 프레임은 Valkey Stream

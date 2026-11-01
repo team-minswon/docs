@@ -117,7 +117,7 @@ flowchart TB
 |---|---|---|
 | 옛 방식 결과가 있다 | `NOT_APPLICABLE` | 흐름 밖 |
 | 확정 기록이 있다 | `CONFIRMED` | 확정됨. 폴링 멈춤 |
-| SUMMARY 를 포함한 최신 주 요청이 있다 | 그 요청의 상태 — 끝났으면 요청한 핵심 영역(SUMMARY·RELATIONS 중 요청한 것)이 모두 실패일 때만 `ANALYSIS_FAILED`(지금 요청 A 는 SUMMARY 만 요청하므로 SUMMARY 실패면 실패), 아니면 `REVIEWABLE`. 12분 안에 안 끝났으면 `ANALYZING`, 넘겼으면 요약이 성공했을 때만 `REVIEWABLE`. 뒤에 보낸 요청 B·관계 재요청이 실패해도 이 값은 바뀌지 않는다 | 진행 표시 / 검토 화면 / 실패 안내 |
+| SUMMARY 를 포함한 최신 주 요청이 있다 | 그 요청의 상태 — 끝났으면 요청한 핵심 영역(SUMMARY·RELATIONS 중 요청한 것)이 모두 실패일 때만 `ANALYSIS_FAILED`(지금 요청 A 는 SUMMARY 만 요청하므로 SUMMARY 실패면 실패), 아니면 `REVIEWABLE`. 안 끝났으면 멈췄는지(callback 거절, 입력 무효화, 12분 초과 중 하나)를 먼저 본다 — 멈추지 않았으면 `ANALYZING`, 멈췄으면 12분 전이라도 요약이 이미 성공했을 때만 `REVIEWABLE`, 아니면 `ANALYSIS_FAILED`. 뒤에 보낸 요청 B·관계 재요청이 실패해도 이 값은 바뀌지 않는다 | 진행 표시 / 검토 화면 / 실패 안내 |
 | 회의가 아직 종료 전 | `DIARIZING`(이름만 옛 것) | — |
 | 종료 뒤 입력 준비 전, 12분 안 | `DIARIZING` | 진행 표시, 요청 버튼 없음 |
 | 종료 뒤 입력 준비 전, 12분 넘음 | `ANALYSIS_FAILED` + `retryable=false` | 「회의 기록 준비가 늦어지고 있습니다」, 요청 버튼 없음 |
