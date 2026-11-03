@@ -30821,6 +30821,7 @@ components:
       - "SCREENED_ANSWER"
       - "SCREENED_JUDGE"
       - "SCREENED_PRECISION"
+      - "UNPROCESSABLE"
       - "UNKNOWN"
     ErrorResponse:
       title: "ErrorResponse"
