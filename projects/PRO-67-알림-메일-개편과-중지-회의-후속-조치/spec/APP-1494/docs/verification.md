@@ -50,6 +50,7 @@ SES 접수 ID는 `010c01a1a1f96c32-98dcb4a0-5e9c-4ac9-a58f-99107d767559-000000`�
 - 00:15:21: [상세 진단 알림](https://heymoa.grafana.net/a/grafana-irm-app/alert-groups/I18E9RBCS9PNG)이 Slack #alert에 도착했다.
 - 00:15:48: [기존 반송 건수 알림](https://heymoa.grafana.net/a/grafana-irm-app/alert-groups/ID3JJF8BWGNDU)이 같은 채널에 도착했다. CloudWatch에서도 반송 1건으로 ALARM 전환을 확인했다.
 - 00:20:22: 상세 진단 알림이 소스에 의해 자동 해제됐다. 이후 추가 반송과 예상하지 않은 서버 ERROR는 없었다.
+- 00:30:50: 기존 건수 알림도 소스에 의해 자동 해제됐다. CloudWatch는 00:30:47에 OK로 돌아왔다. 기존 경보 규칙을 유지한 상태에서 두 시험 알림 모두 해제된 것을 확인했다.
 
 기존 오류 알림은 ID를 마스킹하고 긴 메시지를 줄인다. Slack에는 도메인·유형·상태 코드가 보이며,
 전체 SES 발송 ID는 알림의 「로그 보기」 링크에서 확인한다.
