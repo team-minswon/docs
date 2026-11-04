@@ -174,6 +174,90 @@
 | 초기화(화자 지정) / 모든 발화에 적용 | Reset / Apply to all lines | | 고유 — 자연스러운 번역 | 새로 |
 | 제목 없는 노트 | Untitled note | | Notion·Google Docs: Untitled | 새로 |
 
+## 타임라인·스크립트·화자·요약 (회의 노트 둘째 묶음에서 정함)
+
+| 한국어 | 영어 | 메모 |
+|---|---|---|
+| 안건 / 이슈 / 질문 / 보고 / 인사이트(유형) | Agenda item / Issue / Question / Update / Insight | `notes.kinds` |
+| 내용 보강 / 내용 정정 | Expanded / Corrected | |
+| 답을 기다리는 중 / 답함 | Awaiting an answer / Answered | |
+| 철회됨(항목) | Withdrawn | 결정 번복은 Reversed |
+| 논의 중 / 이어서 / 앞선 논의 | Discussing / Continued / Earlier discussion | |
+| 다시 맞추기(타임라인) | Resync | |
+| 이름 없는 참여자 / 이름 없이 두기 | Unnamed participant / Leave unnamed | |
+| 개별 지정 해제 / 지정하러 가기 | Remove line assignment / Start assigning | |
+| 받아쓰지 못함 / 소리 없음 | Couldn't transcribe / No audio | |
+| 요약 다시 만들기 / 요약 만들기 / 근거 N개 | Regenerate summary / Create summary / N sources | |
+
+## 검토·회의록·공유 (회의 노트 셋째 묶음에서 정함)
+
+| 한국어 | 영어 | 메모 |
+|---|---|---|
+| 수정 이력 | Edit history | |
+| 근거 발언 | Source quotes | |
+| 기존 할 일 변경 / 반영 / 넘기기 / 반영 예정 / 반영됨 | Change existing task / Apply / Skip / To apply / Applied | |
+| 할 일 상태: 진행 중 / 완료 / 취소 | In progress / Done / Canceled | `common.taskStatus` |
+| 녹취록(PDF·메일 첨부 문서) | Transcript | 탭 이름 「스크립트」와 같은 영어 |
+| 담당 / 기한 / 안건(PDF 표 머리), 기한 없음 | Assignee / Due / Agenda, Not set | |
+| 충돌과 이어짐 / 이어짐(SUCCEEDS) | conflicts and connections / Continues | |
+| 언제 정해졌나 | When it was decided | |
+| 이전 분석의 선택 | Choice from earlier analysis | |
+
+## 채팅 (내 에이전트)
+
+| 한국어 | 영어 | 메모 |
+|---|---|---|
+| 생각 과정 | Thinking / Thought for {duration} | 시간 `12s`·`2m 5s` |
+| 승인 대기 | Needs approval | |
+| 승인 카드 상태 | Running / Done / Declined / Failed / Invalid / Needs checking | |
+| 변경 작업 승인 | Approve changes | 카드 제목 fallback |
+| 대화 기록 날짜 묶음 | Today / Yesterday / Previous 7 days / Older | |
+| 런처 기능 | Search meeting notes / Create tasks / Connect to other tools / Search the web | |
+| 맞춤(도표·그래프) | Fit to view | |
+
+## 할 일·알림
+
+| 한국어 | 영어 |
+|---|---|
+| 내 할 일 / 프로젝트 전체 / 할 일 추가 | My tasks / All projects / Add task |
+| 기한 지남 / 이번 주 / 다음 주 이후 / 기한 없음 | Overdue / This week / Next week and later / No due date |
+| 이력 / 최근 것부터 / 되돌리기 | History / Newest first / Revert |
+| 완료로 표시 / 다시 열기 / 할 일 취소 | Mark as done / Reopen / Cancel task |
+| 담당 비우기 / 이름으로 찾기 | Remove assignee / Search by name |
+| 할 일 표 「내용」 열 / 기한(칸) | Task / Due date |
+| 처리 필요 / 모두 읽음으로 표시 / 읽음으로 표시 | Needs action / Mark all as read / Mark as read |
+| 수락 / 거절 / 수락됨 / 거절됨 / 만료됨 | Accept / Decline / Accepted / Declined / Expired |
+| 검토하기 → / 답변 보기 → | Review → / View reply → |
+| 받는 사람으로 추가 / 직접 입력한 주소 | Add as recipient / Typed address |
+| 접기 | Show less |
+| 메일 끄기 / 다시 켜기 | Turn off emails / Turn back on |
+
+## 에이전트 연결·녹음
+
+| 한국어 | 영어 | 메모 |
+|---|---|---|
+| 허락 / 거절(OAuth 동의) | Allow / Decline | |
+| HeyMoa 주소(MCP) | HeyMoa URL | 「붙여 넣습니다」→ paste the URL |
+| 할 일 변경 허용 | Allow task changes | |
+| 권한: 읽기 / 할 일 만들고 고치기 | Read / Create and edit tasks | |
+| 외부 앱 메뉴 | 그 앱의 영어 화면 이름 | Settings › Connectors, Add custom connector |
+| 녹음 제어 / 다시 녹음 / 진행 중인 녹음 / 녹음 처리 중 | Recording controls / Record again / Recording in progress / Processing recording | |
+| 해결 방법 | How to fix | |
+| 받아쓰기 | transcription | 「받아쓰기가 멈췄습니다」→ Transcription is paused |
+
+## 날짜 문장·회의록·로그인
+
+| 한국어 | 영어 | 관용 근거 |
+|---|---|---|
+| 참석자 N명 / 기록 N분 | N attendees / N min recorded | |
+| 워크스페이스 멤버에게 공개 | Visible to workspace members | |
+| {이름}님이 기록 중 | {name} is recording | |
+| 회의 길이 | 52 min / 1 hr 5 min | Zoom |
+| 채팅 날짜 구분선 | Today at 3:40 PM / Yesterday at … | Slack |
+| 회의록 근거 번호 | Decision N / Task N / Open item N, 기타 → Other | |
+| 영어 회의록 파일 이름 | `Meeting notes_<제목>_<날짜>.pdf` | |
+| 로그인 / 로그인을 마치지 못했습니다 | Sign in / Couldn't finish signing in | |
+
 ## 정하지 않은 것
 
 - 「회의록」과 「회의 노트」를 한국어에서도 하나로 모을지. 영어는 meeting notes 하나로 쓰지만 한국어는 화면마다 섞여 있다. 한국어 통일은 이번 윤문의 범위를 넓히므로 사용자 확인 뒤에 한다
