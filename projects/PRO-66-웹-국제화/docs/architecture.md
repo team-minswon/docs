@@ -51,7 +51,7 @@ flowchart LR
 - 공유 이미지 주소는 언어판마다 alt를 다르게 달면서 바뀌었습니다. 다운로드 페이지는 metadata의 `openGraph.images`에 주소를 직접 적어 `/download/opengraph-image`·`/en/download/opengraph-image`를 냅니다(`app/[lang]/download/page.tsx`). 가이드 공유 카드는 `generateImageMetadata`로 이미지 id `card`를 붙이므로(`lib/help/og.tsx`) 주소 끝에 `/card`가 붙고, 분리 전에 공유된 가이드 `og:image` 주소는 더 이상 맞지 않습니다.
 - 첫 세그먼트가 `ko`·`en`이 아니고 제품 경로도 아니면 전역 404가 됩니다. 루트 레이아웃에서 `notFound()`를 부르면 그 위에 경계가 없어 Next 기본 404가 뜨므로(16.3.8 실측), 마케팅 루트 레이아웃은 `generateStaticParams`로 `ko`·`en`만 내고 `dynamicParams = false`로 나머지를 라우팅 단계의 404로 돌립니다. 그 404를 `app/global-not-found.tsx`가 그립니다. 다만 랜딩(`/[lang]`)은 SSR 사용자 조회로 요청 때 그리는 페이지가 되어 `dynamicParams = false`가 걸리지 않으므로, `app/[lang]/page.tsx`가 `lang`이 언어가 아니면 `notFound()`를 직접 부릅니다(운영 빌드에서 `/nope`이 500이던 회귀). 이 경로의 404 HTML은 Next 오류 셸이라 서버 응답에 본문이 없고 클라이언트가 그립니다. 상태 코드는 404입니다.
 - `/en/w/...`처럼 영어 접두사 아래 제품 경로는 존재하지 않는 주소로 보고 영어 404를 냅니다. 제품 면에는 접두사가 없다는 PRD 결정을 따릅니다.
-- `Accept-Language`로 이동시키지 않습니다. 언어 감지 redirect를 두지 않으므로 검색 로봇과 사람이 같은 주소에서 같은 문서를 받습니다.
+- `Accept-Language`로 이동시키는 곳은 랜딩 홈(`/`) 하나입니다(APP-1285). `heymoa-lang` 쿠키가 없고 브라우저 언어 판정이 en이면 `/en`으로 임시 이동(307)합니다. 홈은 정적 페이지라 `next.config.ts`의 redirect가 `has`(헤더)·`missing`(쿠키) 조건으로 맡고, 조건은 `lib/i18n/marketing-routes.ts`가 판정 함수와 같은 규칙으로 만듭니다. 다른 마케팅 주소는 이동시키지 않아, 공유·검색으로 받은 주소는 누구에게나 같은 문서입니다. 검색 로봇은 대개 헤더를 보내지 않아 한국어 홈을 받습니다.
 - 기존 redirect(`/help/desktop` → `/help/start/desktop`)는 그대로 두고, 영어판에 같은 대응(`/en/help/desktop` → `/en/help/start/desktop`)을 더합니다.
 
 ### 2. `proxy.ts`와 언어 처리를 합치지 않습니다
@@ -106,15 +106,15 @@ flowchart LR
 | 면 | 순서 | 저장 위치 |
 |---|---|---|
 | 마케팅 | 주소(`/en` 이면 en, 없으면 ko) | 저장하지 않음 |
-| 제품 | 계정 `language` → 쿠키 `heymoa-lang` → ko | 계정은 `users.language`, 브라우저는 쿠키 |
+| 제품 | 계정 `language` → 쿠키 `heymoa-lang` → 브라우저 언어(`Accept-Language`에 ko가 있으면 ko, 없고 en이 있으면 en, 그 밖은 ko) | 계정은 `users.language`, 브라우저는 쿠키 |
 | 데스크톱 앱 고유 화면 | 앱 `preferences.json` → OS 언어(ko 이면 ko, 그 밖은 en) | `userData/preferences.json` |
 
 - 쿠키 이름은 `heymoa-lang`, 값은 `ko`·`en`, 경로 `/`, 1년 유지, 호스트 전용(`Domain` 없음)입니다. 서버가 읽지 않으므로 인증 쿠키처럼 `.heymoa.app`로 넓히지 않습니다. 기존 `heymoa-help-demo` 쿠키와 같은 이름 꼴입니다.
 - 쿠키는 **사용자가 직접 고를 때만** 씁니다(마케팅 푸터, 제품 설정). `/en` 방문만으로는 쓰지 않습니다.
 - 로그인 상태에서 직접 고르면 쿠키와 계정을 함께 바꿉니다.
-- 계정 `language`가 비어 있는 사용자가 로그인했고 쿠키가 있으면, web이 한 번 계정에 옮깁니다. 계정 값이 있으면 쿠키보다 계정이 이깁니다. 이때 web은 쿠키를 계정 값으로 덮어써 로그아웃 뒤에도 같은 언어가 남게 합니다.
+- 계정 `language`가 비어 있는 사용자가 로그인했고 쿠키가 있으면, web이 한 번 계정에 옮깁니다. 쿠키도 없으면 화면에 쓴 브라우저 언어 판정 결과를 계정과 쿠키에 한 번 저장합니다. 서버가 계정 값으로 회의·채팅의 AI 언어를 고정하므로, 화면만 영어이고 계정이 비어 있는 상태를 남기지 않습니다(APP-1285). 계정 값이 있으면 쿠키보다 계정이 이깁니다. 이때 web은 쿠키를 계정 값으로 덮어써 로그아웃 뒤에도 같은 언어가 남게 합니다.
 - 제품 면 SSR은 이미 요청마다 부르는 `getCurrentUserForSsr()`(React `cache`) 결과의 `language`를 씁니다. 추가 API 호출이 없습니다. 첫 SSR과 hydration이 같은 언어를 씁니다.
-- 로그아웃 뒤 이동 주소는 현재 언어의 랜딩(`/` 또는 `/en`)입니다. 지금은 `/` 고정입니다(`components/auth/auth-provider.tsx`).
+- 로그아웃 뒤 이동 주소는 현재 언어의 랜딩(`/` 또는 `/en`)입니다(`components/auth/auth-provider.tsx`).
 - 다른 탭·기기 반영은 다음 전체 페이지 로드 때입니다. 실시간 동기화는 하지 않습니다.
 
 ### 6. 데스크톱 앱
