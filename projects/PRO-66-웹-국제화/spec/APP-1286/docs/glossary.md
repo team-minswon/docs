@@ -1,6 +1,6 @@
 # 제품 용어집 (한국어 · 영어)
 
-> **사용자 검토 대상.** 사용자가 자리에 없을 때 추천안으로 정한 초안이다. 확정 전까지 바뀔 수 있고, 바뀌면 이 파일과 언어 파일을 같이 고친다.
+> **확정(2026-11-05, 사용자 검토).** 표기를 바꾸면 이 파일과 언어 파일·사용 가이드를 같이 고친다.
 
 제품 면 언어 파일(`heymoa-web/messages/<ko|en>/*.json`)과 사용 가이드(`content/help/**`)가 같은 단어를 쓰게 하는 정본이다. 코드 쪽에 사본을 두지 않는다.
 
@@ -115,7 +115,7 @@
 
 | 한국어 | 영어 | 메모 | 관용 근거 | 출처 |
 |---|---|---|---|---|
-| 취소 / 닫기 / 저장 / 변경사항 저장 | Cancel / Close / Save / Save changes | 대시보드는 「변경사항 저장」, 랜딩 미리보기는 「변경 저장」(사용자 확인 필요) | GitHub·Slack: Save changes | 랜딩·가이드 |
+| 취소 / 닫기 / 저장 / 변경사항 저장 | Cancel / Close / Save / Save changes | 한국어는 대시보드·랜딩 미리보기 모두 「변경사항 저장」 | GitHub·Slack: Save changes | 랜딩·가이드 |
 | 삭제 | Delete | | 공통 | |
 | 다시 시도 | Try again | | Google·Slack: Try again | 랜딩·가이드 |
 | 복사 | Copy | | 공통 | 랜딩 |
@@ -258,8 +258,9 @@
 | 영어 회의록 파일 이름 | `Meeting notes_<제목>_<날짜>.pdf` | |
 | 로그인 / 로그인을 마치지 못했습니다 | Sign in / Couldn't finish signing in | |
 
-## 정하지 않은 것
+## 정한 것 (2026-11-05)
 
-- 「회의록」과 「회의 노트」를 한국어에서도 하나로 모을지. 영어는 meeting notes 하나로 쓰지만 한국어는 화면마다 섞여 있다. 한국어 통일은 이번 윤문의 범위를 넓히므로 사용자 확인 뒤에 한다
-- 할 일을 회의 요약 안에서만 「Action items」로 보일지. 회의 기록 도구 다수(Otter·Fireflies·Fathom·tl;dv·Granola·Notion)는 Action items를 쓴다. 다만 우리 할 일은 확정되면 프로젝트 할 일 목록의 같은 개체가 되므로, 한 개념에 두 이름을 두지 않으려고 task로 정했다. **추천: task 유지**
-- 위에서 바꾼 표기(speaker identification, custom vocabulary, Regenerate, Include, Reversed, Pending invitations, chat, Activity, Active connections, Personal access token, Duration)는 공개된 랜딩·가이드 문구와 아직 다르다. 언어 파일과 가이드를 같이 고칠 때 맞춘다
+- 「회의록」과 「회의 노트」는 한국어에서 하나로 모으지 않는다. 영어는 meeting notes 하나다
+- 할 일은 회의 요약 안에서도 task(Tasks)다. 확정되면 프로젝트 할 일과 같은 개체라 한 개념에 이름을 둘 두지 않는다
+- 「녹취록」(PDF·메일로 내보내는 문서)과 「스크립트」(노트 탭)는 한국어에서 나눠 쓰고, 영어는 둘 다 Transcript다
+- 바꾼 영어 표기는 랜딩·사용 가이드·약관 영어판(`messages/en/legal.json`)까지 맞췄다. 약관은 표기만 고쳤고 내용은 그대로다
