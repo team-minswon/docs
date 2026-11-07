@@ -6,7 +6,7 @@
 - 프로젝트: 없음 (`_미분류`)
 - 영향받는 서비스: heymoa-web
 - 계약 변경: 없음
-- 구현: heymoa-web 로컬 `dev` 커밋 `e4f23d01` (squash 머지, 다음 main 반영에 포함)
+- 구현: heymoa-web `f3e852c9` (dev·main 반영)
 - 읽은 문서: docs `origin/main @ c8ab309`, web `origin/dev @ b958e9de`
 
 ## 문제
