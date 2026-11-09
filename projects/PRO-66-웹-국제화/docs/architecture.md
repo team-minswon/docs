@@ -158,6 +158,8 @@ flowchart LR
 - 표시 locale은 화면 언어를 따릅니다(ko → `ko-KR`, en → `en-US`).
 - 시간대와 날짜 경계는 지금처럼 `Asia/Seoul`입니다(`lib/format/date.ts`의 `APP_TIME_ZONE`). 오전·오후 치환은 ko에서만 합니다.
 - `formatAppDate`가 이미 `locale` 인자를 받으므로, 호출부가 현재 언어를 넘기게 바꿉니다. `"ko-KR"`을 직접 쓴 곳(`toLocaleString`, 회의 창 `toLocaleTimeString`)도 같은 규칙을 따릅니다.
+- 기록 길이·발언 시간·분석 소요 시간은 한 시간 이상이면 시간과 남은 분을 함께 표시합니다(영어 `1h 18min`, 한국어 `1시간 18분`). 정시는 분을 생략하고, 화면·복사본·회의록 문서에 같은 기준을 적용합니다. 저장된 시간값과 기존 버림·반올림 기준은 바꾸지 않습니다.
+- 초 단위 시계는 한 시간 이상이면 `h:mm:ss`를 씁니다. 웹은 `lib/transcription/presentation.ts`의 `formatOffset`, 앱은 `apps/desktop/src/i18n.ts`의 `formatElapsed`를 재사용합니다. 데스크톱 타임라인 시각은 한 줄을 유지할 너비를 확보합니다.
 
 ### 10. 가이드·약관 영어판
 
