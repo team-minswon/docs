@@ -42,11 +42,22 @@ info:
     ## 취소 — server → ai
 
     ```
-    SET heymoa:turn:{turnId}:cancel 1 EX 600
+    SET heymoa:turn:{turnId}:cancel {cancelledAt} EX 600
+    PUBLISH heymoa:turn-cancel {"turnId":"…","cancelledAt":…}
     ```
 
-    server 가 턴을 `CANCELLED` 로 굳힌 뒤 세운다. ai 는 프레임을 쓰기 전마다 이 키를 봐서 있으면
-    그 뒤로 쓰지 않는다. 협조적 취소다 — 도구 실행 중간에는 끊기지 않는다.
+    server 가 턴을 굳힌 뒤 **키를 먼저 세우고, 그 명령이 성공한 뒤에 알린다**(PRO-72). 값
+    `cancelledAt` 은 server 시각(epoch ms)이다 — ai 는 키의 **존재만** 판정에 쓰고, 값은 감지 지연을
+    재는 데만 쓴다(옛 값 `1` 도 취소로 읽는다).
+
+    - **키가 정본이다.** 알림(`agentChatTurnCancel`)은 가속일 뿐 at-most-once 라 구독이 끊긴 동안의
+      것은 사라진다. ai 는 알림을 받으면 그 턴을 바로 끊고, 받지 못한 것은 프로세스마다 주기적으로
+      도는 턴들의 키를 한 번에 확인해 줍는다.
+    - 알림이 먼저 가면 받은 쪽이 키를 못 볼 수 있어 순서를 바꾸지 않는다. 알림 발행 실패는 취소를
+      실패시키지 않는다.
+    - ai 는 프레임을 쓰기 전마다(`XADD` 와 같은 스크립트 안에서) 이 키를 봐서 있으면 그 뒤로 쓰지
+      않는다. 알림·주기 확인이 늦어도 프레임은 더 써지지 않는다. 협조적 취소다 — 도구 실행 중간에는
+      끊기지 않는다.
 
     ## 키의 수명
 
@@ -97,6 +108,32 @@ channels:
         $ref: 'asyncapi-web-server.yml#/components/messages/MessageEnd'
       Error:
         $ref: 'asyncapi-web-server.yml#/components/messages/Error'
+  agentChatTurnCancel:
+    servers:
+      - $ref: '#/servers/valkey'
+    address: heymoa:turn-cancel
+    title: 채팅 턴 취소 알림 (server 가 PUBLISH, ai 가 SUBSCRIBE)
+    description: |
+      채널 하나를 모든 ai 프로세스가 구독한다. 자기가 돌리지 않는 턴의 알림은 버린다.
+      Valkey 는 클러스터 모드가 아니다 — 일반 `PUBLISH` 가 primary 에 붙은 구독자 전부에게 간다.
+      at-most-once 이고 정본은 취소 키다(위 「취소」).
+    messages:
+      TurnCancelNotice:
+        name: turn_cancel
+        payload:
+          type: object
+          additionalProperties: false
+          required: [turnId, cancelledAt]
+          properties:
+            turnId:
+              type: string
+              description: 취소한 턴 id (13자 TSID). 취소 키의 `{turnId}` 와 같다
+              examples:
+                - 0K9GVJT2C4Q3B
+            cancelledAt:
+              type: integer
+              format: int64
+              description: server 가 취소 키를 세운 시각(epoch ms). 키의 값과 같다
 operations:
   publishTurnFrames:
     action: send
@@ -124,3 +161,13 @@ operations:
 
       server 가 스트림에 **쓰는** 것은 둘뿐이다 — `turn_failed` · `turn_cancelled`. 붙어 있는 브라우저가
       종료를 받게 하려는 것이고 ai 는 이 둘을 모른다.
+  notifyTurnCancel:
+    action: send
+    channel:
+      $ref: '#/channels/agentChatTurnCancel'
+    summary: heymoa-server가 취소 키를 세운 뒤 턴 id 를 알린다.
+  receiveTurnCancel:
+    action: receive
+    channel:
+      $ref: '#/channels/agentChatTurnCancel'
+    summary: heymoa-ai 프로세스마다 구독기 하나가 받아 자기가 돌리는 턴이면 끊는다.
