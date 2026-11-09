@@ -1,5 +1,6 @@
 # 계약 변경 제안 — 언어 설정과 전달
 
+- 갱신: 2026-11-09
 - 관련 정본: `contracts/specs/openapi3-server.yml`, `contracts/server-web.md`, `heymoa-web/packages/desktop-contracts/index.d.ts`
 - 발행자: `heymoa-server`(언어 설정 API, 오류 문구, 인증 완료 화면), `heymoa-web/apps/desktop`(bridge)
 - 소비자: `heymoa-web`(마케팅·제품 면), `heymoa-web/apps/desktop`
@@ -16,7 +17,9 @@
 | desktop → server | `POST /v1/auth/desktop/start` 본문 | 선택 필드 `language`(`"ko"`·`"en"`) 추가. 서버가 데스크톱 로그인 흐름(`desktop_auth_flows`)에 저장합니다 | 호환. 구버전 앱은 보내지 않고 ko로 그립니다. 서버 Jackson 기본 설정이 모르는 필드를 무시하므로 새 앱이 구버전 서버를 만나도 실패하지 않습니다 |
 | server → 브라우저 | 데스크톱 인증 완료 화면(`DesktopAuthCompletionPage`) | 흐름에 저장된 언어로 `<html lang>`, 제목, 설명, 버튼을 그립니다. 성공·실패 모두 | 호환 |
 | web → desktop main | `window.heymoaDesktop.reportLanguage(language)` | 새 bridge 함수. web이 화면 언어를 정할 때마다(첫 로드, 변경) 호출 | 추가. web은 함수가 있을 때만 호출합니다 |
-| desktop main → web | `persist:heymoa` 세션의 `heymoa-lang` 쿠키 | 메인 웹 창을 처음 열기 전에 쿠키가 없으면 앱 언어로 심습니다 | 추가 |
+| web → desktop main | `window.heymoaDesktop.openSitePage(url)` | 신뢰하는 메인 프레임에서 같은 사이트의 공개 도움말·약관·다운로드 경로만 외부 브라우저로 엽니다. 허용 목록은 desktop `policy.ts`의 `sitePageUrl`이 소유합니다 | 선택 함수. 구버전은 기존 녹음 중 이동 방지 흐름을 유지합니다 |
+| desktop main → web | `persist:heymoa` 세션의 `heymoa-lang` 쿠키 | 온보딩을 거쳤으면 최종 선택 언어로 갱신합니다. 온보딩을 건너뛰면 쿠키가 없을 때만 심습니다 | 기존 계정·업그레이드 사용자의 선택을 보존합니다 |
+| web → server | Google OAuth 시작 쿼리 `language` | 선택 값 `ko`·`en`을 OAuth state와 묶어 전달합니다. 신규 계정 언어와 기본 워크스페이스 이름에만 적용합니다 | 생략·잘못된 값은 기존 한국어 동작. 기존 계정 언어·이름은 바꾸지 않습니다 |
 
 - `PATCH /v1/users/me`의 잘못된 값은 400 `BAD_REQUEST`입니다. 인증은 다른 `/v1/users/me` 경로와 같습니다.
 - 데이터: `users.language` 컬럼(NULL 허용, `ko`·`en`만 허용)과 `desktop_auth_flows.language` 컬럼(NULL 허용). 마이그레이션 파일 이름은 서버 규칙(`harness/rules/data-migration.md`)을 따릅니다.
@@ -58,9 +61,10 @@ sequenceDiagram
     participant O as 온보딩 창
     participant W as 메인 웹 창 (heymoa.app)
     participant S as heymoa-server
-    M->>M: preferences.json 의 language, 없으면 OS 언어
+    M->>M: preferences.json → 기존 웹 언어 쿠키(업그레이드) → OS 언어
     M->>O: 그 언어로 온보딩
-    M->>W: heymoa-lang 쿠키가 없으면 심고 loadURL
+    O->>M: 한국어·영어 선택과 저장
+    M->>W: 온보딩 선택 또는 없는 쿠키를 앱 언어로 맞추고 loadURL
     M->>S: POST /v1/auth/desktop/start { state, codeChallenge, language }
     S-->>M: authorizeUrl (변경 없음)
     Note over S: 인증 완료 화면을 저장된 language 로 그림
@@ -68,8 +72,15 @@ sequenceDiagram
     M->>M: preferences.json 저장, 트레이·열린 창 문구 갱신
 ```
 
-- `reportLanguage`가 `ko`·`en`이 아닌 값을 받으면 main은 무시합니다.
+- `reportLanguage`는 `ko`·`en`이 아닌 값이나 신뢰하지 않는 프레임을 거절합니다. 마케팅·제품·메일 화면의 공용 AppShell이 선택 함수의 존재를 확인하고 전달합니다.
 - 로그아웃은 `preferences.json`과 쿠키를 지우지 않습니다. 로그아웃 뒤에도 고른 언어가 남습니다.
+- 데스크톱 로그인은 앱 언어를, 외부 연동은 계정 언어를 인증 흐름에 저장합니다. 서버 내부 Google 리다이렉트만 `language`를 더하고 앱이 받는 `authorizeUrl`은 기존 `ticket` 형식을 유지합니다.
+
+### 서버가 만드는 이름과 회의록 메일
+
+- 신규 기본 워크스페이스는 신규 가입 언어가 en이면 `{name}'s workspace`, 그 밖은 기존 한국어 이름을 씁니다. 기존 이름과 사용자 작성 제목·본문은 번역하지 않습니다.
+- 회의록 공유 메일은 받는 사람의 계정 언어 → 보낸 사람 언어 → ko 순서로 제목·본문·PDF 첨부 파일명을 정합니다. PDF 내용은 같은 사용자 회의록을 보존합니다.
+- 웹의 메일 창은 화면 언어로 예시를 보여 주고 실제 메일이 받는 사람 설정을 따른다고 안내합니다. 실제 발송 결과나 언어를 미리 확정한 표시가 아닙니다.
 
 ## 경계 조건
 

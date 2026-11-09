@@ -1,5 +1,6 @@
 # 아키텍처 변경 제안 — 웹 국제화
 
+- 갱신: 2026-11-09
 - 관련 정본: `architecture/`(web 라우팅 구조는 정본 문서가 없음), `heymoa-web/node_modules/next/dist/docs/01-app/02-guides/internationalization.md`
 - 영향받는 서비스: `heymoa-web`(마케팅 면, 제품 면, `proxy.ts`, `next.config.ts`), `heymoa-web/apps/desktop`, `heymoa-server`(언어 설정, 인증 완료 화면, API 오류 문구)
 - 근거 확인일: 2026-10-21, `heymoa-web`·`heymoa-server` `dev`, Next 16.3.8
@@ -44,8 +45,8 @@ flowchart LR
 - 마케팅 면(랜딩, 다운로드, 사용 가이드와 검색 색인, 약관, 개인정보처리방침)을 `app/[lang]/` 아래로 옮깁니다. `app/[lang]/layout.tsx`가 마케팅 루트 레이아웃이고 `<html lang>`을 root param에서 정합니다.
 - 제품 면(`w/**`, `settings/**`, `invite`, `oauth/**`, `auth/callback`, 목 화면)은 별도 루트 레이아웃 아래에 둡니다. 주소는 지금 그대로이고 언어 접두사가 없습니다.
 - 두 루트 사이 이동은 전체 페이지 로드가 됩니다(Next `layout.md`의 다중 루트 레이아웃 설명). 랜딩→대시보드, 로그아웃→랜딩이 여기에 해당하며, 지금도 로그아웃은 `window.location.replace`로 전체 로드합니다.
-- 제품 면 안의 사이트 페이지 링크(사용 가이드·도움말·개인정보, `SitePageLink`·`openSitePage`)도 전체 로드입니다. 브라우저에서는 전처럼 새 탭으로 열려 상관없습니다. 데스크톱 앱은 같은 사이트 주소의 새 창을 막고 외부 브라우저로도 넘기지 않으므로(`apps/desktop/src/security.ts`·`policy.ts`의 `externalUrl`) 같은 창에서 이동합니다. 분리 전에는 이 이동이 같은 루트 안의 클라이언트 이동이라 녹음이 이어졌습니다.
-- 그래서 녹음 중에는 앱 안에서 사이트 페이지로 이동하지 않습니다. 녹음은 `beforeunload`로 화면을 붙잡는데(`recording-provider.tsx`의 `holdTab`), Electron은 그 거부를 받으면 안내 없이 이동을 취소해 링크가 죽은 것처럼 보였습니다(APP-1279 후속 e2e로 재현). web은 이동 전에 같은 `beforeunload` 거부를 미리 물어보고, 거부되면 이동하지 않고 「녹음을 마친 뒤 다시 눌러 달라」는 토스트에 그 주소를 보여 줍니다. 앱의 새 창 정책을 넓히는 방법은 쓰지 않습니다. 설치된 구버전 앱에는 닿지 않고, 같은 사이트 팝업을 막는 보안 정책을 풀어야 하기 때문입니다.
+- 제품 면 안의 사이트 페이지 링크(사용 가이드·도움말·개인정보, `SitePageLink`·`openSitePage`)는 브라우저에서 새 탭으로 엽니다. 새 데스크톱 앱은 선택 bridge `openSitePage`로 같은 사이트의 허용된 공개 경로만 외부 브라우저로 열어 녹음을 유지합니다. 임의 팝업·제품 경로의 외부 열기를 허용하지 않습니다.
+- 구버전 데스크톱에는 bridge가 없으므로 기존 같은 창 이동을 유지합니다. 녹음 중에는 이동 전에 `beforeunload` 거부를 확인하고, 거부되면 「녹음을 마친 뒤 다시 눌러 달라」는 토스트에 주소를 보여 줍니다. 설치된 구버전에서도 기존 녹음 보호가 동작합니다.
 - 한국어 주소는 `next.config.ts`의 `afterFiles` rewrite로 `/ko/...`에 내부 연결합니다. `beforeFiles`는 `public/` 파일보다 먼저 돌아 `/help/**` 이미지·영상까지 페이지로 넘겼으므로 쓰지 않습니다(APP-1279 회귀 수정). `afterFiles`는 public 파일 다음, 동적 라우트 앞에서 돕니다. 대상은 **마케팅 경로 목록 하나**에서 만듭니다. 이 목록은 랜딩 크롬을 고르는 `lib/routes/app-route.ts`의 `isLandingChromeRoute`와 sitemap도 함께 씁니다. 지금 같은 목록이 이 함수와 `app/sitemap.ts`에 따로 있어 갈라질 수 있습니다.
 - `/ko`와 `/ko/...`로 직접 들어오면 `next.config.ts` redirect로 접두사 없는 주소로 영구 이동합니다. 같은 문서가 두 주소를 갖지 않게 합니다. 공유 이미지(`.../opengraph-image`)는 이 이동에서 뺍니다. 파일 규칙(`opengraph-image.tsx`)이 내는 한국어 페이지의 `og:image`는 rewrite 뒤 주소(`/ko/...`)라, 옮기면 크롤러가 이미지마다 이동을 한 번 더 탑니다.
 - 공유 이미지 주소는 언어판마다 alt를 다르게 달면서 바뀌었습니다. 다운로드 페이지는 metadata의 `openGraph.images`에 주소를 직접 적어 `/download/opengraph-image`·`/en/download/opengraph-image`를 냅니다(`app/[lang]/download/page.tsx`). 가이드 공유 카드는 `generateImageMetadata`로 이미지 id `card`를 붙이므로(`lib/help/og.tsx`) 주소 끝에 `/card`가 붙고, 분리 전에 공유된 가이드 `og:image` 주소는 더 이상 맞지 않습니다.
@@ -107,7 +108,7 @@ flowchart LR
 |---|---|---|
 | 마케팅 | 주소(`/en` 이면 en, 없으면 ko) | 저장하지 않음 |
 | 제품 | 계정 `language` → 쿠키 `heymoa-lang` → 브라우저 언어(`Accept-Language`에 ko가 있으면 ko, 없고 en이 있으면 en, 그 밖은 ko) | 계정은 `users.language`, 브라우저는 쿠키 |
-| 데스크톱 앱 고유 화면 | 앱 `preferences.json` → OS 언어(ko 이면 ko, 그 밖은 en) | `userData/preferences.json` |
+| 데스크톱 앱 고유 화면 | 앱 `preferences.json` → 기존 웹 언어 쿠키(앱 설정이 없는 업그레이드) → OS 언어(ko 이면 ko, 그 밖은 en) | `userData/preferences.json` |
 
 - 쿠키 이름은 `heymoa-lang`, 값은 `ko`·`en`, 경로 `/`, 1년 유지, 호스트 전용(`Domain` 없음)입니다. 서버가 읽지 않으므로 인증 쿠키처럼 `.heymoa.app`로 넓히지 않습니다. 기존 `heymoa-help-demo` 쿠키와 같은 이름 꼴입니다.
 - 쿠키는 **사용자가 직접 고를 때만** 씁니다(마케팅 푸터, 제품 설정). `/en` 방문만으로는 쓰지 않습니다.
@@ -119,10 +120,11 @@ flowchart LR
 
 ### 6. 데스크톱 앱
 
-- 온보딩 창은 메인 웹 창보다 먼저, 별도 세션(`heymoa-onboarding`)에서 로컬 HTML로 뜹니다. 계정 언어를 알 수 없으므로 앱의 `preferences.json` → OS 언어로 정합니다. 처음 실행이면 OS 언어입니다.
+- 온보딩 창은 메인 웹 창보다 먼저, 별도 세션(`heymoa-onboarding`)에서 로컬 HTML로 뜹니다. 위 우선순위로 초기 언어를 정하고 창 안에서 한국어·영어를 바꿔 저장할 수 있습니다. 새 설치에 저장 값이 전혀 없으면 OS 언어입니다.
 - 트레이, 대화상자, 온보딩, 회의 창, 캡처 화면의 문구는 main process가 가진 언어로 그립니다. 앱 문구는 `apps/desktop` 안의 언어 파일에 둡니다(web의 `messages/`와 따로). Electron 쪽에는 `next-intl`을 들이지 않습니다.
-- 메인 웹 창을 처음 열기 전에 `persist:heymoa` 세션에 `heymoa-lang` 쿠키가 없으면 앱 선택 언어로 심습니다. 로그인 전 웹 화면도 앱과 같은 언어로 뜹니다.
-- 로그인 뒤에는 web이 정한 언어(계정 우선)를 bridge로 main에 알립니다. main은 `preferences.json`에 저장하고 트레이·열린 창의 문구를 바꿉니다. 계약은 [`contract.md`](contract.md)에 있습니다.
+- 메인 웹 창을 처음 열기 전에 온보딩을 거쳤으면 `persist:heymoa`의 `heymoa-lang` 쿠키를 최종 선택 언어로 갱신합니다. 온보딩을 건너뛴 업그레이드는 기존 쿠키를 보존하고 없을 때만 심습니다.
+- 마케팅·제품·메일의 공용 AppShell이 화면 언어를 선택 bridge로 main에 알립니다. 로그인 뒤에는 계정 언어가 우선합니다. main은 `preferences.json`에 저장하고 메뉴·트레이·열린 창 문구를 바꿉니다. 저장은 직렬화·원자적 교체로 처리합니다. 계약은 [`contract.md`](contract.md)에 있습니다.
+- 앱 메뉴와 macOS 권한 설명 리소스도 ko·en을 제공합니다. OS 권한 창 자체는 OS 언어를 따릅니다. Windows 설치 프로그램은 한국어·영어 선택을 제공합니다.
 - 구버전 앱은 새 bridge 함수가 없으므로 web이 호출하지 않고, 앱 고유 화면은 한국어 그대로입니다. 깨지지 않는 것이 목표입니다.
 - 브라우저 인증 완료 화면은 서버가 그리므로, 앱이 로그인 시작 요청에 언어를 실어 보냅니다. 인증 URL(`authorizeUrl`)에 파라미터를 붙이지 않는 이유는 구버전 앱의 `auth-policy.ts`가 `ticket` 하나 외의 파라미터가 있으면 로그인을 거절하기 때문입니다.
 
@@ -141,7 +143,7 @@ flowchart LR
 - web의 API 클라이언트(`apiFetch`, SSE, SSR fetch)는 브라우저 기본값 대신 현재 화면 언어를 `Accept-Language`로 보냅니다. CORS 단순 헤더이므로 preflight가 늘지 않습니다.
 - web이 코드로 자체 문구를 고르는 곳(`CONFLICT_MESSAGE`, 녹음 오류, 초대 만료 등)과 fallback 문구는 web 언어 파일로 옮깁니다.
 - 실시간(STOMP) 오류는 지금처럼 코드만 오고 web이 번역합니다.
-- MCP 도구가 외부 에이전트에 보내는 한국어 문구, 이메일, Slack 알림은 이번 범위가 아닙니다.
+- MCP 도구가 외부 에이전트에 보내는 한국어 문구와 Slack 알림은 이번 범위가 아닙니다. 회의록 공유 메일의 언어별 제목·첨부 파일명과 신규 워크스페이스 이름은 [`contract.md`](contract.md)의 생성 문구 규칙을 따릅니다.
 
 ### 8. 검색 공개
 
