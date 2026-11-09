@@ -7,6 +7,10 @@ dependsOn: [PRO-68-I02]
 
 # PRO-68-I04 — heymoa CLI — Desktop 함께 설치 · 위임 토큰 로그인 · 에이전트 요청 화면 이동
 
+갱신: 2026-11-09
+
+> **현재 범위에서 제외한 원안입니다.** 사용자 결정으로 Desktop CLI와 에이전트 요청에 따른 Desktop 직접 화면 이동은 PRO-68에서 제외했습니다. 아래 내용은 PRO-68-I04·APP-1370의 원안을 보존하며, 현재 구현 약속이나 프로젝트 완료 기준으로 사용하지 않습니다. 현재 범위는 [PRD의 제외 범위](../../prd.md#안-하는-것)를 따르고, MCP `open_screen`의 기존 웹 주소 반환은 유지합니다.
+
 ## 배경
 
 터미널의 에이전트는 HeyMoa Desktop을 조작하지 못한다. Desktop의 `app.heymoa:` 프로토콜은 로그인·연동 콜백만 받고(`auth-policy.ts`의 `nativeCallback`) 나머지 주소는 버린다. 단일 인스턴스 잠금과 `second-instance` 처리가 있어 실행과 앞으로 가져오기는 되지만, 특정 화면으로 이동하는 경로는 없다. 패키지에 명령줄 도구가 없고 Homebrew cask에도 `binary` 항목이 없다.
