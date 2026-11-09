@@ -18,10 +18,10 @@ flowchart LR
 
 | 초안 | 제품 결과 | 대상 레포 | 선행 초안 | Linear |
 |---|---|---|---|---|
-| [`PRO-73-I01`](issues/PRO-73-I01-signup-schedule.md) | 가입하면 발송 시각이 저장된다 | heymoa-server | 없음 | 미발행 |
-| [`PRO-73-I02`](issues/PRO-73-I02-mail-content.md) | 서버가 한국어·영어 안내 본문을 가진다 | heymoa-server | 없음 | 미발행 |
-| [`PRO-73-I03`](issues/PRO-73-I03-scheduled-dispatch.md) | 시각이 되면 언어에 맞는 안내 메일이 자동으로 나간다 | heymoa-server | I01, I02 | 미발행 |
-| [`PRO-73-I04`](issues/PRO-73-I04-backfill-and-rollout.md) | 이미 가입한 대상이 중복 없이 처리되고 자동 발송이 켜진다 | heymoa-server | I03 | 미발행 |
+| [`PRO-73-I01`](issues/PRO-73-I01-signup-schedule.md) | 가입하면 발송 시각이 저장된다 | heymoa-server | 없음 | [APP-1526](https://linear.app/minswon/issue/APP-1526) |
+| [`PRO-73-I02`](issues/PRO-73-I02-mail-content.md) | 서버가 한국어·영어 안내 본문을 가진다 | heymoa-server | 없음 | [APP-1527](https://linear.app/minswon/issue/APP-1527) |
+| [`PRO-73-I03`](issues/PRO-73-I03-scheduled-dispatch.md) | 시각이 되면 언어에 맞는 안내 메일이 자동으로 나간다 | heymoa-server | I01, I02 | [APP-1528](https://linear.app/minswon/issue/APP-1528) |
+| [`PRO-73-I04`](issues/PRO-73-I04-backfill-and-rollout.md) | 이미 가입한 대상이 중복 없이 처리되고 자동 발송이 켜진다 | heymoa-server | I03 | [APP-1529](https://linear.app/minswon/issue/APP-1529) |
 
 ## 착수 조건
 
