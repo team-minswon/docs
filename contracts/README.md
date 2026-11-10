@@ -228,9 +228,6 @@ server의 「같은 operation의 모든 테스트에서 tag·summary·descriptio
    「회의 축의 끝」 이전 문구이고, `lib/chat/approval-cards.example.json` 에 계약에서 뺀 안건 쓰기
    카드 셋(`heymoa_create_agenda`·`heymoa_update_agenda`·`heymoa_delete_agenda`)이 남아 23장이다.
    web 에는 이 둘을 미러하는 스크립트가 없다.
-9. **server 쪽에 남은 정리 대상.** `PROJECT_ANALYSIS_REQUESTED` 발행 경로(`CaptureProjectSummaryRequestHandler`)는
-   남았지만 상위 `RequestProjectSummaryHandler` 를 부르는 곳이 없고 ai 에는 처리기가 없다 — 그런데도
-   `GET /internal/v1/project-analyses/{requestId}`·`POST …/callbacks/project-analyses/{requestId}` 가
-   계약에 남아 있다. 어느 경로도 참조하지 않는 고아 schema `DropReason` 이 생성물에 있다(`proposal-schemas.yml`
+9. **server 쪽에 남은 정리 대상.** 어느 경로도 참조하지 않는 고아 schema `DropReason` 이 생성물에 있다(`proposal-schemas.yml`
    픽스처가 심는다). `AgentTokenAuthenticationFilter` KDoc 이 OAuth 플래그 시절 문구이고
    `resourceMetadataUrl` 이 아직 nullable 이다.
