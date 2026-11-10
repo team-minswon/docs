@@ -37,7 +37,7 @@
 |---|---|
 | 사용자 기대 | 말한 것이 글로 뜬다. 끊겨도 녹음은 이어지고, 못 받아쓴 구간은 「받아쓰지 못했어요」로 보인다. 30초 넘게 못 붙으면 멈춤 안내 |
 | 불변식 (예산 0) | **G1 소리 유실 0**(단일 고장) · **G3 조용한 글자 유실 0** — 빈 구간은 `transcript_gaps` + 화면 알림 · **G2 잘린 종료 0** — 살아 있는 녹음을 워치독 · 남의 종료 · 새 시작이 닫지 않는다 (D-26 결정.md:271-275, D-33 결정.md:414-416). G4 안내가 사실과 맞다 · G5 로그로 재구성은 P2 보장 |
-| SLI · 재는 곳 · 지금 재나 | 재연결 ≤ 3초 = `transcription.reattach.completed{slo=met}` / (met + missed) — 🟢 운영 td:44 부터(observability.md:70). G1 = `transcription.audio.lost` · `transcription.session.sealed{seal=TRUNCATED}` 🟢. G3 = `transcription.gap.duration{kind}` 🟢 + 원고 대조(운영 검증 판, 상시 아님). G2 = **운영 검증 판뿐** 🟡 — 상시 SLI 없음. 보조: `transcription.final.latency`(p50 0.73초, observability.md:76) · `transcription.session.active`(동시 한도 50) |
+| SLI · 재는 곳 · 지금 재나 | 재연결 ≤ 3초 = `transcription.reattach.completed{slo=met}` / (met + missed), 둘 다 `reason!="abandoned"` 로 — 안 돌아온 세션을 넣으면 2026-11-10 기준 46% 로 늘 미달이고, 빼면 17/18 이다 — 🟢 운영 td:44 부터(observability.md:70). G1 = `transcription.audio.lost` · `transcription.session.sealed{seal=TRUNCATED}` 🟢. G3 = `transcription.gap.duration{kind}` 🟢 + 원고 대조(운영 검증 판, 상시 아님). G2 = **운영 검증 판뿐** 🟡 — 상시 SLI 없음. 보조: `transcription.final.latency`(p50 0.73초, observability.md:76) · `transcription.session.active`(동시 한도 50) |
 | SLO (30일) | 재연결 ≤ 3초 **99%** (D-33 결정.md:413). 예산: 넘김 · 재부착 100번에 1번. 모수 추정 2일 96건 → 30일 약 1,400건 → **약 14건**(추정, 결정.md:420 의 2일 met 95 · missed 1 에서) |
 | SLA | 없음(D-33 결정.md:418). **제안**(유료 고객 생기면): 재연결 ≤ 5초 97%, 소리 유실 0 은 SLA 문장으로 약속 가능(이미 불변식) |
 | 출처 | `PRO-51…/docs/결정.md:265-300`(D-26) · `:407-420`(D-33) · `slo.md:25` · `observability.md:64-80` · 코드 `TranscriptionMetrics.kt` |
