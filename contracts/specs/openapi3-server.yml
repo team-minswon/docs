@@ -10988,6 +10988,33 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       security:
       - accessCookie: []
+  /v1/realtime/tickets:
+    post:
+      tags:
+      - "Realtime"
+      summary: "실시간 소켓 연결 티켓 발급"
+      description: "`/ws/transcriptions` 에 붙기 직전에 받아 `?ticket=` 쿼리로 붙인다(APP-1546).\
+        \ 수명 30초, 저장하지 않는다. 쿠키가 없거나 만료면 401 이라 기존 갱신 경로를 탄다."
+      operationId: "issueRealtimeTicket"
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RealtimeTicketResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      ticket: "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1MSIsImF1ZCI6IndzIn0.c2lnbmF0dXJl"
+                      expiresAt: "2026-07-14T01:02:03Z"
+                    error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
   /v1/transcription-sessions/{sessionId}:
     get:
       tags:
@@ -38080,6 +38107,42 @@ components:
           description: "성공 응답 데이터"
           nullable: false
           additionalProperties: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    RealtimeTicketResponse:
+      title: "RealtimeTicketResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "expiresAt"
+          - "ticket"
+          type: "object"
+          properties:
+            ticket:
+              type: "string"
+              description: "연결 티켓(JWT). 핸드셰이크 주소의 ticket 쿼리 값"
+              nullable: false
+            expiresAt:
+              type: "string"
+              description: "티켓 만료 시각"
+              nullable: false
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
+          description: "성공 응답 데이터"
+          nullable: false
         success:
           type: "boolean"
           description: "요청 성공 여부"
