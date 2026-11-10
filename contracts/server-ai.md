@@ -157,7 +157,6 @@ server 가 업무 행과 **같은 트랜잭션**에 `outbox_events` 행을 쓰�
 |---|---|---|---|---|
 | `MEETING_ANALYSIS_REQUESTED` | `analysis` → `heymoa-meeting-analysis` (ai `ANALYSIS_QUEUE_NAME`) | `requestId` | `{requestId, noteId, requestedAt}` | 자리가 날 때 받아 server 내부 `GET /internal/v1/meeting-analyses/{requestId}` 로 본문을 되받아 돌리고, 결과 callback 이 성공한 뒤 지운다 |
 | `NOTE_DELETION_RECONNECTION_REQUESTED` | 기존 `analysis` 큐 | `requestId` | `{requestId, projectId, requestedAt}` | 삭제 재연결 전용 입력을 조회하고 생존 그룹 연결만 판정한다 |
-| `PROJECT_ANALYSIS_REQUESTED` | `project-analysis` | `requestId` | `{requestId, projectId, requestedAt}` | **잔존.** server 발행 코드는 남았지만 부르는 곳이 없어 나가지 않고, ai 에는 처리기가 없다([README.md](README.md) 미결 9) |
 | `NOTE_DELETED` | `ai` → `heymoa-ai` (ai `SQS_QUEUE_NAME`) | `noteId` | `{noteId, deletedAt, analysisRequestIds, analysisRequestIdsTruncated, projectId?, projectApprovalVersion?}` | 소유 데이터와 삭제 회의를 복사한 실행·색인·참조 파생물을 정리한다 |
 | `PROJECT_DELETED` | `ai` → `heymoa-ai` (ai `SQS_QUEUE_NAME`) | `projectId` | `{projectId, deletedAt}` | 프로젝트 지식 색인을 지우고 그 프로젝트 색인 쓰기를 영구히 막는다 |
 | `CHAT_DELETED` | `ai` → `heymoa-ai` (ai `SQS_QUEUE_NAME`) | `chatId` | `{chatId, deletedAt}` | 채팅 체크포인트를 지우고 그 채팅의 새 턴·늦은 체크포인트 쓰기를 막는다 |
@@ -220,7 +219,7 @@ server 가 업무 행과 **같은 트랜잭션**에 `outbox_events` 행을 쓰�
 - 결과는 입력의 requestId/inputVersion을 그대로 돌린다. SUCCEEDED는 모든 groupId가 정확히 한 번 있고 meetingLinks/conflicts/agendaLinks를 명시한다. 정상 빈 배열은 성공이다. FAILED는 groups=[]와 errorCode를 담는다. 누락·그룹 중복·새 안건 ref·승계 항목 변경은 허용하지 않는다.
 - Server는 같은 그룹 successor→엄격히 이른 predecessor, 현재 명제 판과 근거 범위를 검증한다. 요청 전체를 검증한 뒤 그룹 항목 범위의 연결만 적용한다. 요약·생존 안건 본문·검토본·승계 항목·APPROVED 대상 연결은 바꾸지 않는다. 사용자의 프로젝트 관계 조작은 이 이벤트를 만들지 않는다.
 - POST204는 결과 저장 또는 같은 결과의 멱등 수락이다. POST409는 입력 변경/추가 삭제 또는 상이 중복으로 미적용이다. POST404의 위 종료 코드는 대상 소멸이다. 이 종료 응답은 메시지를 다시 실행하지 않으며 네트워크 오류·5xx는 기존 큐 정책으로 재시도한다. 형식/범위 위반400은 성공으로 간주하지 않는다.
-- 프로젝트 요약 생성 계기는 Server에서 제거되어 있고 AI 요약 lane도 없다. 남은 과거 PROJECT_ANALYSIS_REQUESTED·GET/callback과 보관 데이터 삭제는 잔존 경로다. 회의 삭제 후 프로젝트 요약을 재생성하지 않는다.
+- 프로젝트 요약 생성은 걷혔다(APP-1541). Server에 요청·콜백·조회 경로가 없고 AI 요약 lane도 없다. 보관 표와 옛 행만 남아 있고 회의 삭제 후 프로젝트 요약을 재생성하지 않는다.
 
 ---
 
