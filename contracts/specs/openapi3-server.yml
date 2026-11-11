@@ -987,6 +987,115 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       security:
       - internalToken: []
+  /internal/v1/notes/{noteId}/demo-date:
+    put:
+      tags:
+      - "Notes"
+      summary: "시작 전 데모 회의 업무 날짜 지정"
+      description: "내부 토큰과 공간 allowlist 및 관리자 권한이 필요합니다. 기본 허용 공간은 없습니다. 실제 녹음 시각은\
+        \ 보존하며 시작 이후에는 거절합니다."
+      operationId: "setDemoMeetingDate"
+      parameters:
+      - name: "noteId"
+        in: "path"
+        description: "노트 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "노트 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AF"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DemoMeetingDateRequest"
+            examples:
+              setDemoMeetingDate_Invalid:
+                value:
+                  userId: "0HZX2K7M9Q4AC"
+                  workspaceId: "0HZX2K7M9Q4AD"
+                  startedAt: "2026-11-02T01:00:00Z"
+              setDemoMeetingDate_Success:
+                value:
+                  userId: "0HZX2K7M9Q4AC"
+                  workspaceId: "0HZX2K7M9Q4AD"
+                  startedAt: "2026-11-02T01:00:00Z"
+              setDemoMeetingDate_Started:
+                value:
+                  userId: "0HZX2K7M9Q4AC"
+                  workspaceId: "0HZX2K7M9Q4AD"
+                  startedAt: "2026-11-02T01:00:00Z"
+              setDemoMeetingDate_WorkspaceNotFound:
+                value:
+                  userId: "0HZX2K7M9Q4AC"
+                  workspaceId: "0HZX2K7M9Q4AD"
+                  startedAt: "2026-11-02T01:00:00Z"
+      responses:
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details: null
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemoMeetingDateResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      noteId: "0HZX2K7M9Q4AF"
+                      startedAt: "2026-11-02T01:00:00Z"
+                    error: null
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                DEMO_MEETING_DATE_CONFLICT:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "DEMO_MEETING_DATE_CONFLICT"
+                      message: "녹음을 시작했거나 분석을 요청한 회의의 업무 날짜는 바꿀 수 없습니다."
+                      details: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                WORKSPACE_NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "WORKSPACE_NOT_FOUND"
+                      message: "워크스페이스를 찾을 수 없습니다."
+                      details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - internalToken: []
   /internal/v1/notes/{noteId}/meeting-review:
     get:
       tags:
@@ -30302,6 +30411,71 @@ components:
               example: 3
               format: "int64"
               minimum: 0
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    DemoMeetingDateRequest:
+      title: "DemoMeetingDateRequest"
+      required:
+      - "startedAt"
+      - "userId"
+      - "workspaceId"
+      type: "object"
+      properties:
+        startedAt:
+          type: "string"
+          description: "과거 업무 시작 시각, 마이크로초로 저장"
+          nullable: false
+          example: "2026-11-02T01:00:00Z"
+          format: "date-time"
+        userId:
+          type: "string"
+          description: "허용 공간의 관리자 TSID"
+          nullable: false
+          example: "0HZX2K7M9Q4AC"
+          minLength: 13
+          maxLength: 13
+        workspaceId:
+          type: "string"
+          description: "설정으로 허용한 데모 공간 TSID"
+          nullable: false
+          example: "0HZX2K7M9Q4AD"
+          minLength: 13
+          maxLength: 13
+    DemoMeetingDateResponse:
+      title: "DemoMeetingDateResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "noteId"
+          - "startedAt"
+          type: "object"
+          properties:
+            startedAt:
+              type: "string"
+              description: "저장한 업무 시작 시각"
+              nullable: false
+              example: "2026-11-02T01:00:00Z"
+              format: "date-time"
+            noteId:
+              type: "string"
+              description: "노트 TSID"
+              nullable: false
+              example: "0HZX2K7M9Q4AF"
           description: "성공 응답 데이터"
           nullable: false
         success:
