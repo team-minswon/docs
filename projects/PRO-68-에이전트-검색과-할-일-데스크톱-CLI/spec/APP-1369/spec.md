@@ -160,3 +160,309 @@ flowchart LR
 - 계약 스키마를 베끼지 않고 가리킨다. docs/contracts/ 가 정본이다.
 - 구현 코드 블록을 쓰지 않는다. 그건 plan과 코드의 몫이다.
 -->
+
+---
+
+## Linear 원문 보존 (2026-11-11)
+
+갱신: 2026-11-11
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-1369/에이전트-할-일-변경-화면-허용-선택-변경-표시-되돌리기)
+
+삭제 전 조회한 기록이다. 원문의 완료 주장·수치·설계가 현재에도 유효한지는 미확인이다. 서식과 사용자 정의 태그를 그대로 유지하기 위해 원문을 코드 블록에 보존했다. 첨부는 링크와 메타데이터만 보존하며 파일 자체는 내려받지 않았다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+외부 에이전트 연결 화면과 OAuth 동의 화면은 "읽기와 화면 열기만 하고 아무것도 바꾸지 않는다"고 안내하고, 사용자는 워크스페이스만 고른다. <issue id="13e9f928-4d51-491c-a377-d5b753c10feb" label="APP-1368" href="https://linear.app/minswon/issue/APP-1368/외부-에이전트-mcp-도구-확장-검색-회의-요약과-안건-할-일-변경-상태-변경-위임" />이 위임에 "상태 변경 허용"을 더하면, 사용자는 연결을 만들 때 이 허용 여부를 직접 고르고 그 뜻을 알아야 한다.
+
+에이전트가 바꾼 할 일은 사람이 확인하지 않은 채 다른 팀원에게도 바로 보인다. 팀원은 화면에서 그 변경을 알아보고, 잘못 바뀌었으면 이전 값으로 되돌릴 수 있어야 한다.
+
+이 이슈가 끝나면 사용자는 연결마다 할 일 변경을 허용할지 정하고, 에이전트가 바꾼 할 일을 연결 이름과 함께 확인하고 되돌린다.
+
+## 하는 것
+
+- [ ] **허용 선택**: 개인 토큰 발급 화면과 OAuth 동의 화면에서 "할 일 변경 허용"을 고르게 한다. 기본값은 허용하지 않음이다. 허용하면 에이전트가 승인 없이 할 일을 만들고 고친다는 안내를 함께 보여 준다
+- [ ] **연결 목록 표시**: 본인과 ADMIN의 연결 목록에 연결마다 할 일 변경 허용 여부를 보여 준다
+- [ ] **변경 표시**: 할 일 화면과 변경 이력에서 외부 에이전트가 바꾼 변경을 연결 이름과 함께 구분해 보여 준다
+- [ ] **되돌리기**: 변경 이력에서 변경 하나를 골라 직전 값으로 되돌린다. 기존 할 일 수정 API로 직전 스냅숏을 다시 저장한다
+
+## 안 하는 것
+
+* 에이전트 변경만 모아 보는 화면이나 알림. 할 일 화면과 이력의 구분 표시로 시작한다
+* Desktop 전용 화면. Desktop은 같은 웹 화면을 연다
+
+## 완료 기준
+
+- [ ] 새 연결을 만들 때 할 일 변경을 고르지 않으면, 그 연결의 에이전트가 할 일을 바꾸려 할 때 거부된다
+- [ ] 할 일 변경을 허용한 연결의 에이전트가 바꾼 할 일은 화면과 이력에 연결 이름과 함께 외부 에이전트 변경으로 보인다
+- [ ] 이력에서 외부 에이전트의 변경을 되돌리면 할 일이 직전 값으로 돌아가고, 되돌린 기록은 멤버 변경으로 남는다
+- [ ] heymoa-web의 타입 검사와 테스트가 통과한다
+
+---
+
+* 선행: <issue id="13e9f928-4d51-491c-a377-d5b753c10feb" label="APP-1368" href="https://linear.app/minswon/issue/APP-1368/외부-에이전트-mcp-도구-확장-검색-회의-요약과-안건-할-일-변경-상태-변경-위임" />
+* 후속: 없음
+* PRD: docs `projects/PRO-68-에이전트-검색과-할-일-데스크톱-CLI/prd.md`
+* 우선순위: 이슈 사이에 먼저 할 근거가 없어 Medium으로 두었다
+
+Source: PRO-68-I03 · docs `projects/PRO-68-에이전트-검색과-할-일-데스크톱-CLI/docs/issues/PRO-68-I03-web-delegation-scope-agent-tasks.md` @ `515e2e6`
+```
+
+### Linear 댓글 원문
+
+#### 댓글 e812e5eb-f1ec-42db-99ec-2a464d7a4450
+
+```json
+{
+  "id": "e812e5eb-f1ec-42db-99ec-2a464d7a4450",
+  "attachments": [],
+  "createdAt": "2026-10-27T22:53:47.656Z",
+  "updatedAt": "2026-10-27T22:53:47.572Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+운영에 배포했고 실사용으로 확인했습니다. server APP-1464 `a105bf0a`를 먼저 배포한 뒤 heymoa-web `9b133b75`를 `origin/main`에 올렸고, Vercel 배포가 성공했습니다.
+
+**된 것** (운영에서 직접 확인)
+- 기존 Claude OAuth 연결은 읽기 전용이었습니다. 「할 일 만들기·고치기 허용」을 켜고 새로 연결하자 연결 목록에 「할 일 변경 허용」 배지가 붙었습니다.
+- 그 연결의 에이전트가 `update_tasks`로 할 일 하나의 기한을 넣었습니다(3판 → 4판). 확인한 것은 다음과 같습니다.
+  - 할 일 목록 행에 「에이전트 · Claude」가 붙었습니다.
+  - 이력에 「한지원의 에이전트(Claude)가 바꿨습니다」가 보였습니다.
+  - 사용 내역에 「할 일 고치기」가 보였습니다.
+- 이력에서 되돌리기를 누르자 기한이 비었고 5판이 생겼습니다. MCP로 다시 읽으니 `revisionBy=MEMBER`였고, 목록의 에이전트 표시가 사라졌습니다.
+
+**안 된 것**
+- `meeting-review.spec.ts:147` e2e가 병렬 실행에서 흔들립니다(앞 댓글 ④). 이번 작업과 무관하고 아직 이슈로 만들지 않았습니다.
+- 동의 화면의 스위치가 Claude 앱의 실제 인가 요청에서도 보이는지는 직접 확인하지 못했습니다. 연결은 사용자가 새로 만들었습니다.
+
+**설계와 달라진 것**
+- 없습니다. 되돌릴 때 직전 담당자가 워크스페이스를 떠나 400이 나는 경우는 plan대로 기존 저장 실패 토스트에 서버 문구를 띄웁니다.
+```
+
+#### 댓글 306abcb1-6dfe-4e48-9bc8-5af97b82178d
+
+```json
+{
+  "id": "306abcb1-6dfe-4e48-9bc8-5af97b82178d",
+  "attachments": [],
+  "createdAt": "2026-10-27T22:32:37.569Z",
+  "updatedAt": "2026-10-27T22:32:37.507Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+heymoa-web 로컬 `dev`에 병합했습니다(`9b133b75`). 아직 push·배포하지 않았습니다. 배포 순서는 server APP-1464 → web입니다.
+
+**된 것**
+- 새 연결 화면과 OAuth 동의 화면에 「할 일 만들기·고치기 허용」 스위치를 두었습니다. 동의 화면에서는 에이전트가 `mcp:write`를 요청했을 때만 보입니다.
+- 내 연결·관리자 연결 행에 허용 배지를 달았습니다. 사용 내역 도구 이름은 17개를 모두 한국어로 보입니다.
+- 할 일 행에 「에이전트 · 연결 이름」을 표시합니다.
+- 이력은 에이전트 변경을 구분해 「…의 에이전트(연결 이름)가」·「…이 HeyMoa 에이전트로」로 보입니다.
+- 가장 최근 외부 에이전트 변경은 확인을 거쳐 되돌릴 수 있습니다. 바로 앞 판의 네 값을 지금 판 번호로 다시 저장합니다.
+- 검증: 단위 시험 3313개, lint, typecheck, build, e2e를 돌렸습니다. e2e는 285개 통과에 4개 실패이고, 그 세 파일을 `--workers=1`로 다시 돌리면 44개 모두 통과합니다.
+
+**막힌 것·우회한 것 (④)**
+- `e2e/meeting-review.spec.ts:147` 「…회의는 삭제하고 다시 열면 재노출하지 않는다」는 병렬로 돌 때 흔들립니다. 이 브랜치 없는 `dev`(`e038a640`)에서도 3번씩 돌려 12회 중 7회 실패했습니다. 이번 변경과는 무관합니다.
+- 로컬 셸에서 `pnpm`을 PATH에서 못 찾아 Playwright webServer가 뜨지 않았습니다. `corepack pnpm`을 부르는 임시 shim을 붙여 돌렸습니다.
+
+**plan에서 정한 것**
+- 되돌릴 때 직전 담당자가 워크스페이스를 떠났으면 server가 400으로 거절합니다. 이때는 기존 저장 실패 토스트에 서버 문구를 그대로 띄웁니다.
+
+**남은 것**
+- server APP-1464와 web을 배포한 뒤 실사용 확인: 허용을 켠 새 연결로 할 일을 고쳐 보고, 표시와 되돌리기를 확인합니다. 확인이 끝나면 Done으로 옮깁니다.
+```
+
+#### 댓글 f328b672-ffba-4e35-b2d2-13933bfea49a
+
+```json
+{
+  "id": "f328b672-ffba-4e35-b2d2-13933bfea49a",
+  "attachments": [],
+  "createdAt": "2026-10-27T22:06:22.194Z",
+  "updatedAt": "2026-10-27T22:06:22.163Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+① 착수합니다. 브랜치 `feature/app-1369-agent-task-changes`(web dev 기준), plan `docs/superpowers/plans/2026-10-28-APP-1369-…md`. server 몫(APP-1464)은 dev 에 병합됐습니다.
+
+1. web 계약 사본을 docs main 미러에 맞추고 클라이언트를 다시 만듭니다. 새 필수 필드에 맞춰 목도 고칩니다
+2. 새 연결·OAuth 동의에 「할 일 변경 허용」(기본 꺼짐)과 안내, 연결 목록 둘에 허용 배지
+3. 할 일 행·변경 이력에 외부 에이전트 표시, 맨 위 외부 에이전트 판의 되돌리기
+```
+
+#### 댓글 f27c2b5a-7dd6-4272-baf2-962f400b3d69
+
+```json
+{
+  "id": "f27c2b5a-7dd6-4272-baf2-962f400b3d69",
+  "attachments": [],
+  "createdAt": "2026-10-27T21:34:24.037Z",
+  "updatedAt": "2026-10-27T21:34:23.993Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+② 설계안을 정했습니다. spec: docs `projects/PRO-68-에이전트-검색과-할-일-데스크톱-CLI/spec/APP-1369/spec.md` (PR https://github.com/team-minswon/docs/pull/311)
+
+**정한 것**
+- server 몫은 하위 이슈 APP-1464 로 나눠 먼저 병합합니다. 변경 이력 판에 연결(ID·이름), 할 일 목록 항목에 「지금 판이 외부 에이전트 변경이면 연결 이름·시각」을 싣습니다.
+- 되돌리기는 가장 최근 변경만 됩니다. 지금 판이 외부 에이전트 변경일 때 직전 판 값을 기존 수정 API 로 다시 저장하고, 그사이 누가 고쳤으면 충돌로 거절합니다.
+- 할 일 목록은 지금 판이 외부 에이전트 변경인 할 일에 「에이전트 · 연결 이름」을 표시하고, 멤버가 고치면 사라집니다.
+- 허용 선택은 기본 꺼짐이고, 만든 뒤 바꿀 수 없다는 것을 함께 알립니다. 동의 화면은 에이전트가 쓰기 범위를 요청했을 때만 스위치를 보입니다.
+
+**일부러 안 한 것**
+- 연결을 만든 뒤 허용을 켜고 끄는 토글(server 가 만들 때만 정합니다)
+- 어느 변경이든 되돌리기(뒤에 사람이 한 변경까지 덮습니다)
+- 에이전트 변경만 모아 보는 화면·알림
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-1369",
+  "uuid": "38cf86ae-a839-403d-bc31-8855132acc5f",
+  "title": "에이전트 할 일 변경 화면 — 허용 선택 · 변경 표시 · 되돌리기",
+  "priority": {
+    "value": 3,
+    "name": "Medium"
+  },
+  "url": "https://linear.app/minswon/issue/APP-1369/에이전트-할-일-변경-화면-허용-선택-변경-표시-되돌리기",
+  "gitBranchName": "feature/app-1369-에이전트-할-일-변경-화면-허용-선택",
+  "createdAt": "2026-10-22T08:39:16.550Z",
+  "updatedAt": "2026-10-27T22:53:53.661Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-27T21:35:18.637Z",
+  "startedAt": "2026-10-27T21:34:16.984Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-web",
+    "Feature"
+  ],
+  "attachments": [
+    {
+      "id": "481565af-10d4-4c73-af10-54140b122e92",
+      "title": "[APP-1369] 에이전트 할 일 변경 화면 설계 — 허용 선택 · 변경 표시 · 되돌리기",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/311"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "1a84957b-42f3-41b0-a825-cb56849ce7b3",
+        "name": "Backlog",
+        "type": "backlog"
+      },
+      "startedAt": "2026-10-22T08:39:16.550Z",
+      "endedAt": "2026-10-27T21:34:17.009Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-27T21:34:17.009Z",
+      "endedAt": "2026-10-27T21:35:18.637Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-27T21:35:18.637Z",
+      "endedAt": "2026-10-27T22:04:48.422Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-27T22:04:48.422Z",
+      "endedAt": "2026-10-27T22:53:53.650Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-27T22:53:53.650Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "이민형",
+  "createdById": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "assignee": "한지원",
+  "assigneeId": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+  "project": "[PRO-68] 에이전트 검색과 할 일 관리",
+  "projectId": "7dfed331-6859-4de2-8345-4b5082d67f42",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "06b3aa48-7203-4d2b-8bcc-a165d490a987",
+  "relations": {
+    "blocks": [],
+    "blockedBy": [
+      {
+        "id": "APP-1368",
+        "title": "외부 에이전트 MCP 도구 확장 — 검색 · 회의 요약과 안건 · 할 일 변경 · 상태 변경 위임"
+      }
+    ],
+    "relatedTo": [
+      {
+        "id": "APP-1461",
+        "title": "MCP 할 일 변경 도구와 상태 변경 위임 범위"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

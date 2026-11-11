@@ -112,3 +112,325 @@ AI를 먼저 되돌리면 server가 보낸 필드를 `extra="forbid"`로 거부�
 - [ ] 영어 사용자의 채팅 시작·승인 재개 요청 본문에 `language: en`이 실린다. 미설정 사용자는 첫 메시지에서 한국어로 확정된다. 기존 대화는 한국어를 유지한다. 계정 설정을 바꿔도 같은 대화의 메시지·승인 재개 언어는 유지되며 새 대화부터 새 설정을 적용한다.
 - [ ] server의 오류 문구용 `Accept-Language`와 계정 언어가 다른 경우에도 AI 본문은 저장된 대화 언어를 사용한다. 채팅 제목 요청에는 언어를 추가하지 않는다.
 - [ ] 수신 호환성을 갖춘 AI와 server의 `pair` 검사에서 영어 회의의 분석·실시간 결과가 왕복하고, 기존 무언어 한국어 요청도 성공한다.
+
+---
+
+## Linear 원문 보존 (2026-11-11)
+
+갱신: 2026-11-11
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-1299/ai-요청-언어-전달과-채팅회의-언어-고정)
+
+삭제 전 조회한 기록이다. 원문의 완료 주장·수치·설계가 현재에도 유효한지는 미확인이다. 서식과 사용자 정의 태그를 그대로 유지하기 위해 원문을 코드 블록에 보존했다. 첨부는 링크와 메타데이터만 보존하며 파일 자체는 내려받지 않았다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+사용자 언어 설정이 AI 요청으로 전달되지 않아 영어 사용자도 한국어 답변과 회의 결과물을 받습니다. 서버에서 대화·회의의 결과물 언어를 고정하고 AI가 같은 언어로 처리할 수 있도록 전달합니다.
+
+## 하는 것
+
+- [ ] 채팅은 첫 메시지에서 계정 언어를 대화에 고정합니다. 미설정 사용자는 한국어로 확정하며 기존 대화는 한국어를 유지합니다.
+- [ ] 이후 메시지와 승인 재개 본문 최상위 `language`에 저장된 대화 언어를 보냅니다. 계정 설정 변경은 새 대화부터 적용합니다.
+- [ ] 회의는 최초 시작자의 계정 언어를 저장합니다. 회의 재개·계정 설정 변경·분석 요청자 대체로 바꾸지 않습니다.
+- [ ] 캡처된 회의 분석 본문 최상위와 실시간 snapshot에 저장된 회의 언어를 전달합니다. 미설정·옛 회의는 NULL을 유지하고 JSON 필드를 생략합니다.
+- [ ] server 소유 snapshot 계약을 생성하고 docs 미러에 반영합니다. AI 수신 계약은 <issue id="c1829a0d-5d77-4a3b-8788-da917537cf4f" label="APP-1298" href="https://linear.app/minswon/issue/APP-1298/요청-언어에-맞춘-프롬프트-선택-채팅-회의-분석-실시간-프로젝트-분석" />에서 관리합니다.
+
+## 안 하는 것
+
+* AI 프롬프트와 언어별 실행 구성: <issue id="c1829a0d-5d77-4a3b-8788-da917537cf4f" label="APP-1298" href="https://linear.app/minswon/issue/APP-1298/요청-언어에-맞춘-프롬프트-선택-채팅-회의-분석-실시간-프로젝트-분석" />입니다.
+* 채팅 제목, 노트 삭제 재연결, 프로젝트 분석, Soniox 언어 힌트는 바꾸지 않습니다.
+* 기존 회의의 언어를 현재 사용자 설정으로 추정해 채우지 않습니다.
+* 운영 배포는 별도입니다. AI를 먼저 배포하고 서버를 뒤에 배포합니다.
+
+## 완료 기준
+
+- [ ] 영어 사용자의 첫 메시지가 대화 언어를 영어로 저장하고, 설정 변경 뒤에도 같은 대화의 메시지·승인 재개는 영어를 유지합니다. 새 대화에는 새 설정을 적용합니다.
+- [ ] 기존 대화와 미설정 사용자의 새 대화는 한국어로 처리됩니다.
+- [ ] 영어 회의는 저장·재조회·다른 멤버의 재개 뒤에도 언어가 같으며 분석 캡처·재조회·snapshot에 영어가 전달됩니다.
+- [ ] 기존 무언어 회의 본문과 NULL 필드 생략이 유지되고, 영어 캡처 본문이 AI 실제 수신 모델을 통과합니다.
+- [ ] 서버 로컬 게이트와 AI 영어 분석·실시간 짝 검사를 통과합니다.
+
+---
+
+* 연계: [APP-1298](<https://linear.app/minswon/issue/APP-1298>), [APP-1283](<https://linear.app/minswon/issue/APP-1283>)
+* PRD: docs `projects/PRO-66-웹-국제화/prd.md`
+* 설계: docs `projects/PRO-66-웹-국제화/spec/APP-1299/spec.md` (대화별 언어 고정 사용자 결정 반영)
+```
+
+### Linear 댓글 원문
+
+#### 댓글 82dc63b6-9102-493e-bb56-bbac5d35fce2
+
+```json
+{
+  "id": "82dc63b6-9102-493e-bb56-bbac5d35fce2",
+  "attachments": [],
+  "createdAt": "2026-10-27T10:00:38.231Z",
+  "updatedAt": "2026-10-27T11:36:56.744Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "2180196e-15f1-4fb9-bad3-a6c546370cbe",
+    "name": "minswon"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+반영: https://github.com/team-minswon/heymoa-server/pull/543 → dev squash 51baf3c79b33164b83318f25c1e20c6d6b8a0fa4
+
+**된 것**
+- 채팅 첫 메시지의 언어를 고정하고 후속 메시지·승인 재개에 저장된 언어를 전달합니다. 기존 대화와 미설정 사용자는 ko를 사용합니다. 회의는 첫 시작 때 언어를 저장하며 분석 본문·snapshot에 전달합니다.
+- 로컬 spotlessCheck build 4,175개 및 clean openapi3(158 paths) 통과, 독립 리뷰에서 재현 가능한 결함 없음, 병합 dev tree와 검증 HEAD9166c6f3의 동일성을 확인했습니다.
+- 최신 pair는 AI8ca06a1d/servera0a4ffca 조합으로 108 passed, 7585 deselected, 294.59s, warning0입니다. 기존/미설정 대화 DB 언어 고정 검증은 서버 테스트와 구분합니다.
+- spec·서버 계약은 docs PRO e3f97576 및 docs main PR307/304에 반영됐습니다. 서버 계약 blob64f2dffb가 동일합니다. 검토용 docs PR305/306은 반영 SHA와 함께 닫았습니다.
+- dev CI https://github.com/team-minswon/heymoa-server/actions/runs/40485074940 빌드·ECR 게시 모두 SUCCESS입니다. ECR heymoa-server:51baf3c79b33164b83318f25c1e20c6d6b8a0fa4의 digest는 sha256:852a7be9657117906374a8609642d6177bc8449606192bf3fc5180da0b7a70f7입니다.
+- 이후 사용자 명시 배포 승인에 따라 AI 선배포 성공을 확인한 뒤 서버 Deploy를 실행했습니다. https://github.com/team-minswon/heymoa-server/actions/runs/40496276505 SUCCESS/completed입니다.
+- 최종 ECS heymoa-server:149는 COMPLETED, desired2/running2/pending0입니다. 신규 task95040038b1594131b512373a397d90ce 및 bc88c69bf2ff43e797c4b6c03d0aa5e7 모두 RUNNING/HEALTHY이며 실제 실행 image SHA51baf3c7·digest852a7be9가 일치합니다.
+- 두 번째 task는 기동 중 일시 UNHEALTHY였으나 교체 없이 Started ApplicationKt(기동106.396초/process120.846초) 이후 HEALTHY로 회복했습니다. 첫 task도 정상 기동을 확인했습니다.
+- 마이그레이션 검증 근거는 Flyway DB 연결 이후 JPA 초기화·애플리케이션 기동·health 통과입니다. Flyway command 성공 로그는 ERROR 레벨 설정으로 출력되지 않으며 운영 DB 직접 조회는 하지 않았으므로 개별 DDL 적용 성공을 별도 확인했다고 단정하지 않습니다.
+- APP-1299 Done 및 로컬 dev 동기화·전용 작업 트리 정리를 완료했습니다. 롤백 기준은 기존 task148 / SHA df0b1f6738d3b35ce11de909c5e98b3ac5aab6cc입니다.
+
+**안 된 것**
+- APP-1299 범위에 남은 작업은 없습니다. PRO-66 web backlog와 프로젝트 전체 Done은 이번 범위에 포함하지 않습니다.
+
+**설계와 달라진 것**
+- 사용자 결정으로 요청별 언어 선택을 대화 첫 메시지에서 고정하는 정책으로 바꿨으며 spec에 반영했습니다. 미해결 설계 사항은 없습니다.
+```
+
+#### 댓글 6cf707f9-482b-4850-9be0-92405d0469aa
+
+```json
+{
+  "id": "6cf707f9-482b-4850-9be0-92405d0469aa",
+  "attachments": [],
+  "createdAt": "2026-10-27T08:51:41.050Z",
+  "updatedAt": "2026-10-27T09:30:37.991Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "2180196e-15f1-4fb9-bad3-a6c546370cbe",
+    "name": "minswon"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+APP-1299 서버 구현과 배포 전 준비 현황입니다.
+
+- PR https://github.com/team-minswon/heymoa-server/pull/543 은 dev 대상 Ready for review입니다. HEAD 9166c6f347ee37e9c1105f01d6eff30ae298ae82이며, 마지막 커밋은 plan의 docs 체크포인트 연결만 변경합니다. 제품 코드 ba8acb16, origin/dev df0b1f67은 그대로입니다.
+- 서버 로컬 spotlessCheck build 전체 4,175개 테스트 통과, clean openapi3 생성 성공(158 paths)입니다. 이후 변경 없는 입력으로 로컬 gate를 재확인했습니다. 독립 코드 리뷰에서 재현 가능한 결함이 발견되지 않았습니다. 최신 PR CI는 실행 중입니다.
+- docs 전용 브랜치 checkpoint/push 완료: docs/app-1299/request-language @0c2867ee, docs/app-1299/server-contract @67e98694. 공유 docs PRO 최신화와 APP-1298 통합은 AI 담당이 진행하므로 서버는 공유 PRO/main을 변경하지 않습니다.
+- 서버 heymoa-app:app-1299 실제 이미지 ID는 sha256:a0a4ffca7975dd9ebed3056908ef7a8cbc47a6aed4a7b2e4463fedcabf129b04이며 변경 없습니다.
+- 기존 실제 pair: PAIR_SERVER_IMAGE=heymoa-app:app-1299 PAIR_AI_IMAGE=heymoa-ai:app-1298 PAIR_KEEP=1 uv run pytest -m "pair and not eval" -q --tb=short → 108 passed, 7542 deselected, 305.65s, warning0. AI 실제 이미지 sha256:941dae36cb5da5a51c104f36324cd8452161ddd2c2455b204d34b1b363dff632 기준입니다.
+- pair 범위는 tests/e2e/pair 전체, AI 직접 EN 시작/REJECTED 승인 재개, 언어 생략 KO 회귀, 서버 EN 분석본문·snapshot 전달 및 EN 프롬프트 선택입니다. 기존/미설정 대화의 DB 언어 고정은 서버 테스트 근거와 분리합니다. 계약 unit 8 passed도 pair와 별개입니다. AI의 최신 dev 통합 후 새 이미지 pair 결과는 아직 위 108개 근거에 포함하지 않습니다.
+- 남은 항목은 공유 docs PRO/main land 시점 조율, 최신 AI 이미지 pair 결과, dev 반영 순서 확정입니다. dev 병합과 실제 배포는 수행하지 않았으며 이슈는 In Progress로 유지합니다. 저장소 workflow상 dev push는 이미지 빌드·게시이고 실제 배포는 deploy.yml workflow_dispatch입니다.
+```
+
+#### 댓글 bc515d3e-5c26-4ed3-9c48-8a4d80fee0aa
+
+```json
+{
+  "id": "bc515d3e-5c26-4ed3-9c48-8a4d80fee0aa",
+  "attachments": [],
+  "createdAt": "2026-10-27T08:42:59.590Z",
+  "updatedAt": "2026-10-27T08:42:59.561Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "2180196e-15f1-4fb9-bad3-a6c546370cbe",
+    "name": "minswon"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+사용자께서 채팅 언어를 대화별로 고정하도록 변경 승인하셨습니다. 이슈 본문과 로컬 spec·plan을 이 결정에 맞췄습니다.
+- 첫 메시지와 같은 트랜잭션에서 대화 언어를 한 번 기록합니다. 미설정은 ko로 확정하고 기존 대화는 ko를 유지합니다.
+- 이후 메시지와 승인 재개는 현재 계정 설정 대신 저장한 대화 언어를 보냅니다. 설정 변경은 새 대화부터 적용합니다.
+- 기존 대화 유지·첫 메시지 시점 확정·설정 변경·승인 재개 전송의 서버 통합 검사가 통과했습니다. 전체 게이트와 새 짝 검사 이미지를 다시 만들겠습니다.
+- 회의 언어 고정과 snapshot 계약은 바뀌지 않습니다. 영어 실제 캡처 fixture의 날짜 준비 오류를 수정했고 APP-1298 수신 모델의 en·누락 ko·input_version 불변도 확인했습니다.
+```
+
+#### 댓글 e2c6a3cc-2508-4a70-975e-76bd468bd55f
+
+```json
+{
+  "id": "e2c6a3cc-2508-4a70-975e-76bd468bd55f",
+  "attachments": [],
+  "createdAt": "2026-10-27T08:15:05.720Z",
+  "updatedAt": "2026-10-27T08:15:05.655Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "2180196e-15f1-4fb9-bad3-a6c546370cbe",
+    "name": "minswon"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+착수했습니다. `feature/app-1299-request-language` 워크트리에서 AI APP-1298과 병행합니다.
+- spec: docs `docs/app-1299/request-language` @ `7d876c1a`; plan: `docs/issues/APP-1299-request-language/plan.md` @ `3f6bc7c`입니다.
+- 최초 회의 시작 언어 저장 → 채팅·분석·snapshot 전달 → 계약 생성과 서버 로컬 검증 순서입니다. NULL 필드는 생략합니다.
+- AI 영어 처리 완료 뒤 짝 검사를 연결합니다. 운영 배포는 하지 않으며, 배포 순서는 AI → server입니다.
+```
+
+#### 댓글 7cc5b589-661a-49f6-9470-931dd98649be
+
+```json
+{
+  "id": "7cc5b589-661a-49f6-9470-931dd98649be",
+  "attachments": [],
+  "createdAt": "2026-10-26T12:28:23.803Z",
+  "updatedAt": "2026-10-26T12:28:23.774Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+설계를 확정했습니다. spec: docs `docs/app-1299/request-language` @ `87f32536` (`projects/PRO-66-웹-국제화/spec/APP-1299/spec.md`)
+
+- 회의 언어는 처음 회의를 시작한 사람의 `users.language`로 `notes.language`(NULL 허용)에 한 번 기록합니다. 재개, 설정 변경, 분석 요청자 대체가 있어도 바뀌지 않습니다. 옛 회의는 NULL이고 한국어로 처리됩니다
+- 채팅 시작·승인 재개 본문에는 질문한 사람의 계정 언어를 `language`로 싣습니다. 헤더는 쓰지 않습니다
+- 회의 분석 본문(캡처 때 고정)과 실시간 snapshot에는 `notes.language`를 싣습니다
+- heymoa-ai가 먼저 배포된 뒤에 값을 보내기 시작합니다. 되돌릴 때는 server부터 되돌립니다
+
+일부러 하지 않은 것: 채팅 제목 요청, 노트 삭제 재연결·프로젝트 분석입니다. 계약 정본은 APP-1298이 맡습니다.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-1299",
+  "uuid": "2dab0236-ba60-4471-8684-7fa9730ea195",
+  "title": "AI 요청 언어 전달과 채팅·회의 언어 고정",
+  "priority": {
+    "value": 3,
+    "name": "Medium"
+  },
+  "url": "https://linear.app/minswon/issue/APP-1299/ai-요청-언어-전달과-채팅회의-언어-고정",
+  "gitBranchName": "feature/app-1299-ai-요청-언어-전달과-채팅회의-언어",
+  "createdAt": "2026-10-21T15:13:44.412Z",
+  "updatedAt": "2026-10-27T11:36:56.744Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-27T10:00:07.434Z",
+  "startedAt": "2026-10-27T08:14:14.306Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-server",
+    "Feature"
+  ],
+  "attachments": [
+    {
+      "id": "2fe23eec-9434-4d84-b383-5aedf4975179",
+      "title": "[PRO-66] AI·server 언어 선택 명세·계약 반영 (APP-1297·1298·1299)",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/307"
+    },
+    {
+      "id": "906981f0-49bd-4ecc-bdd9-10bce292ac87",
+      "title": "[APP-1299] 실시간 snapshot 언어 계약 미러 반영",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/306"
+    },
+    {
+      "id": "ba08b7d1-cacb-4179-9194-b2a8a039e5c0",
+      "title": "[APP-1299] AI 요청 언어 전달과 채팅·회의 언어 고정 설계",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/305"
+    },
+    {
+      "id": "4966d7e4-77c7-49ee-9a91-f6dcee072875",
+      "title": "[APP-1299] AI 요청 언어 전달과 채팅·회의 언어 고정",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-server/pull/543"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-21T15:13:44.412Z",
+      "endedAt": "2026-10-27T08:14:14.327Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-27T08:14:14.327Z",
+      "endedAt": "2026-10-27T10:00:07.456Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-27T10:00:07.456Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "이민형",
+  "createdById": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "assignee": "이민형",
+  "assigneeId": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "project": "[PRO-66] 웹 국제화(한국어·영어)",
+  "projectId": "94d17c06-84c4-46a3-bd66-4574ae54d52a",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "06b3aa48-7203-4d2b-8bcc-a165d490a987",
+  "relations": {
+    "blocks": [
+      {
+        "id": "APP-1298",
+        "title": "요청 언어에 맞춘 프롬프트 선택 — 채팅 · 회의 분석 · 실시간 · 프로젝트 분석"
+      }
+    ],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-1283",
+        "title": "사용자 언어 설정과 데스크톱 인증 완료 화면 현지화"
+      },
+      {
+        "id": "APP-1297",
+        "title": "영어 벤치마크 — 언어별·축별 프롬프트 파일 · 세 축 벤치마크 · 전체 실행 검증"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

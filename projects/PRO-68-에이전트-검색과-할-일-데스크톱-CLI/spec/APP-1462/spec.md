@@ -168,3 +168,264 @@ sequenceDiagram
 - 계약 스키마를 베끼지 않고 가리킨다. docs/contracts/ 가 정본이다.
 - 구현 코드 블록을 쓰지 않는다. 그건 plan과 코드의 몫이다.
 -->
+
+---
+
+## Linear 원문 보존 (2026-11-11)
+
+갱신: 2026-11-11
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-1462/회의록-항목-색인-축-승인-사건-따라잡기-검색-경로)
+
+삭제 전 조회한 기록이다. 원문의 완료 주장·수치·설계가 현재에도 유효한지는 미확인이다. 서식과 사용자 정의 태그를 그대로 유지하기 위해 원문을 코드 블록에 보존했다. 첨부는 링크와 메타데이터만 보존하며 파일 자체는 내려받지 않았다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 제품 결과
+
+server 가 외부 에이전트 대신 「회의록에만 남은 결정·할 일」을 의미·표면형으로 검색할 수 있다. 회의 최종 검토가 끝나면 이 색인과 승인 지식 색인이 바로 따라잡힌다.
+
+## 왜 필요한가
+
+ai 의 검색 대상은 전사·명제·안건·승인 지식 넷이고(<issue id="21ce7af1-301f-4d43-898e-53fd8574e0ad" label="APP-1367" href="https://linear.app/minswon/issue/APP-1367/에이전트-검색-내부-경로-허용-범위-검색-내부-요청-인증" />), 회의록 전용 항목은 어디에도 색인돼 있지 않다. 승인 지식 색인은 회의 분석이 돌 때(`ProjectCandidateService.collect_targets`)만 따라잡아 검색이 낡은 판을 읽는다.
+
+## 하는 것
+
+- [ ] `meeting_record_index`(지식 색인 칸 + `note_id`)·`meeting_record_versions` 테이블과 마이그레이션. 표면형·벡터 인덱스는 지식 색인과 같은 종류. 판은 지식 색인과 따로 둔다
+- [ ] `MeetingRecordIndexSyncService.catch_up`: <issue id="8a3853dd-ba29-4560-adbe-1abe9011f9f6" label="APP-1459" href="https://linear.app/minswon/issue/APP-1459/회의록-항목-변경분-내부-경로와-회의-승인-사건" /> 의 `meeting-records/changes` 경로를 판 고정·충돌 재시작·멱등 규칙으로 따라잡는다(`ProjectIndexSyncService` 와 같은 규칙)
+- [ ] `queue_consumer` 처리기 표에 `MEETING_REVIEW_APPROVED`: 페이로드를 엄격히 검사하고(`note_deletion._parse` 처럼) 회의록 색인과 지식 색인을 따라잡는다
+- [ ] 임베딩: 내용이 같으면 `candidate_index` 의 벡터를 다시 쓰고, 다른 것만 새로 산다
+- [ ] 삭제: `deleted_note_dao._NOTE_RECORDS` 에 넣고 `PROJECT_DELETED` 정리(`deleted_scope_dao`)에도 넣는다
+- [ ] `POST /internal/v1/meeting-records/search {query, note_ids, limit}` → `[{note_id, item_id, revision}]`. 내부 인증 필수, 응답 400·401·424. 표면형·의미 축을 `fuse_axes` 로 합치고 `limit` 은 `InternalSearchPolicy` 를 쓴다
+- [ ] 경로·사건 소비를 docs `contracts/`(`openapi3-ai.yml`·`server-ai.md`)에 반영한다
+
+## 안 하는 것
+
+* 인앱 챗봇이 이 축을 검색하는 것 — 챗봇은 검토본 읽기로 닿는다. 붙일지는 후속으로 정한다
+* 검토 전 항목 색인 — 외부에는 사람이 검토한 항목만 낸다
+
+## 완료 기준
+
+- [ ] 사건 하나로 두 색인이 그 판까지 따라잡힌다. 같은 사건을 두 번 받아도 행 수가 같다
+- [ ] `NOTE_DELETED` 뒤 그 노트의 회의록 색인 행이 0이다
+- [ ] 범위 밖 `note_ids` 의 항목은 검색 결과에 없다
+- [ ] `uv run ruff check . && uv run mypy && uv run lint-imports --cache-dir .cache/import-linter && uv run pytest` 통과, `test_contract.py` 통과
+
+## 의존 관계
+
+* 선행: [APP-1459](<https://linear.app/minswon/issue/APP-1459/%ED%9A%8C%EC%9D%98%EB%A1%9D-%ED%95%AD%EB%AA%A9-%EB%B3%80%EA%B2%BD%EB%B6%84-%EB%82%B4%EB%B6%80-%EA%B2%BD%EB%A1%9C%EC%99%80-%ED%9A%8C%EC%9D%98-%EC%8A%B9%EC%9D%B8-%EC%82%AC%EA%B1%B4>)
+* 후속: <issue id="fa7ae219-3061-4ae4-8162-2c1d2a8f2a80" label="APP-1463" href="https://linear.app/minswon/issue/APP-1463/mcp-검색-도구-전사-명제-안건-지식-회의록-항목" />
+
+## 관련 문서
+
+* PRD: docs `projects/PRO-68-에이전트-검색과-할-일-데스크톱-CLI/prd.md`
+* 검색 내부 경로: docs `projects/PRO-68-에이전트-검색과-할-일-데스크톱-CLI/spec/APP-1367/spec.md`
+```
+
+### Linear 댓글 원문
+
+#### 댓글 8e7cd087-45f0-48bd-918b-29fc96b5a799
+
+```json
+{
+  "id": "8e7cd087-45f0-48bd-918b-29fc96b5a799",
+  "attachments": [],
+  "createdAt": "2026-10-27T17:22:01.441Z",
+  "updatedAt": "2026-10-27T17:22:01.405Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+PR: https://github.com/team-minswon/heymoa-ai/pull/292 (heymoa-ai `pro-68` 에 `95671296` 으로 병합)
+
+**된 것**
+- 회의록 항목 색인 표 둘(`meeting_record_index`·`meeting_record_versions`, 마이그레이션 `0033`)과 저장소를 더했습니다. 같은 노트의 명제와 문장·모델이 같으면 그 임베딩을 다시 씁니다.
+- `MEETING_REVIEW_APPROVED` 처리기를 큐 소비자에 더했습니다.
+  - 사건 하나로 지식 색인과 회의록 색인을 그 승인 판까지 따라잡습니다. 지식 색인이 회의 분석 때만 따라잡던 문제도 같이 풀립니다.
+  - 한 색인이 실패해도 다른 색인은 끝까지 따라잡습니다.
+  - 프로젝트 없음·승인자 멤버 아님은 기록하고 메시지를 지웁니다. 그 밖의 실패는 메시지를 남겨 다시 받습니다.
+- 노트를 지우면(24시간 안전망 포함) 그 노트의 회의록 행이 함께 지워집니다. 프로젝트를 지우면 회의록 판 표에도 삭제 표식이 남아, 늦게 끝난 따라잡기가 쓰지 못합니다.
+- `POST /internal/v1/meeting-records/search` 를 더했습니다. 받은 노트 범위의 항목을 표면형·의미 두 축으로 재서 합치고, 결과마다 `rank·noteId·itemId·revision` 을 싣습니다.
+- 검증: 검사 넷과 전체 pytest(통합 포함) 5437 passed. Codex 교차 리뷰는 전체 범위로 세 번 돌렸고, 1회차 P1 하나를 고친 뒤 2·3회차는 P1·P2 0건이었습니다.
+
+**안 된 것**
+- 짝 검사(`pair`)는 돌리지 않았습니다. server 의 변경분 경로와 승인 사건이 server `pro-68` 에만 있어 로컬 server 이미지로는 닿지 않습니다. `pro-68` → `dev` 뒤 짝 검사로 확인해야 합니다.
+- docs 계약 미러(`openapi3-ai.yml` 검색 경로, `server-ai.md` §7 「ai 가 하는 일」)는 PRO-68 미러 PR 에서 server 와 함께 올립니다.
+- **배포 순서**: ai 를 server `pro-68` → `dev` 보다 먼저 배포해야 합니다. 처리기가 없으면 승인 사건이 WARN 후 지워집니다.
+
+**설계와 달라진 것**
+- 리뷰 1회차 P1 로 실패 분류를 하나 더했습니다. 내부 토큰이 틀려 server 가 401 을 주면 이전에는 「승인자가 멤버 아님」과 같은 `ACCESS_DENIED` 로 옮겨져 사건이 지워졌습니다. 이제 401 은 새 실패 `UNAUTHORIZED` 로 갈라 메시지를 남깁니다. 403 은 채팅·벤치마크가 권한 거절로 쓰고 있어 `ACCESS_DENIED` 그대로 둡니다.
+- spec 5절의 「미러 전까지 `DOCS_CONTRACT_REF` 를 미러 브랜치로」는 필요 없었습니다. 계약 대조 시험이 계약에서 구현 방향만 보기 때문입니다.
+- 저장 규칙(`persistence.md`)은 벡터 검색 표에 ANN 인덱스를 함께 만들라고 하지만, 이 표는 만들지 않았습니다. 검색이 늘 노트로 먼저 좁히고, `candidate_index` 가 같은 모양에서 같은 인덱스를 지운 전례(`0021`)가 있습니다. plan 에 규칙의 예외로 적었습니다.
+```
+
+#### 댓글 1b35e616-ffac-4fc2-99a5-019a587abfb7
+
+```json
+{
+  "id": "1b35e616-ffac-4fc2-99a5-019a587abfb7",
+  "attachments": [],
+  "createdAt": "2026-10-27T11:45:50.502Z",
+  "updatedAt": "2026-10-27T11:45:50.477Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+착수합니다. spec: docs `projects/PRO-68-에이전트-검색과-할-일-데스크톱-CLI/spec/APP-1462/spec.md` (#308)
+
+- 브랜치: `feat/app-1462/meeting-record-index` ← heymoa-ai `pro-68/에이전트-검색과-할-일-데스크톱-CLI`
+- 순서: plan(`docs/issues/APP-1462-meeting-record-index/plan.md`) → 색인 표·DAO·따라잡기 → 승인 사건 처리기·삭제 → 검색 경로 → 검사 넷·계약 대조
+- 계약 대조는 docs 미러 전이라 `DOCS_CONTRACT_REF` 를 미러 브랜치로 두고 돌립니다.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-1462",
+  "uuid": "401b1a0c-e0f1-4add-b34c-5b3e8d15c42c",
+  "title": "회의록 항목 색인 축 — 승인 사건 따라잡기 · 검색 경로",
+  "priority": {
+    "value": 3,
+    "name": "Medium"
+  },
+  "url": "https://linear.app/minswon/issue/APP-1462/회의록-항목-색인-축-승인-사건-따라잡기-검색-경로",
+  "gitBranchName": "feature/app-1462-회의록-항목-색인-축-승인-사건",
+  "createdAt": "2026-10-27T05:47:32.477Z",
+  "updatedAt": "2026-10-27T20:10:57.099Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-27T17:21:25.618Z",
+  "startedAt": "2026-10-27T11:16:34.554Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-ai"
+  ],
+  "attachments": [
+    {
+      "id": "074590de-1cf2-41fc-a5a3-8f25874dd142",
+      "title": "[PRO-68] 회의록 항목 색인 — 승인 사건 따라잡기와 검색 경로 (APP-1462)",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-ai/pull/293"
+    },
+    {
+      "id": "4b10336b-e6e5-4d31-8896-cb7cd374e343",
+      "title": "[APP-1462] 회의록 항목 색인 — 승인 사건 따라잡기와 검색 경로",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-ai/pull/292"
+    },
+    {
+      "id": "4ab2d584-a49c-4253-ab73-bb57b37614c1",
+      "title": "[APP-1462] 회의록 항목 색인 축 — 승인 사건 따라잡기 · 검색 경로 설계",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/308"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "1a84957b-42f3-41b0-a825-cb56849ce7b3",
+        "name": "Backlog",
+        "type": "backlog"
+      },
+      "startedAt": "2026-10-27T05:47:32.477Z",
+      "endedAt": "2026-10-27T11:16:34.578Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-27T11:16:34.578Z",
+      "endedAt": "2026-10-27T11:45:00.814Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-27T11:45:00.814Z",
+      "endedAt": "2026-10-27T11:45:49.328Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-27T11:45:49.328Z",
+      "endedAt": "2026-10-27T17:21:25.651Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-27T17:21:25.651Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "한지원",
+  "createdById": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+  "assignee": "한지원",
+  "assigneeId": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+  "project": "[PRO-68] 에이전트 검색과 할 일 관리",
+  "projectId": "7dfed331-6859-4de2-8345-4b5082d67f42",
+  "parentId": "APP-1368",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "06b3aa48-7203-4d2b-8bcc-a165d490a987",
+  "relations": {
+    "blocks": [
+      {
+        "id": "APP-1463",
+        "title": "MCP 검색 도구 — 전사 · 명제 · 안건 · 지식 · 회의록 항목"
+      }
+    ],
+    "blockedBy": [
+      {
+        "id": "APP-1459",
+        "title": "회의록 항목 변경분 내부 경로와 회의 승인 사건"
+      }
+    ],
+    "relatedTo": [
+      {
+        "id": "APP-1367",
+        "title": "에이전트 검색 내부 경로 — 허용 범위 검색 · 내부 요청 인증"
+      },
+      {
+        "id": "APP-1460",
+        "title": "MCP 읽기 도구 확장 — 회의록 항목 · 회의 상세 · 회의 간 연결 · 회의 요약 · 안건 · 할 일 조건"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

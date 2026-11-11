@@ -141,3 +141,151 @@ flowchart LR
 - [x] 개선 후보를 세우지 않은 이유와 영어 번역본 유지 근거가 리뷰에 있다.
 - [ ] 영어 원문 튜닝 셋·QMSum 보류 셋 검증과 판정자 층 검증은 수행하지 않았다.
 - [ ] 표기 대안을 추가한 기대값의 S3 재업로드는 완료하지 못했다.
+
+---
+
+## Linear 원문 보존 (2026-11-11)
+
+갱신: 2026-11-11
+
+[PRD](../../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-1302/채팅-영어-벤치마크-영어-케이스-셋-번역-셋-에이전트-지시문)
+
+삭제 전 조회한 기록이다. 원문의 완료 주장·수치·설계가 현재에도 유효한지는 미확인이다. 서식과 사용자 정의 태그를 그대로 유지하기 위해 원문을 코드 블록에 보존했다. 첨부는 링크와 메타데이터만 보존하며 파일 자체는 내려받지 않았다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+채팅 벤치마크 케이스는 모두 한국어이고, 부재 표현 규칙과 검색 대역도 한국어에 맞춰져 있어 영어 답을 제대로 채점하지 못합니다. 지시문 19개와 모델이 읽는 도구 설명 약 90개도 한국어입니다. 이 이슈가 끝나면 영어 케이스 셋으로 영어 채팅 품질을 재고, 첫 영어 지시문이 `prompts/en/chat.yml`에 확정됩니다.
+
+## 하는 것
+
+- [ ] 0 준비
+  * 모델이 읽는 문구(도구 설명, 출력 스키마 설명, 근거 렌더, 맥락 문구)를 언어별로 고릅니다
+  * 영어 검색 대역 `lexical-word-v1`과 영어 부재 표현 표를 둡니다
+  * 셋 네 개를 만듭니다: 커버리지를 따라 새로 지은 튜닝 셋, QMSum 보류 셋, 번역 합본(201), 번역 보류 셋(40). 기대값은 sol·Sonnet이 일치한 사실만 씁니다
+  * 전체 실행 검증과 커버리지 보고서(불린 도구와 키의 비율 포함)
+- [ ] 1 번역 기준선: 지시문 키 19개와 모델이 읽는 문구
+- [ ] 2 정확도 개선: 정답 회수율과 거짓 부재율 기준. 모든 셋에서 나빠지지 않을 때만 채택합니다(최대 6번 반복)
+- [ ] 3 확정: `prompts/en/chat.yml` 커밋
+
+## 안 하는 것
+
+* 사용자에게 보이는 문구(실패 문구, 진행 줄, 도구 카드): <issue id="c1829a0d-5d77-4a3b-8788-da917537cf4f" label="APP-1298" href="https://linear.app/minswon/issue/APP-1298/요청-언어에-맞춘-프롬프트-선택-채팅-회의-분석-실시간-프로젝트-분석" />
+* 도구 이름과 인자 이름 변경
+
+## 완료 기준
+
+- [ ] 셋 네 개가 S3에 있고, 카드에 커버리지와 두 계열 엇갈림 비율이 있습니다
+- [ ] 영어 부재 표현 표가 짝 검증에서 맞는 답과 틀린 답을 모두 가릅니다
+- [ ] `prompts/en/chat.yml`에 채팅 키가 모두 있고, 주입 없는 영어 실행이 채택 후보와 같은 산출을 냅니다
+
+---
+
+* 선행: 부모 브랜치의 프롬프트 파일 분할(<issue id="952eb5ab-9e1f-4d87-bd25-26b77cbd45b7" label="APP-1297" href="https://linear.app/minswon/issue/APP-1297/영어-벤치마크-영어-프롬프트-정답-명제-데이터셋-축별-품질-평가" /> spec 설계 1)
+* 후속: 없음
+* 설계: docs `projects/PRO-66-웹-국제화/spec/APP-1297/APP-1302/spec.md` (브랜치 `docs/app-1297/english-benchmark`)
+```
+
+### Linear 댓글 원문
+
+조회된 댓글 없음.
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-1302",
+  "uuid": "d7f7025b-364d-4c6c-a967-b89edebbc639",
+  "title": "채팅 영어 벤치마크 — 영어 케이스 셋 · 번역 셋 · 에이전트 지시문",
+  "priority": {
+    "value": 3,
+    "name": "Medium"
+  },
+  "url": "https://linear.app/minswon/issue/APP-1302/채팅-영어-벤치마크-영어-케이스-셋-번역-셋-에이전트-지시문",
+  "gitBranchName": "feature/app-1302-채팅-영어-벤치마크-영어-케이스-셋",
+  "createdAt": "2026-10-21T15:34:43.362Z",
+  "updatedAt": "2026-10-26T12:07:36.745Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-26T12:07:36.716Z",
+  "startedAt": null,
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-ai",
+    "Feature"
+  ],
+  "attachments": [],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "1a84957b-42f3-41b0-a825-cb56849ce7b3",
+        "name": "Backlog",
+        "type": "backlog"
+      },
+      "startedAt": "2026-10-21T15:34:43.362Z",
+      "endedAt": "2026-10-21T17:22:25.633Z"
+    },
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-21T17:22:25.633Z",
+      "endedAt": "2026-10-26T12:04:33.971Z"
+    },
+    {
+      "state": {
+        "id": "85db0110-2cf3-45fa-b81f-e8f67807338c",
+        "name": "Canceled",
+        "type": "canceled"
+      },
+      "startedAt": "2026-10-26T12:04:33.971Z",
+      "endedAt": "2026-10-26T12:07:36.739Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-26T12:07:36.739Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "이민형",
+  "createdById": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "assignee": "이민형",
+  "assigneeId": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "project": "[PRO-66] 웹 국제화(한국어·영어)",
+  "projectId": "94d17c06-84c4-46a3-bd66-4574ae54d52a",
+  "parentId": "APP-1297",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "06b3aa48-7203-4d2b-8bcc-a165d490a987",
+  "relations": {
+    "blocks": [],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-1298",
+        "title": "요청 언어에 맞춘 프롬프트 선택 — 채팅 · 회의 분석 · 실시간 · 프로젝트 분석"
+      },
+      {
+        "id": "APP-1301",
+        "title": "최종 요약 영어 벤치마크 — 일치 단위 입력 · 번역 셋 · 요약 지시문"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

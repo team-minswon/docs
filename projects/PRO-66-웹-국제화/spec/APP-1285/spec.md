@@ -163,3 +163,388 @@ flowchart TD
 - [ ] 영어 화면의 날짜가 `en-US` 형식이고, 날짜 경계는 서울 기준 그대로다(vitest, 서울 자정 전후 시각)
 - [ ] 제품 면 첫 로드에서 hydration 경고가 없다(e2e 콘솔)
 - [ ] `pnpm test:run && pnpm lint && pnpm typecheck && pnpm build && pnpm test:e2e`가 통과한다
+
+---
+
+## Linear 원문 보존 (2026-11-11)
+
+갱신: 2026-11-11
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-1285/제품-면-언어-결정과-계정-언어-연동)
+
+삭제 전 조회한 기록이다. 원문의 완료 주장·수치·설계가 현재에도 유효한지는 미확인이다. 서식과 사용자 정의 태그를 그대로 유지하기 위해 원문을 코드 블록에 보존했다. 첨부는 링크와 메타데이터만 보존하며 파일 자체는 내려받지 않았다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+I01(<issue id="95840958-865a-49e4-a562-0400a4fbe852" label="APP-1279" href="https://linear.app/minswon/issue/APP-1279/웹-국제화-기반과-마케팅-루트-분리" />) 뒤 제품 면은 별도 루트지만 언어를 정하는 규칙이 없습니다. 계정 언어(I05)를 읽고 쓰는 곳, 서버에 언어를 알리는 헤더, 언어를 따르는 날짜·숫자 형식이 필요합니다. 이 이슈가 끝나면 제품 면이 계정 → 쿠키 → ko 순서로 언어를 정하고, 사용자가 설정에서 언어를 바꿀 수 있습니다. 화면 문구 번역은 I08입니다.
+
+## 하는 것
+
+- [ ] 제품 루트의 `getRequestConfig`가 SSR 사용자(`getCurrentUserForSsr`)의 `language` → `heymoa-lang` 쿠키 → ko로 언어를 정합니다
+- [ ] 계정 값이 없고 쿠키가 있으면 로그인 뒤 한 번 계정에 옮기고, 계정 값이 있으면 쿠키를 계정 값으로 맞춥니다
+- [ ] 설정 화면에 언어 선택을 두고, 랜딩 푸터 선택도 로그인 상태면 계정을 함께 바꿉니다
+- [ ] 로그아웃 뒤 현재 언어의 랜딩(`/` 또는 `/en`)으로 이동합니다
+- [ ] `apiFetch`, SSE, SSR fetch가 현재 화면 언어를 `Accept-Language`로 보냅니다
+- [ ] `formatAppDate` 호출부와 `"ko-KR"` 직접 사용처가 현재 언어를 따르게 합니다. 시간대는 그대로입니다
+- [ ] 제품 루트 `not-found`와 공용 셸(내비게이션, 토스트 fallback, 오류 경계) 문구를 언어 파일로 옮깁니다
+- [ ] web 규칙 `error-loading.md`에 서버 문구가 요청 언어로 온다는 점을 더합니다
+
+## 안 하는 것
+
+* 대시보드 화면별 문구 번역: I08
+* 데스크톱 bridge 호출: I09
+
+## 완료 기준
+
+- [ ] 쿠키 en·계정 NULL 사용자가 로그인하면 계정이 en이 되고, 다른 브라우저(쿠키 없음)로 로그인해도 제품 면이 en으로 SSR됩니다(e2e, mock)
+- [ ] 계정 ko·쿠키 en이면 제품 면은 ko이고 쿠키가 ko로 바뀝니다
+- [ ] 첫 SSR과 hydration의 언어가 같아 hydration 경고가 없습니다
+- [ ] 영어 로그아웃은 `/en`, 한국어 로그아웃은 `/`로 이동하고 다음 방문에서도 고른 언어가 유지됩니다
+- [ ] 영어 화면에서 API 요청의 `Accept-Language`가 `en`입니다(단위 테스트)
+- [ ] 영어 화면의 날짜가 영어 형식이고 날짜 경계는 서울 기준 그대로입니다(단위 테스트)
+- [ ] `pnpm verify`, `pnpm test:run`, `pnpm test:e2e`가 통과합니다
+
+## 위험과 열린 질문
+
+* 언어를 바꾼 뒤 클라이언트 메시지를 새로 받는 방식(`router.refresh` 또는 전체 로드)은 spec에서 정합니다
+* 착수 조건: 마일스톤 1 배포 뒤 사람이 `/en`, 푸터 언어 전환, 영어 404, 한국어 기존 주소를 화면으로 확인했어야 합니다(issue-map 착수 조건)
+
+---
+
+* 선행: <issue id="e0cae22b-916d-419f-9245-32b8931701d2" label="APP-1280" href="https://linear.app/minswon/issue/APP-1280/%EB%9E%9C%EB%94%A9-%EC%98%81%EC%96%B4%ED%8C%90%EA%B3%BC-%ED%95%9C%EA%B5%AD%EC%96%B4-%EB%AC%B8%EA%B5%AC-%EC%A0%95%EB%A6%AC" />(사람 확인 포함), <issue id="90fb8591-c090-47f5-a9db-58ff7199d524" label="APP-1283" href="https://linear.app/minswon/issue/APP-1283/%EC%82%AC%EC%9A%A9%EC%9E%90-%EC%96%B8%EC%96%B4-%EC%84%A4%EC%A0%95%EA%B3%BC-%EB%8D%B0%EC%8A%A4%ED%81%AC%ED%86%B1-%EC%9D%B8%EC%A6%9D-%EC%99%84%EB%A3%8C-%ED%99%94%EB%A9%B4-%ED%98%84%EC%A7%80%ED%99%94" />
+* 후속: <issue id="3628f9ce-832e-46b7-8105-c32e08151ffc" label="APP-1286" href="https://linear.app/minswon/issue/APP-1286/대시보드-문구-영어판과-문구-정리" />, <issue id="93a3bc50-02e5-426e-b951-7a5235d9b710" label="APP-1287" href="https://linear.app/minswon/issue/APP-1287/데스크톱-앱-언어-선택과-앱-문구-영어판" />
+* 우선순위: 3 Medium — 초안·PRD에 이슈별 긴급도 근거가 없어 기본값으로 둡니다
+* PRD: docs `projects/PRO-66-웹-국제화/prd.md`
+* 프로젝트 문서: docs `projects/PRO-66-웹-국제화/docs/architecture.md`(5·7·9절), `projects/PRO-66-웹-국제화/docs/contract.md`
+
+Source: PRO-66-I07 · docs `projects/PRO-66-웹-국제화/docs/issues/PRO-66-I07-product-language.md` @ `16c09a6d`
+```
+
+### Linear 댓글 원문
+
+#### 댓글 4c83b312-2a17-4455-9d12-476600301595
+
+```json
+{
+  "id": "4c83b312-2a17-4455-9d12-476600301595",
+  "attachments": [],
+  "createdAt": "2026-11-06T18:38:58.911Z",
+  "updatedAt": "2026-11-06T18:38:58.841Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+완료했습니다. 2026-11-07에 운영까지 나갔습니다.
+
+머지
+- web: `d4efa498` [APP-1285] 제품 면 언어 결정과 계정 언어 연동 → `pro-66/웹-국제화` → `dev` → `main`(`1b67f3ba`, Vercel 운영 배포 성공)
+- docs: [#319](https://github.com/team-minswon/docs/pull/319) (`064c40c`)
+
+**된 것**
+- 제품 면은 계정 → `heymoa-lang` 쿠키 → 브라우저 언어 → ko 순서로 언어를 정합니다. 쿠키가 없는 첫 로그인에서는 판정한 값을 계정에 한 번 저장합니다(e2e, mock)
+- 설정 › 계정 › 「언어 · Language」 탭에서 언어를 바꿉니다. 저장되면 쿠키를 쓰고 전체 새로고침합니다. 녹음 중에는 바꿀 수 없습니다
+- `apiFetch`·SSE·SSR 세션 조회가 화면 언어를 `Accept-Language`로 보냅니다(단위 테스트). web 규칙 `error-loading.md`에도 적었습니다
+- 로그아웃하면 언어에 맞는 랜딩(`/` 또는 `/en`)으로 갑니다. 랜딩 홈의 첫 방문 이동은 `next.config.ts` redirect가 맡습니다
+- 날짜는 `en-US` 형식이고 시간대는 서울 그대로입니다(`lib/format/date.test.ts`)
+- 운영 확인: `/en`이 `<html lang="en">`으로 SSR되고 `/`·`/en/help`·`/en/terms`가 200입니다
+
+**안 된 것**
+- 날짜에 한국어 낱말을 붙이는 순수 함수는 APP-1286에서 처리했습니다(③ 댓글 참고)
+- 실시간 WebSocket에는 언어 헤더를 붙이지 않았습니다. spec에서 일부러 뺀 범위입니다
+- 운영에서 실제 계정으로 언어를 바꾸는 흐름은 사람이 아직 확인하지 않았습니다
+
+**설계와 달라진 것**
+- 날짜 locale을 두 이슈로 나눴습니다(③ 댓글). 랜딩 홈 이동을 페이지에서 redirect로 옮겼고, spec에도 반영했습니다
+```
+
+#### 댓글 c50f7f5c-7540-4c7d-a1d7-f2806a0c2bad
+
+```json
+{
+  "id": "c50f7f5c-7540-4c7d-a1d7-f2806a0c2bad",
+  "attachments": [],
+  "createdAt": "2026-11-04T10:14:32.259Z",
+  "updatedAt": "2026-11-04T10:14:32.188Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+설계와 다르게 간 곳이 하나 있습니다(③). 날짜 표시 locale은 **컴포넌트가 직접 부르는 자리만** 화면 언어로 바꾸고, 날짜를 한국어 문장으로 조립하는 순수 함수들은 APP-1286으로 넘겼습니다.
+
+- 바꾼 곳: 컴포넌트 17곳(`formatAppDate` 호출, 글자 수 `toLocaleString`, 알림 시각). 새 훅 `useDisplayLocale()`이 next-intl 언어를 `ko-KR`·`en-US`로 바꿔 넘깁니다
+- 넘긴 곳: `lib/notification/notification-list.ts`의 `dayLabel`(「오늘」「어제」「10월 14일(수)」), `lib/workspace/note-groups.ts`, `lib/notes/minutes/model.ts`, `lib/notes/note-header-meta.ts`(「참석자 N명」), `lib/notes/copy-markdown.ts`, `lib/projects/agenda-map.ts`, 공유 메일 본문의 날짜(`share-mail-dialog.tsx`)
+- 이유: 이 함수들은 날짜 옆에 한국어 낱말을 직접 붙입니다. locale만 먼저 바꾸면 「October 14(수)」처럼 두 언어가 한 문자열에 섞입니다. 문구 번역과 같은 커밋에서 바꾸는 편이 중간 상태가 없습니다
+
+spec의 "영어 화면의 날짜가 `en-US` 형식이고 날짜 경계는 서울 기준"은 `lib/format/date.test.ts`(서울 23:30 = UTC 14:30 표본)로 확인했습니다.
+```
+
+#### 댓글 d9a9092d-cf59-4bfa-83a3-afc84dac4686
+
+```json
+{
+  "id": "d9a9092d-cf59-4bfa-83a3-afc84dac4686",
+  "attachments": [],
+  "createdAt": "2026-11-04T09:46:38.512Z",
+  "updatedAt": "2026-11-04T09:46:38.454Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+착수했습니다. 브랜치 `feature/app-1285/product-language` ← `pro-66/웹-국제화`(이번에 `dev`에서 새로 땄습니다). plan은 `docs/issues/APP-1285-product-language/plan.md` @ `43a5fbf3`입니다.
+
+착수 전에 spec을 한 번 고쳤습니다(`3329ebb`). 랜딩 홈이 `force-static`(APP-1418)이라 페이지에서 헤더를 읽을 수 없어서, 첫 방문의 `/` → `/en` 이동을 `next.config.ts` redirects의 `has`/`missing` 조건으로 옮겼습니다.
+
+진행 순서는 브라우저 언어 판정 함수 → 제품 루트 언어 결정 → `Accept-Language` 전송 → 목의 `PATCH /v1/users/me` → 로그인 뒤 계정·쿠키 맞추기 → 설정의 언어 탭 → 랜딩 홈 이동·푸터 → 로그아웃 → 날짜 → 셸 문구 → e2e이고, 단계마다 커밋합니다.
+
+참고로 이 환경에서는 GitHub SSH 키가 거절되어, push는 `gh` 인증 HTTPS로 하고 있습니다.
+```
+
+#### 댓글 238c3527-4e9c-4128-950c-d5f5aeda3aba
+
+```json
+{
+  "id": "238c3527-4e9c-4128-950c-d5f5aeda3aba",
+  "attachments": [],
+  "createdAt": "2026-11-04T09:39:40.496Z",
+  "updatedAt": "2026-11-04T09:39:40.404Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+설계를 확정했습니다. spec: docs 브랜치 `docs/app-1285/product-language` @ `6241052` (`projects/PRO-66-웹-국제화/spec/APP-1285/spec.md`)
+
+**정한 것**
+- 언어 순서는 계정 → `heymoa-lang` 쿠키 → 브라우저 언어 → ko입니다. 브라우저 언어는 `Accept-Language` 목록에 `ko`가 하나라도 있으면 ko, 없고 `en`이 있으면 en으로 봅니다
+- 처음 온 사람은 그 판정으로 랜딩 홈(`/` → `/en`, 307)과 로그인·가입 화면을 봅니다. 계정이 null이면 첫 로그인 때 그 값을 계정 초기값으로 한 번 저장합니다. 그래야 AI 회의 요약과 채팅도 같은 언어로 시작합니다
+- 가입 뒤에는 설정 › 계정 › 「언어 · Language」 탭에서 바꿉니다. `PATCH /v1/users/me`가 성공하면 쿠키를 쓰고 전체 새로고침합니다. 녹음 중에는 선택을 막고, 「새 회의·채팅부터 적용」 안내를 둡니다
+- `apiFetch`·SSE·SSR 세션 조회에 `Accept-Language`를 싣습니다. 로그아웃은 언어별 랜딩으로 가고, 날짜는 `en-US` 형식에 서울 시간대를 그대로 씁니다
+
+**일부러 안 한 것**
+- 랜딩 홈 말고 다른 마케팅 주소의 자동 이동(공유·검색 주소 보존), `router.refresh` 전환, 실시간 WebSocket 헤더, 화면별 문구(APP-1286), 데스크톱(APP-1287)
+
+**프로젝트 문서와 달라진 것(③)**
+- `architecture.md` 5절의 "계정·쿠키가 없으면 ko"를 브라우저 언어로 바꿨습니다. 1절의 "`Accept-Language`로 이동하지 않음"에는 랜딩 홈 하나를 예외로 뒀습니다. 영어권 방문자가 언어 설정을 찾지 않고도 첫 화면부터 영어로 보게 하려는 것이고, 2026-11-04 사용자 결정입니다. 프로젝트 문서 반영은 마무리할 때 합니다
+```
+
+#### 댓글 6dadefc1-0c75-4f95-ba16-8b73550aea9b
+
+```json
+{
+  "id": "6dadefc1-0c75-4f95-ba16-8b73550aea9b",
+  "attachments": [],
+  "createdAt": "2026-11-04T09:31:25.182Z",
+  "updatedAt": "2026-11-04T09:31:25.102Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+보류를 해제하고 다시 시작합니다(2026-11-04 사용자 결정). 담당은 이민형으로 옮겼습니다.
+
+선행 조건은 모두 풀렸습니다. server의 계정 언어·`PATCH /v1/users/me`·`Accept-Language` 오류 문구(APP-1283·1284)가 `dev`에 있고, web 계약 미러와 생성 훅(`updateCurrentUser`)에도 `language`가 반영돼 있습니다. AI는 server가 `users.language`로 고정한 회의·채팅 언어를 받습니다(APP-1298·1299).
+
+순서는 spec → plan → 구현입니다. 언어를 바꾼 뒤에는 전체 새로고침으로 화면을 다시 그리는 쪽을 spec에 제안합니다. AI 언어는 회의·채팅을 시작할 때 고정되므로, 녹음 중에는 언어 선택을 막아도 잃는 것이 없습니다.
+```
+
+#### 댓글 ce08399f-12c6-4ae7-90c2-ec449d994b1e
+
+```json
+{
+  "id": "ce08399f-12c6-4ae7-90c2-ec449d994b1e",
+  "attachments": [],
+  "createdAt": "2026-10-21T12:44:30.380Z",
+  "updatedAt": "2026-10-21T12:44:30.314Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+보류(2026-10-21 사용자 결정): 마일스톤 3(대시보드·데스크톱·서버)은 당분간 진행하지 않습니다. 먼저 기반·랜딩·다운로드·약관·가이드 영어판(APP-1279~1282)까지만 진행합니다. 서버 쪽 구현(APP-1283·1284)은 로컬 브랜치 `feature/app-1276-consent`에 커밋만 된 채 push하지 않고 둡니다.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-1285",
+  "uuid": "9840eae5-b7c7-46aa-8985-b6672fc1db4c",
+  "title": "제품 면 언어 결정과 계정 언어 연동",
+  "projectMilestone": {
+    "id": "677b37bd-2c33-4e6c-91a3-5fad333a196f",
+    "name": "3 · 대시보드·데스크톱·서버"
+  },
+  "priority": {
+    "value": 3,
+    "name": "Medium"
+  },
+  "url": "https://linear.app/minswon/issue/APP-1285/제품-면-언어-결정과-계정-언어-연동",
+  "gitBranchName": "feature/app-1285-제품-면-언어-결정과-계정-언어-연동",
+  "createdAt": "2026-10-21T11:24:43.402Z",
+  "updatedAt": "2026-11-06T18:38:58.841Z",
+  "archivedAt": null,
+  "completedAt": "2026-11-06T18:37:25.724Z",
+  "startedAt": "2026-11-04T09:41:36.556Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-web",
+    "Feature"
+  ],
+  "attachments": [
+    {
+      "id": "94073f4a-0627-42e1-926a-eaae89b2c96f",
+      "title": "[APP-1285] 제품 면 언어 결정과 계정 언어 연동",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/319"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "1a84957b-42f3-41b0-a825-cb56849ce7b3",
+        "name": "Backlog",
+        "type": "backlog"
+      },
+      "startedAt": "2026-10-21T11:24:43.402Z",
+      "endedAt": "2026-11-04T09:31:13.848Z"
+    },
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-11-04T09:31:13.848Z",
+      "endedAt": "2026-11-04T09:41:36.573Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-11-04T09:41:36.573Z",
+      "endedAt": "2026-11-06T18:37:25.739Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-11-06T18:37:25.739Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "김민수",
+  "createdById": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "assignee": "이민형",
+  "assigneeId": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "project": "[PRO-66] 웹 국제화(한국어·영어)",
+  "projectId": "94d17c06-84c4-46a3-bd66-4574ae54d52a",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "29983a57-4c58-47fe-89c7-1dca0fe11742",
+  "relations": {
+    "blocks": [
+      {
+        "id": "APP-1287",
+        "title": "데스크톱 앱 언어 선택과 앱 문구 영어판"
+      },
+      {
+        "id": "APP-1286",
+        "title": "대시보드 문구 영어판과 문구 정리"
+      }
+    ],
+    "blockedBy": [
+      {
+        "id": "APP-1283",
+        "title": "사용자 언어 설정과 데스크톱 인증 완료 화면 현지화"
+      },
+      {
+        "id": "APP-1280",
+        "title": "랜딩 영어판과 한국어 문구 정리"
+      }
+    ],
+    "relatedTo": [
+      {
+        "id": "APP-1418",
+        "title": "마케팅 면을 정적으로 굳히고 proxy 를 제품 면에만 걸어 Vercel Fluid Active CPU 줄이기"
+      },
+      {
+        "id": "APP-1298",
+        "title": "요청 언어에 맞춘 프롬프트 선택 — 채팅 · 회의 분석 · 실시간 · 프로젝트 분석"
+      },
+      {
+        "id": "APP-1279",
+        "title": "웹 국제화 기반과 마케팅 루트 분리"
+      },
+      {
+        "id": "APP-1291",
+        "title": "영어판이 PUBLISHED_LOCALES 를 켜기 전까지 noindex 이고 sitemap·hreflang 에서 빠진다"
+      },
+      {
+        "id": "APP-1284",
+        "title": "요청 언어에 맞춘 API 오류 문구"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

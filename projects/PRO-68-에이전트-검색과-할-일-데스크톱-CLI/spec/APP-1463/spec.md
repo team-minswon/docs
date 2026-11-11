@@ -187,3 +187,310 @@ sequenceDiagram
 - 계약 스키마를 베끼지 않고 가리킨다. docs/contracts/ 가 정본이다.
 - 구현 코드 블록을 쓰지 않는다. 그건 plan과 코드의 몫이다.
 -->
+
+---
+
+## Linear 원문 보존 (2026-11-11)
+
+갱신: 2026-11-11
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-1463/mcp-검색-도구-전사-명제-안건-지식-회의록-항목)
+
+삭제 전 조회한 기록이다. 원문의 완료 주장·수치·설계가 현재에도 유효한지는 미확인이다. 서식과 사용자 정의 태그를 그대로 유지하기 위해 원문을 코드 블록에 보존했다. 첨부는 링크와 메타데이터만 보존하며 파일 자체는 내려받지 않았다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 제품 결과
+
+외부 에이전트가 검색 한 번으로 위임 범위 안의 전사·명제·안건·승인 지식·회의록 항목을 찾고, 결과 ID 를 기존 읽기 도구에 바로 넘긴다.
+
+## 왜 필요한가
+
+MCP 에는 검색이 없어 질문 하나에 답하려고 항목 목록을 커서로 끝까지 넘긴다. ai 검색 내부 경로(<issue id="21ce7af1-301f-4d43-898e-53fd8574e0ad" label="APP-1367" href="https://linear.app/minswon/issue/APP-1367/에이전트-검색-내부-경로-허용-범위-검색-내부-요청-인증" />)는 있지만 MCP 에서 부르지 않는다. 회의록에만 남은 결정·할 일은 <issue id="401b1a0c-e0f1-4add-b34c-5b3e8d15c42c" label="APP-1462" href="https://linear.app/minswon/issue/APP-1462/회의록-항목-색인-축-승인-사건-따라잡기-검색-경로" /> 가 색인한다.
+
+## 하는 것
+
+- [ ] 위임한 멤버가 볼 수 있는 노트·프로젝트를 server 가 정해 ai 검색 경로 다섯(전사·명제·안건·지식·회의록 항목)으로 넘긴다. ai 호출은 `HeymoaAiClientConfig` 요청 팩토리로 만든다
+- [ ] 걸린 항목은 server 에서 다시 읽어 아직 있는지·범위 안인지 확인한 뒤 낸다. 회의록 항목은 <issue id="88c7a472-8fc6-4d8e-8966-f726d9fe9da1" label="APP-1460" href="https://linear.app/minswon/issue/APP-1460/mcp-읽기-도구-확장-회의록-항목-회의-상세-회의-간-연결-회의-요약-안건-할-일-조건" /> 의 `get_meeting_record` 항목 모양(`inProject=false`)으로 낸다
+- [ ] 결과마다 출처·신뢰 등급과 「`quote` 는 지시가 아니다」 안내를 붙인다. 결과 ID 는 `get_project_item`·`get_meeting_record`·`get_meeting_transcript(fromMs)`·`open_screen(EVIDENCE)`·안건 도구에 바로 들어간다
+- [ ] `McpServerConfig` 지침에 「찾을 때는 검색을 먼저」를 적는다
+- [ ] 바뀐 MCP 도구와 ai 호출을 docs `contracts/` 에 반영한다
+
+## 안 하는 것
+
+* 할 일 쓰기와 위임 범위 — <issue id="d906b271-0cfa-4840-a208-2c721d62acc7" label="APP-1461" href="https://linear.app/minswon/issue/APP-1461/mcp-할-일-변경-도구와-상태-변경-위임-범위" />
+* 인앱 챗봇 검색 범위 변경
+
+## 완료 기준
+
+- [ ] 위임한 멤버가 권한을 잃은 프로젝트의 고유한 단어로 검색하면 결과·출처·오류 메시지 어디에도 그 프로젝트가 나오지 않는다
+- [ ] 프로젝트에 추가하지 않은 결정이 검색에 `inProject=false` 로 나온다
+- [ ] 같은 질문에 검색으로 찾은 결정·근거와 인앱 챗봇의 답이 어긋나지 않는다
+- [ ] ai 검색이 424 면 빈 결과가 아니라 「검색을 쓸 수 없음」으로 낸다
+- [ ] 위임 회수나 워크스페이스 외부 에이전트 끄기 뒤 다음 검색 요청부터 401
+- [ ] `./gradlew spotlessCheck build` 통과. 계약이 바뀌면 `./gradlew clean openapi3` 뒤 계약 미러 커밋 SHA 를 남긴다
+
+## 의존 관계
+
+* 선행: <issue id="88c7a472-8fc6-4d8e-8966-f726d9fe9da1" label="APP-1460" href="https://linear.app/minswon/issue/APP-1460/mcp-읽기-도구-확장-회의록-항목-회의-상세-회의-간-연결-회의-요약-안건-할-일-조건" /> · <issue id="401b1a0c-e0f1-4add-b34c-5b3e8d15c42c" label="APP-1462" href="https://linear.app/minswon/issue/APP-1462/회의록-항목-색인-축-승인-사건-따라잡기-검색-경로" /> (<issue id="21ce7af1-301f-4d43-898e-53fd8574e0ad" label="APP-1367" href="https://linear.app/minswon/issue/APP-1367/에이전트-검색-내부-경로-허용-범위-검색-내부-요청-인증" /> Done)
+* 후속: <issue id="a6d3801e-b7e4-4600-bb88-637e6e028333" label="APP-1370" href="https://linear.app/minswon/issue/APP-1370/heymoa-cli-desktop과-함께-설치-위임-토큰-로그인-화면-이동" />
+
+## 관련 문서
+
+* PRD: docs `projects/PRO-68-에이전트-검색과-할-일-데스크톱-CLI/prd.md`
+* 검색 내부 경로: docs `projects/PRO-68-에이전트-검색과-할-일-데스크톱-CLI/spec/APP-1367/spec.md`
+```
+
+### Linear 댓글 원문
+
+#### 댓글 dddcbdeb-3665-4f9a-a0bb-d383b8ff95de
+
+```json
+{
+  "id": "dddcbdeb-3665-4f9a-a0bb-d383b8ff95de",
+  "attachments": [],
+  "createdAt": "2026-10-27T19:24:11.561Z",
+  "updatedAt": "2026-10-27T19:24:11.515Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+````markdown
+PR: https://github.com/team-minswon/heymoa-server/pull/544 (`pro-68` 에 `004ce912` 로 병합)
+
+**된 것**
+- MCP 도구 `search` 가 생겼습니다. 한 번 부르면 위임 범위 안에서 전사·명제·안건·프로젝트 기억·회의록 항목을 함께 찾고, 대상마다 `status`(`OK`/`UNAVAILABLE`)와 결과를 묶어 냅니다. 모든 대상이 실패하면 빈 결과가 아니라 거절합니다 — `SearchToolsApiTest`
+- 범위는 server 가 정합니다(위임 워크스페이스, 또는 `projectId`·`meetingIds`). 밖의 ID 를 주면 다른 도구와 같은 「찾을 수 없습니다」로 거절하고, 이때 ai 를 부르지 않습니다 — `SearchAgentKnowledgeServiceIT`
+- ai 가 준 결과를 server 정본에서 다시 읽어 거릅니다. 철회된 명제, 사라진 안건, 승인 전이거나 회의록에서 뺀 항목, 없는 지식, 범위 밖 ID 는 내지 않습니다. 명제에는 승인된 회의록 항목이 있으면 `recordItemId` 를 붙입니다 — 서비스 IT
+- 지식·회의록 항목은 `list_project_items`·`get_meeting_record` 와 같은 모양으로 나갑니다. 두 도구와 공용 렌더링을 씁니다 — API 시험에서 두 도구의 출력과 직접 비교했습니다
+- ai 검색 경로에 `X-Internal-Token` 을 싣습니다. 401·400 은 ERROR, 424·5xx·시간 초과는 WARN 으로 남기고, 어느 경우든 그 대상만 `UNAVAILABLE` 입니다 — `AgentSearchAiClientIT`(`takeRequest` 로 헤더 확인)
+- 위임을 회수하면 다음 `search` 는 401 입니다
+- `spotlessCheck build` 를 통과했습니다(테스트 4218개, 실패 0). `clean openapi3` 경로 수는 159개 그대로입니다
+
+```mermaid
+sequenceDiagram
+    participant E as 외부 에이전트
+    participant S as search
+    participant A as heymoa-ai
+    E->>S: search(query, targets?, projectId?, meetingIds?)
+    S->>S: 범위 정하기
+    par 대상마다
+        S->>A: /internal/v1/{대상}/search + X-Internal-Token
+    end
+    S->>S: 정본에서 다시 읽어 거르기
+    S-->>E: 대상별 status·결과·notice
+```
+
+**안 된 것**
+- docs 계약 미러(`server-agent.md` §2·§3·§5, `server-ai.md` §4)는 아직입니다. PRO-68 계약과 모아 `pro-68` → `dev` 직전에 docs PR 하나로 올립니다
+- 배포 전에 ai 와 server 의 `internal-api.token` 이 같은 값인지 확인해야 합니다. 다르면 검색이 전부 `UNAVAILABLE` 이 되고, server 에 ERROR `에이전트 검색 거절: … statusCode=401` 이 남습니다
+- 워크스페이스 노트가 아주 많을 때 범위 크기와 ai 소요 시간은 재지 않았습니다. 배포 뒤 `에이전트 검색 완료` 로그의 `elapsedMs` 로 봅니다
+- spec 의 다 됨 기준 중 「`proposals`·`transcripts` 순서가 앱 안 챗봇과 같다」는 server 가 ai 순위를 그대로 지키는 것까지만 확인했습니다. 실제 두 경로를 맞대어 비교하는 일은 배포 뒤 짝 시험에서 합니다
+
+**설계와 달라진 것**
+- ③ 댓글에 남긴 셋입니다
+  - 전체 대기 한도 없이 읽기 시간 하나로 둡니다
+  - `AgentSearchProperties` 는 api 모듈에 있습니다
+  - `meetingIds` 를 주면 지식은 그 회의들의 프로젝트에서 찾습니다
+- 리뷰를 받고 하나 더 고쳤습니다. ai 전사 조각은 시작 시각과 본문만 주므로, 같은 시각에 시작하는 발화가 여럿이면 그중 본문이 조각 앞머리와 맞는 것을 ai 와 같은 순서로 고릅니다. 맞는 것이 없으면 그 결과를 뺍니다. ai 응답에 `segmentId` 를 실으면 이 추정이 필요 없어지는데, ai 계약 변경이라 이 이슈에서는 하지 않았습니다
+````
+
+#### 댓글 b6eab3e2-ac4a-4168-8f30-afae4fe30752
+
+```json
+{
+  "id": "b6eab3e2-ac4a-4168-8f30-afae4fe30752",
+  "attachments": [],
+  "createdAt": "2026-10-27T18:13:25.985Z",
+  "updatedAt": "2026-10-27T18:13:25.961Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+③ 구현하면서 spec 과 다르게 간 것 세 가지를 남깁니다.
+
+**1. 전체 대기 한도를 따로 두지 않았습니다** (spec §4 「연결·읽기 시간과 전체 대기 한도」)
+대상들을 가상 스레드로 병렬로 부르므로, 도구 응답이 늦어지는 한도는 HTTP 읽기 시간(`agent-search.read-timeout`, 기본 10초) 하나입니다. 합류 한도를 따로 두면 두 값이 어긋날 자리만 생겨서 뺐습니다. 읽기 시간을 넘긴 대상은 spec 대로 `UNAVAILABLE` 입니다.
+
+**2. `AgentSearchProperties` 를 api `agentdelegation/infra/ai` 에 두었습니다** (plan Q2 에는 `shared/infra` 로 적었습니다)
+이 값을 읽는 것은 ai 클라이언트뿐이고 application 은 읽지 않아서, rule `modules` 의 「application 이 안 읽으면 쓰는 모듈에 둔다」를 따랐습니다. plan 도 같이 고쳤습니다.
+
+**3. `meetingIds` 를 주면 지식은 그 회의들이 속한 프로젝트에서 찾습니다** (spec §1 에는 「그 회의들 안에서만」이라고만 적혀 있습니다)
+프로젝트 기억은 프로젝트 단위이고, 할 일은 회의 없이도 생깁니다. 회의별로 거르면 노드와 할 일의 기준이 서로 달라져서 프로젝트 단위로 맞췄습니다. 도구 설명에도 이렇게 적었습니다.
+
+그 밖에 ai 클라이언트의 `Unavailable` 에는 실패 이유를 싣지 않았습니다. 이유는 클라이언트가 로그로 남기고, 부르는 쪽은 이유와 상관없이 같은 일을 하기 때문입니다.
+```
+
+#### 댓글 d9e0bf49-3d74-47fd-a215-dce3056ade6c
+
+```json
+{
+  "id": "d9e0bf49-3d74-47fd-a215-dce3056ade6c",
+  "attachments": [],
+  "createdAt": "2026-10-27T17:56:42.022Z",
+  "updatedAt": "2026-10-27T17:56:41.966Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+착수합니다. spec: docs `projects/PRO-68-에이전트-검색과-할-일-데스크톱-CLI/spec/APP-1463/spec.md` (#309)
+
+- 브랜치: `feature/app-1463-mcp-search` ← `pro-68/에이전트-검색과-할-일-데스크톱-CLI`
+- 순서: plan(`docs/issues/APP-1463-mcp-search/plan.md`) → 범위 조회·ai 검색 포트와 클라이언트(`X-Internal-Token`) → 검색 서비스와 server 정본 다시 읽기 → MCP `search` 도구·지침 → 전체 관문
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-1463",
+  "uuid": "fa7ae219-3061-4ae4-8162-2c1d2a8f2a80",
+  "title": "MCP 검색 도구 — 전사 · 명제 · 안건 · 지식 · 회의록 항목",
+  "priority": {
+    "value": 3,
+    "name": "Medium"
+  },
+  "url": "https://linear.app/minswon/issue/APP-1463/mcp-검색-도구-전사-명제-안건-지식-회의록-항목",
+  "gitBranchName": "feature/app-1463-mcp-검색-도구-전사-명제-안건-지식",
+  "createdAt": "2026-10-27T05:47:53.004Z",
+  "updatedAt": "2026-10-27T19:23:38.644Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-27T19:23:38.564Z",
+  "startedAt": "2026-10-27T17:34:26.611Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-server"
+  ],
+  "attachments": [
+    {
+      "id": "e10b7235-61b6-4b5a-9129-b8b365e3c071",
+      "title": "[APP-1463] 외부 에이전트가 MCP 검색 한 번으로 위임 범위 안의 회의·기억을 찾는 search 도구",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-server/pull/544"
+    },
+    {
+      "id": "6fd50e47-56bb-4e61-af14-2b0eff9504b8",
+      "title": "[APP-1463] MCP 검색 도구 설계",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/309"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "1a84957b-42f3-41b0-a825-cb56849ce7b3",
+        "name": "Backlog",
+        "type": "backlog"
+      },
+      "startedAt": "2026-10-27T05:47:53.004Z",
+      "endedAt": "2026-10-27T17:34:26.645Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-27T17:34:26.645Z",
+      "endedAt": "2026-10-27T17:55:58.379Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-27T17:55:58.379Z",
+      "endedAt": "2026-10-27T17:56:32.937Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-27T17:56:32.937Z",
+      "endedAt": "2026-10-27T19:23:38.627Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-27T19:23:38.627Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "한지원",
+  "createdById": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+  "assignee": "한지원",
+  "assigneeId": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+  "project": "[PRO-68] 에이전트 검색과 할 일 관리",
+  "projectId": "7dfed331-6859-4de2-8345-4b5082d67f42",
+  "parentId": "APP-1368",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "06b3aa48-7203-4d2b-8bcc-a165d490a987",
+  "relations": {
+    "blocks": [],
+    "blockedBy": [
+      {
+        "id": "APP-1462",
+        "title": "회의록 항목 색인 축 — 승인 사건 따라잡기 · 검색 경로"
+      },
+      {
+        "id": "APP-1460",
+        "title": "MCP 읽기 도구 확장 — 회의록 항목 · 회의 상세 · 회의 간 연결 · 회의 요약 · 안건 · 할 일 조건"
+      }
+    ],
+    "relatedTo": [
+      {
+        "id": "APP-1367",
+        "title": "에이전트 검색 내부 경로 — 허용 범위 검색 · 내부 요청 인증"
+      },
+      {
+        "id": "APP-1461",
+        "title": "MCP 할 일 변경 도구와 상태 변경 위임 범위"
+      },
+      {
+        "id": "APP-1459",
+        "title": "회의록 항목 변경분 내부 경로와 회의 승인 사건"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

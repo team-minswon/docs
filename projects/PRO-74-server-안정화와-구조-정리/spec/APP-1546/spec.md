@@ -85,3 +85,221 @@
 - [ ] 만료·변조·다른 용도 티켓과, 티켓 자리에 넣은 접근 토큰이 핸드셰이크에서 401 을 받는다. 티켓을 쿠키에 넣은 REST 요청도 401 을 받는다.
 - [ ] 티켓 없이 쿠키만 있어도 연결된다.
 - [ ] 운영 배포 뒤 핸드셰이크 거절과 ERROR 로그가 배포 전보다 늘지 않는다.
+
+---
+
+## Linear 원문 보존 (2026-11-11)
+
+갱신: 2026-11-11
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-1546/실시간-소켓-연결-티켓-발급과-핸드셰이크-검사)
+
+삭제 전 조회한 기록이다. 원문의 완료 주장·수치·설계가 현재에도 유효한지는 미확인이다. 서식과 사용자 정의 태그를 그대로 유지하기 위해 원문을 코드 블록에 보존했다. 첨부는 링크와 메타데이터만 보존하며 파일 자체는 내려받지 않았다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+`/ws/transcriptions` 핸드셰이크는 REST 와 같은 접근 토큰 쿠키(JWT, 30분)로 인증합니다. 그래서 소켓을 받는 쪽이 API 와 같은 도메인·같은 쿠키 정책에 묶이고, 쿠키가 만료된 채 재부착하면 브라우저는 401 을 못 보고 연결 실패로만 압니다(<issue id="a9c6fe82-f565-410f-b743-7498506903f5" label="APP-1543" href="https://linear.app/minswon/issue/APP-1543/30분-넘은-녹음이-끊기면-접근-토큰-만료로-재부착에-실패할-수-있습니다" /> 이 재연결 전 갱신으로 메운 문제).
+
+이 작업이 끝나면 클라이언트는 REST 로 짧은 연결 티켓을 받아 소켓을 엽니다. 나중에 실시간 게이트웨이를 다른 서비스·도메인으로 떼어 내도 인증을 다시 바꾸지 않습니다. PRO-74 검토에서는 「쿠키+Origin 으로 충분」이라 도입하지 않기로 했지만, 사용자가 게이트웨이 분리 대비로 도입을 결정했습니다.
+
+## 하는 것
+
+- [ ] `POST /v1/realtime/tickets` — 쿠키로 인증한 사용자에게 30초짜리 연결 티켓(JWT, `aud=ws`, 접근 토큰과 다른 서명 키)을 발급
+- [ ] `/ws/transcriptions?ticket=` 핸드셰이크에서 서명·만료·`aud` 를 검사하고 그 사용자로 STOMP Principal 을 정함
+- [ ] 티켓이 없으면 지금처럼 쿠키로 받는 이행 경로 유지(web 배포 전후 모두 연결)
+- [ ] 접근 토큰 검사기가 티켓을, 티켓 검사기가 접근 토큰을 받지 않음
+- [ ] 루트 `asyncapi.yml` 연결 인증 문장과 openapi 계약 갱신
+
+## 안 하는 것
+
+* 일회용(재사용 금지) 저장소 검사 — 연결마다 Valkey 의존이 생기고, 연결 뒤 재검증·탈퇴 소켓 끊기가 이미 있어 이득이 작음
+* 쿠키 경로 제거 — web 이 티켓으로 옮긴 뒤 별도 이슈
+* web 변경 — 후속 web 이슈
+
+## 완료 기준
+
+- [ ] 유효 티켓으로 연결·구독·녹음 메시지가 지금과 같이 동작(통합 시험)
+- [ ] 만료·변조·다른 `aud`·접근 토큰을 티켓으로 쓴 경우 핸드셰이크 거절, 티켓을 쿠키로 쓴 REST 요청 401(시험)
+- [ ] 티켓 없이 쿠키만으로 연결이 계속 됨(시험)
+- [ ] `./gradlew spotlessCheck build` 통과, 운영 배포 뒤 핸드셰이크 거절·ERROR 로그 증가 없음
+
+---
+
+* 선행: 없음
+* 후속: <issue id="51d2e73d-28dd-4ac6-a4fd-7af9f08c6b86" label="APP-1547" href="https://linear.app/minswon/issue/APP-1547/실시간-소켓을-연결-티켓으로-여는-클라이언트" />
+```
+
+### Linear 댓글 원문
+
+#### 댓글 a531982b-2a13-4585-b5b8-348e3900e13b
+
+```json
+{
+  "id": "a531982b-2a13-4585-b5b8-348e3900e13b",
+  "attachments": [],
+  "createdAt": "2026-11-10T13:17:17.327Z",
+  "updatedAt": "2026-11-10T13:17:17.286Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+머지: https://github.com/team-minswon/heymoa-server/pull/564 (dev `c19ef268`), 운영 배포 완료(13:13Z 롤아웃 COMPLETED). docs: https://github.com/team-minswon/docs/pull/328
+
+**된 것**
+- `POST /v1/realtime/tickets` 와 `/ws/transcriptions?ticket=` 핸드셰이크 검사가 운영에 반영됐습니다. 실제 STOMP 핸드셰이크 시험으로 확인한 경우는 티켓만, 깨진 쿠키+티켓, 만료 티켓, 티켓 자리의 접근 토큰, 티켓을 쿠키로 쓴 REST 401, 쿠키만입니다.
+- 배포 뒤 15분 동안 server 로그는 INFO 만 나왔고 WARN·ERROR 는 0건입니다.
+
+**안 된 것**
+- 운영에서 직접 시험하지 않았습니다(운영 시험 금지). 실제 티켓 연결은 사용자가 녹음할 때 `heymoa.realtime.ticket.rejected` 지표와 WARN 로그로 확인해야 합니다.
+- 트레이스의 `url.query` 수집 여부(spec 열린 질문)는 아직 확인하지 않았습니다.
+- 쿠키 연결 경로 제거는 후속입니다.
+
+**설계와 달라진 것**
+- 탈퇴한 사용자 티켓 거절(`revoked`)을 더했습니다. 접근 토큰 검사와 맞추려는 것입니다.
+- 만료 여유를 0으로 뒀습니다. 기본 60초 여유가 티켓 수명보다 길기 때문입니다.
+- 거절 로그와 지표는 필터가 아니라 검사기에서 남깁니다.
+```
+
+#### 댓글 b21644c6-5988-4f57-b906-3632716183ac
+
+```json
+{
+  "id": "b21644c6-5988-4f57-b906-3632716183ac",
+  "attachments": [],
+  "createdAt": "2026-11-10T12:40:56.557Z",
+  "updatedAt": "2026-11-10T12:40:56.513Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+    "name": "김민수"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+② 설계 확정
+
+- 연결 티켓은 HS256 JWT(`sub`·`aud`·`exp`·`jti`)입니다. 서명 키는 접근 토큰 비밀값에서 용도별로 파생한 별도 키이고, 새 비밀값은 만들지 않습니다.
+- 티켓은 저장하지 않고 일회용 검사도 하지 않습니다. Valkey 장애가 녹음 시작 실패로 번지지 않게 하려는 것입니다.
+- 핸드셰이크에 `ticket` 이 있으면 티켓으로 인증하고, 없으면 지금처럼 쿠키로 인증합니다(이행 경로).
+- web 은 티켓 요청이 401 이 아닌 이유로 실패하면 쿠키로 붙습니다. 그래서 server 를 되돌려도 안전합니다.
+- 배포 순서는 server → web 입니다.
+
+spec: docs `docs/app-1546/ws-ticket` @ `fb9b859b` (`projects/PRO-74-server-안정화와-구조-정리/spec/APP-1546/spec.md`)
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-1546",
+  "uuid": "1d698ee9-eb33-4b2e-8781-c5bd4c993728",
+  "title": "실시간 소켓 연결 티켓 발급과 핸드셰이크 검사",
+  "priority": {
+    "value": 3,
+    "name": "Medium"
+  },
+  "url": "https://linear.app/minswon/issue/APP-1546/실시간-소켓-연결-티켓-발급과-핸드셰이크-검사",
+  "gitBranchName": "feature/app-1546-실시간-소켓-연결-티켓-발급과",
+  "createdAt": "2026-11-10T12:38:33.748Z",
+  "updatedAt": "2026-11-10T13:17:17.286Z",
+  "archivedAt": null,
+  "completedAt": "2026-11-10T13:00:22.635Z",
+  "startedAt": "2026-11-10T12:38:53.757Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-server",
+    "Feature"
+  ],
+  "attachments": [
+    {
+      "id": "7f110e83-fff7-40a8-94ef-910606740e9c",
+      "title": "[APP-1546] 실시간 소켓 연결 티켓 spec 과 계약 미러",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/328"
+    },
+    {
+      "id": "1fa4f1c3-597b-460c-a092-4a8940f04165",
+      "title": "[APP-1546] 실시간 소켓 연결 티켓 발급과 핸드셰이크 검사",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-server/pull/564"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-11-10T12:38:33.748Z",
+      "endedAt": "2026-11-10T12:38:53.768Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-11-10T12:38:53.768Z",
+      "endedAt": "2026-11-10T13:00:22.658Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-11-10T13:00:22.658Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "김민수",
+  "createdById": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "assignee": "김민수",
+  "assigneeId": "710679e1-4518-4a46-b9c3-db2a9006bf78",
+  "project": "[PRO-74] heymoa-server 안정화와 구조 정리",
+  "projectId": "63dda584-7312-4924-8fb1-2b6b856ca125",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "a0895d69-f625-433c-ac35-3d79516c0bb5",
+  "relations": {
+    "blocks": [
+      {
+        "id": "APP-1547",
+        "title": "실시간 소켓을 연결 티켓으로 여는 클라이언트"
+      }
+    ],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-1543",
+        "title": "30분 넘은 녹음이 끊기면 접근 토큰 만료로 재부착에 실패할 수 있습니다"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

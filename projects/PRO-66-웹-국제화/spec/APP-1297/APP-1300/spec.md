@@ -125,3 +125,281 @@ flowchart LR
 - [x] c1·c2·c3 기각 근거와 영어 `live/context`·`live/precision` 확정본이 있다.
 - [ ] 보류 셋 확인은 채택 후보가 없어 실행하지 않았다.
 - [ ] 주입 없는 재생이 모든 회의에서 같은 산출을 낸다는 검증은 공유 녹음 덮어쓰기로 충족하지 못했다.
+
+---
+
+## Linear 원문 보존 (2026-11-11)
+
+갱신: 2026-11-11
+
+[PRD](../../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-1300/실시간-영어-벤치마크-내용-단위-정답-번역-셋-추출정밀-판정-지시문)
+
+삭제 전 조회한 기록이다. 원문의 완료 주장·수치·설계가 현재에도 유효한지는 미확인이다. 서식과 사용자 정의 태그를 그대로 유지하기 위해 원문을 코드 블록에 보존했다. 첨부는 링크와 메타데이터만 보존하며 파일 자체는 내려받지 않았다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+실시간 lane의 추출(`live/context`)과 정밀 판정(`live/precision`) 지시문은 한국어뿐이고, 영어 회의의 명제 정답도 없어서 영어 품질을 잴 수 없습니다. 이 이슈가 끝나면 AMI 영어 회의와 한국어 실시간 케이스 360개의 번역 셋으로 영어 실시간 품질을 재고, 첫 영어 지시문이 `prompts/en/live.yml`에 확정됩니다.
+
+## 하는 것
+
+- [ ] 0 준비
+  * 언어 경계 코드: 자리표시 주어 정규식, 정밀 판정 입력 머리, 출력 스키마 설명, 물음 판정
+  * 정답: gpt-6-sol과 Sonnet이 각각 뽑은 **내용 단위** 중 일치한 것을 `gold-v1`으로 고정합니다(`ami-en-live-gold-<N>`, 시리즈 단위로 튜닝·보류 분할)
+  * 번역 셋: 한국어 실시간 케이스 360개와 `expect/` 기대값 번역
+  * 채점: 내용 단위 교차 대조(핵심 회수율, 틀린 명제 비율), `paired`에 실시간 지표 추가
+  * 전체 실행 검증과 커버리지 보고서
+- [ ] 1 번역 기준선: 두 키를 의미 그대로 번역하고 기준선 보고서를 발행합니다
+- [ ] 2 정확도 개선: 원인 하나에 지시문 수정 하나로 후보를 만들고, AMI와 번역 셋 양쪽에서 나빠지지 않을 때만 채택합니다(최대 6번 반복)
+- [ ] 3 확정: `prompts/en/live.yml` 커밋
+
+## 안 하는 것
+
+* 실시간 관계(`live/relate_inline`)와 안건 지시문: 측정 경로가 없습니다
+* 운영에서 요청 언어로 고르는 일: <issue id="c1829a0d-5d77-4a3b-8788-da917537cf4f" label="APP-1298" href="https://linear.app/minswon/issue/APP-1298/요청-언어에-맞춘-프롬프트-선택-채팅-회의-분석-실시간-프로젝트-분석" />
+
+## 완료 기준
+
+- [ ] 정답 데이터셋과 번역 셋이 S3에 있고, 빈 워크트리에서 받아 `live` 실행기가 그대로 읽습니다
+- [ ] 커버리지 보고서와 기준선 보고서에 판정 빠짐 0, 한국어 섞임 0이 확인돼 있습니다
+- [ ] `prompts/en/live.yml`에 두 키가 있고, 주입 없는 영어 실행이 채택 후보와 같은 산출을 냅니다
+
+---
+
+* 선행: 부모 브랜치의 프롬프트 파일 분할(<issue id="952eb5ab-9e1f-4d87-bd25-26b77cbd45b7" label="APP-1297" href="https://linear.app/minswon/issue/APP-1297/영어-벤치마크-영어-프롬프트-정답-명제-데이터셋-축별-품질-평가" /> spec 설계 1)
+* 후속: <issue id="787141ab-8ae1-4323-92ff-5e21d26599c9" label="APP-1301" href="https://linear.app/minswon/issue/APP-1301/영어-정답-명제-데이터셋-codex-sdk-teacher-생성-s3-적재" />
+* 설계: docs `projects/PRO-66-웹-국제화/spec/APP-1297/APP-1300/spec.md` (브랜치 `docs/app-1297/english-benchmark`)
+```
+
+### Linear 댓글 원문
+
+#### 댓글 3e64c6b8-69af-425b-bffc-27e742f4afb8
+
+```json
+{
+  "id": "3e64c6b8-69af-425b-bffc-27e742f4afb8",
+  "attachments": [],
+  "createdAt": "2026-10-25T04:02:42.018Z",
+  "updatedAt": "2026-10-25T04:02:41.907Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+## 완료: APP-1297 브랜치로 병합했습니다 (`baf93bbbf`)
+
+영어 실시간 명제 추출을 잴 수단을 만들고, 첫 영어 지시문을 `prompts/en/live.yml`에 확정했습니다. 지시문은 한국어 원문을 문장 단위로 옮긴 기준선을 그대로 썼습니다. 원인 하나씩 고친 후보 셋이 모두 회차 흔들림(기준선끼리 2.7%p)을 넘지 못했기 때문입니다.
+
+| AMI 튜닝 28 | 1회차 | 2회차 |
+|---|---|---|
+| 핵심 회수(담김) | 0.511 | 0.484 |
+| 틀린 명제 | 1.67% | 2.43% |
+
+같은 310건을 한국어 원본과 맞대면, 영어는 명제를 덜 냅니다. 꼭 나와야 할 명제(EVENT) 만족이 0.45에서 0.36으로 내려가고, 나오면 안 될 구간(FORBID) 만족은 0.27에서 0.34로 오릅니다.
+
+- 보고서: `docs/reports/live/20261025T024500Z-en-live-baseline-loop/report.md`
+- 아티팩트: `docs/issues/APP-1300-live-english-benchmark/artifact.html` · https://claude.ai/artifact/Nktbix9waPKByitveFthiM (비공개, 공유 필요)
+
+남은 것은 넷입니다.
+- **채팅 제목 계약 미구현:** 병합 검사의 계약 대조는 docs `3b50f777` 기준입니다. 채팅 제목 엔드포인트(APP-1430 묶음)가 heymoa-ai에 아직 없어서입니다. APP-1297을 dev로 올리기 전에 들어와야 합니다.
+- **실시간 관계·안건:** 측정 경로가 없어 이 이슈 밖입니다. 영어 초안은 레포 밖에 있습니다.
+- **녹음 덮어쓰기:** 실험끼리 나눠 쓰는 녹음 저장소는 같은 요청을 마지막 녹음으로 덮어씁니다. 그래서 재생 확인은 28개 중 23개만 동일했습니다(`review.md`).
+- **이슈 보존:** APP-1301·1302가 이 이슈를 선행으로 참조하므로, 부모가 dev로 갈 때까지 이 이슈를 지우지 않습니다.
+```
+
+#### 댓글 1630fa50-5ca1-4436-bb64-c86d25f97740
+
+```json
+{
+  "id": "1630fa50-5ca1-4436-bb64-c86d25f97740",
+  "attachments": [],
+  "createdAt": "2026-10-22T12:59:35.072Z",
+  "updatedAt": "2026-10-22T12:59:35.031Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+## 진행: 정답 gold-v1 업로드, 코드 단계 완료
+
+코드 8단계, tester 검증, Codex 교차 리뷰 2회차(P1·P2 0)를 마쳤습니다. 검사 넷은 모두 통과했습니다.
+
+**정답 gold-v1.** AMI 시나리오 회의 10개 시리즈 40개로 만들었습니다. 판정 빠짐 0, 범위 밖 단위 0입니다.
+
+| 셋 | 회의 | 일치 단위(핵심) | 천장 sol · Sonnet |
+|---|---|---|---|
+| `ami-en-live-gold-tune-28` | 28 | 945 (760) | 0.81 · 0.71 |
+| `ami-en-live-gold-holdout-12` | 12 | 505 (426) | 0.81 · 0.77 |
+
+두 셋은 `storage upload-dataset`으로 결과 버킷에 올렸고, 빈 자리에서 받아 로더가 그대로 읽는 것까지 확인했습니다. **APP-1301은 이제 착수할 수 있습니다.**
+
+정한 것:
+- 회의 5개를 실측한 뒤, 상대 목록에 「일부 담김」인 단위도 일치로 세기로 했습니다. 핵심 천장이 담김만이면 0.51, 일부까지면 0.90이었습니다.
+- 학생 실행은 구독이 아니라 OpenRouter 실험 키로 돕니다. 실측 비용은 배치당 약 $0.0004입니다. 회차당 튜닝 셋 약 $0.85, 번역 셋 약 $0.46입니다.
+
+다음: 번역 셋 360건이 진행 중입니다(28건 완료). 끝나면 커버리지 보고서를 내고, 번역 기준선으로 갑니다.
+```
+
+#### 댓글 2c801093-6a3c-4b4e-a335-cd752ae72d80
+
+```json
+{
+  "id": "2c801093-6a3c-4b4e-a335-cd752ae72d80",
+  "attachments": [],
+  "createdAt": "2026-10-22T11:16:06.424Z",
+  "updatedAt": "2026-10-22T11:16:06.385Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+## ① 착수
+
+- 브랜치: `feat/app-1300/live-english-benchmark` ← `feat/app-1297/english-benchmark`
+- plan: `docs/issues/APP-1300-live-english-benchmark/plan.md` (`a39d2ef6c`)
+- spec: `docs/app-1297/english-benchmark` @ `04fb4dc`
+
+계획을 쓰면서 spec 두 곳을 상위 결정에 맞게 고쳤습니다.
+
+| 고친 곳 | 전 | 후 | 까닭 |
+|---|---|---|---|
+| 정답 대조의 재현 (`0442299`) | 카세트에 남겨 `grade --replay`로 다시 계산 | 지시문 지문과 입력 지문을 키로 한 캐시에서 다시 읽음 | 구독 판정자(sol·Sonnet)는 카세트를 지나지 않고, 지금 `--replay`는 Codex 판정자를 거절합니다. 상위 spec 4가 이미 캐시로 정했습니다 |
+| 언어 경계 문구 (`04fb4dc`) | 모듈 옆 문구 표를 `Language`로 고름 | 모델이 읽는 문구는 부모의 `phrases/<언어>.yml` 통로로 옮기고, 정규식은 언어별 표를 함께 적용 | 부모 plan이 「남은 문구는 하위 이슈가 같은 통로로」라고 정했습니다. 운영에는 아직 요청 언어가 없습니다(APP-1298) |
+
+순서: 코드 8단계(문구 통로 → 정규식 → 판정 자원 → 동봉 업로드 → 정답 생성 → 정답 대조 층 → paired → 번역 도구)를 마치고, 데이터·실험 6단계(gold-v1 → 번역 셋 → 끝까지 확인 → 기준선 → 개선 → 확정)로 갑니다. 회의 수·분할 비율은 회의 5개로 정답을 만든 뒤에, 채택 기준은 기준선을 본 뒤에 여쭙겠습니다.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-1300",
+  "uuid": "ce40ed87-e99b-4dce-bb76-02bd8b67c29f",
+  "title": "실시간 영어 벤치마크 — 내용 단위 정답 · 번역 셋 · 추출·정밀 판정 지시문",
+  "priority": {
+    "value": 3,
+    "name": "Medium"
+  },
+  "url": "https://linear.app/minswon/issue/APP-1300/실시간-영어-벤치마크-내용-단위-정답-번역-셋-추출정밀-판정-지시문",
+  "gitBranchName": "feature/app-1300-실시간-영어-벤치마크-내용-단위-정답",
+  "createdAt": "2026-10-21T15:34:25.704Z",
+  "updatedAt": "2026-10-26T12:07:33.816Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-25T04:02:51.925Z",
+  "startedAt": "2026-10-22T11:14:47.623Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-ai",
+    "Feature"
+  ],
+  "attachments": [],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-21T15:34:25.704Z",
+      "endedAt": "2026-10-22T11:14:47.666Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-22T11:14:47.666Z",
+      "endedAt": "2026-10-25T04:02:51.925Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-25T04:02:51.925Z",
+      "endedAt": "2026-10-26T12:04:31.550Z"
+    },
+    {
+      "state": {
+        "id": "85db0110-2cf3-45fa-b81f-e8f67807338c",
+        "name": "Canceled",
+        "type": "canceled"
+      },
+      "startedAt": "2026-10-26T12:04:31.550Z",
+      "endedAt": "2026-10-26T12:07:33.808Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-26T12:07:33.808Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "이민형",
+  "createdById": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "assignee": "이민형",
+  "assigneeId": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "project": "[PRO-66] 웹 국제화(한국어·영어)",
+  "projectId": "94d17c06-84c4-46a3-bd66-4574ae54d52a",
+  "parentId": "APP-1297",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "41437c18-1da5-4b1c-8206-958bf0fc96c5",
+  "relations": {
+    "blocks": [
+      {
+        "id": "APP-1301",
+        "title": "최종 요약 영어 벤치마크 — 일치 단위 입력 · 번역 셋 · 요약 지시문"
+      }
+    ],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-1430",
+        "title": "첫 질문·답변으로 채팅 제목을 만드는 내부 엔드포인트"
+      },
+      {
+        "id": "APP-1298",
+        "title": "요청 언어에 맞춘 프롬프트 선택 — 채팅 · 회의 분석 · 실시간 · 프로젝트 분석"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

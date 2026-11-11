@@ -72,3 +72,229 @@ sequenceDiagram
 
 - server: 브랜치 `feature/app-1457-workspace-guest-create` — `CreateWorkspaceGuestService`, `WorkspaceGuestController#createWorkspaceGuest`
 - web: 브랜치 `feature/app-1458-settings-guest-add` — 설정 임시 참여자 탭의 「추가」 버튼과 이름 입력 창, `openapi3.yml` 미러와 `pnpm orval`
+
+---
+
+## Linear 원문 보존 (2026-11-11)
+
+갱신: 2026-11-11
+
+[PRD](prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-1457/회의-없이-임시-참여자를-만드는-워크스페이스-api)
+
+삭제 전 조회한 기록이다. 원문의 완료 주장·수치·설계가 현재에도 유효한지는 미확인이다. 서식과 사용자 정의 태그를 그대로 유지하기 위해 원문을 코드 블록에 보존했다. 첨부는 링크와 메타데이터만 보존하며 파일 자체는 내려받지 않았다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 제품 결과
+
+설정의 「임시 참여자」 탭에서 이름만 넣어 임시 참여자(계정 없이 회의에 참여하는 사람)를 미리 만들 수 있습니다. 만든 사람은 어느 회의에도 붙지 않은 채(회의록 0개) 워크스페이스 목록과 회의의 참석자 후보에 나타납니다.
+
+## 왜 필요한가
+
+지금 임시 참여자를 만드는 API는 `POST /v1/notes/{noteId}/participants/guests` 하나뿐입니다. 이 API는 만들기와 회의에 넣기를 한 요청으로 묶어서, 회의를 열지 않고는 임시 참여자를 만들 수 없습니다. 설정 화면에서 사람을 먼저 세워 두려면 회의와 무관한 생성 경로가 필요합니다.
+
+## 하는 것
+
+- [ ] `POST /v1/workspaces/{workspaceId}/guests` — 본문 `{ displayName }`, 201 + 목록 항목과 같은 모양(`WorkspaceGuestResponse`, `noteCount` 0)
+- [ ] 권한은 워크스페이스 멤버 누구나입니다. 회의의 「참여자 추가」가 이미 멤버 누구에게나 임시 참여자를 만들게 하므로 같은 기준을 씁니다(이름 변경·연동·삭제는 그대로 ADMIN)
+- [ ] 이름 규칙은 기존과 같습니다: 앞뒤 공백·제어문자 정리, 1\~100자, 같은 이름 허용
+- [ ] 워크스페이스 삭제와 겹쳐도 FK 위반 500이 나지 않게 멤버 행을 `FOR SHARE`로 잡고 만듭니다
+- [ ] 문서 테스트로 계약을 만들고 docs `openapi3-server.yml` 미러를 같은 흐름에서 옮깁니다
+
+## 안 하는 것
+
+* 회의 화면의 기존 생성 경로(`/v1/notes/{noteId}/participants/guests`)는 바꾸지 않습니다
+* 화면은 web 이슈가 맡습니다
+
+## 완료 기준
+
+- [ ] 멤버가 부르면 201과 `noteCount: 0`인 항목을 받고, 곧바로 `GET /v1/workspaces/{workspaceId}/guests`에 그 사람이 보입니다
+- [ ] 멤버가 아니면 404 `WORKSPACE_NOT_FOUND`, 빈 이름·100자 초과는 서비스에 닿기 전에 400입니다
+- [ ] `./gradlew spotlessCheck build` 통과, `./gradlew clean openapi3` 산출물에 새 경로가 있습니다
+
+## 의존 관계
+
+* 선행: 없음
+* 후속: <issue id="30ab6f9c-f938-4081-98ef-010a66b8f770" label="APP-1458" href="https://linear.app/minswon/issue/APP-1458/설정-임시-참여자-탭의-추가-버튼과-이름-입력-창" /> (설정 화면의 추가 버튼)
+
+설계: docs `projects/_미분류/APP-1457/spec.md`
+```
+
+### Linear 댓글 원문
+
+#### 댓글 b321600a-eda3-48f3-9025-d17132cecbcf
+
+```json
+{
+  "id": "b321600a-eda3-48f3-9025-d17132cecbcf",
+  "attachments": [],
+  "createdAt": "2026-10-27T05:57:24.944Z",
+  "updatedAt": "2026-10-27T05:57:24.905Z",
+  "parentId": "a6c5316a-040d-40d5-b770-443624214b08",
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+운영 반영했습니다. `deploy.yml` [실행 40457230149](https://github.com/team-minswon/heymoa-server/actions/runs/40457230149) — 커밋 `df0b1f67`, 리비전 `heymoa-server:148`, 롤아웃 대기까지 성공. 직전 이미지는 `f8f039da`(되돌리려면 같은 워크플로를 이 SHA로)이고, 그 사이 함께 나간 커밋은 #539 하나뿐입니다. web(APP-1458)도 이어서 `main`에 올렸습니다.
+```
+
+#### 댓글 a6c5316a-040d-40d5-b770-443624214b08
+
+```json
+{
+  "id": "a6c5316a-040d-40d5-b770-443624214b08",
+  "attachments": [],
+  "createdAt": "2026-10-27T05:16:14.624Z",
+  "updatedAt": "2026-10-27T05:16:14.568Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+PR: [team-minswon/heymoa-server#539](https://github.com/team-minswon/heymoa-server/pull/539) — `dev` `df0b1f67`
+
+**된 것**
+- `POST /v1/workspaces/{workspaceId}/guests` 가 이름 하나로 회의에 붙지 않은 임시 참여자를 만들고 201 + `noteCount: 0` 항목을 돌려줍니다 (`CreateWorkspaceGuestServiceIT`, `WorkspaceGuestControllerDocsTest` 201·400·404)
+- 계약 미러는 server 병합보다 먼저 들어갔습니다: [team-minswon/docs#300](https://github.com/team-minswon/docs/pull/300) `bd186c5` (spec 포함)
+- PR CI `Build and format` 통과
+
+**안 된 것**
+- 운영 배포는 하지 않았습니다(`deploy.yml` 수동 실행 전). 배포 전까지 web [APP-1458](https://linear.app/minswon/issue/APP-1458)은 `main`으로 올리지 않습니다
+- 실서버와 web을 함께 띄운 왕복은 확인하지 않았습니다(서버 테스트와 web 목 모드 화면으로만 확인)
+
+**설계와 달라진 것**
+- 없습니다
+```
+
+#### 댓글 2bd267f4-eb24-4fef-ac73-30bad24b6c8b
+
+```json
+{
+  "id": "2bd267f4-eb24-4fef-ac73-30bad24b6c8b",
+  "attachments": [],
+  "createdAt": "2026-10-27T05:09:45.677Z",
+  "updatedAt": "2026-10-27T05:09:45.625Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+착수·설계 확정입니다. plan 없이 갔습니다(서비스 하나·엔드포인트 하나라 순서가 갈릴 곳이 없습니다).
+
+- 설계: docs `projects/_미분류/APP-1457/spec.md` — [team-minswon/docs#300](https://github.com/team-minswon/docs/pull/300) (계약 미러 `77ffa7e` 포함)
+- PR: [team-minswon/heymoa-server#539](https://github.com/team-minswon/heymoa-server/pull/539)
+- 정한 것: 멤버 누구나 만들 수 있습니다(회의의 「참여자 추가」와 같은 권한), 같은 이름 허용, 멤버 행 `FOR SHARE`로 워크스페이스 삭제와 줄 세우기
+- 일부러 안 한 것: 회의 화면의 기존 생성 경로는 그대로 둡니다
+
+검증 중 막힌 것(④): 로컬에 JDK 25가 없어 `spotlessCheck build`를 도커에서 돌렸습니다. `RepoLayoutTest` 2건은 컨테이너에 git이 없어서였고 git을 넣고 다시 돌려 통과했습니다. `ValidationErrorDetailsTest` 8건은 변경 전 `origin/dev`(`f8f039da`)도 같은 컨테이너에서 똑같이 실패해서 이 변경과 무관합니다(컨테이너 기본 로케일이 영어인 탓으로 추정).
+
+순서: docs#300 병합 → server PR 병합·배포 → web(APP-1458).
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-1457",
+  "uuid": "49c61180-0bfd-4e73-915d-89b710805106",
+  "title": "회의 없이 임시 참여자를 만드는 워크스페이스 API",
+  "priority": {
+    "value": 3,
+    "name": "Medium"
+  },
+  "url": "https://linear.app/minswon/issue/APP-1457/회의-없이-임시-참여자를-만드는-워크스페이스-api",
+  "gitBranchName": "feature/app-1457-회의-없이-임시-참여자를-만드는",
+  "createdAt": "2026-10-27T04:58:50.321Z",
+  "updatedAt": "2026-10-27T05:57:24.905Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-27T05:16:00.207Z",
+  "startedAt": "2026-10-27T04:58:50.431Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-server",
+    "Feature"
+  ],
+  "attachments": [
+    {
+      "id": "efb5813d-bb34-4144-b4cb-ed898a950981",
+      "title": "[APP-1457] 회의 없이 임시 참여자를 만드는 워크스페이스 API",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-server/pull/539"
+    },
+    {
+      "id": "62b01f26-e988-41aa-9a7c-6ca3c8dfca37",
+      "title": "[APP-1457] 회의 없이 임시 참여자를 만드는 API spec과 계약 미러",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/300"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-27T04:58:50.321Z",
+      "endedAt": "2026-10-27T05:16:00.222Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-27T05:16:00.222Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "한지원",
+  "createdById": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+  "assignee": "한지원",
+  "assigneeId": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "06b3aa48-7203-4d2b-8bcc-a165d490a987",
+  "relations": {
+    "blocks": [
+      {
+        "id": "APP-1458",
+        "title": "설정 임시 참여자 탭의 추가 버튼과 이름 입력 창"
+      }
+    ],
+    "blockedBy": [],
+    "relatedTo": [],
+    "duplicateOf": null
+  }
+}
+```

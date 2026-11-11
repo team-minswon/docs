@@ -143,3 +143,363 @@ S3에 올린 객체는 삭제로 되돌리지 않는다. 옛 버전은 기존 �
 - [x] 세 축의 영어 지시문 파일과 채택 또는 유지의 근거가 있다.
 - [x] 실제 실행 경로와 운영 미연결 범위, 축별 측정 한계를 구분한다.
 - [ ] 모든 데이터셋의 전수 실행·판정 완료와 한국어 입력 잔존 없음은 확인하지 못했다. 하위 spec에 미실행 범위를 남긴다.
+
+---
+
+## Linear 원문 보존 (2026-11-11)
+
+갱신: 2026-11-11
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-1297/영어-벤치마크-언어별축별-프롬프트-파일-세-축-벤치마크-전체-실행-검증)
+
+삭제 전 조회한 기록이다. 원문의 완료 주장·수치·설계가 현재에도 유효한지는 미확인이다. 서식과 사용자 정의 태그를 그대로 유지하기 위해 원문을 코드 블록에 보존했다. 첨부는 링크와 메타데이터만 보존하며 파일 자체는 내려받지 않았다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+PRO-66은 웹과 데스크톱 앱을 영어로 쓸 수 있게 하지만, AI 결과물(실시간 명제, 최종 요약, 채팅 답)의 언어는 heymoa-ai 몫으로 남겼습니다. 지금 heymoa-ai의 프롬프트는 전부 한국어이고, 일부 코드는 영어 출력을 아예 받지 못합니다(요약 후처리가 영어 문장을 지웁니다). 이 이슈가 끝나면 실시간·최종 요약·채팅 세 축의 영어 벤치마크가 갖춰지고, 전부 돌려 사용성과 커버리지를 확인한 뒤 첫 영어 지시문이 축 파일에 확정됩니다. 운영 도입은 <issue id="c1829a0d-5d77-4a3b-8788-da917537cf4f" label="APP-1298" href="https://linear.app/minswon/issue/APP-1298/요청-언어에-맞춘-프롬프트-선택-채팅-회의-분석-실시간-프로젝트-분석" />·<issue id="2dab0236-ba60-4471-8684-7fa9730ea195" label="APP-1299" href="https://linear.app/minswon/issue/APP-1299/heymoa-ai-요청에-사용자-언어-싣기-채팅-헤더-회의-언어-고정-분석-본문" />가 이어서 합니다.
+
+## 하는 것
+
+- [ ] 부모 브랜치의 첫 변경: `prompts.yml`을 `prompts/{ko,en}/{live,summary,chat}.yml`(+ `ko/analysis.yml`)로 분할, 실험 정의의 `language`, 영어 판정 자원 `grading/en/`, 구독 학생 경로
+- [ ] <issue id="ce40ed87-e99b-4dce-bb76-02bd8b67c29f" label="APP-1300" href="https://linear.app/minswon/issue/APP-1300/실시간-영어-벤치마크-내용-단위-정답-번역-셋-추출정밀-판정-지시문" /> 실시간 영어 벤치마크 — 내용 단위 정답 · 번역 셋 · 추출·정밀 판정 지시문
+- [ ] <issue id="787141ab-8ae1-4323-92ff-5e21d26599c9" label="APP-1301" href="https://linear.app/minswon/issue/APP-1301/최종-요약-영어-벤치마크-일치-단위-입력-번역-셋-요약-지시문" /> 최종 요약 영어 벤치마크 — 일치 단위 입력 · 번역 셋 · 요약 지시문
+- [ ] <issue id="d7f7025b-364d-4c6c-a967-b89edebbc639" label="APP-1302" href="https://linear.app/minswon/issue/APP-1302/채팅-영어-벤치마크-영어-케이스-셋-번역-셋-에이전트-지시문" /> 채팅 영어 벤치마크 — 영어 케이스 셋 · 번역 셋 · 에이전트 지시문
+
+## 안 하는 것
+
+* 운영에서 요청 언어로 지시문을 고르는 일: <issue id="c1829a0d-5d77-4a3b-8788-da917537cf4f" label="APP-1298" href="https://linear.app/minswon/issue/APP-1298/요청-언어에-맞춘-프롬프트-선택-채팅-회의-분석-실시간-프로젝트-분석" />, server가 언어를 싣는 일: <issue id="2dab0236-ba60-4471-8684-7fa9730ea195" label="APP-1299" href="https://linear.app/minswon/issue/APP-1299/heymoa-ai-요청에-사용자-언어-싣기-채팅-헤더-회의-언어-고정-분석-본문" />
+* 운영 영어 사용자 데이터로 하는 지속 개선: 도입 뒤 별도 이슈
+* 두 언어의 품질이 같다는 판정
+
+## 완료 기준
+
+- [ ] `language: en` 실험 정의 하나로 생성 지시문과 판정 자원이 모두 영어로 바뀝니다
+- [ ] 한국어 프롬프트 분할 전후로 키·본문·DB 버전 지문이 같습니다
+- [ ] 세 축의 커버리지 보고서와 기준선 보고서가 발행돼 있고, 판정 빠짐 0, 한국어 섞임 0입니다
+- [ ] `prompts/en/live.yml`·`summary.yml`·`chat.yml`이 확정돼 있습니다
+
+---
+
+* 선행: 없음
+* 후속: <issue id="c1829a0d-5d77-4a3b-8788-da917537cf4f" label="APP-1298" href="https://linear.app/minswon/issue/APP-1298/요청-언어에-맞춘-프롬프트-선택-채팅-회의-분석-실시간-프로젝트-분석" />
+* 설계: docs `projects/PRO-66-웹-국제화/spec/APP-1297/spec.md` (브랜치 `docs/app-1297/english-benchmark`)
+* 참고: heymoa-ai `docs/archive/2026-10-21-english-benchmark-project-report.md`
+```
+
+### Linear 댓글 원문
+
+#### 댓글 b68d7daf-2ef0-460b-8efa-cc0f52837884
+
+```json
+{
+  "id": "b68d7daf-2ef0-460b-8efa-cc0f52837884",
+  "attachments": [],
+  "createdAt": "2026-10-26T12:23:49.296Z",
+  "updatedAt": "2026-10-26T12:23:49.224Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+spec을 구현 결과에 맞춰 고친 뒤 docs `docs/pro-66/specs`에 넣었습니다(`6b08995f`). 세 축의 채택 규칙과 결과, 채팅 첫 기준선이 무효였던 이유와 재측정, 만들지 않은 셋, 남은 한계를 반영했습니다. 측정 흐름 그림과 「벤치마크는 연결됨·운영은 아직」 그림을 더했습니다. 운영 연결은 APP-1299 → APP-1298이 이어서 합니다.
+```
+
+#### 댓글 4e671bce-29a6-48e1-9670-e9cd911c06b8
+
+```json
+{
+  "id": "4e671bce-29a6-48e1-9670-e9cd911c06b8",
+  "attachments": [],
+  "createdAt": "2026-10-26T12:04:29.228Z",
+  "updatedAt": "2026-10-26T12:04:29.051Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+`pro-66/웹-국제화`에 squash했습니다(`f6d40a4f2`). 실시간·요약·채팅 세 축의 영어 지시문(`prompts/en/{live,summary,chat}.yml`)을 확정했고, 운영은 APP-1298·APP-1299 전까지 계속 한국어로 돕니다.
+
+| 축 | 결론 | 아티팩트 |
+|---|---|---|
+| 실시간(APP-1300) | 한국어를 옮긴 지시문 그대로 | `docs/issues/APP-1300-live-english-benchmark/artifact.html` · https://claude.ai/artifact/Nktbix9waPKByitveFthiM |
+| 요약(APP-1301) | 회의 정리 3~5문장 c2 채택 | `docs/issues/APP-1301-summary-english-benchmark/artifact.html` · https://claude.ai/artifact/53mxZuPs8SMKYzV3avt58g |
+| 채팅(APP-1302) | 한국어를 옮긴 지시문 그대로, 회수율 영어 0.694 · 한국어 0.714 | `docs/issues/APP-1302-chat-english-benchmark/artifact.html` · https://claude.ai/artifact/QJeu4qpoDp4cmRLcUZ4wNm |
+
+자식 셋은 squash 본문에 기록을 남기고 정리했습니다. 실험 기록은 S3 `experiments/en-*`에 있습니다.
+```
+
+#### 댓글 81f0ffba-fe30-4062-9b0e-75500c8404d0
+
+```json
+{
+  "id": "81f0ffba-fe30-4062-9b0e-75500c8404d0",
+  "attachments": [],
+  "createdAt": "2026-10-22T09:56:54.887Z",
+  "updatedAt": "2026-10-22T09:56:54.829Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+부모 기반(plan 1~4단계)이 `feat/app-1297/english-benchmark`(`a4c0f2a88`)에 올라갔습니다. 하위 이슈를 이 브랜치에서 착수할 수 있습니다.
+
+- 실험 정의 `language` 하나로 지시문 묶음(`prompts/<언어>/`), 모델 입력 문구(`phrases/<언어>.yml`), 판정 자원(`grading/resources/<언어>/`)을 고릅니다. 한국어 결과는 지시문 32개 키, 판정 지시 5종, 안건 확정 렌더가 모두 바뀌기 전과 바이트로 같습니다
+- `student: codex`로 실험 대상 모델을 구독 경로로 부릅니다. 실시간 회의 1건을 끝까지 돌려 성공했습니다
+- 검사 넷 통과(pytest 5304). Codex 교차 리뷰는 2회 돌았고, 1회차 P2 넷을 고친 뒤 2회차에서 0건이었습니다(`docs/issues/APP-1297-english-benchmark/review.md`)
+
+남은 것:
+- 하위 이슈 APP-1300·1302를 착수합니다. 1301은 1300의 데이터셋 업로드 뒤에 시작합니다. 하위 셋을 받은 뒤 `pro-66`으로 합칩니다
+- 구독 학생은 `minimal`을 `low`로 바꿔 부릅니다. 운영 게이트웨이가 이 값을 무엇으로 옮기는지는 확인하지 못했습니다
+- 짝 검사에서 이 변경과 관련된 `test_prompt_versions`는 통과했습니다. 나머지 실패는 이 변경이 없는 `pro-66`에서도 같아서 로컬 server 이미지가 낡은 탓으로 봅니다
+```
+
+#### 댓글 3cddac6c-b798-46a1-b030-4a04af65ebd8
+
+```json
+{
+  "id": "3cddac6c-b798-46a1-b030-4a04af65ebd8",
+  "attachments": [],
+  "createdAt": "2026-10-22T08:18:19.431Z",
+  "updatedAt": "2026-10-22T08:18:19.407Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+설계 변경입니다. 사용자 지시로 실험기가 언어를 속성 하나로 읽도록 모듈로 묶었습니다.
+
+- **언어 묶음:** 실험 정의의 `language` 하나로 `benchmarks/languages/`의 언어 묶음(`LanguagePack`)을 읽습니다. 실행기, preflight, `grade`는 언어 값을 직접 보지 않고 묶음만 받습니다.
+- **묶음에 드는 것:** 모델이 읽는 글만 듭니다. 생성 지시문, 모델 입력 문구, 판정 자원(판정 지시 머리, 루브릭, 주장 판정 지시문, 출력 대응표)입니다. 로그·지표 이름·보고서 문구는 바꾸지 않습니다.
+- **판정 자원 자리:** spec의 `grading/en/` 대신 `grading/resources/{ko,en}/`에 대칭으로 둡니다. 한국어 자원은 본문을 그대로 옮깁니다.
+- **모델 입력 문구:** 입력 머리 같은 고정 문구는 `policies/phrases/<언어>.yml`로 빼고 `Policies.phrases`로 읽습니다. 첫 사용처는 안건 확정 렌더(`agendas/model_io.py`)입니다. 축마다 남은 문구는 하위 이슈가 같은 통로로 옮깁니다.
+- **`prompt_fallbacks`:** 속성으로 바꾸지 않고 필드로 둡니다. `load_policies(language=)`가 고른 언어의 묶음을 채웁니다. 실험 덮어쓰기가 `dataclasses.replace`로 이 필드를 고치기 때문입니다.
+
+1단계(지시문 분할, 32개 키 바이트 동일)는 커밋했습니다. 짝 검사는 포트 18080을 다른 부하 시험 스택이 쓰고 있어 아직 돌리지 못했습니다.
+```
+
+#### 댓글 8e6e6ca0-2de4-4da8-a08f-2030bbe87510
+
+```json
+{
+  "id": "8e6e6ca0-2de4-4da8-a08f-2030bbe87510",
+  "attachments": [],
+  "createdAt": "2026-10-22T07:56:18.460Z",
+  "updatedAt": "2026-10-22T07:56:18.416Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+착수합니다. 브랜치는 `feat/app-1297/english-benchmark`(base: 새로 만든 프로젝트 브랜치 `pro-66/웹-국제화`)이고, plan은 `docs/issues/APP-1297-english-benchmark/plan.md`에 있습니다.
+
+- 먼저 확인하는 것: 한국어 프롬프트를 `prompts/ko/*.yml`로 나눈 뒤에도 키, 본문 바이트, DB 버전 지문이 분할 전과 같은지 봅니다. spec이 적은 읽는 곳 여섯 곳 외에 `infra/policies/pair.yml`도 파일 이름을 직접 적고 있어 함께 고칩니다.
+- 순서: ① 프롬프트 파일 분할 → ② 실험 정의 `language`와 영어 묶음 선택·preflight → ③ 판정 자원 언어 선택(`grading/en/`) → ④ `run`의 구독 학생 경로 → APP-1300·1302 착수(1301은 1300 데이터셋 업로드 뒤) → 하위 이슈 squash 수령 → 마지막 관문 → `pro-66/웹-국제화`.
+```
+
+#### 댓글 268a6cf1-0729-4565-afd3-c95d74fab914
+
+```json
+{
+  "id": "268a6cf1-0729-4565-afd3-c95d74fab914",
+  "attachments": [],
+  "createdAt": "2026-10-21T17:23:06.027Z",
+  "updatedAt": "2026-10-21T17:23:05.929Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+**② 설계 확정**
+
+spec을 docs 브랜치 `docs/app-1297/english-benchmark` @ `3d767fc`에 올렸습니다. 부모 `spec.md`와 하위 `APP-1300/`·`APP-1301/`·`APP-1302/`가 이슈 계층대로 들어 있습니다.
+
+**정한 것**
+- 하위 이슈는 작업 종류가 아니라 **축(실시간 · 최종 요약 · 채팅)으로 다시 나눴습니다.** 앞서 단 분할 댓글은 이 구조로 대체합니다. 1301은 1300의 정답 데이터셋을 입력으로 쓰므로 1300 뒤에 시작하고, 1302는 독립입니다.
+- 프롬프트는 언어별·축별 파일 `prompts/{ko,en}/{live,summary,chat}.yml`로 나눕니다. 키 이름과 DB 버전 지문은 그대로 둡니다.
+- 정답은 gpt-6-sol과 Sonnet 두 계열이 일치한 것만 쓰고, 정답 버전(`gold-v1` …)을 붙입니다. 새 버전은 천장이 낮을 때와 정답 검증에서 결함이 나왔을 때만 만듭니다.
+- 한국어 케이스 680개 전체를 영어로 번역한 셋을 영어 원문 셋(AMI, QMSum)과 함께 씁니다. 채택은 양쪽에서 나빠지지 않을 때만 합니다.
+- 지시문을 고치기 전에 모든 셋을 한 번씩 돌려 사용성과 커버리지를 확인합니다. 덮지 못한 기능 목록은 사람이 보고 정합니다.
+
+**일부러 안 한 것**
+- 운영 도입(APP-1298·APP-1299)과 운영 사용자 데이터로 하는 지속 개선(도입 뒤 별도 이슈)
+- 실시간 관계·안건, 회의 뒤 관계·담당·기한 영역
+- 두 언어의 품질이 같다는 판정
+
+다음은 `/moa:plan APP-1297`로 부모 브랜치의 첫 변경(프롬프트 분할, `language`, `grading/en`, 구독 학생 경로) 계획을 씁니다.
+```
+
+#### 댓글 d4c823fe-bdbb-4f45-9136-aaf563237731
+
+```json
+{
+  "id": "d4c823fe-bdbb-4f45-9136-aaf563237731",
+  "attachments": [],
+  "createdAt": "2026-10-21T15:35:02.780Z",
+  "updatedAt": "2026-10-21T15:35:02.714Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+````markdown
+하위 이슈 셋으로 나눴습니다. 되돌리는 단위가 서로 다르기 때문입니다.
+
+- **APP-1300 영어 yml과 언어별 코드 경계** (Todo): 운영 코드(`src/`)를 바꿉니다. APP-1298도 이 경로를 그대로 씁니다
+- **APP-1301 영어 정답 명제 데이터셋** (Todo): `benchmarks/`와 S3만 바꿉니다. 운영 코드와 무관해 APP-1300과 동시에 진행할 수 있습니다
+- **APP-1302 영어 판정과 축별 평가** (Backlog): 위 둘이 끝나야 돌릴 수 있어 둘에 막혀 있습니다
+
+```mermaid
+flowchart LR
+    A[APP-1300 영어 yml·코드 경계] --> C[APP-1302 판정·축별 평가]
+    B[APP-1301 정답 명제 데이터셋] --> C
+```
+
+자식 PR은 `dev`가 아니라 이 이슈의 브랜치로 올립니다. 그래서 이 이슈의 브랜치를 먼저 만들어야 합니다.
+````
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-1297",
+  "uuid": "952eb5ab-9e1f-4d87-bd25-26b77cbd45b7",
+  "title": "영어 벤치마크 — 언어별·축별 프롬프트 파일 · 세 축 벤치마크 · 전체 실행 검증",
+  "priority": {
+    "value": 3,
+    "name": "Medium"
+  },
+  "url": "https://linear.app/minswon/issue/APP-1297/영어-벤치마크-언어별축별-프롬프트-파일-세-축-벤치마크-전체-실행-검증",
+  "gitBranchName": "feature/app-1297-영어-벤치마크-언어별축별-프롬프트",
+  "createdAt": "2026-10-21T15:11:31.248Z",
+  "updatedAt": "2026-10-27T09:48:39.950Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-26T12:04:30.268Z",
+  "startedAt": "2026-10-22T07:55:46.836Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-ai",
+    "Feature"
+  ],
+  "attachments": [
+    {
+      "id": "d7c80862-c93f-4410-b923-f9383399447d",
+      "title": "[PRO-66] AI·server 언어 선택 명세·계약 반영 (APP-1297·1298·1299)",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/307"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-21T15:11:31.248Z",
+      "endedAt": "2026-10-22T07:55:46.855Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-22T07:55:46.855Z",
+      "endedAt": "2026-10-26T12:04:30.289Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-26T12:04:30.289Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "이민형",
+  "createdById": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "assignee": "이민형",
+  "assigneeId": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "project": "[PRO-66] 웹 국제화(한국어·영어)",
+  "projectId": "94d17c06-84c4-46a3-bd66-4574ae54d52a",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "06b3aa48-7203-4d2b-8bcc-a165d490a987",
+  "relations": {
+    "blocks": [
+      {
+        "id": "APP-1298",
+        "title": "요청 언어에 맞춘 프롬프트 선택 — 채팅 · 회의 분석 · 실시간 · 프로젝트 분석"
+      }
+    ],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-1299",
+        "title": "AI 요청 언어 전달과 채팅·회의 언어 고정"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

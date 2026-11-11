@@ -128,3 +128,191 @@ flowchart LR
 - [x] 모든 기준선·후보 실행에서 대체 발생이 없고, c1 기각·c2 채택 근거가 보고서에 있다.
 - [x] 영어 지시문 네 키를 확정했고 주입 없는 재생이 c2 녹음과 일치한다.
 - [ ] 보류 셋과 번역 합본에서 품질이 유지되는지는 실행하지 않아 확인하지 못했다.
+
+---
+
+## Linear 원문 보존 (2026-11-11)
+
+갱신: 2026-11-11
+
+[PRD](../../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-1301/최종-요약-영어-벤치마크-일치-단위-입력-번역-셋-요약-지시문)
+
+삭제 전 조회한 기록이다. 원문의 완료 주장·수치·설계가 현재에도 유효한지는 미확인이다. 서식과 사용자 정의 태그를 그대로 유지하기 위해 원문을 코드 블록에 보존했다. 첨부는 링크와 메타데이터만 보존하며 파일 자체는 내려받지 않았다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+지금은 요약 후처리(`clean_summary_text`)가 영어 문장을 통째로 지워서 영어 요약이 아예 만들어지지 않습니다. 그런데도 영역 상태는 성공으로 기록돼 실패가 드러나지 않습니다. 이 이슈가 끝나면 실시간 정답의 일치 단위를 입력으로 고정한 AMI 요약 셋과 한국어 요약 케이스 79개의 번역 셋으로 영어 요약 품질을 재고, 첫 영어 지시문이 `prompts/en/summary.yml`에 확정됩니다.
+
+## 하는 것
+
+- [ ] 0 준비
+  * 언어 경계 코드: 문장 거르기를 "회의 언어와 다른 문자 체계"로 바꾸고, `display_text`·대체 제목·입력 머리를 언어별로 고릅니다
+  * 데이터: `ami-en-meeting-gold-<N>`(입력 = <issue id="ce40ed87-e99b-4dce-bb76-02bd8b67c29f" label="APP-1300" href="https://linear.app/minswon/issue/APP-1300/실시간-영어-벤치마크-내용-단위-정답-번역-셋-추출정밀-판정-지시문" /> 정답 버전의 일치 단위, 참조 = AMI 사람 요약)과 번역 셋 79개
+  * 채점: 대체 발생을 먼저 세고, 정보 손실·근거 없는 문장 비율·핵심 이해(`judge_core`)를 봅니다
+  * 전체 실행 검증과 커버리지 보고서
+- [ ] 1 번역 기준선: `agenda/settle`, `meeting/agenda-prose`, `meeting/meeting-overview`, `meeting/agenda-chain`
+- [ ] 2 정확도 개선: 원인 하나에 키 하나. 안건 확정은 다른 키와 같은 후보에서 고치지 않습니다(최대 6번 반복)
+- [ ] 3 확정: `prompts/en/summary.yml` 커밋
+
+## 안 하는 것
+
+* 실시간 → 요약 연결 측정, `RELATIONS`·`ITEM_ENRICHMENT` 영역
+* 운영에서 요청 언어로 고르는 일: <issue id="c1829a0d-5d77-4a3b-8788-da917537cf4f" label="APP-1298" href="https://linear.app/minswon/issue/APP-1298/요청-언어에-맞춘-프롬프트-선택-채팅-회의-분석-실시간-프로젝트-분석" />
+
+## 완료 기준
+
+- [ ] `en`에서 `The team agreed to launch on Friday.`가 후처리 뒤에도 남고, 한국어 테스트가 그대로 통과합니다
+- [ ] 기준선에서 대체 발생이 0이고, 보고서에 판정 빠짐 0이 확인돼 있습니다
+- [ ] `prompts/en/summary.yml`에 네 키가 있고, 주입 없는 영어 실행이 채택 후보와 같은 산출을 냅니다
+
+---
+
+* 선행: <issue id="ce40ed87-e99b-4dce-bb76-02bd8b67c29f" label="APP-1300" href="https://linear.app/minswon/issue/APP-1300/실시간-영어-벤치마크-내용-단위-정답-번역-셋-추출정밀-판정-지시문" />(0단계 정답 데이터셋 업로드)
+* 후속: 없음
+* 설계: docs `projects/PRO-66-웹-국제화/spec/APP-1297/APP-1301/spec.md` (브랜치 `docs/app-1297/english-benchmark`)
+```
+
+### Linear 댓글 원문
+
+#### 댓글 b27af485-93fb-46d0-848c-f4a97f679696
+
+```json
+{
+  "id": "b27af485-93fb-46d0-848c-f4a97f679696",
+  "attachments": [],
+  "createdAt": "2026-10-26T06:42:32.546Z",
+  "updatedAt": "2026-10-26T06:42:32.463Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+부모 브랜치 `feat/app-1297/english-benchmark`에 squash했습니다(`7bc4dab26`). 영어 요약 지시문은 회의 정리를 세~다섯 문장으로 넓힌 후보 c2로 확정했습니다. 두 회차 평균으로 정보 손실이 3.2%p, 근거 없는 주장이 0.6%p 줄었습니다.
+
+- 보고서: `docs/reports/meeting_summary/20261025T083014Z-en-summary-baseline-loop/report.md`
+- 아티팩트: `docs/issues/APP-1301-summary-english-benchmark/artifact.html` · https://claude.ai/artifact/53mxZuPs8SMKYzV3avt58g
+
+APP-1302가 이 이슈를 참조하고 있어서 부모 이슈가 dev로 갈 때 정리합니다.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-1301",
+  "uuid": "787141ab-8ae1-4323-92ff-5e21d26599c9",
+  "title": "최종 요약 영어 벤치마크 — 일치 단위 입력 · 번역 셋 · 요약 지시문",
+  "priority": {
+    "value": 3,
+    "name": "Medium"
+  },
+  "url": "https://linear.app/minswon/issue/APP-1301/최종-요약-영어-벤치마크-일치-단위-입력-번역-셋-요약-지시문",
+  "gitBranchName": "feature/app-1301-최종-요약-영어-벤치마크-일치-단위",
+  "createdAt": "2026-10-21T15:34:27.641Z",
+  "updatedAt": "2026-10-26T12:07:35.310Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-26T12:07:35.291Z",
+  "startedAt": null,
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-ai",
+    "Feature"
+  ],
+  "attachments": [],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-21T15:34:27.641Z",
+      "endedAt": "2026-10-21T17:22:23.945Z"
+    },
+    {
+      "state": {
+        "id": "1a84957b-42f3-41b0-a825-cb56849ce7b3",
+        "name": "Backlog",
+        "type": "backlog"
+      },
+      "startedAt": "2026-10-21T17:22:23.945Z",
+      "endedAt": "2026-10-22T15:21:55.210Z"
+    },
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-22T15:21:55.210Z",
+      "endedAt": "2026-10-26T12:04:32.588Z"
+    },
+    {
+      "state": {
+        "id": "85db0110-2cf3-45fa-b81f-e8f67807338c",
+        "name": "Canceled",
+        "type": "canceled"
+      },
+      "startedAt": "2026-10-26T12:04:32.588Z",
+      "endedAt": "2026-10-26T12:07:35.305Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-26T12:07:35.305Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "이민형",
+  "createdById": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "assignee": "이민형",
+  "assigneeId": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "project": "[PRO-66] 웹 국제화(한국어·영어)",
+  "projectId": "94d17c06-84c4-46a3-bd66-4574ae54d52a",
+  "parentId": "APP-1297",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "06b3aa48-7203-4d2b-8bcc-a165d490a987",
+  "relations": {
+    "blocks": [],
+    "blockedBy": [
+      {
+        "id": "APP-1300",
+        "title": "실시간 영어 벤치마크 — 내용 단위 정답 · 번역 셋 · 추출·정밀 판정 지시문"
+      }
+    ],
+    "relatedTo": [
+      {
+        "id": "APP-1302",
+        "title": "채팅 영어 벤치마크 — 영어 케이스 셋 · 번역 셋 · 에이전트 지시문"
+      },
+      {
+        "id": "APP-1298",
+        "title": "요청 언어에 맞춘 프롬프트 선택 — 채팅 · 회의 분석 · 실시간 · 프로젝트 분석"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

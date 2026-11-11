@@ -350,3 +350,308 @@ MCP 도 같은 때부터 `AI_PROPOSAL` 로 낸다. 검토 전 회의의 **항목
 - 구현 코드 블록을 쓰지 않는다. 그건 plan과 코드의 몫이다.
 - 이 파일은 docs 레포의 projects/PRO-N-<이름>/spec/APP-nnn/spec.md 에 저장한다.
 -->
+
+---
+
+## Linear 원문 보존 (2026-11-11)
+
+갱신: 2026-11-11
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-1460/mcp-읽기-도구-확장-회의록-항목-회의-상세-회의-간-연결-회의-요약-안건-할-일-조건)
+
+삭제 전 조회한 기록이다. 원문의 완료 주장·수치·설계가 현재에도 유효한지는 미확인이다. 서식과 사용자 정의 태그를 그대로 유지하기 위해 원문을 코드 블록에 보존했다. 첨부는 링크와 메타데이터만 보존하며 파일 자체는 내려받지 않았다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 제품 결과
+
+외부 에이전트가 MCP 로 회의 하나의 회의록 항목(프로젝트에 추가하지 않은 결정·할 일 포함), 회의 주제·배경·참석자·검토 상태, 회의 요약, 안건, 회의 간 연결을 읽는다. 할 일을 담당자·상태·기한 조건으로 거른다. 화면과 인앱 챗봇이 보는 사실을 외부 에이전트도 같은 출처·신뢰 등급과 함께 본다.
+
+## 왜 필요한가
+
+MCP 도구 9개는 프로젝트 기억(승인 지식)·회의 목록·전사·미완료 할 일만 읽는다. <issue id="297c197c-2d6c-4a88-96e4-6a211e989dff" label="APP-1269" href="https://linear.app/minswon/issue/APP-1269/결정사항할-일의-명시적-승인-기반-프로젝트-승계-계약" /> 뒤로 결정·할 일은 「프로젝트에 추가」 스위치가 기본 꺼짐이라, 회의록에만 남은 결정·할 일이 MCP 에 안 보인다(10/25 멘토링 회의는 결정·할 일 0개로 나왔다). 회의 요약·안건·회의 간 연결·회의 주제·참석자·검토 상태도 MCP 로 읽을 길이 없다.
+
+## 하는 것
+
+- [ ] `get_meeting_record`: 승인된 검토본의 `included=true` 항목을 `inProject`(= `isProjectIncluded()`)·`projectItemId`·담당·기한·근거 발화(`segmentId`·`atMs`)와 함께 돌려준다. 검토 전 회의는 `review.state` 만 주고 항목은 비운다. 도구 설명에 「`inProject=false` 결정은 현재 프로젝트 결정이 아니다」를 적는다
+- [ ] `get_meeting`: 제목·상태·시각·일시정지·자동 종료·시작자·참석자(이름·종류, 이메일 제외)·주제·배경·검토 상태. 주제·배경은 멤버가 쓴 글로 표시하고 `notice` 를 붙인다
+- [ ] 회의 요약 도구: `GetMeetingReviewSummaryService` 를 부르고 신뢰 등급 `AI_PROPOSAL` 로 낸다. 문장 근거는 `get_meeting_record` 의 `itemId` 로 잇는다. `NOT_AVAILABLE`·`FAILED` 를 그대로 낸다
+- [ ] 안건 도구: 안건 제목·완료·한 줄 요약·설명·결론·남은 일. `GetAgentAgendaPageService` 는 권한 확인이 없으니 워크스페이스·노트 멤버를 먼저 확인한다. 근거 명제 ID 는 검토 항목 ID 로 바꿔 낸다
+- [ ] `list_meeting_links`: `GetProjectMeetingLinksService` 결과를 신뢰 등급 `AI_PROPOSAL` 과 근거 발화로 낸다. 근거 sequence 를 발화 ID·시각으로 바꾸는 조회를 더한다
+- [ ] `list_open_tasks` 입력에 `status`·`assignee(me|none|계정 ID)`·`dueBefore`·`overdue`·`dueMissing` 을 더한다(`GetAgentTasksService`). 도구 이름은 그대로 둔다
+- [ ] `list_project_items` 의 `kind` 선택지에서 `AGENDA` 를 빼고 「안건은 안건 도구로」를 적는다
+- [ ] 모든 노트 단위 도구는 위임한 워크스페이스로 먼저 묶는다(`NoteAccessHandler` 는 멤버인지만 본다)
+- [ ] `McpServerConfig` 지침에 새 도구와 신뢰 등급 두 값(`REVIEWED`·`AI_PROPOSAL`)의 뜻을 적는다
+- [ ] 바뀐 MCP 도구를 docs `contracts/` 에 반영한다
+
+## 안 하는 것
+
+* 검색 도구 — <issue id="fa7ae219-3061-4ae4-8162-2c1d2a8f2a80" label="APP-1463" href="https://linear.app/minswon/issue/APP-1463/mcp-검색-도구-전사-명제-안건-지식-회의록-항목" />
+* 할 일 쓰기와 위임 범위 — <issue id="d906b271-0cfa-4840-a208-2c721d62acc7" label="APP-1461" href="https://linear.app/minswon/issue/APP-1461/mcp-할-일-변경-도구와-상태-변경-위임-범위" />
+* 검토 전 AI 후보(회의 중 명제·검토 중 항목) 노출 — `REVIEWED` 만 내는 원칙 유지
+
+## 완료 기준
+
+- [ ] 승인된 회의에서 프로젝트에 추가한 결정과 추가하지 않은 결정이 `inProject` 로 갈리고, 뒤쪽은 `list_project_items` 에 안 나온다
+- [ ] 검토 중인 회의는 `get_meeting_record` 의 `items` 가 비고 `review.state=PENDING` 이다
+- [ ] 위임 워크스페이스 밖 노트의 ID 로 부르면 「없는 회의」와 같은 오류가 난다
+- [ ] 요약·회의 간 연결 응답의 `trust` 가 `AI_PROPOSAL` 이다
+- [ ] `list_project_items(kind=AGENDA)` 가 입력 검증 오류다
+- [ ] `./gradlew spotlessCheck build` 통과. 계약이 바뀌면 `./gradlew clean openapi3` 뒤 계약 미러 커밋 SHA 를 남긴다
+
+## 의존 관계
+
+* 선행: 없음
+* 후속: <issue id="fa7ae219-3061-4ae4-8162-2c1d2a8f2a80" label="APP-1463" href="https://linear.app/minswon/issue/APP-1463/mcp-검색-도구-전사-명제-안건-지식-회의록-항목" />
+
+## 관련 문서
+
+* PRD: docs `projects/PRO-68-에이전트-검색과-할-일-데스크톱-CLI/prd.md`
+* 회의록·프로젝트 반영 분리: docs `projects/PRO-48-명제-관계-온톨로지-재정립/spec/APP-1269/spec.md`
+```
+
+### Linear 댓글 원문
+
+#### 댓글 92ff6f41-200e-47b0-9ec6-70ee7f32dabb
+
+```json
+{
+  "id": "92ff6f41-200e-47b0-9ec6-70ee7f32dabb",
+  "attachments": [],
+  "createdAt": "2026-10-27T07:18:19.079Z",
+  "updatedAt": "2026-10-27T07:18:18.685Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+⑤ 완료 — PR: https://github.com/team-minswon/heymoa-server/pull/540 (프로젝트 브랜치 `pro-68/에이전트-검색과-할-일-데스크톱-CLI` 에 squash, `07cf529a`)
+
+**된 것**
+- MCP 도구 다섯을 더했습니다: `get_meeting`(상세·검토 상태) · `get_meeting_record`(승인된 회의록 항목, `inProject` 로 프로젝트 반영 여부를 가름) · `get_meeting_summary` · `list_meeting_agendas` · `list_meeting_links`(근거 발화 위치 포함)
+- 신뢰 등급 `AI_PROPOSAL` 을 더했습니다. 요약·안건·회의 간 연결이 이 등급이고, 문장의 근거 항목 ID 는 승인 뒤에만 붙습니다
+- `list_open_tasks` 에 `status`·`assignee`·`dueBefore`·`overdue`·`dueMissing` 조건과 쪽 나눔을 더했습니다. 조건이 없으면 지금과 같습니다
+- `kind=AGENDA` 를 선택지에서 뺐고, 서버 지침에 회의 도구 쓰는 순서와 두 신뢰 등급의 뜻을 적었습니다
+- 검증: `./gradlew spotlessCheck build` 통과(시험 4,176개). 도구마다 다른 워크스페이스 회의·프로젝트가 없는 대상과 같은 응답인지 시험합니다. `clean openapi3` 경로 158개로 REST 계약은 바뀌지 않았습니다
+- Codex 리뷰 지적 하나(false 플래그·빠진 상태가 끝난 할 일까지 냄)를 고쳐 같이 들어갔습니다
+
+**안 된 것**
+- 아직 `dev` 에 들어가지 않았습니다. APP-1368 하위 서버 이슈(1459·1461·1463)를 `pro-68` 에 모은 뒤 `dev` 에 한 번 합칩니다. 그때까지 운영에는 나가지 않습니다
+- docs `contracts/server-agent.md` 미러는 `pro-68` → `dev` 병합 직전에 올립니다
+- heymoa-web 연결 화면의 사용 내역 도구 이름 표(`TOOL_LABEL`)에 새 도구가 없어 영어 원문으로 보입니다. 이슈는 아직 없습니다
+- `list_meeting_links` 소요 시간은 재지 않았습니다. 배포 뒤 사용 내역 ms 로 봅니다
+
+**설계와 달라진 것**
+- 없습니다. 시험용 검토본 fixture 를 `approvedNodes` 인자 대신 새 조각 `Fixtures.review` 로 만든 것은 plan 수준의 배치 차이입니다
+```
+
+#### 댓글 8cc21cfc-4d9a-4743-b6e2-75bfd62eac1f
+
+```json
+{
+  "id": "8cc21cfc-4d9a-4743-b6e2-75bfd62eac1f",
+  "attachments": [],
+  "createdAt": "2026-10-27T06:26:43.749Z",
+  "updatedAt": "2026-10-27T06:26:43.732Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+① 착수 — 브랜치 `feature/app-1460-mcp-read-tools` (← `dev` `df0b1f67`)
+
+plan: heymoa-server `docs/issues/APP-1460-mcp-read-tools/plan.md` (spec docs `a8601f3` 기준)
+
+- 먼저 위임 워크스페이스 묶기를 Handler 하나로 모으고, 노트 상세·회의 요약 조립을 Handler 로 내립니다(동작 변화 없음)
+- 그 위에 `get_meeting` → `get_meeting_record` → 요약·안건 → `list_meeting_links` 순으로 도구를 하나씩 더합니다
+- 마지막에 `list_open_tasks` 조건, `kind=AGENDA` 제거, 서버 지침을 고치고 `./gradlew spotlessCheck build` 를 통째로 돌립니다
+```
+
+#### 댓글 01bc6b0d-a2cb-4ad8-9ac1-b1ca7dd0084f
+
+```json
+{
+  "id": "01bc6b0d-a2cb-4ad8-9ac1-b1ca7dd0084f",
+  "attachments": [],
+  "createdAt": "2026-10-27T06:07:32.827Z",
+  "updatedAt": "2026-10-27T06:07:32.737Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+② 설계 확정 — spec PR: https://github.com/team-minswon/docs/pull/301
+spec: docs `projects/PRO-68-에이전트-검색과-할-일-데스크톱-CLI/spec/APP-1460/spec.md`
+
+**정한 것**
+- 새 MCP 도구 다섯(`get_meeting` · `get_meeting_record` · `get_meeting_summary` · `list_meeting_agendas` · `list_meeting_links`)과 `list_open_tasks` 조건 입력, `list_project_items` 의 `kind=AGENDA` 제거
+- 회의록 항목은 승인된 회의만 `REVIEWED` 로 내고, `inProject` 로 프로젝트 반영 여부를 가릅니다. 요약·안건·회의 간 연결은 화면에 보이는 때부터 `AI_PROPOSAL` 로 내고, 문장의 근거 항목 ID 는 승인 뒤에만 붙입니다
+- 노트·프로젝트를 받는 도구는 모두 위임 워크스페이스로 먼저 묶습니다. 묶기는 Handler 하나로 모으고, 새 서비스는 기존 서비스를 부르지 않도록 노트 상세·회의 요약 조립을 Handler 로 내립니다
+
+**코드를 대조하며 추가안과 달라진 것**
+- 회의 간 연결 서비스 이름은 `GetAgentProjectMeetingLinksService` 입니다. `GetAgentMeetingLinksService` 는 `agentcontext` 에 이미 있어 빈 이름이 겹칩니다
+- 할 일 조건 조회는 전건을 읽고 자르지 않고, 이미 있는 `workspaceTaskPage` 의 쪽 크기·커서를 씁니다. 조건이 없으면 지금 경로 그대로입니다
+- 연결 근거 순번은 연결을 만든(출발 쪽) 회의의 발화로 바꿉니다
+- `get_meeting_record` 는 할 일의 현재 상태를 싣지 않습니다(검토본은 승인 때 기록이라, 현재 상태는 `projectItemId` → `get_project_item`)
+
+**일부러 안 한 것**
+- 검색(APP-1463)·회의록 색인(APP-1459·APP-1462)·할 일 쓰기(APP-1461)
+- 회의 간 연결의 쪽 나눔, 연결 끝점의 명제 ID → 검토 항목 ID 변환
+- heymoa-web 사용 내역 도구 이름 표(`TOOL_LABEL`) 갱신 — 새 도구는 영어 원문으로 보이고 깨지지는 않습니다
+
+spec PR 이 main 에 병합된 뒤 `/moa:plan APP-1460` 으로 이어 갑니다.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-1460",
+  "uuid": "88c7a472-8fc6-4d8e-8966-f726d9fe9da1",
+  "title": "MCP 읽기 도구 확장 — 회의록 항목 · 회의 상세 · 회의 간 연결 · 회의 요약 · 안건 · 할 일 조건",
+  "priority": {
+    "value": 3,
+    "name": "Medium"
+  },
+  "url": "https://linear.app/minswon/issue/APP-1460/mcp-읽기-도구-확장-회의록-항목-회의-상세-회의-간-연결-회의-요약-안건-할-일-조건",
+  "gitBranchName": "feature/app-1460-mcp-읽기-도구-확장-회의록-항목-회의",
+  "createdAt": "2026-10-27T05:47:12.852Z",
+  "updatedAt": "2026-10-27T07:17:47.288Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-27T06:13:57.973Z",
+  "startedAt": "2026-10-27T06:07:12.850Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-server"
+  ],
+  "attachments": [
+    {
+      "id": "7151230a-2e49-4e08-aa5a-115edd8d2f33",
+      "title": "[APP-1460] MCP 읽기 도구 확장 — 회의록 항목 · 회의 상세 · 회의 간 연결 · 회의 요약 · 안건 · 할 일 조건",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-server/pull/540"
+    },
+    {
+      "id": "6f28d4c8-76ba-4c6a-bb21-48463e891e0a",
+      "title": "[APP-1460] MCP 읽기 도구 확장 설계",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/301"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-27T05:47:12.852Z",
+      "endedAt": "2026-10-27T06:07:12.862Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-27T06:07:12.862Z",
+      "endedAt": "2026-10-27T06:13:57.973Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-27T06:13:57.973Z",
+      "endedAt": "2026-10-27T06:26:42.449Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-27T06:26:42.449Z",
+      "endedAt": "2026-10-27T07:17:47.281Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-27T07:17:47.281Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "한지원",
+  "createdById": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+  "assignee": "한지원",
+  "assigneeId": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+  "project": "[PRO-68] 에이전트 검색과 할 일 관리",
+  "projectId": "7dfed331-6859-4de2-8345-4b5082d67f42",
+  "parentId": "APP-1368",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "06b3aa48-7203-4d2b-8bcc-a165d490a987",
+  "relations": {
+    "blocks": [
+      {
+        "id": "APP-1463",
+        "title": "MCP 검색 도구 — 전사 · 명제 · 안건 · 지식 · 회의록 항목"
+      }
+    ],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-1459",
+        "title": "회의록 항목 변경분 내부 경로와 회의 승인 사건"
+      },
+      {
+        "id": "APP-1462",
+        "title": "회의록 항목 색인 축 — 승인 사건 따라잡기 · 검색 경로"
+      },
+      {
+        "id": "APP-1461",
+        "title": "MCP 할 일 변경 도구와 상태 변경 위임 범위"
+      },
+      {
+        "id": "APP-1269",
+        "title": "결정사항·할 일의 명시적 승인 기반 프로젝트 승계 계약"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```

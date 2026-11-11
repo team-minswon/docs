@@ -142,3 +142,345 @@ server 가 먼저다. 열·범위·필드가 모두 기본 거짓·선택이라 
 - 구현 코드 블록을 쓰지 않는다. 그건 plan과 코드의 몫이다.
 - 이 파일은 docs 레포의 projects/PRO-N-<이름>/spec/APP-nnn/spec.md 에 저장한다.
 -->
+
+---
+
+## Linear 원문 보존 (2026-11-11)
+
+갱신: 2026-11-11
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-1461/mcp-할-일-변경-도구와-상태-변경-위임-범위)
+
+삭제 전 조회한 기록이다. 원문의 완료 주장·수치·설계가 현재에도 유효한지는 미확인이다. 서식과 사용자 정의 태그를 그대로 유지하기 위해 원문을 코드 블록에 보존했다. 첨부는 링크와 메타데이터만 보존하며 파일 자체는 내려받지 않았다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 제품 결과
+
+「상태 변경」을 허용한 위임에서 외부 에이전트가 할 일을 만들고 고친다. 바뀐 할 일은 외부 에이전트가 바꾼 것으로 구분된다.
+
+## 왜 필요한가
+
+멤버(화면 `ProjectTaskController`)와 인앱 챗봇(`InternalProjectAgentController`, `changeSource = AGENT_CHAT`)은 할 일을 바로 바꾸는데 외부 에이전트만 못 바꾼다. 위임(`AgentDelegation`)에는 요청 종류가 없고 OAuth 범위는 `mcp:read` 하나다. MCP 의 `source.revisionBy` 는 챗봇이 바꾼 할 일도 `MEMBER` 로 보인다.
+
+## 하는 것
+
+- [ ] 위임에 「상태 변경 허용」을 저장한다. 개인 토큰 발급(`POST /v1/agent-delegations`)과 OAuth 동의(`/v1/agent-oauth/consent`·`approve`)가 이 값을 받는다. 기존 위임은 허용 안 함. OAuth 쓰기 범위를 `AgentOAuthClientRules`·보호 리소스 메타데이터에 반영한다
+- [ ] `McpToolFactory` 쓰기 도구: 허용 안 한 위임은 실행 전에 거부, MCP 도구 주석 `readOnlyHint=false`, 사용 내역에 도구 이름
+- [ ] 할 일 생성·변경 도구(내용·상태·담당자·기한, 여러 건 포함): 위임한 멤버의 현재 권한으로 기존 할 일 서비스를 부른다. 읽은 판과 현재 판이 다르면 덮어쓰지 않고 거부한다
+- [ ] `ProjectTaskChangeSource` 에 외부 에이전트 값과 위임 ID 기록. `revisionBy` 가 멤버·인앱 챗봇·외부 에이전트를 가른다
+- [ ] `McpServerConfig` 지침을 「읽기와 화면 열기만」에서 「허용한 위임에서는 할 일을 바꾼다」로 고친다
+- [ ] 바뀐 REST·MCP 도구를 docs `contracts/` 에 반영한다
+
+## 안 하는 것
+
+* 결정·검토 항목 생성·수정, 할 일 삭제(PRD 「안 하는 것」에 이유)
+* 위임 범위 선택 화면 — <issue id="38cf86ae-a839-403d-bc31-8855132acc5f" label="APP-1369" href="https://linear.app/minswon/issue/APP-1369/에이전트-할-일-변경-화면-허용-선택-변경-표시-되돌리기" />
+
+## 완료 기준
+
+- [ ] 허용 안 한 위임으로 변경 도구를 부르면 거부되고 할 일은 그대로다
+- [ ] 허용한 위임으로 할 일을 만들고 완료로 바꾸면 웹에 바로 보이고, `revisionBy` 가 외부 에이전트로 나와 인앱 챗봇과 다른 값이다
+- [ ] 에이전트가 읽은 뒤 멤버가 화면에서 고치면 에이전트 변경은 거부되고 멤버 값이 남는다
+- [ ] 위임 회수나 워크스페이스 외부 에이전트 끄기 뒤 다음 요청부터 401
+- [ ] `./gradlew spotlessCheck build` 통과. 계약이 바뀌면 `./gradlew clean openapi3` 뒤 계약 미러 커밋 SHA 를 남긴다
+
+## 의존 관계
+
+* 선행: 없음
+* 후속: <issue id="38cf86ae-a839-403d-bc31-8855132acc5f" label="APP-1369" href="https://linear.app/minswon/issue/APP-1369/에이전트-할-일-변경-화면-허용-선택-변경-표시-되돌리기" /> · <issue id="a6d3801e-b7e4-4600-bb88-637e6e028333" label="APP-1370" href="https://linear.app/minswon/issue/APP-1370/heymoa-cli-desktop과-함께-설치-위임-토큰-로그인-화면-이동" />
+
+## 관련 문서
+
+* PRD: docs `projects/PRO-68-에이전트-검색과-할-일-데스크톱-CLI/prd.md`
+* 선행 PRD: docs `projects/PRO-54-외부-에이전트-연결/prd.md`
+
+## 위험과 열린 질문
+
+* 외부 에이전트가 바꾼 할 일의 신뢰 등급(`REVIEWED` 유지 또는 낮춤) — 착수 전에 정한다(PRD 열린 결정)
+* 이미 연결한 OAuth 클라이언트(`mcp:read` 만 등록)의 쓰기 범위 재동의 여부 — spec 에서 확인한다
+```
+
+### Linear 댓글 원문
+
+#### 댓글 4b955e32-a698-44ea-b92a-ffa32002e7ae
+
+```json
+{
+  "id": "4b955e32-a698-44ea-b92a-ffa32002e7ae",
+  "attachments": [],
+  "createdAt": "2026-10-27T09:21:53.805Z",
+  "updatedAt": "2026-10-27T09:21:53.710Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+PR: https://github.com/team-minswon/heymoa-server/pull/542 (`pro-68` 브랜치에 `18ef8f9d` 로 병합)
+
+**된 것**
+- 연결할 때 할 일 변경 허용을 고릅니다(`agent_delegations.allows_task_changes`, 만들 때만 정함). 개인 토큰 생성과 OAuth 동의 허락이 `allowTaskChanges` 를 받고, 위임 목록 두 응답이 그 값을 싣습니다.
+- OAuth 쓰기 범위 `mcp:write` 를 더했습니다.
+  - 허용했을 때만 허락하고, 쓰기를 요청하지 않은 인가에 허용을 보내면 400입니다.
+  - 등록 클라이언트는 두 범위를 받습니다. 기존 클라이언트는 마이그레이션으로 바꿨고, 되돌리는 UPDATE는 SQL 주석에 있습니다.
+- MCP 쓰기 도구 `create_tasks`·`update_tasks` 를 더했습니다.
+  - 허용하지 않은 연결은 실행 전에 거절합니다.
+  - 항목마다 따로 반영하고, 입력 순서대로 `CONFLICT`·`NOT_FOUND`·`INVALID` 를 돌려줍니다.
+  - 고치기는 읽은 판이 지금 판일 때만 반영합니다.
+- 판 이력에 `EXTERNAL_AGENT` 와 위임 ID가 남습니다. 판 이력 응답에 `changeSource` 가 실리고, MCP `revisionBy` 가 네 값으로 갈립니다.
+- 검증: 로컬 `spotlessCheck build` 통과(마지막 push 전에도 다시 돌림). `TaskToolsApiTest`·`AgentOAuthTokenFlowIT` 에 허용 거절, 화면 반영, 판 충돌, 범위를 좁힌 토큰 경우를 시험으로 두었습니다. `clean openapi3` 경로 수는 159개로 그대로입니다.
+
+**안 된 것**
+- docs 계약 미러: `openapi3-server.yml`, `server-agent.md` §1.1·§2·§3·§5. `pro-68` → `dev` 직전에 옮깁니다.
+- web의 허용 선택·「에이전트가 바꿈」 표시·되돌리기는 APP-1369 몫입니다.
+- 쓰기 도구는 허용하지 않은 연결의 `tools/list` 에도 보입니다(부르면 거절). 연결마다 목록을 가르는 것은 하지 않았습니다.
+
+**설계와 달라진 것**
+- 리뷰에서 셋이 바뀌었고, 위 ③ 댓글에 적었습니다.
+  - `update_tasks` 는 `destructiveHint=true` 입니다.
+  - OAuth 토큰의 범위도 판정에 넣었습니다. 읽기 범위가 없는 토큰은 401이고, 읽기만 있는 토큰은 쓰지 못합니다.
+  - 쓰기만 요청한 인가에는 서버가 읽기를 더합니다.
+- 리뷰에서 하나를 더 고쳤습니다. `update_tasks` 의 `revision` 을 Long 범위로 제한해, 범위를 넘는 값이 접혀 판 검사를 비켜 가지 못하게 했습니다.
+```
+
+#### 댓글 fba93922-d756-4672-9054-a4c11ede25e4
+
+```json
+{
+  "id": "fba93922-d756-4672-9054-a4c11ede25e4",
+  "attachments": [],
+  "createdAt": "2026-10-27T09:06:52.425Z",
+  "updatedAt": "2026-10-27T09:06:52.348Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+PR 리뷰(Codex)에서 spec과 다르게 간 것이 셋 있어 남깁니다. PR: https://github.com/team-minswon/heymoa-server/pull/542
+
+**1. `update_tasks`의 `destructiveHint`를 참으로 바꿨습니다**
+- spec은 쓰기 도구 모두 `destructiveHint=false`였습니다.
+- MCP 정의상 거짓은 "더하기만 한다"는 뜻인데, `update_tasks`는 지금 값을 덮어씁니다. 승인 UI가 이 힌트를 보는 클라이언트가 덮어쓰기를 더하기로 오인할 수 있습니다.
+- 그래서 `create_tasks`는 거짓, `update_tasks`는 참입니다.
+
+**2. OAuth 토큰의 범위도 판정에 넣었습니다**
+- spec은 쓰기 허용을 위임의 `allowsTaskChanges` 하나로 판정했습니다.
+- 그런데 클라이언트가 refresh 때 더 좁은 범위를 받을 수 있습니다(RFC 6749 §6). 그렇게 받은 토큰도 이제 범위대로 막습니다.
+  - `mcp:read`만 받은 토큰은 쓰기 도구에서 거절됩니다.
+  - `mcp:write`만 받은 토큰은 읽기 범위가 없어 MCP 인증에서 401입니다.
+
+**3. 인가 요청에 `mcp:read`가 없으면 서버가 더합니다**
+- 쓰기만 요청한 클라이언트는 허락 범위가 요청의 부분집합이 아니어서 동의가 거절되던 문제가 있었습니다.
+- 이제 그런 요청도 두 범위로 연결됩니다.
+
+docs 계약(`server-agent.md` §1.1·§2)에는 `pro-68` → `dev` 미러 때 이 셋을 반영하겠습니다.
+```
+
+#### 댓글 bad7630e-691c-49ba-98d6-06028449c818
+
+```json
+{
+  "id": "bad7630e-691c-49ba-98d6-06028449c818",
+  "attachments": [],
+  "createdAt": "2026-10-27T08:12:06.326Z",
+  "updatedAt": "2026-10-27T08:12:06.279Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+① 착수 — 브랜치 `feature/app-1461-mcp-task-writes` (← `pro-68/에이전트-검색과-할-일-데스크톱-CLI` `50eb4b78`)
+
+plan: heymoa-server `docs/issues/APP-1461-mcp-task-writes/plan.md` (spec docs `5c044cf` 기준)
+
+- 먼저 위임에 「할 일 변경 허용」을 두고 개인 토큰·OAuth 동의가 받게 하며, OAuth 에 `mcp:write` 범위를 더합니다
+- 그다음 할 일 판 이력에 `EXTERNAL_AGENT`·위임 ID 를 남기고 `revisionBy` 를 넷으로 가릅니다
+- 마지막에 쓰기 도구 `create_tasks`·`update_tasks` 와 서버 지침을 고치고 `./gradlew spotlessCheck build` 를 통째로 돌립니다
+```
+
+#### 댓글 87d0fa95-8700-4709-95b8-784e1b3d4e2e
+
+```json
+{
+  "id": "87d0fa95-8700-4709-95b8-784e1b3d4e2e",
+  "attachments": [],
+  "createdAt": "2026-10-27T08:09:44.090Z",
+  "updatedAt": "2026-10-27T08:09:44.038Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+    "name": "한지원"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+② 설계 확정 — spec PR: https://github.com/team-minswon/docs/pull/303
+spec: docs `projects/PRO-68-에이전트-검색과-할-일-데스크톱-CLI/spec/APP-1461/spec.md`
+
+**정한 것**
+- 외부 에이전트가 바꾼 할 일도 신뢰 등급은 `REVIEWED` 이고, 누가 바꿨는지는 `source.revisionBy` 로 가릅니다(`MEETING_APPROVAL`·`MEMBER`·`AGENT_CHAT`·`EXTERNAL_AGENT`)
+- 「할 일 변경 허용」은 위임을 만들 때 정하고 바꾸지 않습니다. 기존 위임은 허용 안 함이고, 쓰기는 새로 연결하며 허용한 위임에서만 됩니다
+- OAuth 는 `mcp:write` 범위를 더하고, 동의 화면에서 허용했을 때만 토큰에 넣습니다. 기존 등록 클라이언트도 재연결 때 요청할 수 있게 합니다
+- 쓰기 도구 `create_tasks`·`update_tasks`(1~20건)는 항목마다 반영하고 결과를 항목별로 돌려줍니다. 수정은 에이전트가 읽은 판이 지금 판과 같을 때만 반영합니다
+- 판 이력에 `EXTERNAL_AGENT` 와 위임 ID 를 남깁니다
+
+**일부러 안 한 것**
+- 결정·검토 항목 변경, 할 일 삭제(PRD)
+- 허용 선택·변경 표시 화면은 APP-1369, CLI 는 APP-1370
+- 앱 안 챗봇의 덮어쓰기 동작은 바꾸지 않습니다
+
+spec PR 이 main 에 병합된 뒤 plan 으로 이어 갑니다.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-1461",
+  "uuid": "d906b271-0cfa-4840-a208-2c721d62acc7",
+  "title": "MCP 할 일 변경 도구와 상태 변경 위임 범위",
+  "priority": {
+    "value": 3,
+    "name": "Medium"
+  },
+  "url": "https://linear.app/minswon/issue/APP-1461/mcp-할-일-변경-도구와-상태-변경-위임-범위",
+  "gitBranchName": "feature/app-1461-mcp-할-일-변경-도구와-상태-변경",
+  "createdAt": "2026-10-27T05:47:14.593Z",
+  "updatedAt": "2026-10-27T21:32:34.873Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-27T09:21:18.077Z",
+  "startedAt": "2026-10-27T08:09:38.036Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-server"
+  ],
+  "attachments": [
+    {
+      "id": "f58e10d8-2cc0-42e5-9834-8f785d068ab6",
+      "title": "[APP-1461] 외부 에이전트가 할 일을 만들고 고치는 쓰기 도구와 연결별 허용",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-server/pull/542"
+    },
+    {
+      "id": "420b572b-fc2c-4e9d-8fe8-69b6bfecc3bb",
+      "title": "[APP-1461] MCP 할 일 변경 도구와 상태 변경 위임 범위 설계",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/303"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "441d7d56-f5e5-4d82-a87f-65ebe1320b2e",
+        "name": "Todo",
+        "type": "unstarted"
+      },
+      "startedAt": "2026-10-27T05:47:14.593Z",
+      "endedAt": "2026-10-27T08:09:38.053Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-27T08:09:38.053Z",
+      "endedAt": "2026-10-27T08:10:41.149Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-27T08:10:41.149Z",
+      "endedAt": "2026-10-27T08:11:00.755Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-27T08:11:00.755Z",
+      "endedAt": "2026-10-27T09:21:18.096Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-27T09:21:18.096Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "한지원",
+  "createdById": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+  "assignee": "한지원",
+  "assigneeId": "9fc83db1-4485-4e07-8473-a56682c5e20e",
+  "project": "[PRO-68] 에이전트 검색과 할 일 관리",
+  "projectId": "7dfed331-6859-4de2-8345-4b5082d67f42",
+  "parentId": "APP-1368",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "06b3aa48-7203-4d2b-8bcc-a165d490a987",
+  "relations": {
+    "blocks": [],
+    "blockedBy": [],
+    "relatedTo": [
+      {
+        "id": "APP-1369",
+        "title": "에이전트 할 일 변경 화면 — 허용 선택 · 변경 표시 · 되돌리기"
+      },
+      {
+        "id": "APP-1464",
+        "title": "할 일 변경 이력과 목록에 외부 에이전트 연결이 드러나지 않음"
+      },
+      {
+        "id": "APP-1460",
+        "title": "MCP 읽기 도구 확장 — 회의록 항목 · 회의 상세 · 회의 간 연결 · 회의 요약 · 안건 · 할 일 조건"
+      },
+      {
+        "id": "APP-1463",
+        "title": "MCP 검색 도구 — 전사 · 명제 · 안건 · 지식 · 회의록 항목"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```
