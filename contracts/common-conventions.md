@@ -1,6 +1,6 @@
 # 공통 인터페이스 규약
 
-> 갱신일 **2026-11-01** · 기준: [specs/](specs/)의 계약 4개
+> 갱신일 **2026-11-14** · 기준: [specs/](specs/)의 계약 4개
 > 파일 목록·동기화 방향·검증: [README.md](README.md)
 
 세 서비스가 **모두** 지키는 규칙만 담는다. 한 경계에만 해당하는 것은 [server-web.md](server-web.md)·[server-ai.md](server-ai.md)에 있다.
@@ -68,7 +68,8 @@ flowchart LR
 
 | 구간 | 방식 | 성격 |
 |---|---|---|
-| web → server (REST·STOMP·SSE 전부) | `access_token` / `refresh_token` **HttpOnly 쿠키** | `Authorization` 헤더를 쓰지 않는다. 세 프로토콜이 같은 쿠키를 탄다 |
+| web → server REST·SSE | `access_token` / `refresh_token` **HttpOnly 쿠키** | `Authorization` 헤더를 쓰지 않는다 |
+| web → server STOMP | 연결 티켓 `?ticket=`(`POST /v1/realtime/tickets` 가 발급, 수명 30초). 티켓이 없으면 `access_token` 쿠키(이행 경로) | 티켓이 있으면 쿠키를 읽지 않는다 — [asyncapi-web-server.yml](specs/asyncapi-web-server.yml) `servers.production` |
 | ai → server `/internal/**` | `X-Internal-Token` 공유 시크릿 | 필터가 **경로 단위·기본 차단**이라 새 internal 경로가 자동 보호된다 (APP-122) |
 | server → ai | 검색 경로만 `X-Internal-Token`, 그 밖(채팅·승인 재개·제목)은 **없음** | 그 밖은 네트워크 격리에 의존한다 → [server-ai.md](server-ai.md) §4 |
 

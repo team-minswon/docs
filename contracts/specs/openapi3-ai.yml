@@ -1,5 +1,5 @@
-# heymoa-ai가 heymoa-server에 제공할 내부 REST. **계획 문서** — 구현이 이 계약을 따른다.
-# 생성물이 아니라 수기 작성이며, 계약이 먼저이고 구현이 따라온다.
+# heymoa-ai가 heymoa-server에 제공하는 내부 REST의 수기 기록. **원본은 ai 코드**이고 이 파일이 구현을 따라간다
+# (contracts/README.md §2.1).
 openapi: "3.1.0"
 info:
   title: "Heymoa AI Internal API"
