@@ -1,6 +1,6 @@
 # web ↔ server 인터페이스
 
-> 갱신일 **2026-11-14** · 기준: [openapi3-server.yml](specs/openapi3-server.yml) · [asyncapi-web-server.yml](specs/asyncapi-web-server.yml)
+> 갱신일 **2026-11-14** · 기준: [openapi3-server.yml](specs/openapi3-server.yml) · [asyncapi-web-server.yml](specs/asyncapi-web-server.yml) · [asyncapi-web-server-stomp.yml](specs/asyncapi-web-server-stomp.yml)
 > 공통 규칙(인증·오류·식별자·시간)은 [common-conventions.md](common-conventions.md)에 있다. 여기서 반복하지 않는다.
 > 스키마·필드·enum 값은 위 계약 파일이 정본이다. **이 문서는 방향과 경계만 적는다.**
 
@@ -115,7 +115,7 @@ web은 네 필드가 다 있으면 노트 상세·목록 캐시에 바로 반영
 flowchart TB
     C["contracts/specs/openapi3-server.yml"] -->|"scripts/sync-openapi.mjs<br/>/internal · internalToken · 미도달 schema 제거"| M["heymoa-web/openapi3.yml"]
     M -->|"pnpm orval"| GEN["lib/api/generated/**<br/>훅 · 모델 · MSW · faker"]
-    A["contracts/specs/asyncapi-web-server.yml"] -.->|"코드 생성 없음<br/>수기 구현이 계약을 따른다"| HAND["lib/api/sse.ts<br/>lib/transcription/**"]
+    A["contracts/specs/asyncapi-web-server.yml<br/>asyncapi-web-server-stomp.yml"] -.->|"코드 생성 없음<br/>수기 구현이 계약을 따른다"| HAND["lib/api/sse.ts<br/>lib/transcription/**"]
     GEN --> USE["화면"]
     HAND --> USE
 ```
@@ -162,6 +162,6 @@ flowchart TB
 |---|---|
 | 인증·오류·식별자·시간 공통 규칙 | [common-conventions.md](common-conventions.md) |
 | 이 SSE 이벤트를 실제로 만드는 쪽 | [server-ai.md](server-ai.md) |
-| 스키마·필드·enum 값 | [openapi3-server.yml](specs/openapi3-server.yml) · [asyncapi-web-server.yml](specs/asyncapi-web-server.yml) |
+| 스키마·필드·enum 값 | [openapi3-server.yml](specs/openapi3-server.yml) · [asyncapi-web-server.yml](specs/asyncapi-web-server.yml) · [asyncapi-web-server-stomp.yml](specs/asyncapi-web-server-stomp.yml) |
 | 계약 파일 갱신 방법 | [README.md](README.md) |
 | web 내부 구조 | `heymoa-web` repo 의 `docs/` |
