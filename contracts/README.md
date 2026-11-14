@@ -1,6 +1,6 @@
 # 통신 계약 (contracts)
 
-갱신: 2026-11-01
+갱신: 2026-11-14
 
 heymoa-web · heymoa-server · heymoa-ai가 분리 작업하기 위한 **스키마의 단일 출처**다.
 `specs/`의 yml이 계약이고, 나머지 `.md`는 그 계약을 **어떻게 쓰고 어떻게 갱신하는가**를 적는다.
@@ -45,14 +45,14 @@ contracts/
 
 | 파일 | 경계 | owner | source (원본이 어디) | status | 규모 |
 |---|---|---|---|---|---|
-| [specs/openapi3-server.yml](specs/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 server `dev` `c19ef268`(APP-1546) 생성물. `/v1/realtime/tickets` 추가 | 159경로 (public 94 / internal 65 — v1 50·v2 15) · 192 operation · 202 schema · OpenAPI 3.0.1 |
+| [specs/openapi3-server.yml](specs/openapi3-server.yml) | web → server public REST + ai → server internal REST | heymoa-server | **빌드 생성물** — `restdocs-api-spec`이 `XxxControllerDocsTest`에서 생성 | 🟢 server `dev` `d0b3e8df`(PRO-75 결제) 생성물. `/v1/workspaces/{workspaceId}/billing/**`·`/v1/me/billing/**` 12경로 추가 | 170경로 (public 107 / internal 63 — v1 48·v2 15) · 203 operation · 211 schema · OpenAPI 3.0.1 |
 | [specs/asyncapi-web-server.yml](specs/asyncapi-web-server.yml) | web ↔ server 비동기 (전사·노트 토픽 STOMP + 채팅 SSE) | **합본 — 구간마다 다름** | 전사·노트 토픽 STOMP = `heymoa-server/asyncapi.yml` 미러 / **채팅 SSE = 이 파일이 원본** | 🟢 STOMP 구간이 server `dev` `asyncapi.yml`(`info.version 3.3.1`)과 같다 | 7채널 · 7 operation (STOMP 6 / SSE 1) · 전사 이벤트 9 · noteTopic 메시지 11 · 채팅 메시지 11 · 2서버 · AsyncAPI 3.0.0 · `info.version 5.0.0` |
 | [specs/asyncapi-server-ai.yml](specs/asyncapi-server-ai.yml) | ai → server 채팅 프레임 (**Valkey Stream** `heymoa:turn:{turnId}`) | heymoa-ai | **수기 원본** — 이벤트 스키마는 web-server 파일을 `$ref` | 🟢 구현 반영됨 | 1채널 · 2 operation (send/receive) · 이벤트 9종 전부 `$ref` · AsyncAPI 3.0.0 · `info.version 3.0.0` |
 | [specs/openapi3-ai.yml](specs/openapi3-ai.yml) | server → ai 내부 REST + 분석 결과 callback | heymoa-ai | **수기 기록 — 원본은 ai 코드** (2.1절) | 🟢 ai `dev` `6c2b697a2` 의 `create_app(..., lab_routes=True).openapi()` 와 경로·응답 코드가 같다. 필드에는 차이가 남아 있다(미결 6). 코드에만 있는 `GET /health` 는 운영 헬스체크라 계약에 넣지 않는다 | 9경로 · 10 operation · OpenAPI 3.1.0 · `info.version 3.7.0` |
 | [server-agent.md](server-agent.md) | 외부 에이전트 → server `/mcp` (MCP 도구) · OAuth 2.1 인가 서버(늘 켜짐) | heymoa-server | **server 코드의 도구 정의가 원본** — 에이전트는 `tools/list` 를 읽고, 이 문서는 요약이다([ADR-0024](../adr/0024-mcp-stateless-servlet.md)). OAuth 는 [ADR-0025](../adr/0025-agent-oauth-spring-authorization-server.md) | 🟢 server `dev` 도구 정의와 대조함 | 도구 17 · 쓰기 2(할 일만, 연결이 허용할 때) |
 | [agent-chat-flow.md](agent-chat-flow.md) | web → server → ai 채팅 루프 | 공동 | **수기 서술** — 계약이 아니라 흐름·경계 규칙 요약 | 🟢 구현 반영됨 | 시퀀스 3종 + 경계 규칙 표 |
 | `examples/approval-cards.json` | 채팅 `tool_approval_request.card` 예시 | heymoa-ai (카드 빌더) | **수기 예시** — `asyncapi-web-server.yml` 이 본문에서 가리킨다 | 🟢 ai 시험(`tests/unit/infrastructure/tools/test_approval_card_examples.py`)이 docs 에서 읽어 빌더 출력과 비교한다. server 사본 `core/src/testFixtures/resources/contracts/approval-cards.json` 은 바이트 동일. web 사본 `lib/chat/approval-cards.example.json` 은 낡음(미결 8) | 카드 20장 |
-| `heymoa-web/openapi3.yml` (구현 레포) | web이 코드 생성에 쓰는 사본 | heymoa-web | **미러** — `openapi3-server.yml`에서 `scripts/sync-openapi.mjs` 가 만든다(§3) | 🟢 web `dev` 사본이 server `dev` `a105bf0ad` 기준 미러에서 만든 것과 경로·operation·schema 단위로 같다 | 94경로 · 120 operation · 128 schema |
+| `heymoa-web/openapi3.yml` (구현 레포) | web이 코드 생성에 쓰는 사본 | heymoa-web | **미러** — `openapi3-server.yml`에서 `scripts/sync-openapi.mjs` 가 만든다(§3) | 🟢 web `main` `1e2c02b8` 의 사본이 server `dev` `d0b3e8df` 기준 미러에서 만든 것과 경로·operation·schema 단위로 같다 | 107경로 · 133 operation · 140 schema |
 
 **`asyncapi-web-server.yml`이 합본인 것이 여기서 가장 헷갈리는 지점이다.** 같은 파일 안에서
 전사·노트 토픽 STOMP 구간은 **미러**(고치면 덮인다), 채팅 SSE 구간은 **원본**(여기서 고쳐야
