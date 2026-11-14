@@ -154,3 +154,312 @@ sequenceDiagram
 - [ ] 짝 검사에서 callback 의 `meetingLinks`·`agendaLinks` 가 프로젝트 회의 간 연결 조회에 끝점 본문과 함께 나온다
 - [ ] 재분석하면 그 노트에서 나가는 연결이 새 결과로 바뀌고 옛 연결이 조회에 남지 않는다(짝 검사)
 - [ ] 개념 요약 교체 뒤 채팅의 프로젝트 질문이 내부 회의 간 연결 조회로 답하고, `project_knowledge_summary` 도구가 목록에 없다
+
+---
+
+## Linear 원문 보존 (2026-11-14)
+
+갱신: 2026-11-14
+
+[PRD](../../prd.md) · [Linear 원본](https://linear.app/minswon/issue/APP-827/회의-간-연결-후보검증-2단계-닫음바꿈이어짐-안건-이어짐-ai)
+
+삭제 전 조회한 기록이다. 원문의 완료 주장·수치·설계가 현재에도 유효한지는 미확인이다. 서식과 사용자 정의 태그를 유지하기 위해 원문을 코드 블록에 보존했다. 첨부는 링크와 메타데이터만 보존하며 파일 자체·외부 링크 대상·전체 편집 이력은 보존하지 않았다.
+
+### Linear 이슈 본문 원문
+
+```markdown
+## 배경
+
+<issue id="6f0f9819-4274-4a7f-9a78-d967f51f7969" label="APP-1054" href="https://linear.app/minswon/issue/APP-1054/실시간-안건-주기-확정과-회의-뒤-소속-기반-확정-ai" />가 회의 중에 안건을 만들고 회의 뒤 최종 요약에서 확정합니다. 이 이슈는 그 확정 안건과 명제를 입력으로 받아 지난 회의와 잇습니다. 지금은 회의 뒤 분석이 같은 프로젝트의 지난 회의와 이번 회의를 잇지 못해서, 사용자는 지난 결정이 바뀌었는지나 지난 할 일이 끝났는지를 직접 찾아야 합니다. 10-06\~10-10 실험(teacher gpt-6-sol · student gpt-6-luna · 판정 Sonnet)에서 후보·검증 2단계 구조에 luna 추론 강도 medium을 쓰는 구성이 가장 안정적이었습니다. 이 구성은 기준선보다 쓸모 있는 연결이 많고(회의 93개 부호 검정 p=0.001), 맞는 연결을 버리는 일은 적었습니다(p=0.02). 이 이슈가 끝나면 회의 뒤 분석 결과에 지난 명제와의 연결과 지난 안건과의 이어짐이 함께 실려 서버로 갑니다.
+
+## 하는 것
+
+- [ ] 명제 간 연결: 후보(≤10)를 뽑고 검증(≤5)하는 2단계. 모델은 gpt-6-luna medium이고, 회의당 호출은 최대 15회입니다
+- [ ] 관계는 세 갈래로 냅니다
+  * 닫음: 완료·해결
+  * 바꿈: 대체·취소. 충돌로 표시합니다
+  * 이어짐: 승계·보강·의존·재언급
+- [ ] 코드 관문
+  * 관계마다 필수 조건을 둡니다(닫음 정의 정리)
+  * 지난 **결정**에 붙은 완료는 승계로 바꿉니다. 결정은 구현돼도 계속 유효하기 때문입니다(10-10 사용자 결정)
+- [ ] 화면에 보낼 것만 냅니다
+  * 항목 단위: 강한 관계(닫음·바꿈)와 승계·보강
+  * 의존: 안건 단위로만
+  * 재언급: 내지 않음
+- [ ] 회의 간 안건 연결: <issue id="6f0f9819-4274-4a7f-9a78-d967f51f7969" label="APP-1054" href="https://linear.app/minswon/issue/APP-1054/실시간-안건-주기-확정과-회의-뒤-소속-기반-확정-ai" />가 최종 요약에서 확정한 안건을 입력으로 씁니다. 앞 회의 안건 섹션 전부(또는 상위 10개)를 한 호출에 넣고 「이어짐/없음」 두 등급으로 판정합니다. 위아래(상위·하위)는 두지 않습니다
+- [ ] 계측: 호출 수·지연·토큰, 관계 종류별 개수
+
+## 안 하는 것
+
+* 대주제(안건을 다시 묶는 층): 판정자끼리도 위아래에 합의하지 못했고, 다시 묶을 때마다 묶음의 약 3분의 1이 흩어졌습니다. 화면 기획이 대주제를 요구할 때 따로 엽니다
+* 실시간 안건 확정·소속과 회의 뒤 안건 확정 교체: <issue id="6f0f9819-4274-4a7f-9a78-d967f51f7969" label="APP-1054" href="https://linear.app/minswon/issue/APP-1054/실시간-안건-주기-확정과-회의-뒤-소속-기반-확정-ai" />. 안건에 안 붙은 명제는 안건 단위 연결에서 빠지고, 항목 단위 연결은 그대로 냅니다
+* 실시간 분류기가 질문이 아닌 문장을 QUESTION으로 잘못 분류하는 문제: 실시간 분류 쪽 몫입니다
+
+## 완료 기준
+
+- [ ] 실험 셋 재생에서 기준선(luna low) 대비 쓸모 있는 연결과 오탈락의 부호 검정 결과가 실험과 같은 방향으로 나옵니다
+- [ ] 운영 회의에 심은 강한 관계·충돌을 90% 이상 잡습니다(실험: 강한 관계 48건 중 47, 충돌 32건 중 32)
+- [ ] 회의당 호출 ≤ 15
+- [ ] 지난 결정 위의 완료가 원장에 남지 않는 것을 테스트로 확인합니다
+
+## 위험과 열린 질문
+
+* 강한 관계 오류율은 운영 약 12%·AMI 약 22%로, 목표 5%에 미달합니다. 남은 오류는 판정자가 경계 쌍을 회차마다 다르게 채점하는 몫과 아래 정의 공백입니다. 화면에서 강한 관계는 근거와 되돌리기를 함께 보여 줍니다(<issue id="57a5ead0-d136-40e6-9f1a-93cec207496b" label="APP-926" href="https://linear.app/minswon/issue/APP-926/회의-간-연결-보기-검토-화면의-지난-회의-연결-프로젝트-회의-흐름-web" />)
+* **결정 대기**: 「일부만 바꾸고 나머지는 유지한 결정」을 바꿈(대체, 충돌)으로 볼지 이어짐(보강)으로 볼지 정해야 합니다. AMI 충돌 오류의 대부분이 여기서 나옵니다
+* **결정 대기**: 확인용 운영 회의 5개를 열어 마지막 측정을 할지 정해야 합니다
+
+---
+
+* 선행: <issue id="6f0f9819-4274-4a7f-9a78-d967f51f7969" label="APP-1054" href="https://linear.app/minswon/issue/APP-1054/실시간-안건-주기-확정과-회의-뒤-소속-기반-확정-ai" />(확정 안건), <issue id="abdb1811-7284-46c0-86ab-f26822d5289c" label="APP-925" href="https://linear.app/minswon/issue/APP-925/회의-간-연결-도메인-앞선-회의-명제-끝점-연결-단위-거절-프로젝트-조회-server" />(받는 계약)
+* 실험: 브랜치 `exp/cross-meeting-links`(태그 `exp/cross-meeting-links-1010`), 결론 보드 `50-실험-현황/09-결론-1500`
+* 구현 브랜치: `feat/app-827/cross-meeting-links`
+```
+
+### Linear 댓글 원문
+
+#### 댓글 101afc15-6029-4ebe-88e9-d9b4d6d67da7
+
+```json
+{
+  "id": "101afc15-6029-4ebe-88e9-d9b4d6d67da7",
+  "attachments": [],
+  "createdAt": "2026-10-12T03:23:08.373Z",
+  "updatedAt": "2026-10-12T03:23:08.323Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+① 착수
+
+구현을 시작합니다.
+
+- plan: `docs/issues/APP-827-cross-meeting-links/plan.md` @ 2c808ff0 (브랜치 `feat/app-827/cross-meeting-links`)
+- spec: docs `docs/app-827/cross-meeting-links` @ 6c3fd66
+
+| 단계 | 언제 |
+|---|---|
+| 1 앞선 노트 받기 · 2 관계 규칙 · 3 호출 자리·지시문 · 4 명제 간 연결 · 5 안건 이어짐 · 7 채팅 도구 교체 · 8 개념 요약 lane 삭제 | 지금 (APP-1054를 기다리지 않습니다) |
+| 6 RELATIONS 에 싣기 | APP-1054가 PRO-36에 들어온 뒤 |
+
+참고: 웹은 연결을 기호 대신 문장으로 보이기로 했고, `agendaLinks`는 계속 씁니다.
+```
+
+#### 댓글 255437c8-bb46-4a31-9e3c-b1330b288b31
+
+```json
+{
+  "id": "255437c8-bb46-4a31-9e3c-b1330b288b31",
+  "attachments": [],
+  "createdAt": "2026-10-12T00:27:13.169Z",
+  "updatedAt": "2026-10-12T00:27:13.127Z",
+  "parentId": null,
+  "resolvedAt": null,
+  "quotedText": null,
+  "author": {
+    "id": "3977c146-6f60-4340-89c5-9d1331c41711",
+    "name": "이민형"
+  },
+  "onBehalfOf": null
+}
+```
+
+```markdown
+설계를 확정했습니다. spec: `docs/app-827/cross-meeting-links` @ 5a80eab
+
+**정한 것**
+- 명제 간 연결은 후보·검증 2단계로 냅니다. 연결 여부는 검증 답을 보고 코드가 정합니다. 지난 결정 위의 완료는 승계로 바꿉니다.
+- 안건 이어짐은 지난 노트 callback sections의 `topicId`끼리 잇습니다. 판정은 「이어짐/없음」 두 가지뿐이고 위아래(상위·하위)는 두지 않습니다.
+- 계약(서버 세션과 합의)
+  - 앞선 노트는 분석 요청의 `inputs.priorNotes`로 받습니다. 지난 노트의 sections에서 만듭니다.
+  - 연결은 callback `RELATIONS`에만 싣습니다(`meetingLinks`는 kind 7종, `agendaLinks`). 별도 원장, 연결 단위 거절, 되돌리기는 없습니다. 고칠 때는 재분석으로 교체합니다.
+  - 서버는 이번 노트 명제(source)만 범위를 검사합니다. 연결이 가리키는 지난 명제(target)는 조회할 때 그 프로젝트에서 찾지 못하면 내보내지 않습니다.
+  - 조회는 `GET /v1/projects/{projectId}/relations`와 `/internal/v1/…`(채팅용)입니다.
+- 개념 요약은 이 연결로 대신합니다. 같은 릴리스에서 코드만 지우고, 테이블은 남깁니다(마이그레이션 0).
+
+**일부러 안 한 것**: 대주제 층, 강한 관계 틀림을 5% 미만으로 줄이는 개선(인터페이스를 고정하고 병렬 개발한 뒤 성능 개선 때 함), 인프라(큐·IAM) 삭제
+
+**남은 결정**
+- 일부만 바꾼 결정을 바꿈과 이어짐 중 어디로 볼지
+- 확인용 운영 회의 5개를 열어 마지막 측정을 할지
+- 주제 제목을 검색 색인에 넣을지(APP-1054와 함께 정함)
+
+다음은 `/moa:plan APP-827`입니다. 착수는 APP-1054·APP-925 뒤입니다.
+```
+
+### Linear 이슈 메타데이터와 관계
+
+```json
+{
+  "id": "APP-827",
+  "uuid": "7c0a9c4c-ee8b-49c5-b74b-ae82f6b15e1c",
+  "title": "회의 간 연결 — 후보·검증 2단계 · 닫음/바꿈/이어짐 · 안건 이어짐 (ai)",
+  "priority": {
+    "value": 2,
+    "name": "High"
+  },
+  "url": "https://linear.app/minswon/issue/APP-827/회의-간-연결-후보검증-2단계-닫음바꿈이어짐-안건-이어짐-ai",
+  "gitBranchName": "feature/app-827-회의-간-연결-후보검증-2단계",
+  "createdAt": "2026-10-01T17:27:26.498Z",
+  "updatedAt": "2026-10-24T08:58:35.662Z",
+  "archivedAt": null,
+  "completedAt": "2026-10-12T05:37:38.844Z",
+  "startedAt": "2026-10-12T00:50:46.808Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+    "heymoa-ai",
+    "Feature"
+  ],
+  "attachments": [
+    {
+      "id": "38eba5bf-d37d-4972-ba78-46ded1e3654e",
+      "title": "[APP-827] 회의 간 연결 ai 계약과 spec",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/docs/pull/214"
+    },
+    {
+      "id": "55a235ff-df3b-42b7-bafc-c3d9284f68c2",
+      "title": "[APP-827] 회의 간 연결 판정과 회의 뒤 요약 정리",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-ai/pull/268"
+    },
+    {
+      "id": "b4c80181-00b7-456b-b8f0-e792486cd8f8",
+      "title": "[APP-827] 회의 간 연결 연구 보고서 정정",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-ai/pull/267"
+    },
+    {
+      "id": "66f4804b-2c0d-4a13-b379-93638f19c5fa",
+      "title": "[APP-827] 회의 간 연결 실험 연구 보고서",
+      "subtitle": null,
+      "url": "https://github.com/team-minswon/heymoa-ai/pull/263"
+    }
+  ],
+  "documents": [],
+  "stateHistory": [
+    {
+      "state": {
+        "id": "1a84957b-42f3-41b0-a825-cb56849ce7b3",
+        "name": "Backlog",
+        "type": "backlog"
+      },
+      "startedAt": "2026-10-01T17:27:26.498Z",
+      "endedAt": "2026-10-12T00:50:46.833Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-12T00:50:46.833Z",
+      "endedAt": "2026-10-12T00:50:58.414Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-12T00:50:58.414Z",
+      "endedAt": "2026-10-12T03:23:07.376Z"
+    },
+    {
+      "state": {
+        "id": "8ec8ad64-2bce-4301-b1b2-045fe3e6e0e9",
+        "name": "In Progress",
+        "type": "started"
+      },
+      "startedAt": "2026-10-12T03:23:07.376Z",
+      "endedAt": "2026-10-12T05:37:38.867Z"
+    },
+    {
+      "state": {
+        "id": "04041e59-5a13-4241-913b-7cb4f6b45a71",
+        "name": "Done",
+        "type": "completed"
+      },
+      "startedAt": "2026-10-12T05:37:38.867Z",
+      "endedAt": null
+    }
+  ],
+  "createdBy": "이민형",
+  "createdById": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "assignee": "이민형",
+  "assigneeId": "3977c146-6f60-4340-89c5-9d1331c41711",
+  "project": "[PRO-36] 회의 간 연결",
+  "projectId": "0cd72f77-95d1-4e57-bbdf-e08d7eba6ef4",
+  "team": "App",
+  "teamId": "bfbeed8f-6d5a-4f20-ace1-9465dfd9e139",
+  "cycleId": "f09e9835-8f5f-4b1f-8fce-05bfd7f1139c",
+  "relations": {
+    "blocks": [],
+    "blockedBy": [
+      {
+        "id": "APP-925",
+        "title": "안건 정본과 회의 간 연결을 서버가 받거나 보여 줄 자리가 없습니다 (server)"
+      },
+      {
+        "id": "APP-601",
+        "title": "회의 관계 단일 어휘와 회의 뒤 다듬기"
+      }
+    ],
+    "relatedTo": [
+      {
+        "id": "APP-604",
+        "title": "회의 뒤 최종 요약 재구성 — 제목감 헤드라인 · 회의록 정리 · 안건 요약 간소화 · 회의 안 안건 연결 · 화자 분리 뒤 충돌 판정 · 병렬 구조"
+      },
+      {
+        "id": "APP-773",
+        "title": "실시간 명제 분류의 추출·정밀 판정 2단계화"
+      },
+      {
+        "id": "APP-921",
+        "title": "회의 뒤 분석 요약 먼저 받기 · 두 요청 · 회의 중 관계 서버 원장 · 승인 지식 변경분 조회 (server)"
+      },
+      {
+        "id": "APP-922",
+        "title": "회의 뒤 분석을 요약 먼저 · 화자 분리 뒤 담당으로 나눠 실행 (ai)"
+      }
+    ],
+    "duplicateOf": null
+  }
+}
+```
+
+### 선정 당시 프로젝트·상위 이슈
+
+```json
+{
+  "id": "APP-827",
+  "uuid": "7c0a9c4c-ee8b-49c5-b74b-ae82f6b15e1c",
+  "title": "회의 간 연결 — 후보·검증 2단계 · 닫음/바꿈/이어짐 · 안건 이어짐 (ai)",
+  "priority": {
+    "value": 2,
+    "name": "High"
+  },
+  "status": "Done",
+  "statusType": "completed",
+  "project": "[PRO-36] 회의 간 연결",
+  "projectId": "0cd72f77-95d1-4e57-bbdf-e08d7eba6ef4",
+  "parentId": null,
+  "createdAt": "2026-10-01T17:27:26.498Z",
+  "updatedAt": "2026-10-24T08:58:35.662Z",
+  "url": "https://linear.app/minswon/issue/APP-827/회의-간-연결-후보검증-2단계-닫음바꿈이어짐-안건-이어짐-ai"
+}
+```
