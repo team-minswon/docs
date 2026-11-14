@@ -1,6 +1,6 @@
 # web ↔ server 인터페이스
 
-> 갱신일 **2026-11-01** · 기준: [openapi3-server.yml](specs/openapi3-server.yml) · [asyncapi-web-server.yml](specs/asyncapi-web-server.yml)
+> 갱신일 **2026-11-14** · 기준: [openapi3-server.yml](specs/openapi3-server.yml) · [asyncapi-web-server.yml](specs/asyncapi-web-server.yml)
 > 공통 규칙(인증·오류·식별자·시간)은 [common-conventions.md](common-conventions.md)에 있다. 여기서 반복하지 않는다.
 > 스키마·필드·enum 값은 위 계약 파일이 정본이다. **이 문서는 방향과 경계만 적는다.**
 
@@ -36,7 +36,7 @@ flowchart LR
 ### 2. ① REST
 
 - **규모:** 계약 정본과 web 사본의 경로·operation·schema 수는 [README.md](README.md) §1 표가 진다. web이 쓰는 표면은 `/internal/**`과 그 경로만 쓰는 schema를 뺀 것이다.
-- **인증:** 세 프로토콜 모두 같은 HttpOnly 쿠키를 탄다. web은 401을 받으면 `/v1/auth/refresh` 후 **1회만** 재시도하고, SSR 경로는 렌더 전에 미들웨어가 갱신한다.
+- **인증:** REST·SSE 는 같은 HttpOnly 쿠키(`access_token`)를 탄다. STOMP 는 연결 직전 `POST /v1/realtime/tickets` 로 받은 연결 티켓(수명 30초)을 `?ticket=` 에 붙이고, 티켓이 없으면 같은 쿠키로 인증한다(이행 경로). web은 401을 받으면 `/v1/auth/refresh` 후 **1회만** 재시도하고, SSR 경로는 렌더 전에 미들웨어가 갱신한다.
 - **봉투:** 성공·실패 모두 `AppResponse`. 값은 계약 파일이 정본이다.
 
 #### 회의 상태·시간 snapshot
@@ -113,9 +113,9 @@ web은 네 필드가 다 있으면 노트 상세·목록 캐시에 바로 반영
 
 ```mermaid
 flowchart TB
-    C["contracts/openapi3-server.yml"] -->|"scripts/sync-openapi.mjs<br/>/internal · internalToken · 미도달 schema 제거"| M["heymoa-web/openapi3.yml"]
+    C["contracts/specs/openapi3-server.yml"] -->|"scripts/sync-openapi.mjs<br/>/internal · internalToken · 미도달 schema 제거"| M["heymoa-web/openapi3.yml"]
     M -->|"pnpm orval"| GEN["lib/api/generated/**<br/>훅 · 모델 · MSW · faker"]
-    A["contracts/asyncapi-web-server.yml"] -.->|"코드 생성 없음<br/>수기 구현이 계약을 따른다"| HAND["lib/api/sse.ts<br/>lib/transcription/**"]
+    A["contracts/specs/asyncapi-web-server.yml"] -.->|"코드 생성 없음<br/>수기 구현이 계약을 따른다"| HAND["lib/api/sse.ts<br/>lib/transcription/**"]
     GEN --> USE["화면"]
     HAND --> USE
 ```
