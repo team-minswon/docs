@@ -12136,6 +12136,122 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       security:
       - accessCookie: []
+  /v1/admin/workspaces/usage:
+    get:
+      tags:
+      - "Admin"
+      summary: "워크스페이스별 녹음 사용량과 참여자(운영자)"
+      description: "삭제 중이 아닌 워크스페이스를 생성 최신순으로 주고, 각 워크스페이스의 이번 기간 녹음 사용량과 참여자를 함께\
+        \ 준다. usage 는 멤버 화면의 GET /v1/workspaces/{workspaceId}/billing/usage 와 같은 계\
+        산이다. 로그인 사용자의 이메일이 운영자 목록(operator.emails)에 없으면 이 서버에 없는 경로와 같은 404(NOT_FOUND)다\
+        ."
+      operationId: "listAdminWorkspaceUsage"
+      parameters:
+      - name: "afterCreatedAt"
+        in: "query"
+        description: "이 생성 시각보다 **먼저** 만들어진 워크스페이스부터. afterId 와 함께 보낸다"
+        required: false
+        schema:
+          type: "string"
+          description: "이 생성 시각보다 **먼저** 만들어진 워크스페이스부터. afterId 와 함께 보낸다"
+          nullable: false
+          format: "date-time"
+      - name: "afterId"
+        in: "query"
+        description: "커서의 짝. 같은 생성 시각 안에서 이 id 보다 작은 것부터"
+        required: false
+        schema:
+          type: "string"
+          description: "커서의 짝. 같은 생성 시각 안에서 이 id 보다 작은 것부터"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+      - name: "limit"
+        in: "query"
+        description: "쪽당 항목 수. 없으면 100"
+        required: false
+        schema:
+          type: "string"
+          description: "쪽당 항목 수. 없으면 100"
+          nullable: false
+          minimum: 1
+          maximum: 500
+        example: 100
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminWorkspaceUsageListResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      workspaces:
+                      - workspaceId: "0HZX2K7M9Q4AD"
+                        name: "제품 팀"
+                        createdAt: "2026-07-14T01:02:03Z"
+                        usage:
+                          enforced: true
+                          periodKind: "FREE"
+                          periodStart: "2026-10-31T15:00:00Z"
+                          periodEnd: "2026-11-30T15:00:00Z"
+                          unlimited: false
+                          sampleRate: 16000
+                          allowanceSamples: 1152000000
+                          usedSamples: 43200000
+                          recordingInProgress: true
+                          remainingSamples: 1108800000
+                          allowanceMinutes: 1200
+                          usedMinutes: 45
+                          remainingMinutes: 1155
+                        members:
+                        - userId: "0HZX2K7M9Q4AM"
+                          name: "홍길동"
+                          email: "hong@example.com"
+                          role: "ADMIN"
+                          joinedAt: "2026-07-14T01:02:03Z"
+                      hasMore: true
+                      nextCreatedAt: "2026-07-14T01:02:03Z"
+                      nextId: "0HZX2K7M9Q4AD"
+                    error: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOT_FOUND"
+                      message: "요청한 내용을 찾을 수 없습니다."
+                      details: null
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details:
+                      - field: "limit"
+                        message: "500 이하여야 합니다."
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
   /v1/agent-chats/{chatId}/messages:
     get:
       tags:
@@ -22738,6 +22854,216 @@ components:
                     description: "가입 이메일"
                     nullable: false
                     example: "hong@example.com"
+              nullable: false
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    AdminWorkspaceUsageListResponse:
+      title: "AdminWorkspaceUsageListResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "hasMore"
+          - "nextCreatedAt"
+          - "nextId"
+          - "workspaces"
+          type: "object"
+          properties:
+            nextId:
+              type: "string"
+              description: "다음 쪽 커서(afterId). 다음 쪽이 없으면 null"
+              nullable: true
+              example: "0HZX2K7M9Q4AD"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+            nextCreatedAt:
+              type: "string"
+              description: "다음 쪽 커서(afterCreatedAt). 다음 쪽이 없으면 null"
+              nullable: true
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
+            hasMore:
+              type: "boolean"
+              description: "다음 쪽이 있는가"
+              nullable: false
+              example: true
+            workspaces:
+              type: "array"
+              description: "워크스페이스 목록. 생성 최신순 한 쪽. 삭제 중인 워크스페이스는 없다"
+              items:
+                required:
+                - "createdAt"
+                - "members"
+                - "name"
+                - "usage"
+                - "workspaceId"
+                type: "object"
+                properties:
+                  createdAt:
+                    type: "string"
+                    description: "워크스페이스 생성 시각"
+                    nullable: false
+                    example: "2026-07-14T01:02:03Z"
+                    format: "date-time"
+                  members:
+                    type: "array"
+                    description: "참여자 목록. 참여 순. 탈퇴한 사용자는 없다"
+                    items:
+                      required:
+                      - "email"
+                      - "joinedAt"
+                      - "name"
+                      - "role"
+                      - "userId"
+                      type: "object"
+                      properties:
+                        role:
+                          type: "string"
+                          description: "워크스페이스 안의 역할"
+                          nullable: false
+                          example: "ADMIN"
+                          enum:
+                          - "ADMIN"
+                          - "MEMBER"
+                        joinedAt:
+                          type: "string"
+                          description: "워크스페이스 참여 시각"
+                          nullable: false
+                          example: "2026-07-14T01:02:03Z"
+                          format: "date-time"
+                        name:
+                          type: "string"
+                          description: "이름"
+                          nullable: false
+                          example: "홍길동"
+                        userId:
+                          type: "string"
+                          description: "사용자 식별자"
+                          nullable: false
+                          example: "0HZX2K7M9Q4AM"
+                          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                        email:
+                          type: "string"
+                          description: "가입 이메일"
+                          nullable: false
+                          example: "hong@example.com"
+                    nullable: false
+                  usage:
+                    required:
+                    - "allowanceMinutes"
+                    - "allowanceSamples"
+                    - "enforced"
+                    - "periodEnd"
+                    - "periodKind"
+                    - "periodStart"
+                    - "recordingInProgress"
+                    - "remainingMinutes"
+                    - "remainingSamples"
+                    - "sampleRate"
+                    - "unlimited"
+                    - "usedMinutes"
+                    - "usedSamples"
+                    type: "object"
+                    properties:
+                      enforced:
+                        type: "boolean"
+                        description: "사용량 집행 대상인가. false 면 나머지가 모두 null 이다"
+                        nullable: false
+                        example: true
+                      remainingMinutes:
+                        type: "number"
+                        description: "잔여의 분 환산(내림, 표시용)"
+                        nullable: true
+                        example: 1155
+                      unlimited:
+                        type: "boolean"
+                        description: "녹음 무제한인가(유료). true 면 제공량·잔여가 null 이다"
+                        nullable: true
+                        example: false
+                      allowanceMinutes:
+                        type: "number"
+                        description: "제공량의 분 환산(내림, 표시용)"
+                        nullable: true
+                        example: 1200
+                      usedMinutes:
+                        type: "number"
+                        description: "사용량의 분 환산(내림, 표시용)"
+                        nullable: true
+                        example: 45
+                      remainingSamples:
+                        type: "number"
+                        description: "새 녹음에 쓸 수 있는 잔여(0 이상). 무제한이면 null. 단위는 16kHz\
+                          \ 샘플"
+                        nullable: true
+                        example: 1108800000
+                      sampleRate:
+                        type: "number"
+                        description: "아래 *Samples 의 단위(초당 샘플 수)"
+                        nullable: true
+                        example: 16000
+                      periodKind:
+                        type: "string"
+                        description: "기간의 종류. FREE 는 달력월(Asia/Seoul) 한도, PAID 는 유료\
+                          \ 구독 기간(무제한)"
+                        nullable: true
+                        example: "FREE"
+                        enum:
+                        - "FREE"
+                        - "PAID"
+                      usedSamples:
+                        type: "number"
+                        description: "봉인된 실제 녹음 길이의 합. 제공량을 넘을 수 있다. 단위는 16kHz 샘플"
+                        nullable: true
+                        example: 43200000
+                      recordingInProgress:
+                        type: "boolean"
+                        description: "이 워크스페이스에 아직 닫히지 않은 녹음이 있는가"
+                        nullable: true
+                        example: true
+                      periodStart:
+                        type: "string"
+                        description: "기간 시작(포함)"
+                        nullable: true
+                        example: "2026-07-14T01:02:03Z"
+                        format: "date-time"
+                      allowanceSamples:
+                        type: "number"
+                        description: "이번 기간 제공량. 무제한이면 null. 단위는 16kHz 샘플"
+                        nullable: true
+                        example: 1152000000
+                      periodEnd:
+                        type: "string"
+                        description: "기간 끝(제외)"
+                        nullable: true
+                        example: "2026-07-14T01:02:03Z"
+                        format: "date-time"
+                    description: "이번 기간 녹음 사용량. GET /v1/workspaces/{workspaceId}/billing/usage\
+                      \ 와 같은 계산·같은 모양이다"
+                    nullable: false
+                  name:
+                    type: "string"
+                    description: "워크스페이스 이름"
+                    nullable: false
+                    example: "제품 팀"
+                  workspaceId:
+                    type: "string"
+                    description: "워크스페이스 식별자"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AD"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
               nullable: false
           description: "성공 응답 데이터"
           nullable: false
