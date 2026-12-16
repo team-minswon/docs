@@ -21561,6 +21561,188 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       security:
       - accessCookie: []
+  /v1/workspaces/{workspaceId}/projects/{projectId}/decisions:
+    get:
+      tags:
+      - "Projects"
+      summary: "결정 목록 조회"
+      description: "프로젝트의 결정을 ID 오름차순으로 조회한다. 회의에서 승인한 결정과 직접 만든 결정이 함께 나온다."
+      operationId: "getProjectDecisions"
+      parameters:
+      - name: "workspaceId"
+        in: "path"
+        description: "워크스페이스의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "워크스페이스의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AD"
+      - name: "projectId"
+        in: "path"
+        description: "프로젝트의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "프로젝트의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AE"
+      - name: "currentOnly"
+        in: "query"
+        description: "유효한 결정만 준다. false 면 끝난 결정도 함께 준다. 기본 true"
+        required: false
+        schema:
+          type: "string"
+          description: "유효한 결정만 준다. false 면 끝난 결정도 함께 준다. 기본 true"
+          nullable: false
+        example: false
+      - name: "afterId"
+        in: "query"
+        description: "이 결정 다음부터 준다. 앞쪽 응답의 nextId"
+        required: false
+        schema:
+          type: "string"
+          description: "이 결정 다음부터 준다. 앞쪽 응답의 nextId"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0K9GVJT2C4Q21"
+      - name: "limit"
+        in: "query"
+        description: "한 쪽 크기. 기본 50"
+        required: false
+        schema:
+          type: "string"
+          description: "한 쪽 크기. 기본 50"
+          nullable: false
+          minimum: 1
+          maximum: 100
+        example: 20
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDecisionListResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      decisions:
+                      - decisionId: "0K9GVJT2C4Q21"
+                        revision: 2
+                        content: "월 결제만 먼저 연다"
+                        current: false
+                        edited: true
+                        createdBy: "0HZX2K7M9Q4AC"
+                        decidedAt: "2026-07-14T01:02:03Z"
+                        note:
+                          noteId: "0HZX2K7M9Q4AF"
+                          title: "결제 회의"
+                        end:
+                          endedAt: "2026-07-14T01:02:03Z"
+                          endedBy: "0HZX2K7M9Q4AC"
+                          reason: "요금제를 다시 정하기로 했다"
+                          note:
+                            noteId: "0HZX2K7M9Q4AF"
+                            title: "결제 회의"
+                          supersededBy:
+                            decisionId: "0HZX2K7M9Q4AN"
+                            content: "연간 결제는 다음 분기에 연다"
+                      hasMore: true
+                      nextId: "0K9GVJT2C4Q21"
+                    error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+    post:
+      tags:
+      - "Projects"
+      summary: "결정 생성"
+      description: "워크스페이스 멤버가 회의 없이 프로젝트에 결정을 만든다. 프로젝트 승인 판이 오른다."
+      operationId: "createProjectDecision"
+      parameters:
+      - name: "workspaceId"
+        in: "path"
+        description: "워크스페이스의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "워크스페이스의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AD"
+      - name: "projectId"
+        in: "path"
+        description: "프로젝트의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "프로젝트의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AE"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProjectDecisionRequest"
+            examples:
+              createProjectDecision_BAD_REQUEST:
+                value:
+                  content: " "
+              createProjectDecision_Success:
+                value:
+                  content: "월 결제만 먼저 연다"
+      responses:
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details:
+                      - field: "content"
+                        message: "비울 수 없습니다."
+        "201":
+          description: "생성 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDecisionResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      decisionId: "0K9GVJT2C4Q21"
+                      revision: 2
+                      content: "월 결제만 먼저 연다"
+                      current: true
+                      edited: true
+                      createdBy: "0HZX2K7M9Q4AC"
+                      decidedAt: "2026-07-14T01:02:03Z"
+                      note:
+                        noteId: "0HZX2K7M9Q4AF"
+                        title: "결제 회의"
+                      end: null
+                    error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
   /v1/workspaces/{workspaceId}/projects/{projectId}/tasks:
     get:
       tags:
@@ -22125,6 +22307,250 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       security:
       - accessCookie: []
+  /v1/workspaces/{workspaceId}/projects/{projectId}/decisions/{decisionId}:
+    get:
+      tags:
+      - "Projects"
+      summary: "결정 상세 조회"
+      description: "결정 하나와 근거 발화, 관계, 이 결정이 대체한 이전 결정을 조회한다."
+      operationId: "getProjectDecision"
+      parameters:
+      - name: "workspaceId"
+        in: "path"
+        description: "워크스페이스의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "워크스페이스의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AD"
+      - name: "projectId"
+        in: "path"
+        description: "프로젝트의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "프로젝트의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AE"
+      - name: "decisionId"
+        in: "path"
+        description: "결정의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "결정의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0K9GVJT2C4Q21"
+      responses:
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOT_FOUND"
+                      message: "요청한 내용을 찾을 수 없습니다."
+                      details: null
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDecisionDetailResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      decision:
+                        decisionId: "0K9GVJT2C4Q21"
+                        revision: 2
+                        content: "월 결제만 먼저 연다"
+                        current: false
+                        edited: true
+                        createdBy: "0HZX2K7M9Q4AC"
+                        decidedAt: "2026-07-14T01:02:03Z"
+                        note:
+                          noteId: "0HZX2K7M9Q4AF"
+                          title: "결제 회의"
+                        end:
+                          endedAt: "2026-07-14T01:02:03Z"
+                          endedBy: "0HZX2K7M9Q4AC"
+                          reason: "요금제를 다시 정하기로 했다"
+                          note:
+                            noteId: "0HZX2K7M9Q4AF"
+                            title: "결제 회의"
+                          supersededBy:
+                            decisionId: "0HZX2K7M9Q4AN"
+                            content: "연간 결제는 다음 분기에 연다"
+                      supersedes:
+                      - decisionId: "0HZX2K7M9Q4AN"
+                        content: "연간 결제는 다음 분기에 연다"
+                      relations:
+                      - relationId: "0K9GVJT2C4Q21"
+                        kind: "DEPENDS_ON"
+                        label: "의존"
+                        reason: "결제 방식이 정해져야 한다"
+                        current: false
+                        outgoing: true
+                        itemId: "0HZX2K7M9Q4AN"
+                        itemKind: "ISSUE"
+                        itemContent: "환불 기준이 없다"
+                      evidence:
+                      - segmentId: "0K9GVJT2C4Q21"
+                        noteId: "0HZX2K7M9Q4AF"
+                        text: "월 결제만 먼저 열죠"
+                        atMs: 61000
+                    error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+    put:
+      tags:
+      - "Projects"
+      summary: "결정 수정"
+      description: "결정 내용을 바꾼다. 읽은 판이 낡았거나 이미 끝난 결정이면 409 이고, 내용이 같으면 판이 오르지 않는다.\
+        \ 회의 기록은 바뀌지 않는다."
+      operationId: "updateProjectDecision"
+      parameters:
+      - name: "workspaceId"
+        in: "path"
+        description: "워크스페이스의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "워크스페이스의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AD"
+      - name: "projectId"
+        in: "path"
+        description: "프로젝트의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "프로젝트의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AE"
+      - name: "decisionId"
+        in: "path"
+        description: "결정의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "결정의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0K9GVJT2C4Q21"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProjectDecisionRequest"
+            examples:
+              updateProjectDecision_BAD_REQUEST:
+                value:
+                  revision: 0
+                  content: "내용"
+              updateProjectDecision_NOT_FOUND:
+                value:
+                  revision: 2
+                  content: "월 결제만 먼저 연다"
+              updateProjectDecision_PROJECT_KNOWLEDGE_CONFLICT:
+                value:
+                  revision: 2
+                  content: "월 결제만 먼저 연다"
+              updateProjectDecision_Success:
+                value:
+                  revision: 2
+                  content: "월 결제만 먼저 연다"
+      responses:
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details:
+                      - field: "revision"
+                        message: "1 이상이어야 합니다."
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOT_FOUND"
+                      message: "요청한 내용을 찾을 수 없습니다."
+                      details: null
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                PROJECT_KNOWLEDGE_CONFLICT:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "PROJECT_KNOWLEDGE_CONFLICT"
+                      message: "프로젝트 승인 기준이 변경되었습니다. 다시 조회해 주세요."
+                      details: null
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDecisionResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      decisionId: "0K9GVJT2C4Q21"
+                      revision: 2
+                      content: "월 결제만 먼저 연다"
+                      current: true
+                      edited: true
+                      createdBy: "0HZX2K7M9Q4AC"
+                      decidedAt: "2026-07-14T01:02:03Z"
+                      note:
+                        noteId: "0HZX2K7M9Q4AF"
+                        title: "결제 회의"
+                      end: null
+                    error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
   /v1/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}:
     put:
       tags:
@@ -22278,6 +22704,360 @@ paths:
                         image: "https://cdn.example.com/avatars/hong.png"
                       due: "2026-09-18"
                       externalAgentChange: null
+                    error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/workspaces/{workspaceId}/projects/{projectId}/decisions/{decisionId}/end:
+    post:
+      tags:
+      - "Projects"
+      summary: "결정 종료"
+      description: "결정을 지우지 않고 끝낸다. 읽은 판이 낡았거나 이미 끝난 결정이면 409 다. 판은 오르지 않는다."
+      operationId: "endProjectDecision"
+      parameters:
+      - name: "workspaceId"
+        in: "path"
+        description: "워크스페이스의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "워크스페이스의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AD"
+      - name: "projectId"
+        in: "path"
+        description: "프로젝트의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "프로젝트의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AE"
+      - name: "decisionId"
+        in: "path"
+        description: "결정의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "결정의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0K9GVJT2C4Q21"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EndProjectDecisionRequest"
+            examples:
+              endProjectDecision_BAD_REQUEST:
+                value:
+                  revision: 2
+                  reason: " "
+              endProjectDecision_NOT_FOUND:
+                value:
+                  revision: 2
+                  reason: "요금제를 다시 정하기로 했다"
+              endProjectDecision_PROJECT_KNOWLEDGE_CONFLICT:
+                value:
+                  revision: 2
+                  reason: "요금제를 다시 정하기로 했다"
+              endProjectDecision_Success:
+                value:
+                  revision: 2
+                  reason: "요금제를 다시 정하기로 했다"
+      responses:
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details:
+                      - field: "reason"
+                        message: "비울 수 없습니다."
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOT_FOUND"
+                      message: "요청한 내용을 찾을 수 없습니다."
+                      details: null
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                PROJECT_KNOWLEDGE_CONFLICT:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "PROJECT_KNOWLEDGE_CONFLICT"
+                      message: "프로젝트 승인 기준이 변경되었습니다. 다시 조회해 주세요."
+                      details: null
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDecisionResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      decisionId: "0K9GVJT2C4Q21"
+                      revision: 2
+                      content: "월 결제만 먼저 연다"
+                      current: false
+                      edited: true
+                      createdBy: "0HZX2K7M9Q4AC"
+                      decidedAt: "2026-07-14T01:02:03Z"
+                      note:
+                        noteId: "0HZX2K7M9Q4AF"
+                        title: "결제 회의"
+                      end:
+                        endedAt: "2026-07-14T01:02:03Z"
+                        endedBy: "0HZX2K7M9Q4AC"
+                        reason: "요금제를 다시 정하기로 했다"
+                        note:
+                          noteId: "0HZX2K7M9Q4AF"
+                          title: "결제 회의"
+                        supersededBy:
+                          decisionId: "0HZX2K7M9Q4AN"
+                          content: "연간 결제는 다음 분기에 연다"
+                    error: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/workspaces/{workspaceId}/projects/{projectId}/decisions/{decisionId}/revisions:
+    get:
+      tags:
+      - "Projects"
+      summary: "결정 이력 조회"
+      description: "결정 내용의 판 이력을 판 오름차순으로 조회한다."
+      operationId: "getProjectDecisionRevisions"
+      parameters:
+      - name: "workspaceId"
+        in: "path"
+        description: "워크스페이스의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "워크스페이스의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AD"
+      - name: "projectId"
+        in: "path"
+        description: "프로젝트의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "프로젝트의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AE"
+      - name: "decisionId"
+        in: "path"
+        description: "결정의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "결정의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0K9GVJT2C4Q21"
+      responses:
+        "200":
+          description: "요청 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDecisionRevisionListResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      revisions:
+                      - revision: 2
+                        content: "월 결제만 먼저 연다"
+                        changedBy: "0HZX2K7M9Q4AC"
+                        changedAt: "2026-07-14T01:02:03Z"
+                    error: null
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOT_FOUND"
+                      message: "요청한 내용을 찾을 수 없습니다."
+                      details: null
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      security:
+      - accessCookie: []
+  /v1/workspaces/{workspaceId}/projects/{projectId}/decisions/{decisionId}/supersede:
+    post:
+      tags:
+      - "Projects"
+      summary: "결정 대체"
+      description: "새 결정을 만들고 이전 결정을 끝낸다. 새 결정을 응답한다. 읽은 판이 낡았거나 이미 끝난 결정이면 409 다."
+      operationId: "supersedeProjectDecision"
+      parameters:
+      - name: "workspaceId"
+        in: "path"
+        description: "워크스페이스의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "워크스페이스의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AD"
+      - name: "projectId"
+        in: "path"
+        description: "프로젝트의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "프로젝트의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0HZX2K7M9Q4AE"
+      - name: "decisionId"
+        in: "path"
+        description: "결정의 13자리 TSID"
+        required: true
+        schema:
+          type: "string"
+          description: "결정의 13자리 TSID"
+          nullable: false
+          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+        example: "0K9GVJT2C4Q21"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupersedeProjectDecisionRequest"
+            examples:
+              supersedeProjectDecision_BAD_REQUEST:
+                value:
+                  revision: 2
+                  content: " "
+              supersedeProjectDecision_NOT_FOUND:
+                value:
+                  revision: 2
+                  content: "월 결제만 먼저 연다"
+              supersedeProjectDecision_PROJECT_KNOWLEDGE_CONFLICT:
+                value:
+                  revision: 2
+                  content: "월 결제만 먼저 연다"
+              supersedeProjectDecision_Success:
+                value:
+                  revision: 2
+                  content: "월 결제만 먼저 연다"
+      responses:
+        "400":
+          description: "잘못된 요청"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                BAD_REQUEST:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "BAD_REQUEST"
+                      message: "잘못된 요청입니다."
+                      details:
+                      - field: "content"
+                        message: "비울 수 없습니다."
+        "404":
+          description: "요청한 리소스를 찾을 수 없음"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                NOT_FOUND:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "NOT_FOUND"
+                      message: "요청한 내용을 찾을 수 없습니다."
+                      details: null
+        "409":
+          description: "요청 상태 충돌"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppErrorResponse"
+              examples:
+                PROJECT_KNOWLEDGE_CONFLICT:
+                  value:
+                    success: false
+                    data: null
+                    error:
+                      code: "PROJECT_KNOWLEDGE_CONFLICT"
+                      message: "프로젝트 승인 기준이 변경되었습니다. 다시 조회해 주세요."
+                      details: null
+        "201":
+          description: "생성 성공"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDecisionResponse"
+              examples:
+                SUCCESS:
+                  value:
+                    success: true
+                    data:
+                      decisionId: "0K9GVJT2C4Q21"
+                      revision: 2
+                      content: "월 결제만 먼저 연다"
+                      current: true
+                      edited: true
+                      createdBy: "0HZX2K7M9Q4AC"
+                      decidedAt: "2026-07-14T01:02:03Z"
+                      note:
+                        noteId: "0HZX2K7M9Q4AF"
+                        title: "결제 회의"
+                      end: null
                     error: null
         "401":
           $ref: "#/components/responses/Unauthorized"
@@ -33078,6 +33858,18 @@ components:
           example: "녹음이 자꾸 끊겨요"
           minLength: 1
           maxLength: 1500
+    CreateProjectDecisionRequest:
+      title: "CreateProjectDecisionRequest"
+      required:
+      - "content"
+      type: "object"
+      properties:
+        content:
+          type: "string"
+          description: "결정 내용"
+          nullable: false
+          example: "월 결제만 먼저 연다"
+          minLength: 1
     CreateProjectTaskRequest:
       title: "CreateProjectTaskRequest"
       required:
@@ -33827,6 +34619,25 @@ components:
       - "SCREENED_PRECISION"
       - "UNPROCESSABLE"
       - "UNKNOWN"
+    EndProjectDecisionRequest:
+      title: "EndProjectDecisionRequest"
+      required:
+      - "reason"
+      - "revision"
+      type: "object"
+      properties:
+        reason:
+          type: "string"
+          description: "끝내는 사유"
+          nullable: false
+          example: "요금제를 다시 정하기로 했다"
+          minLength: 1
+        revision:
+          type: "number"
+          description: "읽은 판"
+          nullable: false
+          example: 2
+          minimum: 1
     ErrorResponse:
       title: "ErrorResponse"
       required:
@@ -38896,6 +39707,691 @@ components:
           required:
           - "value"
           - "before"
+    ProjectDecisionDetailResponse:
+      title: "ProjectDecisionDetailResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "decision"
+          - "evidence"
+          - "relations"
+          - "supersedes"
+          type: "object"
+          properties:
+            decision:
+              required:
+              - "content"
+              - "createdBy"
+              - "current"
+              - "decidedAt"
+              - "decisionId"
+              - "edited"
+              - "end"
+              - "note"
+              - "revision"
+              type: "object"
+              properties:
+                note:
+                  required:
+                  - "noteId"
+                  - "title"
+                  type: "object"
+                  properties:
+                    noteId:
+                      type: "string"
+                      description: "출처 회의의 노트 식별자"
+                      nullable: false
+                      example: "0HZX2K7M9Q4AF"
+                      pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    title:
+                      type: "string"
+                      description: "노트 제목. 없으면 null"
+                      nullable: true
+                      example: "결제 회의"
+                  description: "출처 회의. 직접 만든 결정이거나 노트를 지웠으면 null"
+                  nullable: true
+                current:
+                  type: "boolean"
+                  description: "유효한가. 끝났거나 대체됐으면 false"
+                  nullable: false
+                  example: false
+                createdBy:
+                  type: "string"
+                  description: "직접 만든 사용자. 회의에서 나온 결정이면 null"
+                  nullable: true
+                  example: "0HZX2K7M9Q4AC"
+                  pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                edited:
+                  type: "boolean"
+                  description: "프로젝트에서 내용을 고쳤는가. true 면 회의 근거 발화와 다를 수 있다"
+                  nullable: false
+                  example: true
+                decidedAt:
+                  type: "string"
+                  description: "회의 승인 시각. 직접 만든 결정이면 만든 시각"
+                  nullable: false
+                  example: "2026-07-14T01:02:03Z"
+                  format: "date-time"
+                end:
+                  required:
+                  - "endedAt"
+                  - "endedBy"
+                  - "note"
+                  - "reason"
+                  - "supersededBy"
+                  type: "object"
+                  properties:
+                    note:
+                      required:
+                      - "noteId"
+                      - "title"
+                      type: "object"
+                      properties:
+                        noteId:
+                          type: "string"
+                          description: "끝낸 회의의 노트 식별자"
+                          nullable: false
+                          example: "0HZX2K7M9Q4AF"
+                          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                        title:
+                          type: "string"
+                          description: "노트 제목. 없으면 null"
+                          nullable: true
+                          example: "결제 회의"
+                      description: "이 결정을 끝낸 회의. 직접 끝냈거나 노트를 지웠으면 null"
+                      nullable: true
+                    reason:
+                      type: "string"
+                      description: "직접 끝낸 사유. 회의 승인이나 대체로 끝났으면 null"
+                      nullable: true
+                      example: "요금제를 다시 정하기로 했다"
+                    endedAt:
+                      type: "string"
+                      description: "끝난 시각"
+                      nullable: false
+                      example: "2026-07-14T01:02:03Z"
+                      format: "date-time"
+                    endedBy:
+                      type: "string"
+                      description: "직접 끝낸 사용자. 회의 승인으로 끝났으면 null"
+                      nullable: true
+                      example: "0HZX2K7M9Q4AC"
+                      pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    supersededBy:
+                      required:
+                      - "content"
+                      - "decisionId"
+                      type: "object"
+                      properties:
+                        decisionId:
+                          type: "string"
+                          description: "새 결정 식별자"
+                          nullable: false
+                          example: "0HZX2K7M9Q4AN"
+                          pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                        content:
+                          type: "string"
+                          description: "새 결정 내용"
+                          nullable: false
+                          example: "월 결제만 먼저 연다"
+                      description: "이 결정을 대체한 새 결정. 대체가 아니면 null"
+                      nullable: true
+                  description: "종료 정보. 유효하면 null"
+                  nullable: true
+                decisionId:
+                  type: "string"
+                  description: "결정 식별자"
+                  nullable: false
+                  example: "0K9GVJT2C4Q21"
+                  pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                content:
+                  type: "string"
+                  description: "결정 내용"
+                  nullable: false
+                  example: "월 결제만 먼저 연다"
+                revision:
+                  type: "number"
+                  description: "판. 고칠 때마다 1씩 오른다"
+                  nullable: false
+                  example: 2
+              description: "결정"
+              nullable: false
+            evidence:
+              type: "array"
+              description: "회의의 근거 발화. 최대 100건"
+              items:
+                required:
+                - "atMs"
+                - "noteId"
+                - "segmentId"
+                - "text"
+                type: "object"
+                properties:
+                  atMs:
+                    type: "number"
+                    description: "녹음 시작부터의 시각(ms)"
+                    nullable: true
+                    example: 61000
+                  segmentId:
+                    type: "string"
+                    description: "전사 문장 식별자"
+                    nullable: false
+                    example: "0K9GVJT2C4Q21"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  noteId:
+                    type: "string"
+                    description: "발화가 있는 노트 식별자"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AF"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  text:
+                    type: "string"
+                    description: "발화"
+                    nullable: false
+                    example: "월 결제만 먼저 열죠"
+              nullable: false
+            relations:
+              type: "array"
+              description: "회의 분석이 찾은 관계. 최대 100건"
+              items:
+                required:
+                - "current"
+                - "itemContent"
+                - "itemId"
+                - "itemKind"
+                - "kind"
+                - "label"
+                - "outgoing"
+                - "reason"
+                - "relationId"
+                type: "object"
+                properties:
+                  itemId:
+                    type: "string"
+                    description: "상대 항목 식별자"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AN"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  outgoing:
+                    type: "boolean"
+                    description: "이 결정에서 나가는 관계인가"
+                    nullable: false
+                    example: true
+                  reason:
+                    type: "string"
+                    description: "관계의 이유"
+                    nullable: true
+                    example: "결제 방식이 정해져야 한다"
+                  itemContent:
+                    type: "string"
+                    description: "상대 항목 내용"
+                    nullable: false
+                    example: "환불 기준이 없다"
+                  current:
+                    type: "boolean"
+                    description: "유효한가. 어느 한쪽이 끝났으면 false"
+                    nullable: false
+                    example: false
+                  kind:
+                    type: "string"
+                    description: "관계 종류"
+                    nullable: false
+                    example: "DEPENDS_ON"
+                  relationId:
+                    type: "string"
+                    description: "관계 식별자"
+                    nullable: false
+                    example: "0K9GVJT2C4Q21"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  label:
+                    type: "string"
+                    description: "관계 이름"
+                    nullable: false
+                    example: "의존"
+                  itemKind:
+                    type: "string"
+                    description: "상대 항목의 종류"
+                    nullable: false
+                    example: "ISSUE"
+                    enum:
+                    - "AGENDA"
+                    - "DECISION"
+                    - "ACTION_ITEM"
+                    - "ISSUE"
+                    - "QUESTION"
+                    - "STATUS_REPORT"
+                    - "INSIGHT"
+              nullable: false
+            supersedes:
+              type: "array"
+              description: "이 결정이 대체한 이전 결정"
+              items:
+                required:
+                - "content"
+                - "decisionId"
+                type: "object"
+                properties:
+                  decisionId:
+                    type: "string"
+                    description: "이전 결정 식별자"
+                    nullable: false
+                    example: "0HZX2K7M9Q4AN"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  content:
+                    type: "string"
+                    description: "이전 결정 내용"
+                    nullable: false
+                    example: "월 결제만 먼저 연다"
+              nullable: false
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    ProjectDecisionListResponse:
+      title: "ProjectDecisionListResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "decisions"
+          - "hasMore"
+          - "nextId"
+          type: "object"
+          properties:
+            nextId:
+              type: "string"
+              description: "다음 쪽 커서(afterId). 다음 쪽이 없으면 null"
+              nullable: true
+              example: "0K9GVJT2C4Q21"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+            hasMore:
+              type: "boolean"
+              description: "다음 쪽이 있는가"
+              nullable: false
+            decisions:
+              type: "array"
+              description: "결정 목록. ID 오름차순"
+              items:
+                required:
+                - "content"
+                - "createdBy"
+                - "current"
+                - "decidedAt"
+                - "decisionId"
+                - "edited"
+                - "end"
+                - "note"
+                - "revision"
+                type: "object"
+                properties:
+                  note:
+                    required:
+                    - "noteId"
+                    - "title"
+                    type: "object"
+                    properties:
+                      noteId:
+                        type: "string"
+                        description: "출처 회의의 노트 식별자"
+                        nullable: false
+                        example: "0HZX2K7M9Q4AF"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                      title:
+                        type: "string"
+                        description: "노트 제목. 없으면 null"
+                        nullable: true
+                        example: "결제 회의"
+                    description: "출처 회의. 직접 만든 결정이거나 노트를 지웠으면 null"
+                    nullable: true
+                  current:
+                    type: "boolean"
+                    description: "유효한가. 끝났거나 대체됐으면 false"
+                    nullable: false
+                    example: false
+                  createdBy:
+                    type: "string"
+                    description: "직접 만든 사용자. 회의에서 나온 결정이면 null"
+                    nullable: true
+                    example: "0HZX2K7M9Q4AC"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  edited:
+                    type: "boolean"
+                    description: "프로젝트에서 내용을 고쳤는가. true 면 회의 근거 발화와 다를 수 있다"
+                    nullable: false
+                    example: true
+                  decidedAt:
+                    type: "string"
+                    description: "회의 승인 시각. 직접 만든 결정이면 만든 시각"
+                    nullable: false
+                    example: "2026-07-14T01:02:03Z"
+                    format: "date-time"
+                  end:
+                    required:
+                    - "endedAt"
+                    - "endedBy"
+                    - "note"
+                    - "reason"
+                    - "supersededBy"
+                    type: "object"
+                    properties:
+                      note:
+                        required:
+                        - "noteId"
+                        - "title"
+                        type: "object"
+                        properties:
+                          noteId:
+                            type: "string"
+                            description: "끝낸 회의의 노트 식별자"
+                            nullable: false
+                            example: "0HZX2K7M9Q4AF"
+                            pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                          title:
+                            type: "string"
+                            description: "노트 제목. 없으면 null"
+                            nullable: true
+                            example: "결제 회의"
+                        description: "이 결정을 끝낸 회의. 직접 끝냈거나 노트를 지웠으면 null"
+                        nullable: true
+                      reason:
+                        type: "string"
+                        description: "직접 끝낸 사유. 회의 승인이나 대체로 끝났으면 null"
+                        nullable: true
+                        example: "요금제를 다시 정하기로 했다"
+                      endedAt:
+                        type: "string"
+                        description: "끝난 시각"
+                        nullable: false
+                        example: "2026-07-14T01:02:03Z"
+                        format: "date-time"
+                      endedBy:
+                        type: "string"
+                        description: "직접 끝낸 사용자. 회의 승인으로 끝났으면 null"
+                        nullable: true
+                        example: "0HZX2K7M9Q4AC"
+                        pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                      supersededBy:
+                        required:
+                        - "content"
+                        - "decisionId"
+                        type: "object"
+                        properties:
+                          decisionId:
+                            type: "string"
+                            description: "새 결정 식별자"
+                            nullable: false
+                            example: "0HZX2K7M9Q4AN"
+                            pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                          content:
+                            type: "string"
+                            description: "새 결정 내용"
+                            nullable: false
+                            example: "월 결제만 먼저 연다"
+                        description: "이 결정을 대체한 새 결정. 대체가 아니면 null"
+                        nullable: true
+                    description: "종료 정보. 유효하면 null"
+                    nullable: true
+                  decisionId:
+                    type: "string"
+                    description: "결정 식별자"
+                    nullable: false
+                    example: "0K9GVJT2C4Q21"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  content:
+                    type: "string"
+                    description: "결정 내용"
+                    nullable: false
+                    example: "월 결제만 먼저 연다"
+                  revision:
+                    type: "number"
+                    description: "판. 고칠 때마다 1씩 오른다"
+                    nullable: false
+                    example: 2
+              nullable: false
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    ProjectDecisionResponse:
+      title: "ProjectDecisionResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "content"
+          - "createdBy"
+          - "current"
+          - "decidedAt"
+          - "decisionId"
+          - "edited"
+          - "end"
+          - "note"
+          - "revision"
+          type: "object"
+          properties:
+            note:
+              required:
+              - "noteId"
+              - "title"
+              type: "object"
+              properties:
+                noteId:
+                  type: "string"
+                  description: "출처 회의의 노트 식별자"
+                  nullable: false
+                  example: "0HZX2K7M9Q4AF"
+                  pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                title:
+                  type: "string"
+                  description: "노트 제목. 없으면 null"
+                  nullable: true
+                  example: "결제 회의"
+              description: "출처 회의. 직접 만든 결정이거나 노트를 지웠으면 null"
+              nullable: true
+            current:
+              type: "boolean"
+              description: "유효한가. 끝났거나 대체됐으면 false"
+              nullable: false
+              example: true
+            createdBy:
+              type: "string"
+              description: "직접 만든 사용자. 회의에서 나온 결정이면 null"
+              nullable: true
+              example: "0HZX2K7M9Q4AC"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+            edited:
+              type: "boolean"
+              description: "프로젝트에서 내용을 고쳤는가. true 면 회의 근거 발화와 다를 수 있다"
+              nullable: false
+              example: true
+            decidedAt:
+              type: "string"
+              description: "회의 승인 시각. 직접 만든 결정이면 만든 시각"
+              nullable: false
+              example: "2026-07-14T01:02:03Z"
+              format: "date-time"
+            end:
+              required:
+              - "endedAt"
+              - "endedBy"
+              - "note"
+              - "reason"
+              - "supersededBy"
+              type: "object"
+              properties:
+                note:
+                  required:
+                  - "noteId"
+                  - "title"
+                  type: "object"
+                  properties:
+                    noteId:
+                      type: "string"
+                      description: "끝낸 회의의 노트 식별자"
+                      nullable: false
+                      example: "0HZX2K7M9Q4AF"
+                      pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    title:
+                      type: "string"
+                      description: "노트 제목. 없으면 null"
+                      nullable: true
+                      example: "결제 회의"
+                  description: "이 결정을 끝낸 회의. 직접 끝냈거나 노트를 지웠으면 null"
+                  nullable: true
+                reason:
+                  type: "string"
+                  description: "직접 끝낸 사유. 회의 승인이나 대체로 끝났으면 null"
+                  nullable: true
+                  example: "요금제를 다시 정하기로 했다"
+                endedAt:
+                  type: "string"
+                  description: "끝난 시각"
+                  nullable: false
+                  example: "2026-07-14T01:02:03Z"
+                  format: "date-time"
+                endedBy:
+                  type: "string"
+                  description: "직접 끝낸 사용자. 회의 승인으로 끝났으면 null"
+                  nullable: true
+                  example: "0HZX2K7M9Q4AC"
+                  pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                supersededBy:
+                  required:
+                  - "content"
+                  - "decisionId"
+                  type: "object"
+                  properties:
+                    decisionId:
+                      type: "string"
+                      description: "새 결정 식별자"
+                      nullable: false
+                      example: "0HZX2K7M9Q4AN"
+                      pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                    content:
+                      type: "string"
+                      description: "새 결정 내용"
+                      nullable: false
+                      example: "월 결제만 먼저 연다"
+                  description: "이 결정을 대체한 새 결정. 대체가 아니면 null"
+                  nullable: true
+              description: "종료 정보. 유효하면 null"
+              nullable: true
+            decisionId:
+              type: "string"
+              description: "결정 식별자"
+              nullable: false
+              example: "0K9GVJT2C4Q21"
+              pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+            content:
+              type: "string"
+              description: "결정 내용"
+              nullable: false
+              example: "월 결제만 먼저 연다"
+            revision:
+              type: "number"
+              description: "판. 고칠 때마다 1씩 오른다"
+              nullable: false
+              example: 2
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
+    ProjectDecisionRevisionListResponse:
+      title: "ProjectDecisionRevisionListResponse"
+      required:
+      - "data"
+      - "error"
+      - "success"
+      type: "object"
+      properties:
+        data:
+          required:
+          - "revisions"
+          type: "object"
+          properties:
+            revisions:
+              type: "array"
+              description: "이력. 판 오름차순"
+              items:
+                required:
+                - "changedAt"
+                - "changedBy"
+                - "content"
+                - "revision"
+                type: "object"
+                properties:
+                  changedBy:
+                    type: "string"
+                    description: "바꾼 사용자. 회의 승인 원문이면 null"
+                    nullable: true
+                    example: "0HZX2K7M9Q4AC"
+                    pattern: "^[0-9A-HJKMNP-TV-Z]{13}$"
+                  changedAt:
+                    type: "string"
+                    description: "바꾼 시각. 회의 승인 원문이면 승인 시각"
+                    nullable: false
+                    example: "2026-07-14T01:02:03Z"
+                    format: "date-time"
+                  content:
+                    type: "string"
+                    description: "그 판의 내용"
+                    nullable: false
+                    example: "월 결제만 먼저 연다"
+                  revision:
+                    type: "number"
+                    description: "판"
+                    nullable: false
+                    example: 2
+              nullable: false
+          description: "성공 응답 데이터"
+          nullable: false
+        success:
+          type: "boolean"
+          description: "요청 성공 여부"
+          nullable: false
+          example: true
+        error:
+          nullable: true
+          enum:
+          - null
+          description: "성공 시 null인 오류 정보"
     ProjectKnowledgeChangesResponse:
       title: "ProjectKnowledgeChangesResponse"
       required:
@@ -42218,6 +43714,25 @@ components:
           description: "카드번호(숫자 14~16자리, Luhn). 서버는 저장·기록하지 않는다"
           nullable: false
           example: "4111111111111111"
+    SupersedeProjectDecisionRequest:
+      title: "SupersedeProjectDecisionRequest"
+      required:
+      - "content"
+      - "revision"
+      type: "object"
+      properties:
+        content:
+          type: "string"
+          description: "결정 내용"
+          nullable: false
+          example: "월 결제만 먼저 연다"
+          minLength: 1
+        revision:
+          type: "number"
+          description: "읽은 판"
+          nullable: false
+          example: 2
+          minimum: 1
     TermBatchRequest:
       title: "TermBatchRequest"
       required:
@@ -43116,6 +44631,25 @@ components:
           type: "boolean"
           description: "받을지 여부"
           nullable: false
+    UpdateProjectDecisionRequest:
+      title: "UpdateProjectDecisionRequest"
+      required:
+      - "content"
+      - "revision"
+      type: "object"
+      properties:
+        content:
+          type: "string"
+          description: "결정 내용"
+          nullable: false
+          example: "월 결제만 먼저 연다"
+          minLength: 1
+        revision:
+          type: "number"
+          description: "읽은 판"
+          nullable: false
+          example: 2
+          minimum: 1
     UpdateProjectTaskRequest:
       title: "UpdateProjectTaskRequest"
       required:
