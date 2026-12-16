@@ -1,51 +1,32 @@
 # HeyMoa docs
 
-갱신: 2026-08-19
+HeyMoa의 제품 기획, 서비스 간 계약, 아키텍처 문서를 모은 저장소입니다. 코드는 각 구현 저장소에, 구현 세부 설계는 그 저장소의 `docs/`에 둡니다.
 
-HeyMoa의 **제품 판단 · 서비스 계약 · 아키텍처**를 담는 공통 저장소. 코드는 각 구현 repo에, 구현 세부 설계는 그 repo의 `docs/`에 둔다.
+문서 사이트: https://tech.heymoa.app
 
-> 에이전트로 작업한다면 [AGENTS.md](AGENTS.md), 프로젝트 전제는 [CLAUDE.md](CLAUDE.md)를 먼저 읽는다.
+## 구조
 
-## 지금 구조
-
-| 폴더 | 무엇 |
+| 폴더 | 내용 |
 |---|---|
-| **[product/](product/README.md)** | 제품의 의도 — 비전·로드맵·유저플로우·요구사항·결정 원장 |
-| **[architecture/](architecture/README.md)** | 무엇이 무엇에 붙나 — IA·AA·SA·CA |
-| **[flows/](flows/README.md)** | 무엇이 어떤 순서로 일어나나 — 회의 처리 흐름·AI Agent 실행 구조 |
-| **[adr/](adr/)** | 설계 결정 기록. 번호가 곧 식별자다 |
-| **[contracts/](contracts/README.md)** | web·server·ai 사이 통신 계약의 단일 출처 |
-| **[projects/](projects/)** | Linear 프로젝트별 기획·이슈 초안 |
-| **[site/](site/README.md)** | 위 문서를 발행하는 Docusaurus 사이트 |
+| [product/](product/README.md) | 비전, 로드맵, 유저 플로우, 요구사항, 결정 기록 |
+| [architecture/](architecture/README.md) | 정보 구조, 애플리케이션·시스템·클라우드 아키텍처 |
+| [flows/](flows/README.md) | 회의 처리 흐름, AI 에이전트 실행 구조 |
+| [adr/](adr/) | 설계 결정 기록(ADR) |
+| [contracts/](contracts/README.md) | 웹·서버·AI 서버 사이 통신 계약(OpenAPI, AsyncAPI)의 원본 |
+| [projects/](projects/) | 프로젝트별 기획과 이슈 초안 |
+| [site/](site/README.md) | 위 문서를 발행하는 Docusaurus 사이트 |
 
-### 규칙
+## 구현 저장소
 
-- **같은 사실을 두 곳에 적지 않는다.** 정본은 하나고 나머지는 링크한다 — 사본은 반드시 어긋난다.
-- **의도와 사실을 한 PR에서 함께 고친다.** 그래서 한 저장소다. 갈라 두면 어긋나도 아무도 모른다.
-- **`INDEX.md`를 만들지 않는다.** 폴더마다 `README.md` 하나만 둔다. 목록·순서·사이드바는 발행 계층이 생성한다 — 손으로 고치는 목차는 안 고쳐지고, 안 고쳐지면 조용히 거짓말을 한다.
-- **규칙으로 지키게 하지 않는다.** 링크가 깨지면 검증에서 잡히게 만든다.
-
-## 구현 repo
-
-| repo | 역할 | 이 저장소와의 관계 |
+| 저장소 | 역할 | 이 저장소와의 관계 |
 |---|---|---|
-| `heymoa-web` | Next.js 클라이언트 | `openapi3-server.yml` → orval 생성 |
-| `heymoa-server` | Kotlin Spring — 유일한 public edge | REST·AsyncAPI를 빌드에서 생성해 계약 폴더로 미러 |
-| `heymoa-ai` | FastAPI + LangGraph — 내부 전용 AI | `openapi3-ai.yml`을 계약 폴더에서 받아 구현 |
+| [heymoa-server](https://github.com/team-minswon/heymoa-server) | 백엔드 API 서버 | REST·WebSocket 계약을 빌드에서 생성해 `contracts/`로 옮깁니다 |
+| [heymoa-web](https://github.com/team-minswon/heymoa-web) | 웹과 데스크톱 앱 | `contracts/`의 서버 계약으로 API 클라이언트를 생성합니다 |
+| [heymoa-ai](https://github.com/team-minswon/heymoa-ai) | 회의 분석과 AI 에이전트 | `contracts/`의 AI 계약을 받아 구현합니다 |
 
-## 경로를 옮길 때
+## 원칙
 
-- 저장소 **내부** 상대 링크는 이관과 같은 커밋에서 고친다. 깨진 링크를 남기지 않는다.
-- 저장소 **외부** 참조(다른 repo, Notion, Linear, 홈서버 설정)는 그 도구를 만질 일이 생겼을 때 함께 고친다. 이관만을 위한 별도 작업을 만들지 않는다.
-- 폴더 이동은 `git mv`로 한다 (이력 보존).
-- 이관 직후 상대 링크를 전수 검증한다 — 절차는 [AGENTS.md](AGENTS.md) § 링크 전수 검증.
+- 같은 사실을 두 곳에 적지 않습니다. 원본은 하나이고 나머지는 링크합니다.
+- 폴더마다 `README.md` 하나만 둡니다. 목차와 사이드바는 문서 사이트가 생성합니다.
 
-## 변경 이력
-
-| 날짜 | 변경 |
-|---|---|
-| 2026-08-19 | **`architecture/` 에서 흐름 문서를 떼어 `flows/` 로 분리.** 구조를 묻는 문서와 순서를 묻는 문서가 한 폴더에 섞여 있었다. 옛 주소는 사이트 리다이렉트로 잇는다 |
-| 2026-08-19 | **동결 사본 `legacy/`(497개 파일)를 삭제.** 새 문서 트리가 자리를 잡아 참조가 끊긴 지 오래였다 — 필요하면 git 이력에서 되짚는다. 문서 사이트에서 블로그를 걷어내고 개요를 산출물 목록으로 바꿨다 |
-| 2026-08-11 | **`pm/`·`develop/` 전부를 내리고 `product/` 착수.** 순수 `git mv`라 내용 변경은 0. **폴더별 `INDEX.md` 방식을 폐기** — 탐색은 소스 바깥에서 생성한다 |
-| 2026-08-02 | **브랜치를 `main` 하나로 합침.** `dev`가 계약 미러만 받고 `main`이 PM 문서만 받아 두 달 가까이 갈라져 있었다 — 어느 쪽을 봐야 하는지가 문서마다 달랐다 |
-| 2026-07-26 | 최상위를 기획·구현 단계로 나누고 계약을 단계에 귀속시킴. `AGENTS.md` 신설 |
+작업 규칙은 [AGENTS.md](AGENTS.md)에 있습니다.
